@@ -156,7 +156,7 @@ def inspect_asset(body: AssetRequest, request: Request) -> Dict[str, Any]:
             target,
             approved_root=approved,
             package_id=body.package_id,
-            rights=body.rights,
+            rights=None,  # The HTTP caller cannot grant permissions.
             permitted_dependencies=body.permitted_dependencies,
             revision=body.revision,
         )
@@ -178,7 +178,7 @@ def stage_asset(body: AssetRequest, request: Request) -> Dict[str, Any]:
             approved_root=approved,
             package_id=body.package_id,
             expected_package_id=body.expected_package_id,
-            rights=body.rights,
+            rights=None,  # The HTTP caller cannot grant permissions.
             permitted_dependencies=body.permitted_dependencies,
             revision=body.revision,
         )
@@ -238,8 +238,9 @@ def transfer_preview(body: TransferPreviewRequest, request: Request) -> Dict[str
                     same_store = Path(receipt.get("store_root", "")).resolve() == registry.store.root.resolve()
                 except (OSError, TypeError, ValueError):
                     same_store = False
-                if same_store:
-                    receipts[receipt_id] = receipt
+                if not same_store:
+                    raise ValueError("receipt store identity conflict")
+                receipts[receipt_id] = receipt
         return preview_staged_project(
             refs,
             receipts=receipts,
@@ -302,12 +303,10 @@ def register_asset_routes(app: Any, *, registry: Optional[AssetRegistry] = None)
     """
     if registry is not None:
         app.state.asset_registry = registry
-    already = any(
-        getattr(route, "path", "").startswith("/api/assets")
-        for route in app.routes
-    )
-    if not already:
+    # FastAPI may retain an included router as a single deferred route.
+    if not getattr(app.state, "asset_routes_registered", False):
         app.include_router(router)
+        app.state.asset_routes_registered = True
     return router
 
 

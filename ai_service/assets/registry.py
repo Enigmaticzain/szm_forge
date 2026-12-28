@@ -306,9 +306,37 @@ class ImportReceipt:
     deduplicated: Tuple[str, ...]
     store_root: str
     stage_reason: Optional[str] = None
+    owner: Optional[str] = None
+    evidence: Optional[str] = None
 
     def to_dict(self) -> Dict[str, Any]:
-        return asdict(self)
+        result = asdict(self)
+        for key in ("owner", "evidence"):
+            if result[key] is None:
+                del result[key]
+        return result
+
+
+@dataclass(frozen=True)
+class ApprovedProvenance:
+    """Operator-reviewed root declarations, never deserialized from HTTP."""
+
+    owner: str
+    evidence: str
+    attribution: str
+    model_rights: Mapping[str, str]
+    registry_rights: Mapping[str, str]
+
+    def __post_init__(self):
+        for value in (self.owner, self.evidence, self.attribution):
+            if (not isinstance(value, str) or not any(c.isalnum() for c in value)
+                    or value.strip().lower() == "unknown"):
+                raise ValueError("approved provenance requires owner, evidence and attribution")
+        for layer in (self.model_rights, self.registry_rights):
+            if not isinstance(layer, Mapping) or any(
+                k not in ACTIONS or v not in ("allowed", "denied", "unknown") for k, v in layer.items()
+            ):
+                raise ValueError("invalid approved rights")
 
 
 def _file_entry(path: Path, role: str, *, root: Path,
@@ -854,12 +882,35 @@ def default_store_root() -> Path:
 class AssetRegistry:
     """Provider registry plus the local catalogue, preview and staging store."""
 
-    def __init__(self, store_root: str | Path | None = None) -> None:
+    def __init__(
+        self, store_root: str | Path | None = None, *,
+        approved_roots: Mapping[Tuple[str, str, str, str], ApprovedProvenance] | None = None,
+    ) -> None:
+        # Provider, package, revision and root SHA-256. No wildcard or path grants.
+        self._approved_roots = dict(approved_roots or {})
         self.store = ByteStore(store_root or default_store_root())
         self._providers: Dict[str, Provider] = {}
         for provider in (UsdProvider(), SdfProvider(), MjcfProvider(),
                          SimReadyProvider(), SupplierProvider()):
             self.register(provider)
+
+    def _apply_approval(self, provider, record, registry_rights):
+        """Apply reviewed declarations only to the matching root, never its children."""
+        if not record:
+            return None
+        key = (provider.name, record.get("package_id"), record.get("revision"), record.get("sha256"))
+        approval = self._approved_roots.get(key)
+        if approval:
+            record["rights"] = {
+                action: "denied" if "denied" in (
+                    record["rights"].get(action), (registry_rights or {}).get(action)
+                ) else approval.model_rights.get(action, "unknown")
+                for action in ACTIONS
+            }
+            record["owner"] = approval.owner
+            record["evidence"] = approval.evidence
+            record["attribution"] = {"credit": approval.attribution}
+        return approval
 
     # -- registration ------------------------------------------------------
     def register(self, provider: Provider) -> None:
@@ -1036,6 +1087,10 @@ class AssetRegistry:
             revision=revision,
         )
         record = outcome.record
+        if outcome.status == "complete":
+            approval = self._apply_approval(provider, record, rights)
+            if approval:
+                rights = approval.registry_rights
         files, total, missing_bytes = self._required_bytes(
             provider, record, target, approved
         )
@@ -1201,7 +1256,13 @@ class AssetRegistry:
         if status != "complete" and stage_reason is None:
             stage_reason = "; ".join(reasons) or status
 
+        approval = self._apply_approval(provider, record, rights) if status == "complete" else None
+        if approval:
+            rights = approval.registry_rights
+
         receipt = ImportReceipt(
+            owner=approval.owner if approval else None,
+            evidence=approval.evidence if approval else None,
             receipt_id=uuid.uuid4().hex,
             created_at=datetime.now(timezone.utc).isoformat(),
             status=status,
@@ -1417,6 +1478,10 @@ class AssetRegistry:
             "sha256": (record or {}).get("sha256") or "",
             "source": (record or {}).get("source")
             or {"metres_per_unit": None, "up": None, "hand": "right"},
+            "path": (record or {}).get("path"),
+            "owner": (record or {}).get("owner"),
+            "evidence": (record or {}).get("evidence"),
+            "attribution": ((record or {}).get("attribution") or {}).get("credit"),
             # Model layer: what the adapter recorded for this file.
             "rights": (record or {}).get("rights") or dict(_UNKNOWN_RIGHTS),
             # Registry layer: the operator decision recorded with this import.
@@ -1433,6 +1498,7 @@ class AssetRegistry:
         conditions = list(((record or {}).get("properties") or {}).get("conditions") or [])
         restrictions: Dict[str, Any] = {
             "rights": dict(source["rights"]),
+            "registry_rights": source["registry_rights"],
             "effective": effective,
             "blocked_actions": blocked,
             "reasons": list(computed.get("reasons") or []),

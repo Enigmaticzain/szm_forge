@@ -126,7 +126,7 @@ def _rights(value: Any, field: str) -> dict[str, str]:
         _fail(f"{field} must be an object")
     result: dict[str, str] = {}
     for action, decision in value.items():
-        if not isinstance(action, str) or decision not in _PERMISSIONS:
+        if not isinstance(action, str) or not isinstance(decision, str) or decision not in _PERMISSIONS:
             _fail(f"{field}.{action} must be allowed, denied or unknown")
         result[action] = decision
     return result
@@ -297,7 +297,7 @@ def _permission_tree(node: dict[str, Any]) -> dict[str, Any]:
     """
     result = copy.deepcopy(node)
     if "rights" in node:
-        result.setdefault("registry_rights", copy.deepcopy(node["rights"]))
+        result.setdefault("registry_rights", copy.deepcopy(node.get("registry", node["rights"])))
         result.setdefault("model_rights", copy.deepcopy(node["rights"]))
     result["dependencies"] = [
         _permission_tree(child) for child in node.get("dependencies", [])
@@ -305,9 +305,14 @@ def _permission_tree(node: dict[str, Any]) -> dict[str, Any]:
     return result
 
 
-def _local_permission(node: dict[str, Any], action: str) -> str:
-    shallow = _permission_tree(node)
-    shallow["dependencies"] = []
+def _local_permission(root: dict[str, Any], node: dict[str, Any], action: str) -> str:
+    # Evaluate a dependency as a dependency of this authenticated root.
+    # The policy requires kind/owner/revision/evidence on each dependency,
+    # while package identity and attribution belong to the root. Ancestor
+    # restrictions are folded by visit, independently of siblings.
+    shallow = {**root, "dependencies": []}
+    if node is not root:
+        shallow["dependencies"] = [{**node, "dependencies": []}]
     return compute_effective_permissions(shallow)["effective"][action]
 
 
@@ -394,7 +399,7 @@ def preview_project_transfer(
         diagnostics.append("invalid source or dependency SHA-256; fail closed")
 
     def visit(node: dict[str, Any], inherited: str) -> None:
-        own = _local_permission(node, action)
+        own = _local_permission(permission_record, node, action)
         permission = most_restrictive(inherited, own) if identity_valid else "unknown"
         item: dict[str, Any] = {
             "package_id": record["package_id"],
@@ -439,7 +444,7 @@ def preview_project_transfer(
         for child in node.get("dependencies", []):
             visit(child, child_permission)
 
-    visit(record, "allowed")
+    visit(permission_record, "allowed")
     items.sort(key=lambda item: (item["path"], item["kind"]))
     placeholders.sort(
         key=lambda item: (item["item_path"], item["occurrence_id"] or "")

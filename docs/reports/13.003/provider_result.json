@@ -1,5 +1,8 @@
 {
   "provider": "separate-provider",
+  "owner": "separate-provider",
+  "attribution": "separate-provider (synthetic transfer fixture)",
+  "evidence": "tests/fixtures/asset_permissions/provider_packaging.json",
   "package_id": "provider_cube",
   "revision": "provider-r1",
   "path": "tests/fixtures/asset_permissions/provider_packaging.json",

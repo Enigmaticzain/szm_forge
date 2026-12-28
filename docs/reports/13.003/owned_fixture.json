@@ -1,5 +1,8 @@
 {
   "provider": "owned",
+  "owner": "szm-forge-owned",
+  "attribution": "szm-forge-owned (synthetic transfer fixture)",
+  "evidence": "tests/fixtures/metrology/manifest.json",
   "package_id": "owned_cube",
   "revision": "r1",
   "path": "tests/fixtures/metrology/cube_10mm.step",

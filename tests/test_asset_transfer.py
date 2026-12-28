@@ -7,6 +7,7 @@ test.  The service must not trust rights or bytes supplied in the project JSON.
 from __future__ import annotations
 
 import copy
+import hashlib
 import json
 from pathlib import Path
 
@@ -14,7 +15,7 @@ import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from ai_service.assets.registry import AssetRegistry
+from ai_service.assets.registry import ApprovedProvenance, AssetRegistry
 from ai_service.assets.routes import register_asset_routes
 from ai_service.assets.transfer import preview_staged_project
 
@@ -40,6 +41,9 @@ def _receipt(record: dict, store_root: Path) -> dict:
     visit(record, "root")
     return {
         "receipt_id": RECEIPT_ID,
+        "owner": record["owner"],
+        "evidence": record["evidence"],
+        "attribution": record["attribution"],
         "status": "complete",
         "provider": record["provider"],
         "package_id": record["package_id"],
@@ -190,7 +194,13 @@ def test_real_staged_sdf_route_exposes_record_and_preview_without_payloads(tmp_p
         '</visual></link></model></sdf>',
         encoding="utf-8",
     )
-    registry = AssetRegistry(tmp_path / "store")
+    grant = {"view": "allowed", "redistribute": "allowed"}
+    digest = hashlib.sha256(model.read_bytes()).hexdigest()
+    registry = AssetRegistry(tmp_path / "store", approved_roots={
+        ("sdf", "owned_box", "local", digest): ApprovedProvenance(
+            "Forge tests", "tests/test_asset_transfer.py", "Owned SDF fixture", grant, grant
+        )
+    })
     app = FastAPI()
     register_asset_routes(app, registry=registry)
     client = TestClient(app)
@@ -199,7 +209,7 @@ def test_real_staged_sdf_route_exposes_record_and_preview_without_payloads(tmp_p
         json={
             "path": str(model),
             "approved_root": str(approved),
-            "rights": {"view": "allowed", "redistribute": "allowed"},
+            "rights": {"train": "allowed"},  # ignored by the server
         },
     )
     assert staged.status_code == 200, staged.text
@@ -249,6 +259,36 @@ def test_real_staged_sdf_route_exposes_record_and_preview_without_payloads(tmp_p
     assert "solid plate" not in response.text
     assert registry.stats()["blobs"] == 2
 
+    def submit(assets, version=1):
+        return client.post("/api/assets/transfer-preview", json={
+            "project": {"assetRefs": {"contractVersion": version, "assets": assets, "solves": []}},
+        })
+
+    before = registry.stats()
+    for conflict in (ref, dict(ref, id="alias", occurrences=[]),
+                     dict(ref, id="other", receiptId="f" * 32, packageId="other")):
+        assert submit([ref, conflict]).status_code == 422
+    assert submit([dict(ref, occurrences=[occurrence, occurrence])]).status_code == 422
+    assert submit([dict(ref, receiptId="malformed")]).status_code == 422
+    assert submit([ref], True).status_code == 422
+    sibling = dict(occurrence, id="second", path="/second", translation_m=[0.3, 0, 0])
+    shared = submit([dict(ref, occurrences=[occurrence, sibling])])
+    assert shared.status_code == 200
+    assert {p["occurrence_id"] for p in shared.json()["placeholders"]} == {"occ-live", "second"}
+    assert registry.stats() == before
+    assert registry.receipt(receipt["receipt_id"])["rights"]["train"] == "unknown"
+
+    # Identical package and name with different bytes must not inherit approval.
+    model.write_text(model.read_text() + "\n", encoding="utf-8")
+    forged = client.post("/api/assets/stage", json={
+        "path": str(model), "approved_root": str(approved), "rights": grant,
+        "owner": "forged", "evidence": "browser", "attribution": "forged",
+    }).json()
+    unapproved = dict(ref, sha256=forged["sha256"], receiptId=forged["receipt_id"],
+                      rights=grant, owner="forged", evidence="browser", attribution="forged")
+    assert all(row["permission"] == "unknown" and not row["bundled"]
+               for row in submit([unapproved]).json()["items"])
+
     invalid = client.post(
         "/api/assets/transfer-preview",
         json={"project": {"assetRefs": {"contractVersion": 2, "assets": [ref], "solves": []}}},
@@ -260,6 +300,37 @@ def test_real_staged_sdf_route_exposes_record_and_preview_without_payloads(tmp_p
     )
     assert retry.status_code == 200, retry.text
     assert retry.json() == preview
+
+
+@pytest.mark.parametrize("damage", [
+    {"receipt_id": "b" * 32}, {"staged": []}, {"sha256": None},
+    {"contractVersion": 2}, {"status": "complete?"}, {"restrictions": []},
+])
+def test_corrupt_receipts_are_rejected_before_resolution(tmp_path, damage):
+    record = _record()
+    receipt = {**_receipt(record, tmp_path), **damage}
+    calls = []
+    with pytest.raises(ValueError):
+        _preview(record, receipt, _payload_reader(record, calls))
+    assert not calls
+
+
+@pytest.mark.parametrize("field", ["evidence", "attribution", "registry_rights", "dependency_owner"])
+def test_missing_provenance_cannot_be_repaired_by_project_data(tmp_path, field):
+    record = _record()
+    receipt = _receipt(record, tmp_path)
+    ref = dict(_ref(record), owner="claimed", evidence="claimed", attribution="claimed")
+    _allow_browser_rights(ref)
+    if field == "dependency_owner":
+        del receipt["dependencies"][0]["owner"]
+    elif field == "registry_rights":
+        del receipt["restrictions"][field]
+    else:
+        del receipt[field]
+    calls = []
+    result = _preview(record, receipt, _payload_reader(record, calls), ref)
+    assert not result["bundleable"]
+    assert calls == ([record["sha256"]] if field == "dependency_owner" else [])
 
 
 if __name__ == "__main__":

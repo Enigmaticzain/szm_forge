@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import copy
 import json
+import re
 from collections.abc import Mapping
 from typing import Any, Callable
 
@@ -81,12 +82,24 @@ def receipt_asset_record(receipt_value: Mapping[str, Any]) -> dict[str, Any]:
     receipt = _json_object(receipt_value, "receipt")
     if receipt.get("status") != "complete":
         raise ValueError("only a complete import receipt can authorize transfer bytes")
+    if not isinstance(receipt.get("receipt_id"), str) or not re.fullmatch(
+        r"[a-f0-9]{32}", receipt["receipt_id"]
+    ):
+        raise ValueError("invalid receipt identity")
+    if "contractVersion" in receipt and (
+        type(receipt["contractVersion"]) is not int or receipt["contractVersion"] != 1
+    ):
+        raise ValueError("unsupported receipt contractVersion")
     files = _receipt_files(receipt)
+    staged = receipt.get("staged")
+    if (not isinstance(staged, list) or not all(is_valid_sha256(x) for x in staged)
+            or set(staged) != {entry["sha256"] for entry in files}):
+        raise ValueError("staged receipt hashes do not match required bytes")
     roots = [entry for entry in files if entry["role"] == "root"]
     if len(roots) != 1:
         raise ValueError("receipt must contain exactly one root required byte")
     root = roots[0]
-    if receipt.get("sha256") not in (None, root["sha256"]):
+    if receipt.get("sha256") != root["sha256"]:
         raise ValueError("receipt root hash does not match its required bytes")
 
     by_path = {entry["path"]: entry for entry in files}
@@ -114,7 +127,9 @@ def receipt_asset_record(receipt_value: Mapping[str, Any]) -> dict[str, Any]:
         match = None
         if declared_path is not None:
             candidate = by_path.get(declared_path)
-            if candidate is not None and candidate["sha256"] == digest:
+            if candidate is not None:
+                if candidate["sha256"] != digest:
+                    raise ValueError(f"{field} dependency hash conflict")
                 match = candidate
         if match is None and len(by_hash.get(digest, [])) == 1:
             match = by_hash[digest][0]
@@ -139,7 +154,10 @@ def receipt_asset_record(receipt_value: Mapping[str, Any]) -> dict[str, Any]:
             "sha256": digest,
             "rights": rights,
         }
-        for key in ("kind", "owner", "revision", "evidence", "status"):
+        for layer in ("registry_rights", "registry", "model_rights"):
+            if layer in node_value:
+                result[layer] = _rights(node_value[layer], f"{field}.{layer}")
+        for key in ("kind", "owner", "revision", "evidence", "status", "spdx", "license", "license_expression"):
             if key in node_value:
                 if not isinstance(node_value[key], str):
                     raise ValueError(f"{field}.{key} must be a string")
@@ -183,7 +201,7 @@ def receipt_asset_record(receipt_value: Mapping[str, Any]) -> dict[str, Any]:
     record: dict[str, Any] = {
         "provider": receipt.get("provider"),
         "package_id": receipt.get("package_id"),
-        "revision": receipt.get("revision") or "local",
+        "revision": receipt.get("revision"),
         "path": root["path"],
         "sha256": root["sha256"],
         "dependencies": dependencies,
@@ -194,14 +212,20 @@ def receipt_asset_record(receipt_value: Mapping[str, Any]) -> dict[str, Any]:
         "eligible": receipt.get("eligible") or {},
         "diagnostics": receipt.get("diagnostics") or [],
     }
-    if isinstance(restrictions, dict) and isinstance(restrictions.get("registry_rights"), dict):
-        record["registry_rights"] = copy.deepcopy(restrictions["registry_rights"])
+    if not isinstance(restrictions, dict):
+        raise ValueError("invalid receipt restrictions")
+    registry = restrictions.get("registry_rights")
+    record["registry_rights"] = _unknown_rights() if registry is None else _rights(
+        registry, "receipt.restrictions.registry_rights"
+    )
+    for key in ("owner", "evidence", "spdx", "license", "license_expression", "custom_terms"):
+        if key in receipt:
+            record[key] = receipt[key]
     attribution = receipt.get("attribution")
-    if attribution is not None:
-        record["attribution"] = (
-            attribution if isinstance(attribution, str)
-            else json.dumps(attribution, sort_keys=True, separators=(",", ":"))
-        )
+    if isinstance(attribution, dict):
+        attribution = attribution.get("credit") or attribution.get("author")
+    if attribution is not None and attribution != "unknown":
+        record["attribution"] = attribution
     return _validate_asset(record)
 
 
@@ -212,10 +236,8 @@ def _unknown_dependency_tree(value: Any, field: str) -> list[dict[str, Any]]:
     for index, node in enumerate(value):
         if not isinstance(node, dict):
             raise ValueError(f"{field}[{index}] must be an object")
-        copied = copy.deepcopy(node)
+        copied = {key: node[key] for key in ("kind", "path", "sha256") if key in node}
         copied["rights"] = _unknown_rights()
-        copied.pop("registry_rights", None)
-        copied.pop("model_rights", None)
         copied["dependencies"] = _unknown_dependency_tree(
             node.get("dependencies", []), f"{field}[{index}].dependencies"
         )
@@ -230,7 +252,7 @@ def _ref_record(ref: Mapping[str, Any], reason: str) -> dict[str, Any]:
         raise ValueError("asset diagnostics must be a list of strings")
     record: dict[str, Any] = {
         "provider": ref.get("provider"),
-        "package_id": ref.get("packageId", ref.get("package_id")),
+        "package_id": ref.get("packageId"),
         "revision": ref.get("revision"),
         "path": ref.get("path"),
         "sha256": ref.get("sha256"),
@@ -242,21 +264,16 @@ def _ref_record(ref: Mapping[str, Any], reason: str) -> dict[str, Any]:
         "eligible": ref.get("eligible") or {},
         "diagnostics": [*diagnostics, reason],
     }
-    for key in ("variant", "owner", "evidence", "attribution", "spdx", "custom_terms"):
-        if key in ref:
-            record[key] = copy.deepcopy(ref[key])
     return _validate_asset(record)
 
 
-def _check_ref_identity(ref: Mapping[str, Any], record: Mapping[str, Any], receipt: Mapping[str, Any]) -> None:
-    package_id = ref.get("packageId", ref.get("package_id"))
+def _check_ref_identity(ref: Mapping[str, Any], record: Mapping[str, Any]) -> None:
+    package_id = ref.get("packageId")
     if package_id != record["package_id"] or ref.get("sha256") != record["sha256"]:
         raise ValueError("asset/receipt package or content-hash identity conflict")
     for key in ("provider", "revision", "path"):
         value = ref.get(key)
-        if value is None or value == record[key]:
-            continue
-        if key == "path" and value == receipt.get("path"):
+        if value == record[key]:
             continue
         raise ValueError(f"asset/receipt {key} identity conflict")
 
@@ -318,11 +335,13 @@ def preview_staged_project(
     if not callable(read_blob):
         raise TypeError("read_blob must be callable")
     refs = _json_object(asset_refs_value, "assetRefs")
-    if refs.get("contractVersion") != 1:
+    if type(refs.get("contractVersion")) is not int or refs["contractVersion"] != 1:
         raise ValueError("assetRefs.contractVersion must be 1")
     raw_assets = refs.get("assets")
     if not isinstance(raw_assets, list):
         raise ValueError("assetRefs.assets must be a list")
+    if not isinstance(refs.get("solves"), list):
+        raise ValueError("assetRefs.solves must be a list")
     if len(raw_assets) > 100:
         raise ValueError("a transfer preview is limited to 100 assets")
     receipt_map = {
@@ -334,6 +353,12 @@ def preview_staged_project(
     placeholders: list[dict[str, Any]] = []
     diagnostics: list[str] = []
 
+    # Validate the entire project before the first blob lookup. A shared
+    # definition has one ref and any number of distinct placements.
+    pending = []
+    asset_ids: set[str] = set()
+    identities: set[tuple[str, str]] = set()
+    occurrence_ids: set[str] = set()
     for index, ref_value in enumerate(raw_assets):
         if not isinstance(ref_value, dict):
             raise ValueError(f"assetRefs.assets[{index}] must be an object")
@@ -341,16 +366,28 @@ def preview_staged_project(
         asset_id = ref.get("id")
         if not isinstance(asset_id, str) or not asset_id.strip():
             raise ValueError(f"assetRefs.assets[{index}].id must be a non-empty string")
-        receipt_id = ref.get("receiptId", ref.get("receipt_id"))
-        if receipt_id is not None and (not isinstance(receipt_id, str) or not receipt_id):
-            raise ValueError(f"asset {asset_id!r} receiptId must be a non-empty string")
+        if asset_id in asset_ids:
+            raise ValueError(f"duplicate asset ID {asset_id!r}")
+        asset_ids.add(asset_id)
+        if "receipt_id" in ref or "package_id" in ref:
+            raise ValueError("project references require receiptId and packageId")
+        receipt_id = ref.get("receiptId")
+        if "receiptId" in ref and (not isinstance(receipt_id, str) or not re.fullmatch(r"[a-f0-9]{32}", receipt_id)):
+            raise ValueError(f"asset {asset_id!r} receiptId must be 32 lowercase hexadecimal characters")
         receipt = receipt_map.get(receipt_id) if receipt_id is not None else None
+        if receipt is not None and (
+            receipt.get("receipt_id") != receipt_id or receipt.get("status") not in (
+                "complete", "incomplete", "blocked", "unavailable", "review_required", "not_stageable"
+            )
+        ):
+            raise ValueError("invalid persisted receipt")
+        if not isinstance(ref.get("occurrences"), list):
+            raise ValueError("asset occurrences must be a list")
         if receipt is not None and receipt.get("status") == "complete":
             record = receipt_asset_record(receipt)
-            _check_ref_identity(ref, record, receipt)
-            if "occurrences" in ref:
-                record["occurrences"] = copy.deepcopy(ref["occurrences"])
-                record = _validate_asset(record)
+            _check_ref_identity(ref, record)
+            record["occurrences"] = copy.deepcopy(ref["occurrences"])
+            record = _validate_asset(record)
             payloads: Mapping[str, bytes] = _StagedPayloads(
                 _receipt_files(receipt), receipt.get("staged"), read_blob
             )
@@ -367,6 +404,17 @@ def preview_staged_project(
                 status = str(receipt.get("status"))
             record = _ref_record(ref, reason)
             payloads = {}
+        identity = (record["package_id"], record["path"])
+        if identity in identities:
+            raise ValueError(f"conflicting package/path identity at asset {asset_id!r}")
+        identities.add(identity)
+        for occurrence in record["occurrences"]:
+            if "id" not in occurrence or occurrence["id"] in occurrence_ids:
+                raise ValueError("missing or duplicate project occurrence ID")
+            occurrence_ids.add(occurrence["id"])
+        pending.append((asset_id, receipt_id, record, payloads, status))
+
+    for asset_id, receipt_id, record, payloads, status in pending:
         preview = preview_project_transfer(record, payloads, action=action)
         for item in preview["items"]:
             item["asset_id"] = asset_id
