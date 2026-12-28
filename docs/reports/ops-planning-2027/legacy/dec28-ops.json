@@ -1,5 +1,5 @@
 {
-  "read_utc": "2026-12-28T09:18:17.861920+00:00",
+  "read_utc": "2026-12-28T09:32:41.881563+00:00",
   "ledger": "8eb1da3a2e1de4ec445ca2972eb4396000a5a72f",
   "claims": {
     "13B.001": {
@@ -263,6 +263,16 @@
       "task": null,
       "closed_at": "2026-12-28T02:01:31Z",
       "merged_at": null
+    },
+    "216": {
+      "head": "c89d4d75de0dfed71af9950aab5ab4522a39ad76",
+      "branch": "arena/491067c5-szm-forge",
+      "target": "main",
+      "draft": true,
+      "state": "open",
+      "task": "13B.001",
+      "closed_at": null,
+      "merged_at": null
     }
   },
   "heads": {
@@ -272,7 +282,8 @@
     "fix/receive-set-13": "364353a95621fe79927d197e252227661a716b80",
     "integration/batch-15-product": "044dcbf2e3cbbe2cb990c85ba7db8454d6b14c48",
     "planning/2027-audit": "3d7129215ed6e8af57c7f523fdf0838138e2771f",
-    "research/engineering-intelligence": "801bf36b86515243906c2b69841bfa2b20013f2d"
+    "research/engineering-intelligence": "801bf36b86515243906c2b69841bfa2b20013f2d",
+    "arena/491067c5-szm-forge": "c89d4d75de0dfed71af9950aab5ab4522a39ad76"
   },
   "reports": {
     "228": {
@@ -295,6 +306,13 @@
       "base": "6515c4fb1ff9a105d3aaec0c0aec6fb7a806c4bd",
       "tested": "1497419c7f06c5f1623db223c7d117c3bc9bfbb9",
       "reported_owner": "10B integration lead (Copilot SDK)"
+    },
+    "216": {
+      "return_blob": "b0a84282a9575bf9d499e6bea8d524deef5846ae",
+      "status": "blocked",
+      "base": "0ce7052bbedc9631c40f22b3e83373360ef70af0",
+      "tested": "bb61aa2f911fdd26152d1c1137ae3e5f97886e83",
+      "reported_owner": "Integration agent (batch 13B)"
     }
   },
   "retired_heads": {

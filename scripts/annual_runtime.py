@@ -155,6 +155,12 @@ def legacy(snapshot, task=None, *, live=False):
         result.update(failed_review=transition.REVIEW_13B,
                       repair_required='Reconcile asset permissions with server receipts, refuse duplicate identities, '
                                       'resolve the receiving TypeScript failure and obtain fresh independent replay.')
+    elif snapshot['pulls']['216']['head'] == transition.RECOVERY_13B:
+        result.update(previous_failed_review=transition.REVIEW_13B,
+                      repair_required='Current checkpoint is blocked. Preserve #191. Reconcile independently '
+                                      'owned #190 and #193 on their existing branches after gate release. '
+                                      'Require fresh receipts, exact combined C2 replay and receiving CI.',
+                      procedure='docs/reports/ops-planning-2027/legacy/TRANSITION.md')
     if task in rows:
         packet = plan.context_packet(task,jobs,record,products=products)
         packet.pop('note',None)  # Historic instructions can describe a superseded starting state.

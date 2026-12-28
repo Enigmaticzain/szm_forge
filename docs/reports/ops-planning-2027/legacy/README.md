@@ -1,6 +1,6 @@
 # Legacy evidence
 
-Use the [27 December control replay](TRANSITION.md) for current recovery. The following inventory and comparisons describe the earlier inputs only.
+Use the [28 December control replay](TRANSITION.md) for current recovery. The following inventory and comparisons describe the earlier inputs only.
 
 ## Continuity at d460619d3
 

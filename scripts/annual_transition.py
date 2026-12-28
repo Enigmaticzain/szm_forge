@@ -23,6 +23,7 @@ else:
 cycle, flow, require = plan.cycle, plan.flow, plan.require
 HERE = annual.REPORT / 'legacy'
 FAILED_13B = '49626091ad992ff7d7ea64bb15790cba5416b7ab'
+RECOVERY_13B = 'c89d4d75de0dfed71af9950aab5ab4522a39ad76'
 REVIEW_13B = 'https://github.com/Enigmaticzain/szm_forge/pull/216#issuecomment-8117475346'
 CONTROL = 'ff73ca64526cb29b796ae9584efe8f7393f80638'
 SECURITY = 'c8464b8bf6018f5e86ddd1734d2ea7c27d7e001801b3f2994018f3a6ad6dd266'
@@ -453,6 +454,10 @@ def progress(previous, snapshot, jobs, *, receiving=None):
         specialist = {num: change['heads'][num] for num in specialist}
     if updated:
         specialist['158'] = annual.handoff.RESEARCH_MERGE
+        if not receiving:
+            require(pulls['216']['head'] == RECOVERY_13B and pulls['216']['state'] == 'open'
+                    and pulls['216']['draft'] and pulls['216']['task'] == gate_id,
+                    'Reconcile changed 13B checkpoint')
         require(all(pulls[num]['head'] == head and pulls[num]['target'] == 'main'
                     for num, head in MAINTENANCE.items()), 'Review changed maintenance input')
     require(all(pulls[k]['merged_at'] and pulls[k]['target'] == 'main' for k in ('154', '155'))
@@ -608,7 +613,10 @@ def receiving_evidence(snapshot, remote, jobs, recorded):
             and pr['branch'] == snapshot['pulls']['216']['branch']
             and plan.SHA.fullmatch(head), 'Require merged #216 on its recorded branch')
     require(head != FAILED_13B, 'Failed independent review on this exact head. See '+REVIEW_13B)
+    require(head != RECOVERY_13B, 'Blocked submission cannot establish receipt')
     require(reviewed_control(main), 'Review the 13.001 worker input correction before continuing')
+    require(plan.git_ok('merge-base','--is-ancestor',snapshot['pulls']['216']['head'],head),
+            'Retain the recorded #216 repair history')
     batches = cycle.execution_batches(jobs)
     workers = batches[13]
     require(not set(remote['claims']).intersection([gate, *workers]), 'Reconcile active Set 13 ownership')
@@ -659,9 +667,12 @@ def receiving_evidence(snapshot, remote, jobs, recorded):
                 validator.validate_independent_record(record, worker, remote['pulls']['191']['head'],
                                                       row['owner'], validator.review_tags(row))
             else:
-                source = remote['pulls'][{'13.002':'190', '13.003':'193'}[worker]]
+                number = {'13.002':'190', '13.003':'193'}[worker]
+                source = remote['pulls'][number]
                 validator.obtain(source['head'], plan.ROOT)
-                require(source['task'] == worker and source['target'] == 'main' and not source['draft']
+                require(plan.git_ok('merge-base','--is-ancestor',snapshot['pulls'][number]['head'],source['head'])
+                        and plan.git_ok('merge-base','--is-ancestor',source['head'],tested)
+                        and source['task'] == worker and source['target'] == 'main' and not source['draft']
                         and row == read_at(validator, worker, source['head']),
                         f'Reconcile carried submission for {worker}')
                 validator.verify_git(row, source['head'], plan.ROOT)

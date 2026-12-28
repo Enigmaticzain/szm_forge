@@ -1,6 +1,6 @@
 # Legacy development and the 2027 preview
 
-## December 28 receiving check at 09:18 UTC
+## December 28 receiving check at 09:32 UTC
 
 **Leave 13B.001 with the existing integrator.** The [December 28 delta](dec28-ops.json) over the previous two captures records 233 PRs, 69 open, 81 merged, 83 closed without merge and 70 branch heads. Main remained at `ff73ca645`, unprotected. On the captured ledger #216 held the only lease. Its last submitted report was blocked. The dispatcher therefore returned no available IDs. A lease heartbeat, expiry or release changes occupancy only. The two live reads must agree. No session ID or claim credential is exported.
 
@@ -8,13 +8,28 @@
 * Preserve 25 retired branch tips and all previous PR heads. The 24 merged Set 11 worker reports have 21 closed alternatives and no open PRs. #141 now has a working return. #218 and #228 have blocked checkpoints. Their previous incomplete evidence is retained under `prior`. None of these advances a gate. The #231 receipt remains distinct from a lease.
 * [#235](https://github.com/Enigmaticzain/szm_forge/pull/235) at `7e08cd0c8` changes branch reuse, finish guidance and the Dependabot return scope. [#236](https://github.com/Enigmaticzain/szm_forge/pull/236) at `364353a95` supplies the focused control fix in maintenance scope. Both require independent review. The [research supplement](../combined/SUPPLEMENT.md) accounts for #158 at `801bf36b8`. Check [the other owner inputs](../combined/README.md) separately.
 
+### Blocked workers on one integration PR
+
+[The #216 owner reported](https://github.com/Enigmaticzain/szm_forge/pull/216#issuecomment-8145539114) the worker receipt gap. The [new blocked checkpoint](https://github.com/Enigmaticzain/szm_forge/commit/c89d4d75de0dfed71af9950aab5ab4522a39ad76) tested `bb61aa2f9`. Its three carried reports match the original #191, #190 and #193 blobs. The last two are blocked. Neither the earlier ready copies without authenticated submissions nor the new blocked reports qualify. This comparison gives no verdict on the product repair. Only a later independently reviewed revision can qualify.
+
+The isolation test combines this exact checkpoint with each maintenance tree. It runs the existing `claims.py` reservation command with the plan's real scope exclusions and `returns.py stamp` on the three original branch names inside a temporary repository. It uses one in-memory store, three independent private keyrings and synthetic reports. No new production reservation mechanism is introduced. The first run combines #236 with #216 into tree `2a995868e`. The second adds #235 and yields `326e5419c`. Both retain the earlier failed revision in history.
+
+For a separately authorized recovery, use this sequence. **No action below is authorized by this report.**
+
+1. While 13B.001 is held, the current integrator alone preserves and checkpoints the existing PR. No worker may claim the batch. Arrange a controlled pause with the owner before releasing the gate. Preserve all heads and failure evidence. Check main, the ledger, open PRs and the issued input again at each handover.
+2. Only after release and explicit assignment back to a named worker, that worker uses the existing claim path documented by `returns.require_owner`. Use `claims.py claim` from the clean authoritative control checkout with the original task, actual holder, exact PR branch, PR number and issued 12B base. Keep the default scope exclusions. Check `claims.py show` and verify the current branch and ID before editing. Stop for conflicts, a changed head or an ambiguous owner. This is recovery of a returned ID. Do not start a new batch or duplicate PR.
+3. Use #190 on `arena/64f9eae6-szm-forge` for 13.002 and #193 on `arena/1c4cd734-szm-forge` for 13.003. Retain the original reports and revisions in history. Verify on the repaired input, including required negative cases. Each worker must stamp its own return while holding the corresponding credential and make a report-only commit on that branch. Preserve the issued 12B product, allowing only the reviewed publication for 13.003. Obtain fresh independent review and release the worker claim after submission. A lead's session cannot stamp another worker's return.
+4. Once the worker claims are released, resume the gate on #216, carry both authenticated PR heads as ancestors of its combined tested commit and keep #191 byte-identical. Recheck receipts and obtain the independent 13.003 C2 replay on the combined revision. Require a new gate stamp, checks and independent review. Receive only this one integration PR. Do not advance from the three individual reports.
+
+Any intermediate branch movement or worker claim invalidates this dated inventory. Use the authoritative control tools for the authorized repairs. The planning reader intentionally stops on unreviewed intermediate changes. Once #216 genuinely merges, the reader accepts the original three PR identities with verified descendant heads and ownership, as described below.
+
 ### Verify the submitted correction
 
 Run from the planning checkout with complete history. The first command below adds objects to the local clone. No checkout of a product PR or live reservation is needed.
 
 ```sh
 set -eu
-git fetch --no-tags origin main refs/pull/235/head refs/pull/236/head
+git fetch --no-tags origin main refs/pull/190/head refs/pull/191/head refs/pull/193/head refs/pull/216/head refs/pull/235/head refs/pull/236/head
 python3 -B scripts/annual_transition.py --control-patch | git patch-id --stable
 git diff ff73ca64526cb29b796ae9584efe8f7393f80638 364353a95621fe79927d197e252227661a716b80 -- scripts | git patch-id --stable
 r=docs/reports/ops-planning-2027
@@ -26,7 +41,7 @@ python3 -B scripts/annual_transition.py --live
 
 Both patch IDs must match. The command now exports the tested maintenance diff, including its tests. There is no independent patch generator. Dispatch and receiving share `returns.worker_input`. The only alternate input is the exact #187 report publication, on full original history, for 13.001 and 13.003. Its complete delta is the pinned regular 12B report. 13.002 and 13B.001 still require the issued base. The receiver checks each carried row against the tested history and preserves the published 13.001 bytes and review.
 
-The [isolated proofs](receiving.json) use the submitted #236 and the independently reconstructed #236 plus #235 tree `81db83b51`. Each rejects 13 adverse cases including an unmerged correction, unreviewed policy changes, the historical failure and missing or stale authority. Synthetic successes have no standing. The live reader recognizes only the pinned policy profiles. Before #216, a maintenance merge must match the exact expected tree and contain the original PR head. Once #216 arrives, the receiving first parent must contain the adopted correction. Reviewed policy and protected paths must agree through the receiving history. Any changed control bytes or unsupported merge shape require a new independent comparison. Follow the automatic continuation procedure below.
+The [isolated proofs](receiving.json) use the submitted #236 and the independently reconstructed #236 plus #235 tree `81db83b51`. Each rejects 22 adverse cases including an unmerged correction, unreviewed policy changes, the historical failure and missing or stale authority. Synthetic successes have no standing. The live reader recognizes only the pinned policy profiles. Before #216, a maintenance merge must match the exact expected tree and contain the original PR head. Once #216 arrives, the receiving first parent must contain the adopted correction. Reviewed policy and protected paths must agree through the receiving history. Any changed control bytes or unsupported merge shape require a new independent comparison. Follow the automatic continuation procedure below.
 
 ## December 27 continuation check at 22:36 UTC · historical
 

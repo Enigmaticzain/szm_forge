@@ -1,6 +1,6 @@
 """Use disposable reports and local Git objects. No remote, claim or owner edits."""
 from collections import Counter
-from contextlib import chdir
+from contextlib import chdir, ExitStack
 import copy
 import csv
 import json
@@ -123,6 +123,8 @@ class TransitionTests(unittest.TestCase):
                 if n == 11:
                     previous = source
                 tested = archive if n == 10 else git('commit-tree', tree, '-p', previous, '-m', f'{n}B')
+                if n == 13:
+                    issued_12 = previous
                 receipt = cycle.template(n, self.jobs, self.batches)
                 receipt.update(base=previous, product=tested, integrator='fixture', reviewer='other',
                                checks_passed=True, checks_url=link, review_url=link)
@@ -130,6 +132,15 @@ class TransitionTests(unittest.TestCase):
                     receipt['jobs'][key].update(source=tested, evidence=link, passed=True, observed='5 mm')
                     if n > 10:
                         write(returns.path(key), sample(key, previous, tested))
+                if n == 13:
+                    # Model the actual two steps. Worker results precede a
+                    # combined tested commit carrying their exact report bytes.
+                    git('add', 'docs/reports')
+                    combined = git('write-tree')
+                    evidence_13 = {key: git('rev-parse', f'{combined}:{returns.path(key)}')
+                                   for key in ('12B.001', '13.001')}
+                    tested = git('commit-tree', combined, '-p', tested, '-m', '13B combined')
+                    receipt['product'] = tested
                 if 'package' in receipt:
                     receipt['package'].update(sha256='c'*64, url=link, replay_url=link,
                                               built_from=previous if n == 57 else tested)
@@ -145,7 +156,19 @@ class TransitionTests(unittest.TestCase):
             tip = git('commit-tree', git('write-tree'), '-p', previous, '-m', 'synthetic evidence')
             git('update-ref', 'refs/remotes/origin/main', tip)
             with patch.object(cycle, 'START', start), patch.object(dispatch, 'SOURCE', source), \
-                    patch.object(dispatch, 'ARCHIVE', archive):
+                    patch.object(dispatch, 'ARCHIVE', archive), ExitStack() as fixture:
+                if hasattr(returns, 'SET13_INPUT'):
+                    # The real validator must reject a fabricated 12B input.
+                    # Bind the same strict policy to this fixture's objects
+                    # only after witnessing that rejection. No pass stub.
+                    gate = self.batches[13]
+                    with self.assertRaisesRegex(ValueError, 'issued 12B product'):
+                        returns.require_batch(root, 13, gate, issued_12, True)
+                    fixture.enter_context(patch.object(returns, 'SET13_INPUT', issued_12))
+                    fixture.enter_context(patch.object(returns, 'SET13_REPORTS', evidence_13))
+                    with patch.dict(evidence_13, {'13.001':'f'*40}), self.assertRaisesRegex(
+                            ValueError, 'published 13.001'):
+                        returns.require_batch(root, 13, gate, issued_12, True)
                 # Also replay the committed tree from a branch with a missing local worker.
                 (root / returns.path('11.001')).unlink()
                 committed = transition.control_evidence(self.jobs, tip)
@@ -188,7 +211,8 @@ class TransitionTests(unittest.TestCase):
         self.assertEqual(snapshot['claims']['13B.001']['pr_number'], 216)
         self.assertEqual((snapshot['open_prs'], len(snapshot['pulls']), snapshot['branches']), (69, 233, 70))
         self.assertIsNone(snapshot['receiving'])
-        self.assertEqual(snapshot['pulls']['216']['head'], transition.FAILED_13B)
+        self.assertEqual(snapshot['pulls']['216']['head'], transition.RECOVERY_13B)
+        self.assertEqual(snapshot['prior']['13B.001'][-1]['head'], transition.FAILED_13B)
         self.assertTrue(snapshot['pulls']['234']['draft'])
         self.assertEqual(snapshot['actions']['13B.001'], 'claimed')
         self.assertEqual(snapshot['receipts']['24.001']['tested'], snapshot['reports']['231']['tested'])
@@ -266,7 +290,8 @@ class TransitionTests(unittest.TestCase):
         for change, why in [
                 ({}, 'Require merged'),
                 (dict(state='closed', merged_at='fixture'), 'Require merged'),
-                (dict(draft=False), 'Failed independent review'),
+                (dict(draft=False), 'Blocked submission'),
+                (dict(head=transition.FAILED_13B), 'Failed independent review'),
                 (dict(head='a'*40, target='other'), 'Require merged')]:
             pr.update(change)
             with self.assertRaisesRegex(ValueError, why):

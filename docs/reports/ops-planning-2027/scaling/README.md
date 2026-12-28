@@ -2,6 +2,32 @@
 
 **Annual production remains disabled.** Even with a reusable history index, no tested configuration establishes 200 accepted core assignments per week. The full-year workload below measures local control costs, with one read-only GitHub sample for a latency sensitivity.
 
+## December 28 follow-up
+
+The [operating model](COSTS.md) applies the one-set rule to the new bounded read path. The [historical sample](HISTORY.md) uses six actual receiving histories. The [annual pressure test](windows.json) uses disposable responses. A separate [delayed page test](pages.json) added 5 ms per simulated page. Across 10,980 records, a rebuild took 3.352 s serially and 1.816 s with three pages in flight, a 45.8% reduction in that fixture. Both made 549 page and ten role calls. A moved main on page 549 stopped the pass, retaining 530 verified gates. The recovery still refreshed all 10,980 mutable records, repeated 26 deep checks and reused 10,954.
+
+The following fresh runs used three-page windows with no injected delay. Timings in seconds include contention with other validation processes on a four-core quota. Each row covers a separate full registry run. Compare decisions and costs across runs. Scheduling noise and client count both affect elapsed times.
+
+| Clients | Cold | Append | Warm full | Correction | Revoked | Recovery | Rebuild | Claims | Peak KiB | Duplicate refusals |
+|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| 20 | 0.794 | 0.783 | 0.567 | 0.808 | 0.015 | 0.946 | 0.940 | 31.595 | 55,528 | 10,592 |
+| 24 | 0.833 | 0.719 | 0.812 | 0.780 | 0.010 | 1.059 | 0.908 | 51.530 | 56,868 | 14,800 |
+| 30 | 0.688 | 0.662 | 0.550 | 0.686 | 0.008 | 0.839 | 0.913 | 109.305 | 57,896 | 5,512 |
+| 50 | 1.628 | 0.843 | 4.199 | 1.578 | 0.010 | 1.069 | 1.689 | 83.678 | 58,936 | 16,152 |
+
+Every workload retained all 38,586 edges, denied every early gate and admitted each ID once in its isolated claim store. The append checked five IDs. The correction at 334B checked 5,490. A revoked review on PR two aborted the first window after three page requests and invalidated all 532 gates. This is one extra request on that failure path versus the original two-page read. Full fresh passes still cost 549 pages plus 7, 8, 10 or 20 current permission checks. No provider call savings arise from concurrent reads. The `conditional_demand` fields preserve the original accelerated service scenario. See COSTS.md for the original service assumptions.
+
+The [two adapter runs](receiving-adapters.json) used the original control and the #236 plus #235 tree as adapter inputs. Their ownership pin identifies the unchanged claim manager. Their older isolated CAD and research fixtures are separate from the [current specialist comparison](../combined/README.md). Both passed the same four numerical or state checks and refusal controls, rebuilt 42 history rows and exposed 70.001 in simulation only. No real reviews or qualifications are implied.
+
+```sh
+s=docs/reports/ops-planning-2027/scaling
+python3 -B "$s/test_compare.py"
+python3 -B "$s/pages.py" --check
+for clients in 20 24 30 50; do python3 -B "$s/bench.py" "$clients" --pages 3; done
+```
+
+## Earlier serialized measurements
+
 ## Reuse boundary
 
 [Operator](../../../../scripts/annual_runtime.py) · [Index](../../../../scripts/annual_index.py) · [Denial tests](../../../../scripts/test_annual_index.py) · [Disposable Git replay](git-replay.json)

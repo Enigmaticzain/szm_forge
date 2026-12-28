@@ -1,0 +1,352 @@
+{
+  "control": {
+    "control_tree": "d6769b6a3aeaa14c79c9049e219ee3f6c8f3478e",
+    "transport": {
+      "scope": "Disposable transport only. Synthetic bridge, coverage, CI and approvals. No production credit.",
+      "ownership": "ff73ca64526cb29b796ae9584efe8f7393f80638",
+      "product": "a32664bf323eac3d0cce969742111b00a366c751",
+      "research": "d5606278c452f451328a0df5cd17a0c2a23e83b8",
+      "trial_sha256": "937c901c7685d60471a07684d8a12956a44da5d762346d15c13f507f02d302e5",
+      "sets": [
+        {
+          "batch": 68,
+          "input": "3d4638770cdff162f0ac5e27aa235ff87360f0f0",
+          "observations": {
+            "68.003": [
+              "Density edit reopened with shape 1, material 2"
+            ],
+            "68.017": [
+              "EXP-0241 {'coarse_relative': 0.16666666666666652, 'fine_relative': 0.0006510416656042572, 'tip': 0.000703125, 'min_ratio': 3.9999999998281055}"
+            ]
+          },
+          "controls": [
+            "duplicate owner refused",
+            "overlapping scope refused",
+            "replacement acquired original branch",
+            "former owner could not stamp after transfer",
+            "failed CI routed and exact head rechecked",
+            "duplicate PR held",
+            "wrong revision failed, repaired on same ID",
+            "wrong receiving tree refused",
+            "indexed permission loss, review refusal, moved branch and failed receiving CI held",
+            "changed receipt and superseding PR held, resolver verified one subsequent group",
+            "receiving CI failure and changes requested both refused",
+            "old report rejected on new base"
+          ],
+          "transport_rows": 142,
+          "combined": [
+            "Density edit reopened with shape 1, material 2",
+            "EXP-0241 {'coarse_relative': 0.16666666666666652, 'fine_relative': 0.0006510416656042572, 'tip': 0.000703125, 'min_ratio': 3.9999999998281055}"
+          ],
+          "integration_s": 4.256,
+          "history": {
+            "reference_seconds": 2.0884,
+            "append": {
+              "seconds": 1.9256,
+              "rebuilt": false,
+              "checked": 21,
+              "reused": 0,
+              "batches": 1,
+              "first_change": "68B.001",
+              "causes": [
+                "new"
+              ],
+              "pages": 2,
+              "points": 0,
+              "rights": 1,
+              "observed": 21
+            },
+            "warm": {
+              "seconds": 0.0365,
+              "rebuilt": false,
+              "checked": 0,
+              "reused": 21,
+              "batches": 1,
+              "first_change": null,
+              "causes": [],
+              "pages": 2,
+              "points": 0,
+              "rights": 1,
+              "observed": 21
+            },
+            "rebuild": {
+              "seconds": 2.0851,
+              "rebuilt": true,
+              "checked": 21,
+              "reused": 0,
+              "batches": 1,
+              "first_change": null,
+              "causes": [],
+              "pages": 2,
+              "points": 0,
+              "rights": 1,
+              "observed": 21
+            }
+          },
+          "resume_s": 21.687,
+          "next": "69.001",
+          "received": "970e1205cbac87381a554bf82620b07129f43c70",
+          "gate_head": "c8f37de68b793ff4a20f6a27fd51b9e4c0e9d456",
+          "total_s": 27.957
+        },
+        {
+          "batch": 69,
+          "input": "970e1205cbac87381a554bf82620b07129f43c70",
+          "observations": {
+            "69.003": [
+              "Resize survived stale revision and second read"
+            ],
+            "69.017": [
+              "Reopened CAD height doubled, solved deflections in m [0.000703125000000642, 8.789062500021968e-05]"
+            ]
+          },
+          "controls": [
+            "duplicate owner refused",
+            "overlapping scope refused",
+            "replacement acquired original branch",
+            "former owner could not stamp after transfer",
+            "failed CI routed and exact head rechecked",
+            "duplicate PR held",
+            "wrong receiving tree refused",
+            "indexed permission loss, review refusal, moved branch and failed receiving CI held",
+            "changed receipt and superseding PR held, resolver verified one subsequent group",
+            "receiving CI failure and changes requested both refused",
+            "old report rejected on new base"
+          ],
+          "transport_rows": 142,
+          "combined": [
+            "Density edit reopened with shape 1, material 2",
+            "EXP-0241 {'coarse_relative': 0.16666666666666652, 'fine_relative': 0.0006510416656042572, 'tip': 0.000703125, 'min_ratio': 3.9999999998281055}",
+            "Resize survived stale revision and second read",
+            "Reopened CAD height doubled, solved deflections in m [0.000703125000000642, 8.789062500021968e-05]"
+          ],
+          "integration_s": 5.851,
+          "history": {
+            "reference_seconds": 4.2753,
+            "append": {
+              "seconds": 2.821,
+              "rebuilt": false,
+              "checked": 21,
+              "reused": 21,
+              "batches": 2,
+              "first_change": "69B.001",
+              "causes": [
+                "new"
+              ],
+              "pages": 3,
+              "points": 0,
+              "rights": 1,
+              "observed": 42
+            },
+            "warm": {
+              "seconds": 0.0329,
+              "rebuilt": false,
+              "checked": 0,
+              "reused": 42,
+              "batches": 2,
+              "first_change": null,
+              "causes": [],
+              "pages": 3,
+              "points": 0,
+              "rights": 1,
+              "observed": 42
+            },
+            "rebuild": {
+              "seconds": 3.8681,
+              "rebuilt": true,
+              "checked": 42,
+              "reused": 0,
+              "batches": 2,
+              "first_change": null,
+              "causes": [],
+              "pages": 3,
+              "points": 0,
+              "rights": 1,
+              "observed": 42
+            }
+          },
+          "resume_s": 30.16,
+          "next": "70.001",
+          "received": "80c3501242bf555beb68f3905f7459bedac2eab0",
+          "gate_head": "5f8fcac08b14930083417116706268d6fddb38c7",
+          "total_s": 38.092
+        }
+      ]
+    }
+  },
+  "maintenance": {
+    "control_tree": "81db83b510e11a8faeb5084ed08f2e32cc9549da",
+    "transport": {
+      "scope": "Disposable transport only. Synthetic bridge, coverage, CI and approvals. No production credit.",
+      "ownership": "ff73ca64526cb29b796ae9584efe8f7393f80638",
+      "product": "a32664bf323eac3d0cce969742111b00a366c751",
+      "research": "d5606278c452f451328a0df5cd17a0c2a23e83b8",
+      "trial_sha256": "937c901c7685d60471a07684d8a12956a44da5d762346d15c13f507f02d302e5",
+      "sets": [
+        {
+          "batch": 68,
+          "input": "9d4db6e8b8e9958c075c68c4db7ab8dcab72b7f3",
+          "observations": {
+            "68.003": [
+              "Density edit reopened with shape 1, material 2"
+            ],
+            "68.017": [
+              "EXP-0241 {'coarse_relative': 0.16666666666666652, 'fine_relative': 0.0006510416656042572, 'tip': 0.000703125, 'min_ratio': 3.9999999998281055}"
+            ]
+          },
+          "controls": [
+            "duplicate owner refused",
+            "overlapping scope refused",
+            "replacement acquired original branch",
+            "former owner could not stamp after transfer",
+            "failed CI routed and exact head rechecked",
+            "duplicate PR held",
+            "wrong revision failed, repaired on same ID",
+            "wrong receiving tree refused",
+            "indexed permission loss, review refusal, moved branch and failed receiving CI held",
+            "changed receipt and superseding PR held, resolver verified one subsequent group",
+            "receiving CI failure and changes requested both refused",
+            "old report rejected on new base"
+          ],
+          "transport_rows": 142,
+          "combined": [
+            "Density edit reopened with shape 1, material 2",
+            "EXP-0241 {'coarse_relative': 0.16666666666666652, 'fine_relative': 0.0006510416656042572, 'tip': 0.000703125, 'min_ratio': 3.9999999998281055}"
+          ],
+          "integration_s": 5.039,
+          "history": {
+            "reference_seconds": 2.7627,
+            "append": {
+              "seconds": 2.2999,
+              "rebuilt": false,
+              "checked": 21,
+              "reused": 0,
+              "batches": 1,
+              "first_change": "68B.001",
+              "causes": [
+                "new"
+              ],
+              "pages": 2,
+              "points": 0,
+              "rights": 1,
+              "observed": 21
+            },
+            "warm": {
+              "seconds": 0.0272,
+              "rebuilt": false,
+              "checked": 0,
+              "reused": 21,
+              "batches": 1,
+              "first_change": null,
+              "causes": [],
+              "pages": 2,
+              "points": 0,
+              "rights": 1,
+              "observed": 21
+            },
+            "rebuild": {
+              "seconds": 1.8819,
+              "rebuilt": true,
+              "checked": 21,
+              "reused": 0,
+              "batches": 1,
+              "first_change": null,
+              "causes": [],
+              "pages": 2,
+              "points": 0,
+              "rights": 1,
+              "observed": 21
+            }
+          },
+          "resume_s": 23.169,
+          "next": "69.001",
+          "received": "09ff6072b6e1a6180c7096e3713945baf9f359d3",
+          "gate_head": "74bb22909a6e164b9c3f71ebb11f3915b57e4d0d",
+          "total_s": 30.82
+        },
+        {
+          "batch": 69,
+          "input": "09ff6072b6e1a6180c7096e3713945baf9f359d3",
+          "observations": {
+            "69.003": [
+              "Resize survived stale revision and second read"
+            ],
+            "69.017": [
+              "Reopened CAD height doubled, solved deflections in m [0.000703125000000642, 8.789062500021968e-05]"
+            ]
+          },
+          "controls": [
+            "duplicate owner refused",
+            "overlapping scope refused",
+            "replacement acquired original branch",
+            "former owner could not stamp after transfer",
+            "failed CI routed and exact head rechecked",
+            "duplicate PR held",
+            "wrong receiving tree refused",
+            "indexed permission loss, review refusal, moved branch and failed receiving CI held",
+            "changed receipt and superseding PR held, resolver verified one subsequent group",
+            "receiving CI failure and changes requested both refused",
+            "old report rejected on new base"
+          ],
+          "transport_rows": 142,
+          "combined": [
+            "Density edit reopened with shape 1, material 2",
+            "EXP-0241 {'coarse_relative': 0.16666666666666652, 'fine_relative': 0.0006510416656042572, 'tip': 0.000703125, 'min_ratio': 3.9999999998281055}",
+            "Resize survived stale revision and second read",
+            "Reopened CAD height doubled, solved deflections in m [0.000703125000000642, 8.789062500021968e-05]"
+          ],
+          "integration_s": 4.868,
+          "history": {
+            "reference_seconds": 4.2332,
+            "append": {
+              "seconds": 2.026,
+              "rebuilt": false,
+              "checked": 21,
+              "reused": 21,
+              "batches": 2,
+              "first_change": "69B.001",
+              "causes": [
+                "new"
+              ],
+              "pages": 3,
+              "points": 0,
+              "rights": 1,
+              "observed": 42
+            },
+            "warm": {
+              "seconds": 0.0336,
+              "rebuilt": false,
+              "checked": 0,
+              "reused": 42,
+              "batches": 2,
+              "first_change": null,
+              "causes": [],
+              "pages": 3,
+              "points": 0,
+              "rights": 1,
+              "observed": 42
+            },
+            "rebuild": {
+              "seconds": 4.7519,
+              "rebuilt": true,
+              "checked": 42,
+              "reused": 0,
+              "batches": 2,
+              "first_change": null,
+              "causes": [],
+              "pages": 3,
+              "points": 0,
+              "rights": 1,
+              "observed": 42
+            }
+          },
+          "resume_s": 32.8,
+          "next": "70.001",
+          "received": "6349d39192d8ec5b9c07c8d2781a8e317eb79cb4",
+          "gate_head": "083f68a75b0a096dbed899dfa4a602c9f6976328",
+          "total_s": 40.166
+        }
+      ]
+    }
+  }
+}

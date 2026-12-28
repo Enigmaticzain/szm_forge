@@ -1,5 +1,6 @@
 """Isolated 13B receipt rehearsal. Read local objects only. No production effects or credit."""
-from contextlib import contextmanager
+from contextlib import contextmanager, chdir, redirect_stdout, redirect_stderr
+from io import StringIO
 from copy import deepcopy
 from hashlib import sha256
 from importlib import import_module
@@ -83,7 +84,46 @@ def fixture(root, with_reuse):
         validator = dispatcher.returns
         finish = import_module(dispatcher.__package__ + '.finish')
         claims = import_module(dispatcher.__package__ + '.claims')
-        manager = claims.ClaimManager(claims.MemoryStore())
+        store = claims.MemoryStore()
+        clients = {n: claims.ClaimManager(store) for n in ('190','193','216')}
+        manager = clients['216']
+        # Reproduce the exact blocked handoff with no production checkout.
+        checkpoint = snap['pulls']['216']['head']
+        assert validator.contains(audit.FAILED_13B, checkpoint, root)
+        candidate = git('merge-tree','--write-tree',first,checkpoint)
+        assert audit.profile(candidate) == audit.profile(first)
+        for number in ('191','190','193'):
+            worker = snap['pulls'][number]['task']
+            assert git('rev-parse', candidate+':'+str(validator.path(worker))) == snap['reports'][number]['return_blob']
+        git('read-tree', candidate)
+        repair = commit(first, checkpoint)
+        assert validator.published_input(repair, '13.001', root)
+        for num in ('190','193'):
+            assert snap['reports'][num]['status'] == 'blocked'
+        # The production entry points read a private MemoryStore here. The
+        # actual assignment scopes and mutual exclusions come from plan.py.
+        def claim(number, *, conflict=False):
+            client = clients[number]
+            pr = remote['pulls'][number]
+            key = pr['task']
+            session = 'fixture-' + key
+            with patch.object(claims,'open_manager',return_value=client), chdir(root), \
+                    redirect_stdout(StringIO()), redirect_stderr(StringIO()) as errors:
+                status = claims.main(['claim', key, '--session-id',session, '--holder','Fixture-'+number,
+                                      '--branch',pr['branch'],'--base-sha',issued,'--pr',number])
+            if conflict:
+                assert status == 3 and 'cannot start' in errors.getvalue(), errors.getvalue()
+                return
+            assert status == 0 and client.held_here(key) == session, errors.getvalue()
+            assert client.active_claims()[key]['branch'] == pr['branch']
+            return session
+
+        lead = claim('216')
+        for number in ('190','193'):
+            claim(number, conflict=True)
+            refusals.append('worker #'+number+' while integrator holds gate')
+        manager.release('13B.001', session_id=lead)
+
         assert validator.worker_input(old, issued, root)
         for edit in [dict(task='13B.001'), dict(task='13.002'), dict(base=audit.CONTROL)]:
             assert not validator.worker_input(old | edit, issued, root)
@@ -91,28 +131,43 @@ def fixture(root, with_reuse):
         def stamp(number, tested):
             pr = remote['pulls'][number]
             key, branch = pr['task'], pr['branch']
-            session = 'fixture-' + key
+            session = claim(number)
+            client = clients[number]
+            if number != '216':
+                claim('216', conflict=True)
+                refusals.append('gate held back during #'+number+' repair')
             base = issued if number == '216' else snap['reports'][number]['base']
-            manager.claim(key, session_id=session, holder='Fixture', branch=branch, base_sha=base)
-            receipt = manager.submit(key, session_id=session, branch=branch, base=base,
-                                     tested=tested, continues=lambda _: False)
-            manager.release(key, session_id=session)
-            remote['receipts'][key] = {k:receipt[k] for k in ('branch','holder','base','tested')}
+            git('symbolic-ref','HEAD','refs/heads/'+branch)
+            git('update-ref','HEAD',tested)
             row = validator.template(key, base, tested)
             row.update(dict.fromkeys(validator.TEXT, 'Transport fixture only'))
             checks = validator.rows_for(validator.checklist(key))
             for check in checks:
                 check.update(command='Synthetic fixture', observed='No product credit', result='pass')
-            row.update(status='ready', ownership=receipt, checks=checks)
-            write(validator.path(key), json.dumps(row))
+            row.update(status='ready', owner='Fixture-'+number, checks=checks)
+            file = root / validator.path(key)
+            file.parent.mkdir(parents=True, exist_ok=True)
+            file.write_text(json.dumps(row))
+            with chdir(root), patch.object(sys,'argv',['returns.py','stamp',key]), redirect_stdout(StringIO()):
+                if number != '216':
+                    with patch.object(claims,'open_manager',return_value=manager):
+                        denied('integrator stamping worker #'+number, 'Do not stamp', validator.main)
+                with patch.object(claims,'open_manager',return_value=client):
+                    validator.main()
+            row = validator.parse(file.read_bytes())
+            receipt = row['ownership']
+            assert receipt == client.receipts()[key] and receipt['branch'] == branch
+            client.release(key, session_id=session)
+            remote['receipts'][key] = {k:receipt[k] for k in ('branch','holder','base','tested')}
+            write(validator.path(key), file.read_text())
             pr.update(draft=False, head=commit(tested))
             remote['heads'][branch] = pr['head']
             return pr['head'], row
 
-        a, material = stamp('190', first)
-        git('read-tree', first)
-        b, asset = stamp('193', first)
-        write(validator.path(material['task']), json.dumps(material))
+        a, material = stamp('190', commit(repair, snap['pulls']['190']['head']))
+        git('read-tree', repair)
+        b, asset = stamp('193', commit(repair, snap['pulls']['193']['head']))
+        write(validator.path(material['task']), (root / validator.path(material['task'])).read_text())
         tested = commit(a, b)
         head, gate = stamp('216', tested)
         received = commit(first, head)
@@ -188,6 +243,12 @@ def fixture(root, with_reuse):
             assert verify()['tested'] == tested
             with patch.dict(pr, head=audit.FAILED_13B):
                 denied('known failed head', 'Failed independent review', verify)
+            with patch.dict(pr, head=audit.RECOVERY_13B):
+                denied('blocked repair checkpoint', 'Blocked submission', verify)
+            for key in ('13.002','13.003'):
+                with patch.dict(recorded):
+                    recorded.pop(key)
+                    denied('missing worker receipt '+key, 'no submission', verify)
             with patch.dict(pr, draft=True):
                 denied('draft', 'Require merged', verify)
             with patch.dict(remote['claims'], {'13.003': 'fixture'}):
@@ -226,7 +287,9 @@ def fixture(root, with_reuse):
         assert board['mode'] == 'disabled' and board['eligible'] == []
     assert not git('remote')
     return dict(kind='Synthetic receiving rehearsal only. No product credit.', control=audit.CONTROL,
-                code=audit.CORRECTION, branch_reuse=audit.REUSE if with_reuse else None,
+                code=audit.CORRECTION, checkpoint=checkpoint, checkpoint_merge_tree=candidate,
+                ownership='Three separate private keyrings. One in-memory store. Original PR branches.',
+                branch_reuse=audit.REUSE if with_reuse else None,
                 control_tree=tree, maintenance_diff_sha256=sha256(audit.control_patch().encode()).hexdigest(),
                 published_13_001=snap['published']['13.001']['return_blob'],
                 verified_refusals=refusals, successor=result['current_ids'],
@@ -234,6 +297,8 @@ def fixture(root, with_reuse):
 
 
 if __name__ == '__main__':
+    if not __debug__:
+        raise SystemExit("Run with assertions enabled")
     runs = []
     for reuse in (False, True):
         with TemporaryDirectory() as tmp:

@@ -605,7 +605,7 @@
       "actual_evidence": {
         "path": "docs/reports/ops-planning-2027/progress.json",
         "excerpt": "Full Linux workflow passed. No installed build verification.",
-        "observation": "The 28 December 09:18 UTC inventory shows an occupied 13B.001 slot with a blocked #216 report on unprotected main. The board keeps the owner, submitted status, live check, build, installation and actual accepted counts separate."
+        "observation": "The 28 December 09:32 UTC inventory shows an occupied 13B.001 slot with a blocked #216 report on unprotected main. The board keeps the owner, submitted status, live check, build, installation and actual accepted counts separate."
       },
       "reproduction_command": "python3 -B -m unittest scripts.test_annual_runtime",
       "remaining_gap": null,
@@ -775,7 +775,7 @@
       "actual_evidence": {
         "path": "docs/reports/ops-planning-2027/legacy/receiving.json",
         "excerpt": "\"worker C2 from earlier tree\"",
-        "observation": "Both #236 alone and the #235 combination preserved published 13.001 and exposed only the verified tested input to the immediate successor in isolation. Each refused thirteen adverse cases. No live acceptance."
+        "observation": "Both #236 alone and the #235 combination preserved published 13.001 and exposed only the verified tested input to the immediate successor in isolation. Each refused 22 adverse cases. No live acceptance."
       },
       "reproduction_command": "python3 -B docs/reports/ops-planning-2027/legacy/receiving.py",
       "remaining_gap": null,

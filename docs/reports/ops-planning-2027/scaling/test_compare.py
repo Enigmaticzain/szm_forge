@@ -30,6 +30,22 @@ class Workload(unittest.TestCase):
                     c.verify_git('transfer.json', obj)
                 row['controls'].append(text)
 
+    def test_three_page_workloads_and_maintenance(self):
+        loads = json.loads((c.HERE/'windows.json').read_text())
+        self.assertEqual(set(loads), {'20','24','30','50'})
+        for n, workload in loads.items():
+            c.verify_load(workload, int(n))
+            self.assertEqual(workload['pages_in_flight'], 3)
+            self.assertEqual(workload['history']['revocation']['pages'], 3)
+        data = json.loads((c.HERE/'receiving-adapters.json').read_text())
+        self.assertEqual(data['control']['control_tree'], 'd6769b6a3aeaa14c79c9049e219ee3f6c8f3478e')
+        from scripts import annual_transition
+        self.assertEqual(data['maintenance']['control_tree'], annual_transition.COMBINED)
+        for run in data.values():
+            c.verify_git('transfer.json', run['transport'])
+        for a, b in zip(data['control']['transport']['sets'], data['maintenance']['transport']['sets'], strict=True):
+            self.assertEqual(a['observations'], b['observations'])
+
     def test_recorded_controls(self):
         track = json.loads((c.HERE/'20.json').read_text())
         c.verify_load(track,20)
