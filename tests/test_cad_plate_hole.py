@@ -222,13 +222,39 @@ def test_deleted_support_blocks_every_product_until_repaired(client, monkeypatch
     assert measure(client, url, 3)["bore"] == before["bore"]
 
 
-def test_upstream_missing_input_blocks_dependent(client):
+def assert_unmeasured(document):
+    assert document["derived_results"] == {
+        "state": "not_measured", "source_revision": None, "authority": "derived_measurement",
+    }
+    assert document["derived_mesh"]["state"] == "not_generated"
+    assert document["derived_mesh"]["source_revision"] is None
+    assert not document.get("derived_result_records")
+    for field in ("measurement", "mass_kg", "volume_mm3", "solid_count", "brep_valid"):
+        assert field not in document
+
+
+# Run the history checks on every backend. On exact hosts, repeat the
+# original requests with the service's default geometry validation as well.
+@pytest.fixture(params=["history"] + (["exact"] if main.cq is not None else []))
+def definition_options(request):
+    return {"validate_geometry": False} if request.param == "history" else {}
+
+
+def create_definition(client, spec, options):
+    response = client.post("/cad/documents", json={
+        "name": "Plate", "spec": spec, "density_kg_m3": 7850, **options,
+    })
+    assert response.status_code == 201, response.text
+    document = response.json()
+    assert_unmeasured(document)
+    return document
+
+
+def test_upstream_missing_input_blocks_dependent(client, definition_options):
     spec = plate()
     spec["history"]["features"][1]["inputs"] = ["deleted-extrusion"]
-    response = client.post("/cad/documents", json={"name": "Plate", "spec": spec,
-                                                "density_kg_m3": 7850})
-    assert response.status_code == 201, response.text
-    _, datum, hole = response.json()["feature_report"]["features"]
+    document = create_definition(client, spec, definition_options)
+    _, datum, hole = document["feature_report"]["features"]
     assert datum["status"] == "needs_repair" and datum["blocked_by"] == ["deleted-extrusion"]
     assert hole["status"] == "skipped" and hole["blocked_by"] == ["mid-4"]
 
@@ -237,13 +263,16 @@ def test_upstream_missing_input_blocks_dependent(client):
     {"diameter_mm": v} for v in (0, -2, 60, 61, "NaN", "Infinity", True)
 ] + [{"id": "mid-4"}, {"id": ""}, {"inputs": [FEATURE_ID, "bore-A"]},
      {"inputs": ["mid-4", FEATURE_ID]}, {"extent": "blind"}, {"center": [0, 0]}])
-def test_bad_hole_edit_does_not_replace_valid_definition(client, patch):
-    url = create(client, plate())
+def test_bad_hole_edit_does_not_replace_valid_definition(client, definition_options, patch):
+    document = create_definition(client, plate(), definition_options)
+    url = "/cad/documents/" + document["id"]
     original = client.get(url).json()
     spec = plate()
     spec["history"]["features"][0].update(patch)
-    response = client.put(url, json={"expected_revision": 1, "spec": spec})
+    assert_unmeasured(original)
+    response = client.put(url, json={"expected_revision": 1, "spec": spec, **definition_options})
     assert response.status_code == 422, response.text
+    assert "OpenCascade" not in response.text
     assert client.get(url).json() == original
 
 
@@ -268,11 +297,11 @@ def test_kernel_absence_does_not_fabricate_a_plate(client, monkeypatch):
                                                "density_kg_m3": 7850})
     assert refused.status_code == 422
     assert "OpenCascade" in refused.text
-    created = client.post("/cad/documents", json={"name": "Plate", "spec": plate(),
-                                               "density_kg_m3": 7850,
-                                               "validate_geometry": False})
-    assert created.status_code == 201, created.text
-    url = "/cad/documents/" + created.json()["id"]
+    assert client.get("/cad/documents").json()["documents"] == []
+    document = create_definition(client, plate(), {"validate_geometry": False})
+    url = "/cad/documents/" + document["id"]
+    original = client.get(url).json()
+    assert_unmeasured(original)
     results = {
         "mesh": client.post(f"{url}/mesh?expected_revision=1"),
         "mass-properties": client.post(f"{url}/mass-properties?expected_revision=1"),
@@ -283,6 +312,7 @@ def test_kernel_absence_does_not_fabricate_a_plate(client, monkeypatch):
         assert "OpenCascade" in response.text or "kernel" in response.text, name
     assert client.get(url).json()["derived_results"]["source_revision"] is None
     assert client.get(url).json()["derived_mesh"]["source_revision"] is None
+    assert client.get(url).json() == original
 
 
 @exact
