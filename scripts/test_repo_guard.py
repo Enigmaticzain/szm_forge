@@ -40,6 +40,9 @@ class GuardTests(unittest.TestCase):
         self.assertIn('CLAUDE.md', problems[0])
         contents2 = {'.cursorrules': b'a', '.windsurfrules': b'b'}
         self.assertEqual(len(adapter_pair_problems(contents2)), 1)
+    def test_report_adapter_pair(self):
+        self.assertTrue(adapter_pair_problems({"docs/reports/CLAUDE.md": b"a", "docs/reports/GEMINI.md": b"b"}))
+
     def test_adapter_pairs_missing_member_not_flagged_here(self):
         # A missing adapter is reported by the ADAPTERS loop, not as divergence.
         self.assertEqual(adapter_pair_problems({'CLAUDE.md': b'x'}), [])

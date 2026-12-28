@@ -399,6 +399,72 @@ def inspect_pr(base, head, title, draft, branch=None, *, source=None, target=Non
     return own
 
 
+def dependabot(user):
+    # GitHub's immutable account ID, never a title, label or branch alone.
+    return (user.get("id") == 49699333 and user.get("login") == "dependabot[bot]"
+            and user.get("type") == "Bot")
+
+
+def dependency_edit(ecosystem, path, old, new):
+    """Check the scope of a bot edit. Approval, compatibility and security remain separate."""
+    if ecosystem == "npm_and_yarn":
+        require(path in {"package.json", "package-lock.json"}, "Unexpected npm file")
+        before, after = (json.loads(text, object_pairs_hook=unique) for text in (old, new))
+        require(isinstance(before, dict) and isinstance(after, dict), "Expected npm objects")
+        if path == "package-lock.json":
+            require(before.get("name") == after.get("name") and before.get("lockfileVersion") ==
+                    after.get("lockfileVersion") and isinstance(after.get("packages"), dict),
+                    "Invalid lockfile identity")
+            return
+        for group in ("dependencies", "devDependencies", "optionalDependencies", "peerDependencies"):
+            a, b = before.pop(group, {}), after.pop(group, {})
+            require(isinstance(a, dict) and isinstance(b, dict) and a.keys() == b.keys(), "Review additions and removals separately")
+            for name in a:
+                if a[name] != b[name]:
+                    require(isinstance(b[name], str) and re.fullmatch(r"[~^]?\d+\.\d+\.\d+(?:-[\w.-]+)?", b[name]),
+                            "Review non-version npm sources separately")
+        require(before == after, "Unexpected package metadata or script change")
+        return
+    if ecosystem == "pip":
+        require(re.fullmatch(r"(?:requirements(?:-mesh)?|requirements/[\w.-]+)\.txt", path),
+                "Unexpected pip file")
+        version = re.compile(r"([\w.-]+(?:\[[\w,.-]+\])?\s*(?:==|>=|~=)\s*)[\d.]+([ \t]*(?:#.*)?)")
+    else:
+        require(re.fullmatch(r"\.github/workflows/[\w-]+\.ya?ml", path), "Unexpected Actions file")
+        version = re.compile(r"( *(?:- +)?uses: +[\w.-]+/[\w./-]+@)[0-9a-f]{40}( *(?:#.*)?)")
+    for a, b in zip(old.splitlines(), new.splitlines(), strict=True):
+        if a != b:
+            left, right = version.fullmatch(a), version.fullmatch(b)
+            require(left and right and left.groups() == right.groups(), "Expected only version changes")
+
+
+def check_dependency_pr(request, cwd=None):
+    source, target = request["head"], request["base"]
+    require(dependabot(request["user"]) and target["ref"] == "main" and
+            all((ref.get("repo") or {}).get("full_name") == REPO for ref in (source, target)),
+            "Dependabot requires same-repository updates to main")
+    branch = source["ref"]
+    areas = {"github_actions": ("",), "npm_and_yarn": ("new ui/", "webui/"),
+             "pip": ("ai_service/", "cad_service/")}
+    kind = branch.split("/")[1] if branch.startswith("dependabot/") else ""
+    require(kind in areas and branch.count("/") >= 2, "Unknown Dependabot ecosystem")
+    head, base = source["sha"], target["sha"]
+    require(SHA.fullmatch(head) and SHA.fullmatch(base), "Invalid dependency revision")
+    start = git("merge-base", base, head, cwd=cwd)
+    changes = git("diff", "--no-renames", "--name-only", "-z", start, head, "--", cwd=cwd)
+    paths = [p for p in changes.split("\0") if p]
+    roots = [root for root in areas[kind] if all(p.startswith(root) for p in paths)]
+    require(paths and len(roots) == 1, "Expected one dependency directory")
+    for path in paths:
+        contents = []
+        for rev in (start, head):
+            entry = git("ls-tree", rev, "--", ":(literal)" + path, cwd=cwd)
+            require(entry.startswith("100644 blob "), "Expected an existing regular dependency file")
+            contents.append(git("show", f"{rev}:{path}", cwd=cwd))
+        dependency_edit(kind, path.removeprefix(roots[0]), *contents)
+    print(f"Dependabot scope verified on {len(paths)} changed paths. Security checks and review still required.")
+
+
 def check_pr(base, head, title, draft, branch=None, *, source=None, target=None):
     task = inspect_pr(base, head, title, draft, branch, source=source, target=target)["task"]
     print(f"{task} has a checkpoint. Independent review and acceptance remain separate.")
@@ -686,7 +752,12 @@ def main():
         board(args.number, args.github)
         return
     if args.mode == "pr":
-        request = json.loads(args.event.read_text())["pull_request"]
+        event = json.loads(args.event.read_text())
+        request = event["pull_request"]
+        if dependabot(request.get("user") or {}):
+            require(dependabot(event.get("sender") or {}), "Ask Dependabot to refresh this PR")
+            check_dependency_pr(request)
+            return
         source = request["head"]
         check_pr(request["base"]["sha"], source["sha"], request["title"], request["draft"], source["ref"],
                  source=(source["repo"] or {}).get("full_name", "") if "repo" in source else None,

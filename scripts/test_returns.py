@@ -50,6 +50,78 @@ def isolated_reports():
             yield root
 
 
+class DependencyTests(unittest.TestCase):
+    def setUp(self):
+        self.bot = dict(id=49699333, login="dependabot[bot]", type="Bot")
+        repo = {"full_name": returns.REPO}
+        self.pr = dict(user=self.bot, head=dict(repo=repo, sha="a"*40, ref="dependabot/pip/cad_service/x"),
+                       base=dict(repo=repo, sha="b"*40, ref="main"))
+
+    def test_identity_cannot_be_inferred_from_a_name(self):
+        self.assertTrue(returns.dependabot(self.bot))
+        for change in (dict(id=1), dict(login="other"), dict(type="User")):
+            self.assertFalse(returns.dependabot({**self.bot, **change}))
+        self.pr["head"]["repo"] = {"full_name": "fork/project"}
+        with self.assertRaises(ValueError):
+            returns.check_dependency_pr(self.pr)
+
+    def test_event_sender_and_human_route(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            event = Path(tmp) / "event.json"
+            with patch.object(sys, "argv", ["returns.py", "pr", str(event)]):
+                event.write_text(json.dumps(dict(pull_request=self.pr, sender={"id": 1})))
+                with self.assertRaisesRegex(ValueError, "refresh"):
+                    returns.main()
+                self.pr.update(user={"id": 1}, title="Bump x", draft=False)
+                event.write_text(json.dumps(dict(pull_request=self.pr, sender=self.bot)))
+                with self.assertRaisesRegex(ValueError, "title"):
+                    returns.main()
+
+    def test_reject_mixed_or_missing_paths(self):
+        for paths in ("", "cad_service/requirements.txt\0scripts/returns.py\0",
+                      "cad_service/requirements.txt\0ai_service/requirements/base.txt\0"):
+            with patch.object(returns, "git", side_effect=["c"*40, paths]):
+                with self.assertRaisesRegex(ValueError, "directory"):
+                    returns.check_dependency_pr(self.pr)
+
+    def test_same_repo_bot_event(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            event = Path(tmp) / "event.json"
+            event.write_text(json.dumps(dict(pull_request=self.pr, sender=self.bot)))
+            changes = ["c"*40, "cad_service/requirements.txt", "100644 blob a", "pkg==1.2",
+                       "100644 blob b", "pkg==1.3"]
+            with patch.object(sys, "argv", ["returns.py", "pr", str(event)]), \
+                    patch.object(returns, "git", side_effect=changes), patch.object(returns, "check_pr") as human:
+                returns.main()
+                human.assert_not_called()
+
+    def test_regular_files_only(self):
+        for mode in ["", "120000 blob a", "100755 blob a"]:
+            with patch.object(returns, "git", side_effect=["c"*40, "cad_service/requirements.txt", mode]):
+                with self.assertRaisesRegex(ValueError, "regular"):
+                    returns.check_dependency_pr(self.pr)
+
+    def test_only_pinned_actions(self):
+        path = ".github/workflows/build.yml"
+        ref = "  - uses: actions/checkout@"
+        old = ref + "a"*40
+        returns.dependency_edit("github_actions", path, old, ref + "b"*40)
+        for new in (ref + "main", old + "\n  - run: echo hello", old.replace("actions/", "other/")):
+            with self.assertRaises(ValueError):
+                returns.dependency_edit("github_actions", path, old, new)
+
+    def test_manifest_boundaries(self):
+        returns.dependency_edit("pip", "requirements.txt", "foo==1.0", "foo==1.1")
+        with self.assertRaises(ValueError):
+            returns.dependency_edit("pip", "requirements.txt", "foo==1.0", "other==1.0")
+        old = '{"dependencies":{"x":"1.2.3"}}'
+        returns.dependency_edit("npm_and_yarn", "package.json", old, old.replace("1.2.3", "1.2.4"))
+        for new in ('{"scripts":{"preinstall":"x"}}', old.replace("1.2.3", "file:local"),
+                    '{"dependencies":{},"dependencies":{}}'):
+            with self.assertRaises(ValueError):
+                returns.dependency_edit("npm_and_yarn", "package.json", old, new)
+
+
 class ReportTests(unittest.TestCase):
     def test_reject_traversal_duplicate_and_incomplete(self):
         for key in ("../escape", "/tmp", "11/001", "11.1", "ops-x/y"):
