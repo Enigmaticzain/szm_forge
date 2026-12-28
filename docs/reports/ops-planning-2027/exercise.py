@@ -316,6 +316,7 @@ def exercise(root, tools, source, interpreter):
                     results['controls'].append('overlapping scope refused')
                 else:
                     raise AssertionError('overlap accepted')
+                previous_secret = manager.keyring.get(key, session)
                 manager.transfer(key,session_id=session,to_holder='replacement',to_session_id='next-'+key)
                 session = 'next-'+key
                 assert manager.held_here(key)==session
@@ -347,6 +348,13 @@ def exercise(root, tools, source, interpreter):
                     results['observations'][key] = replay([path])
                 write(returns.path(key).with_name('fixture.txt'),b'Only tests receipt transport. No credit.\n')
                 tested = commit('Synthetic fixture '+key)
+            if j == 0:
+                assert previous_secret
+                refuse(lambda: manager.submit(key, session_id=token['session_id'], token=previous_secret,
+                                               branch=branch, base=base, tested=tested, continues=lambda _: False),
+                       'stale owner')
+                assert key not in manager.receipts() and manager.held_here(key) == session
+                results['controls'].append('former owner could not stamp after transfer')
             receipt = manager.submit(key,session_id=session,branch=branch,base=base,tested=tested,continues=lambda s:False)
             data = returns.template(key,base,tested)
             data.update({k:'Transport fixture only' for k in returns.TEXT})

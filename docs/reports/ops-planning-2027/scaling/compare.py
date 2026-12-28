@@ -128,10 +128,26 @@ def calculate():
                     str(n):scale(groups,n,sample['seconds']) for n in model.old.TEAMS})
 
 
-def verify_git():
-    replay = json.loads((HERE/'git-replay.json').read_text())['sets']
+def verify_git(name='git-replay.json', record=None):
+    if record is None:
+        record = json.loads((HERE/name).read_text())
+    check('No production credit' in record['scope'] and record['ownership']==adopt.PIN,
+          'Wrong rehearsal basis')
+    replay = record['sets']
     check(len(replay)==2 and replay[0]['received']==replay[1]['input'], 'Broken receiving chain')
     for i,item in enumerate(replay,1):
+        controls = {'duplicate owner refused', 'overlapping scope refused', 'replacement acquired original branch',
+                    'failed CI routed and exact head rechecked', 'duplicate PR held',
+                    'wrong receiving tree refused', 'old report rejected on new base',
+                    'indexed permission loss, review refusal, moved branch and failed receiving CI held',
+                    'changed receipt and superseding PR held, resolver verified one subsequent group'}
+        if name=='transfer.json':
+            controls.add('former owner could not stamp after transfer')
+        if i==1:
+            controls.add('wrong revision failed, repaired on same ID')
+        check(controls<=set(item['controls']) and item['transport_rows']==142 and item['batch']==67+i
+              and len({item['input'],item['gate_head'],item['received']})==3,
+              'Missing transfer or rejection evidence')
         h = item['history']
         check(h['append']['checked']==21 and h['rebuild']['checked']==h['warm']['reused']==21*i
               and h['warm']['checked']==0 and h['warm']['pages']==math.ceil(21*i/idx.WIDTH)
@@ -148,6 +164,7 @@ if __name__=='__main__':
     elif args.check:
         check(calculate()==json.loads((HERE/'comparison.json').read_text()),'Reconcile changed estimates')
         verify_git()
+        verify_git('transfer.json')
         print('Verified four full-program contention runs, replay, recovery and forecasts')
     else:
         print(json.dumps(calculate(),indent=2))

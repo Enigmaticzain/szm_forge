@@ -1,0 +1,59 @@
+{
+  "actions": [
+    "view",
+    "download",
+    "modify",
+    "local use",
+    "commercial use",
+    "redistribute",
+    "export",
+    "convert",
+    "train",
+    "derived dataset"
+  ],
+  "decisions": {
+    "hold": 3067,
+    "incompatible": 3
+  },
+  "earlier_holds": 81,
+  "incompatible": [
+    "lead/MOD-0008",
+    "lead/SRC-1064",
+    "lead/SRC-1065"
+  ],
+  "measured_comparisons": 23,
+  "missing_fields": {
+    "alternatives": 135,
+    "dependencies": 204,
+    "direct annual selection": 168,
+    "docs": 137,
+    "hardware": 213,
+    "install": 221,
+    "integration": 218,
+    "license": 123,
+    "limits": 115,
+    "maintenance": 146,
+    "method": 126,
+    "obligations": 193,
+    "risks": 221,
+    "symbol": 135,
+    "terms": 45,
+    "tests": 221,
+    "verified": 43
+  },
+  "modules": 8,
+  "planning_status": {
+    "candidate": 12,
+    "gap": 623,
+    "held": 10,
+    "partial": 395
+  },
+  "records": {
+    "annual file": 107,
+    "dataset": 20,
+    "discovery": 115,
+    "implementation": 65
+  },
+  "revision": "694cb7d66c16deac635892aa600bacf23070368e",
+  "sha256": "021f0d1dd1ee95ff7911601bdfdf189a8f46729a052f9aefde4a7c2278de6c94"
+}

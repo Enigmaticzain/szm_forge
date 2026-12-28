@@ -1,5 +1,6 @@
 """Resolve a single batch from protected history. No local cursor, approval or merge switch."""
 import argparse
+from datetime import datetime, timezone
 from hashlib import sha256
 import json
 from pathlib import Path
@@ -82,7 +83,43 @@ def load_at(sha, path):
     return returns.parse(git('show', f'{sha}:{path}'))
 
 
-def legacy(snapshot, task=None):
+def build_observation(sha, live):
+    """Advisory only. A passing workflow does not identify an installed package."""
+    details = dict(revision=sha, full_build='unverified', installed_package='unverified',
+                   checks=f'https://github.com/{REPO}/commit/{sha}/checks')
+    if not live:
+        return details
+    require(plan.SHA.fullmatch(sha), 'Invalid build input')
+    response = json.loads(subprocess.check_output(
+        ['gh', 'api', f'repos/{REPO}/commits/{sha}/check-runs?per_page=100'],
+        cwd=plan.ROOT, timeout=60, text=True), object_pairs_hook=plan.unique)
+    jobs = response['check_runs']
+    require(len(jobs)==response['total_count'] and all(row['head_sha']==sha for row in jobs),
+            'Reconcile incomplete or mismatched build inventory')
+    matches = [row for row in jobs if row['name']=='Build Full App (Linux x86_64)'
+               and (row.get('app') or {}).get('slug')=='github-actions']
+    if len(matches)==1:
+        row = matches[0]
+        details.update(full_build=(row['conclusion'] or 'unverified') if row['status']=='completed'
+                       else row['status'], run=row['html_url'])
+    details.update(observed_at=datetime.now(timezone.utc).isoformat())
+    return details
+
+
+def milestones(groups, count):
+    """Show progress by planned week. A late gate still belongs to its original cohort."""
+    weekly = {}
+    for group in groups[:count]:
+        if group[-1]['phase'] != 11:
+            week = str(group[0]['week'])
+            weekly[week] = weekly.get(week, 0) + len(group)-1
+    pending = next((g for g in groups[count:] if g[-1]['phase']==11), None)
+    return dict(target_per_week=200, accepted_by_planned_week=weekly,
+                next_monthly_gate=pending[-1]['id'] if pending else None,
+                demonstration=pending[0]['demo'] if pending else None)
+
+
+def legacy(snapshot, task=None, *, live=False):
     products = {int(k):v for k,v in snapshot['working_products'].items()}
     n = max(products)+1
     current = snapshot['current']
@@ -95,9 +132,16 @@ def legacy(snapshot, task=None):
                          owner=snapshot['claims'].get(key), receipt=snapshot['receipts'].get(key),
                          published=snapshot['published'].get(key),
                          resume=f'python3 -B scripts/plan.py --resume {key} --live')
-    workers = list(plan.cycle.execution_batches(plan.load()[0])[n])
+    jobs, record = plan.load()
+    workers = list(plan.cycle.execution_batches(jobs)[n])
     recover = list(dict.fromkeys([*workers,*snapshot['current_ids']]))
-    result = dict(mode='disabled', as_of=snapshot['read_utc'], current=current, eligible=[],
+    groups = list(annual.generate())
+    result = dict(build=build_observation(snapshot['main'], live),
+                  ownership=dict(ledger=snapshot['ledger'], active=snapshot['claims'],
+                                 live_checked=live, main_protected=snapshot['main_protected']),
+                  milestones=milestones(groups,0),
+                  environment={k:plan.context_packet(k,jobs,record,products=products)['where'] for k in recover},
+                  mode='disabled', as_of=snapshot['read_utc'], current=current, eligible=[],
                   current_workers=workers, active_ids=snapshot['current_ids'], handoffs=len(snapshot['handoffs']),
                   owner='Check the protected ledger and local work before replacement',
                   product_sha=products[n-1], control=snapshot['main'],
@@ -111,7 +155,6 @@ def legacy(snapshot, task=None):
                       repair_required='Reconcile asset permissions with server receipts, refuse duplicate identities, '
                                       'resolve the receiving TypeScript failure and obtain fresh independent replay.')
     if task in rows:
-        jobs, record = plan.load()
         packet = plan.context_packet(task,jobs,record,products=products)
         packet.pop('note',None)  # Historic instructions can describe a superseded starting state.
         result.update(assignment=rows[task], card=packet['brief'], packet=packet,
@@ -121,7 +164,7 @@ def legacy(snapshot, task=None):
                                      'Do not launch from an earlier brief or an out-of-order PR.',
                       context=f'python3 -B scripts/plan.py --context {task}')
     elif task:
-        group = next((g for g in annual.generate() if any(r['id']==task for r in g)), None)
+        group = next((g for g in groups if any(r['id']==task for r in g)), None)
         require(group, 'Use a current recovery or annual ID')
         row = next(r for r in group if r['id']==task)
         result.update(preview=brief(group,row), annual_product_sha=None)
@@ -477,7 +520,8 @@ def resolve(*,rebuild=False,report=None):
             'Ownership changed during verification')
     require(returns.pull_requests()==pulls,'PR inventory changed during verification')
     if report is not None:
-        report.update(history=stats,accepted=progress(groups,stats['batches']),verified_main=main)
+        report.update(history=stats,accepted=progress(groups,stats['batches']),verified_main=main,
+                      milestones=milestones(groups,stats['batches']))
     if group is None:
         require(protection(finish)==main and all(k.startswith('ops-') for k in active),'Reconcile final claims')
         return None
@@ -531,6 +575,7 @@ def board(context, args):
     n = group[-1]['set']
     result = dict(mode='protected', current=queue['set'], product_sha=base, eligible=queue['write'],
                   queue=queue, assignments=details, integration=gate,
+                  environment={r['id']:r['environment'] for r in group},
                   next=(n+1 if n<599 else 'close') if queue['set'].endswith('B') else gate.split('.')[0],
                   recovery='Preserve branch and report. Transfer ownership, retest the failed control and restamp.',
                   route='Independent review per worker. Combine exact released heads. Only the reviewed B may merge.')
@@ -582,5 +627,5 @@ def cli(argv):
         if args.live:
             jobs, _ = plan.load()
             snap = transition.check_remote(snap,jobs)
-        result = legacy(snap,args.task)
+        result = legacy(snap,args.task,live=args.live)
     print(json.dumps(result,ensure_ascii=False,indent=2))

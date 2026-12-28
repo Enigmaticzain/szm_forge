@@ -20,6 +20,16 @@ class Workload(unittest.TestCase):
             self.assertGreater(t['indexed_original_serial']['core'],t['prior_model_core'])
             self.assertLess(t['indexed_original_serial']['core'],10400)
 
+    def test_transfer_and_refusal_evidence(self):
+        obj = json.loads((c.HERE/'transfer.json').read_text())
+        c.verify_git('transfer.json', obj)
+        for row in obj['sets']:
+            for text in ['former owner could not stamp after transfer', 'wrong receiving tree refused']:
+                row['controls'].remove(text)
+                with self.assertRaisesRegex(ValueError, 'Missing transfer'):
+                    c.verify_git('transfer.json', obj)
+                row['controls'].append(text)
+
     def test_recorded_controls(self):
         track = json.loads((c.HERE/'20.json').read_text())
         c.verify_load(track,20)

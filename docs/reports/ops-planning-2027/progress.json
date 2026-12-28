@@ -315,12 +315,27 @@
   },
   "scale_checkpoint": {
     "previous": "d396f27d51d3c5d6165ee61451f1bbeca435b36c",
-    "status": "Reconstructing after workspace loss. No production authority.",
+    "status": "Planning review only. This checkpoint supersedes all earlier operational summaries. Keep annual dispatch disabled.",
     "done": [
-      "Restored the authenticated SQLite journal and batched evidence reads with refusal tests."
+      "Preserved 10,980 records, 10,400 core workers and 38,586 edges. Verified four product inventories and 48 assigned regression controls.",
+      "Implemented historical index, replay and rebuild, live permission and review refresh, fail-closed drift checks and diagnostic audit. See scaling/README.md and scripts/annual_index.py.",
+      "Exercised four full loads and two disposable Git rehearsals, including rejection of former claimant. Forecast remains below 200 core accepts per week.",
+      "Retained failed #216. Tested narrow report-only control proposal and receiving continuation in isolation. See legacy/TRANSITION.md.",
+      "Replayed owner combination and 108 experiments including EXP-0231. Pinned 12 unqualified candidates. Crosswalk in reconstruction/REGISTER.md. No new grants.",
+      "Live board at 2026-12-28 01:19 UTC showed no claims or annual eligibility. Main unprotected. Full Linux workflow passed. No installed build verification."
     ],
     "next": [
-      "Connect protected resolver, remeasure four cohorts, rerun fixture checks and specialist comparisons, close planning matrix, verify and stamp separately."
-    ]
+      "Reconcile each row of acceptance.json, verify replacement drill, test the combined adapter and refresh the tested return on #156.",
+      "Use python3 -B scripts/plan.py --annual operate --task 13B.001 --live before relying on the snapshot. Keep the existing branch and Codex 4 independent review."
+    ],
+    "pins": {
+      "main": "ff73ca64526cb29b796ae9584efe8f7393f80638",
+      "issued": "0ce7052bbedc9631c40f22b3e83373360ef70af0",
+      "pr157": "0b025df5bba1f5231579585f610ba5debab4b39b",
+      "pr158": "694cb7d66c16deac635892aa600bacf23070368e",
+      "pr160": "18867c4aeb29e6c5cf91f1c3c017e1b2154c5723",
+      "pr216_failed": "49626091ad992ff7d7ea64bb15790cba5416b7ab",
+      "pr234": "20c50ff7546f9a5c2827d0c0a9fadb0d7f0a2d98"
+    }
   }
 }

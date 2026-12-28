@@ -149,6 +149,38 @@ class Operator(unittest.TestCase):
         self.assertEqual(rt.progress(groups,532),dict(core=10400,monthly=48,integrations=532,
                                                      target_core=10400,last_verified='599B.001'))
 
+    def test_full_build_bound_to_main_and_separate_from_package(self):
+        run = dict(name='Build Full App (Linux x86_64)', head_sha=self.base,
+                   app=dict(slug='github-actions'), status='completed', conclusion='success', html_url='job')
+        with patch.object(rt.subprocess,'check_output') as call:
+            self.assertEqual(rt.build_observation(self.base,False)['full_build'],'unverified')
+            call.assert_not_called()
+            for rows, expected in [([run], 'success'), ([run,run], 'unverified'), ([], 'unverified'),
+                                   ([run | dict(app=None)],'unverified'),
+                                   ([run | dict(status='queued')],'queued')]:
+                call.return_value = json.dumps(dict(total_count=len(rows), check_runs=rows))
+                status = rt.build_observation(self.base,True)
+                self.assertEqual(status['full_build'], expected)
+                self.assertEqual(status['installed_package'], 'unverified')
+            for data in (dict(total_count=1,check_runs=[run | dict(head_sha='other')]),
+                         dict(total_count=2,check_runs=[run])):
+                call.return_value = json.dumps(data)
+                with self.assertRaisesRegex(ValueError,'inventory'):
+                    rt.build_observation(self.base,True)
+
+    def test_founder_milestones_exclude_monthly_and_unverified_work(self):
+        groups = list(annual.generate())
+        board = rt.legacy(transition.latest())
+        self.assertFalse(board['ownership']['live_checked'])
+        self.assertEqual(set(board['environment']),set(board['recovery']))
+        self.assertEqual(board['milestones']['accepted_by_planned_week'],{})
+        self.assertEqual(board['milestones']['next_monthly_gate'],'108B.001')
+        self.assertEqual(rt.milestones(groups,41)['accepted_by_planned_week'],
+                         {str(n):200 for n in range(1,5)})
+        final = rt.milestones(groups,532)
+        self.assertIsNone(final['next_monthly_gate'])
+        self.assertEqual(final['accepted_by_planned_week'],{str(n):200 for n in range(1,53)})
+
     def test_migration_binds_owner_review_product_tree_and_ancestry(self):
         policy = dict(activation_pr=40,bridge='5'*40)
         sha, head = '1'*40, '2'*40

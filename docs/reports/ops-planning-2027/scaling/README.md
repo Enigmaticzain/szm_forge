@@ -23,6 +23,8 @@ Each cohort ran in a separate process on this Linux cloud worker with Python 3.1
 
 The [disposable Git rehearsal](git-replay.json) measured actual repository checks with simulated GitHub responses. After 68B the exhaustive, first indexed, warm and independent rebuild times were 2.2635, 2.3152, 0.0408 and 2.2855 seconds respectively. After 69B the same operations took 3.9367, 2.0984, 0.0305 and 3.8191 seconds. The second append checked 21 new records and reused 21. Neither trial establishes WAN timing or earns engineering credit.
 
+A [second isolated run](transfer.json) kept the former session and its credential in memory, transferred the original branch and attempted to submit the new tested commit as the former owner. Both attempts failed as stale before any receipt was created. The replacement then stamped the exact revision. At 42 records this repetition took 4.3777 seconds exhaustive, 0.0288 warm and 4.504 to rebuild. Its 47.335-second restart includes forced failures, repeated replays and recovery. No credentials were logged. Both transport trials use the earlier product and research controls. For the separate latest owner comparison see [combined](../combined/README.md).
+
 Each cold pass started from 10,975 IDs. The append admitted only the four final monthly checks and their gate, the last five IDs. A full warm pass read all fresh witnesses and skipped 10,980 deep checks. A dependency change at 334B replayed 5,490 records. Revocation on the second PR stopped at 68B and invalidated all 532 batches. Recovery and an independent rebuild each verified 10,980. Times are seconds. Memory is the peak Linux process RSS including claim tests.
 
 | Clients | Individual | Cold | Append | Full warm | Changed | Denied | Recovery | Rebuild | Peak KiB |
