@@ -1,0 +1,82 @@
+{
+  "task": "11.018",
+  "measured_at": "2026-12-24T17:38:58Z",
+  "revisions": {
+    "branch_point": "d460619d3b59452c34334a6e7846a3cb313b80fb",
+    "tested": "d460619d3b59452c34334a6e7846a3cb313b80fb",
+    "issued_set11_source": "6515c4fb1ff9a105d3aaec0c0aec6fb7a806c4bd",
+    "prior_linux_package_build": "b820db30d80e690c9a2c93386ebfff835a00dc05"
+  },
+  "environment": {
+    "os": "Linux x86_64 (sandbox)",
+    "node": "v22.22.3",
+    "npm": "10.9.8",
+    "vitest": "4.1.10",
+    "three": "0.185.1",
+    "harness": "vitest jsdom + WebGL2 context shim (same browser harness as 10.019); no GPU browser in sandbox, puppeteer Chrome download blocked by egress allowlist"
+  },
+  "fixture": {
+    "path": "new ui/src/components/assets/fixtures/owned_box0p1_scale2.glb",
+    "sha256": "547fa912b6af5acc4d4d73f981270cdb72f653fe774d6a8b1cd0493a26f78812",
+    "bytes": 1632,
+    "glb_version": 2,
+    "generator": "szm-forge 10.019 owned fixture generator",
+    "nodes": [
+      { "name": "scale2-root", "scale": [2, 2, 2], "children": [1] },
+      { "name": "box-0p1m", "mesh": 0 }
+    ],
+    "position_accessor_min_m": [-0.05, -0.05, -0.05],
+    "position_accessor_max_m": [0.05, 0.05, 0.05],
+    "local_size_m": 0.1,
+    "independent_expectation_m": 0.2,
+    "independent_expectation_mm": 200.0
+  },
+  "suite_runs": [
+    {
+      "command": "cd \"new ui\" && node_modules/.bin/vitest run --maxWorkers=1 --no-file-parallelism src/components/assets/GltfPreview.test.tsx",
+      "exit_code": 0,
+      "tests_passed": 24,
+      "tests_failed": 0,
+      "run": 1
+    },
+    {
+      "command": "cd \"new ui\" && node_modules/.bin/vitest run --maxWorkers=1 --no-file-parallelism src/components/assets/GltfPreview.test.tsx",
+      "exit_code": 0,
+      "tests_passed": 24,
+      "tests_failed": 0,
+      "run": 2
+    },
+    {
+      "command": "cd \"new ui\" && node_modules/.bin/vitest run --maxWorkers=1 --no-file-parallelism src/components/assets/",
+      "exit_code": 0,
+      "tests_passed": 43,
+      "tests_failed": 0,
+      "note": "GltfPreview 24 + SurfaceSample 19 (surrounding regression)"
+    }
+  ],
+  "standalone_measurement": {
+    "method": "scratch node script (removed after run): GLTFLoader.parseAsync(fixture) -> Box3.setFromObject(scene).getSize(), no product code",
+    "world_size_m": [0.2, 0.2, 0.2],
+    "world_size_mm": "200.0 x 200.0 x 200.0 mm",
+    "root_scale": [2, 2, 2],
+    "negative_control_root_scale_forced": [1, 1, 1],
+    "negative_control_world_size_mm": "100.0 x 100.0 x 100.0 mm",
+    "negative_control_interpretation": "scale-1 control must not read 200.0 mm; it does not, so the 200 mm result is attributable to the scale-2 parent"
+  },
+  "panel_observations_from_suite": {
+    "size_readout": "200.0 × 200.0 × 200.0 mm",
+    "resources": { "meshes": 1, "geometries": 1, "materials": 1, "textures": 0 },
+    "renderer_geometries_while_open": ">= 1",
+    "source_link_href": "docs/reports/10.019/report.md",
+    "identity": "owned/box0p1-scale2 @ r1",
+    "visual_only_badge": "present",
+    "missing_required_extension_code": "missing-required-extension",
+    "loader_parse_called_on_rejection": false,
+    "disposal_cycles": 3,
+    "live_geometries_after_close_each_cycle": 0,
+    "renderer_info_geometries_after_close_each_cycle": 0,
+    "per_cycle_resources": [1, 1, 1],
+    "eligibility_after_preview": { "preview": true, "collision": false, "dynamics": false, "manufacture": false },
+    "simulation_enabled_after_preview": false
+  }
+}

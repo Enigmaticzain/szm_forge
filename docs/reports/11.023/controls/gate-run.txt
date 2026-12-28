@@ -1,0 +1,83 @@
+=== control-1 complete offline receipt must pass
+$ bash scripts/smoke_desktop_linux.sh --bench-gate docs/reports/11.023/controls/complete-offline.json
+Gate evaluation of docs/reports/11.023/controls/complete-offline.json:
+  [OK  ] cold_ready_ms: 783 (limit 12000)
+  [OK  ] warm_ready_ms: 267 (limit 5000)
+  [OK  ] app_peak_rss_mb: 18.3 (limit 512)
+  [OK  ] frame_p95_ms: 116.6 (limit 180)
+  [OK  ] cancel_latency_ms: 54.18 (limit 500)
+  [OK  ] pattern_total_ms: 5.93 (limit 1000)
+  [OK  ] network_isolation: netns (external interfaces: []) (limit netns with no external interfaces)
+  [OK  ] fixture_restored_after_reopen: True (limit True)
+Gate passed.
+exit=0
+
+=== control-2 impossible 1 ms cold budget must fail
+$ env SZM_SMOKE_BENCH_MAX_COLD_MS=1 bash scripts/smoke_desktop_linux.sh --bench-gate docs/reports/11.023/controls/complete-offline.json
+Gate FAILED.
+Gate evaluation of docs/reports/11.023/controls/complete-offline.json:
+  [FAIL] cold_ready_ms: 783 (limit 1)
+  [OK  ] warm_ready_ms: 267 (limit 5000)
+  [OK  ] app_peak_rss_mb: 18.3 (limit 512)
+  [OK  ] frame_p95_ms: 116.6 (limit 180)
+  [OK  ] cancel_latency_ms: 54.18 (limit 500)
+  [OK  ] pattern_total_ms: 5.93 (limit 1000)
+  [OK  ] network_isolation: netns (external interfaces: []) (limit netns with no external interfaces)
+  [OK  ] fixture_restored_after_reopen: True (limit True)
+exit=1
+
+=== control-3 missing frame field must fail
+$ bash scripts/smoke_desktop_linux.sh --bench-gate docs/reports/11.023/controls/missing-frame.json
+Gate FAILED.
+Gate evaluation of docs/reports/11.023/controls/missing-frame.json:
+  [OK  ] cold_ready_ms: 783 (limit 12000)
+  [OK  ] warm_ready_ms: 267 (limit 5000)
+  [OK  ] app_peak_rss_mb: 18.3 (limit 512)
+  [FAIL] frame_p95_ms: None (limit 180)
+  [OK  ] cancel_latency_ms: 54.18 (limit 500)
+  [OK  ] pattern_total_ms: 5.93 (limit 1000)
+  [OK  ] network_isolation: netns (external interfaces: []) (limit netns with no external interfaces)
+  [OK  ] fixture_restored_after_reopen: True (limit True)
+exit=1
+
+=== control-4 skipped pattern workload must fail
+$ bash scripts/smoke_desktop_linux.sh --bench-gate docs/reports/11.023/controls/skipped-pattern.json
+Gate FAILED.
+Gate evaluation of docs/reports/11.023/controls/skipped-pattern.json:
+  [OK  ] cold_ready_ms: 783 (limit 12000)
+  [OK  ] warm_ready_ms: 267 (limit 5000)
+  [OK  ] app_peak_rss_mb: 18.3 (limit 512)
+  [OK  ] frame_p95_ms: 116.6 (limit 180)
+  [OK  ] cancel_latency_ms: 54.18 (limit 500)
+  [FAIL] pattern_total_ms: None (limit 1000)
+  [OK  ] network_isolation: netns (external interfaces: []) (limit netns with no external interfaces)
+  [OK  ] fixture_restored_after_reopen: True (limit True)
+exit=1
+
+=== control-5 skipped fixture restore must fail
+$ bash scripts/smoke_desktop_linux.sh --bench-gate docs/reports/11.023/controls/skipped-restore.json
+Gate FAILED.
+Gate evaluation of docs/reports/11.023/controls/skipped-restore.json:
+  [OK  ] cold_ready_ms: 783 (limit 12000)
+  [OK  ] warm_ready_ms: 267 (limit 5000)
+  [OK  ] app_peak_rss_mb: 18.3 (limit 512)
+  [OK  ] frame_p95_ms: 116.6 (limit 180)
+  [OK  ] cancel_latency_ms: 54.18 (limit 500)
+  [OK  ] pattern_total_ms: 5.93 (limit 1000)
+  [OK  ] network_isolation: netns (external interfaces: []) (limit netns with no external interfaces)
+  [FAIL] fixture_restored_after_reopen: False (limit True)
+exit=1
+
+=== control-6 online (no netns) run must fail
+$ bash scripts/smoke_desktop_linux.sh --bench-gate docs/reports/11.023/controls/online-run.json
+Gate FAILED.
+Gate evaluation of docs/reports/11.023/controls/online-run.json:
+  [OK  ] cold_ready_ms: 783 (limit 12000)
+  [OK  ] warm_ready_ms: 267 (limit 5000)
+  [OK  ] app_peak_rss_mb: 18.3 (limit 512)
+  [OK  ] frame_p95_ms: 116.6 (limit 180)
+  [OK  ] cancel_latency_ms: 54.18 (limit 500)
+  [OK  ] pattern_total_ms: 5.93 (limit 1000)
+  [FAIL] network_isolation: disabled (external interfaces: []) (limit netns with no external interfaces)
+  [OK  ] fixture_restored_after_reopen: True (limit True)
+exit=1

@@ -1,0 +1,296 @@
+{
+  "product_sha": "6515c4fb1ff9a105d3aaec0c0aec6fb7a806c4bd",
+  "usda_sha256": "417e93875e9c686bd4499ab6191da85d464cc7f06a6bfdaaf61205f97ae2c346",
+  "project_sha256": "8aa6421bb4a5ba535ed00ed94edbc5bcf94240ca4ab2bdfd3a9598465df30d7d",
+  "metersPerUnit": 1.0,
+  "prims_stage": {
+    "Box_1": {
+      "translate": [
+        0.05,
+        0.0,
+        0.0
+      ],
+      "extent": [
+        [
+          -0.05,
+          -0.05,
+          -0.05
+        ],
+        [
+          0.05,
+          0.05,
+          0.05
+        ]
+      ]
+    },
+    "Cube_10x10": {
+      "translate": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "extent": [
+        [
+          -0.005,
+          0.0,
+          -0.005
+        ],
+        [
+          0.005,
+          0.01,
+          0.005
+        ]
+      ]
+    }
+  },
+  "prims_metres": {
+    "Box_1": {
+      "translate_m": [
+        0.05,
+        0.0,
+        0.0
+      ],
+      "size_m_from_extent": [
+        0.1,
+        0.1,
+        0.1
+      ],
+      "size_m_from_points": [
+        0.1,
+        0.1,
+        0.1
+      ],
+      "points_bounds_m": [
+        [
+          -0.05,
+          -0.05,
+          -0.05
+        ],
+        [
+          0.05,
+          0.05,
+          0.05
+        ]
+      ]
+    },
+    "Cube_10x10": {
+      "translate_m": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "size_m_from_extent": [
+        0.01,
+        0.01,
+        0.01
+      ],
+      "size_m_from_points": [
+        0.01,
+        0.01,
+        0.01
+      ],
+      "points_bounds_m": [
+        [
+          -0.005,
+          0.0,
+          -0.005
+        ],
+        [
+          0.005,
+          0.01,
+          0.005
+        ]
+      ]
+    }
+  },
+  "stored_project_metres": {
+    "obj_1798133914454": {
+      "name": "Box 1",
+      "lengthUnit": "mm",
+      "size_m": [
+        0.1,
+        0.1,
+        0.1
+      ],
+      "position_m": [
+        0.05,
+        0.0,
+        0.0
+      ]
+    },
+    "import_1798133916138": {
+      "name": "Cube 10x10",
+      "lengthUnit": "m",
+      "size_m": [
+        0.009999999776482582,
+        0.009999999776482582,
+        0.009999999776482582
+      ],
+      "position_m": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    }
+  },
+  "checks": [
+    {
+      "check": "stage metersPerUnit == 1 (metre stage)",
+      "observed": 1.0,
+      "expected": 1.0,
+      "tolerance": 0.0,
+      "pass": true
+    },
+    {
+      "check": "Box_1 size from extent (metres)",
+      "observed": [
+        0.1,
+        0.1,
+        0.1
+      ],
+      "expected": [
+        0.1,
+        0.1,
+        0.1
+      ],
+      "tolerance": 1e-06,
+      "pass": true
+    },
+    {
+      "check": "Box_1 size from points bounds (metres)",
+      "observed": [
+        0.1,
+        0.1,
+        0.1
+      ],
+      "expected": [
+        0.1,
+        0.1,
+        0.1
+      ],
+      "tolerance": 1e-06,
+      "pass": true
+    },
+    {
+      "check": "Box_1 translate (metres)",
+      "observed": [
+        0.05,
+        0.0,
+        0.0
+      ],
+      "expected": [
+        0.05,
+        0.0,
+        0.0
+      ],
+      "tolerance": 1e-06,
+      "pass": true
+    },
+    {
+      "check": "Box_1 stored size converted to metres == USDA size",
+      "observed": [
+        0.1,
+        0.1,
+        0.1
+      ],
+      "expected": [
+        0.1,
+        0.1,
+        0.1
+      ],
+      "tolerance": 1e-06,
+      "pass": true
+    },
+    {
+      "check": "Box_1 stored position converted to metres == USDA translate",
+      "observed": [
+        0.05,
+        0.0,
+        0.0
+      ],
+      "expected": [
+        0.05,
+        0.0,
+        0.0
+      ],
+      "tolerance": 1e-06,
+      "pass": true
+    },
+    {
+      "check": "Cube_10x10 size from extent (metres)",
+      "observed": [
+        0.01,
+        0.01,
+        0.01
+      ],
+      "expected": [
+        0.01,
+        0.01,
+        0.01
+      ],
+      "tolerance": 1e-06,
+      "pass": true
+    },
+    {
+      "check": "Cube_10x10 size from points bounds (metres)",
+      "observed": [
+        0.01,
+        0.01,
+        0.01
+      ],
+      "expected": [
+        0.01,
+        0.01,
+        0.01
+      ],
+      "tolerance": 1e-06,
+      "pass": true
+    },
+    {
+      "check": "Cube_10x10 translate (metres)",
+      "observed": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "expected": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tolerance": 1e-06,
+      "pass": true
+    },
+    {
+      "check": "Cube_10x10 stored size converted to metres == USDA size",
+      "observed": [
+        0.009999999776482582,
+        0.009999999776482582,
+        0.009999999776482582
+      ],
+      "expected": [
+        0.01,
+        0.01,
+        0.01
+      ],
+      "tolerance": 1e-06,
+      "pass": true
+    },
+    {
+      "check": "Cube_10x10 stored position converted to metres == USDA translate",
+      "observed": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "expected": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tolerance": 1e-06,
+      "pass": true
+    }
+  ],
+  "pass": true
+}

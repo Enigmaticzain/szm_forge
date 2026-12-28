@@ -16,7 +16,9 @@ Lengths are millimetres; density is kg/m^3. CadQuery is Apache-2.0 and the
 OCCT distribution has additional upstream licensing notices; deployers must
 ship the exact notices for their chosen OCP wheel and OCCT libraries.
 
-Run:  .venv/bin/uvicorn cad_service.main:app --host 0.0.0.0 --port 8010
+Run:  .venv/bin/uvicorn cad_service.main:app --host 127.0.0.1 --port 8010
+(Containers may pass --host 0.0.0.0 together with SZM_CAD_CORS_ORIGINS; see
+docs/security/LOCAL_SERVICE_SECURITY.md.)
 """
 
 from __future__ import annotations
@@ -27,12 +29,17 @@ import io
 import json
 import math
 import os
+import re
+import sqlite3
 import tempfile
 import threading
+import time
 import uuid
 from collections import OrderedDict
 from pathlib import Path
 from typing import Annotated, Any, Dict, List, Literal, Optional, Tuple, Union
+
+from cad_service.input_guard import UntrustedInputError, validate_dxf_text
 
 from fastapi import Body, FastAPI, HTTPException, Query
 from fastapi.exceptions import RequestValidationError
@@ -55,7 +62,7 @@ from cad_service.documents import (
 )
 from cad_service import bounds as _bounds, contact_classification, result_validity
 from cad_service.assembly_report import build_assembly_report
-from cad_service.plate import PlateHistory
+from cad_service.plate import CenterDatum, FeatureId, PlateHistory, ThroughHole
 
 try:
     from .capability import get_capabilities as _get_capabilities
@@ -88,11 +95,43 @@ except Exception as _exc:  # noqa: BLE001
     _KERNEL_DETAIL = f"manifold3d + trimesh {trimesh.__version__} (headless; cadquery unavailable: {type(_exc).__name__})"
 
 app = FastAPI(title="SZM Forge CAD Kernel Service", version="0.2.0")
+
+# Local-service boundary (see docs/security/LOCAL_SERVICE_SECURITY.md): the CAD
+# kernel is a privileged local process, so browser access is limited to the
+# local SZM UI origins instead of every website the user has open. Port 8000
+# is the packaged desktop app's own UI origin (scripts/smoke_desktop_linux.sh
+# SZM_SMOKE_API_URL); without it the served Workshop UI cannot call this
+# service from the browser in non-packaged/proxied modes.
+_DEFAULT_UI_ORIGINS = [
+    "http://localhost:3000",
+    "http://127.0.0.1:3000",
+    "http://localhost:5173",
+    "http://127.0.0.1:5173",
+    "http://localhost:8000",
+    "http://127.0.0.1:8000",
+    "http://localhost:8080",
+    "http://127.0.0.1:8080",
+]
+
+
+def resolve_cors_origins(raw: str | None = None) -> List[str]:
+    """Return the effective CORS allowlist (wildcard requires explicit opt-in)."""
+    value = (raw if raw is not None else os.environ.get("SZM_CAD_CORS_ORIGINS", "")).strip()
+    if value == "*":
+        return ["*"]
+    origins = [item.strip() for item in value.split(",") if item.strip()]
+    return origins or list(_DEFAULT_UI_ORIGINS)
+
+
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
-    allow_methods=["*"],
-    allow_headers=["*"],
+    allow_origins=resolve_cors_origins(),
+    allow_credentials=False,
+    # The origin allowlist above is the boundary; the method list must still
+    # cover the real API (document create/update uses POST + PUT from the
+    # browser workbench). Restricting methods broke PUT preflights.
+    allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+    allow_headers=["Authorization", "Content-Type", "X-Request-ID"],
 )
 
 
@@ -287,6 +326,10 @@ try:  # package context (uvicorn cad_service.main:app)
         PulleySpec, ShaftSpec, SpringSpec, BearingSpec, ProfileSpec, TSlotSpec,
         STANDARD_SPEC_KINDS, build_standard, CATALOG, SOURCES, _presets,
         catalog_option_sets, catalog_parameter_ranges, m8_trace_records, thread_diameter_pitch,
+        ALLOWED_USES, part_source_manifest, build_pack, build_notice,
+        validate_part_source, is_approved_for_use, synthetic_family,
+        filter_pack_records, _catalogue_provenance,
+        catalogue_variants, synthetic_catalogue_variants,
     )
 except ImportError:  # flat context (uvicorn main:app inside cad_service/)
     from standard_parts import (  # type: ignore[no-redef]
@@ -294,6 +337,10 @@ except ImportError:  # flat context (uvicorn main:app inside cad_service/)
         PulleySpec, ShaftSpec, SpringSpec, BearingSpec, ProfileSpec, TSlotSpec,
         STANDARD_SPEC_KINDS, build_standard, CATALOG, SOURCES, _presets,
         catalog_option_sets, catalog_parameter_ranges, m8_trace_records, thread_diameter_pitch,
+        ALLOWED_USES, part_source_manifest, build_pack, build_notice,
+        validate_part_source, is_approved_for_use, synthetic_family,
+        filter_pack_records, _catalogue_provenance,
+        catalogue_variants, synthetic_catalogue_variants,
     )
 
 
@@ -342,12 +389,99 @@ class AssemblyItem(BaseModel):
         return self
 
 
-class MateRule(BaseModel):
-    """Explicitly mark a pair whose touching state is an intended mate."""
+class MatePortReference(BaseModel, extra="forbid"):
+    """An authored, occurrence-local selection of a feature port.
 
+    The semantic ``feature_id``/``port_id`` pair is the authority: resolver
+    code looks the feature up in the regenerated history first and only then
+    checks B-rep face evidence. ``face_ref`` is accepted as legacy evidence
+    shorthand (``"<feature_id>/<port_id>"``) and is normalised into the same
+    semantic fields; a raw face index or a nearest-face guess is never stored
+    or used. When the target feature is deleted or suppressed the reference
+    is preserved verbatim in the saved spec and reported unresolved, so the
+    user can restore the feature or explicitly repoint the mate.
+    """
+
+    occurrence_id: str = Field(..., min_length=1, max_length=120)
+    feature_id: Optional[FeatureId] = None
+    port_id: str = Field(default="wall", pattern=r"^[a-z][a-z0-9_-]{0,63}$")
+    datum_id: Optional[FeatureId] = None
+    face_ref: Optional[str] = Field(
+        default=None, max_length=160,
+        description="Legacy '<feature_id>/<port_id>' evidence; normalised into feature_id/port_id",
+    )
+    expected_axis_local: Optional[List[float]] = Field(
+        default=None, description="Expected port axis direction in the occurrence-local frame"
+    )
+    expected_diameter_mm: Optional[PositiveMM] = Field(
+        default=None, description="Expected port diameter in mm (evidence filter for legacy refs)"
+    )
+
+    @field_validator("expected_axis_local")
+    @classmethod
+    def _expected_axis_is_a_direction(cls, value):
+        if value is None:
+            return value
+        if len(value) != 3 or any(not math.isfinite(float(v)) for v in value):
+            raise ValueError("expected_axis_local must be three finite numbers")
+        if math.sqrt(sum(float(v) * float(v) for v in value)) <= 1e-12:
+            raise ValueError("expected_axis_local must be a non-zero direction")
+        return [float(v) for v in value]
+
+    @model_validator(mode="after")
+    def _normalise_face_ref(self):
+        if self.face_ref:
+            if "/" in self.face_ref:
+                feature_part, _, port_part = self.face_ref.partition("/")
+                if not feature_part or not port_part or "/" in port_part:
+                    raise ValueError("face_ref must be '<feature_id>/<port_id>'")
+            else:
+                feature_part, port_part = self.face_ref, None
+            if not (1 <= len(feature_part) <= 64 and all(
+                    ch.isalnum() or ch in "_:-" for ch in feature_part)):
+                raise ValueError("face_ref feature must match the feature-id pattern")
+            if port_part is not None and not (1 <= len(port_part) <= 64
+                                             and "a" <= port_part[0] <= "z"
+                                             and all(ch.isalnum() or ch in "_-" for ch in port_part)):
+                raise ValueError("face_ref port must match the port-id pattern")
+            if self.feature_id is not None and self.feature_id != feature_part:
+                raise ValueError(
+                    f"face_ref feature {feature_part!r} disagrees with feature_id {self.feature_id!r}"
+                )
+            self.feature_id = feature_part  # type: ignore[assignment]
+            if port_part:
+                self.port_id = port_part
+        return self
+
+
+class MateRule(BaseModel):
+    """Explicitly mark a pair whose touching state is an intended mate.
+
+    ``reference_a``/``reference_b`` optionally pin each side to an authored
+    feature port (for example a drilled plate's hole axis). Rules without
+    references keep the legacy occurrence-pair behaviour exactly.
+    """
+
+    id: Optional[str] = Field(default=None, min_length=1, max_length=120)
     occurrence_a: str = Field(..., min_length=1, max_length=120)
     occurrence_b: str = Field(..., min_length=1, max_length=120)
     allow_touching: Literal[True] = True
+    reference_a: Optional[MatePortReference] = None
+    reference_b: Optional[MatePortReference] = None
+
+    @model_validator(mode="after")
+    def _references_match_their_sides(self):
+        if self.reference_a is not None and self.reference_a.occurrence_id != self.occurrence_a:
+            raise ValueError(
+                "reference_a.occurrence_id must match occurrence_a "
+                f"({self.reference_a.occurrence_id!r} != {self.occurrence_a!r})"
+            )
+        if self.reference_b is not None and self.reference_b.occurrence_id != self.occurrence_b:
+            raise ValueError(
+                "reference_b.occurrence_id must match occurrence_b "
+                f"({self.reference_b.occurrence_id!r} != {self.occurrence_b!r})"
+            )
+        return self
 
 
 class MountPattern(BaseModel, allow_inf_nan=False, extra="forbid"):
@@ -369,6 +503,13 @@ class AssemblySpec(BaseModel):
     items: List[AssemblyItem] = Field(..., min_length=1, max_length=64)
     mounting: Optional[MountPattern] = None
     mate_rules: List[MateRule] = Field(default_factory=list, max_length=256)
+
+    @model_validator(mode="after")
+    def _mate_ids_are_unique_when_supplied(self):
+        supplied = [rule.id for rule in self.mate_rules if rule.id]
+        if len(supplied) != len(set(supplied)):
+            raise ValueError("mate rule ids must be unique within an assembly")
+        return self
 
 
 # Single final Spec union — must come AFTER every class that forward-references
@@ -559,6 +700,578 @@ def _measure_occurrences(
             "measurement": method,
         })
     return measured
+
+
+# ---------------------------------------------------------------------------
+# Stable mate references (assignment 17.001)
+#
+# A mate rule may pin each side to an authored feature port instead of only
+# naming two occurrences. Resolution is semantic first: the authored feature
+# is looked up in the regenerated plate history (``bore-A`` still means the
+# bore after a thickness or diameter edit, a reorder, or a reopen), and only
+# then is regenerated B-rep face evidence checked against that feature. A
+# deleted/suppressed feature, a missing supporting datum, an ambiguous face
+# set, or an evidence mismatch is reported as an unresolved reference with
+# the original selection preserved — a nearest face is never attached
+# silently. Legacy pair-only rules keep their occurrence-pair behaviour.
+# ---------------------------------------------------------------------------
+
+_MATE_AXIS_COS_TOL = 1.0 - 1e-9
+_MATE_GEOM_TOL_MM = 1e-6
+
+
+def _mate_occurrence_id(item: "AssemblyItem", index: int) -> str:
+    return str(item.id or f"occurrence-{index}")
+
+
+def _mate_unit_vector(values) -> Optional[List[float]]:
+    vector = np.asarray(values, dtype=float)
+    norm = float(np.linalg.norm(vector))
+    if vector.shape != (3,) or not math.isfinite(norm) or norm <= 1e-12:
+        return None
+    return [float(v / norm) for v in vector]
+
+
+def _mate_world_point(transform, point) -> List[float]:
+    matrix = np.asarray(transform, dtype=float)
+    local = np.asarray(point, dtype=float)
+    return [float(v) for v in (matrix[:3, :3] @ local + matrix[:3, 3])]
+
+
+def _mate_world_axis(transform, axis) -> Optional[List[float]]:
+    matrix = np.asarray(transform, dtype=float)
+    return _mate_unit_vector(matrix[:3, :3] @ np.asarray(axis, dtype=float))
+
+
+def _extrusion_center_and_zrange(extrusion: "ExtrusionSpec"):
+    points = extrusion.profile.points
+    xs = [float(p[0]) for p in points]
+    ys = [float(p[1]) for p in points]
+    thickness = float(extrusion.thickness)
+    if extrusion.direction == "negative":
+        z_lo, z_hi = -thickness, 0.0
+    elif extrusion.direction == "symmetric":
+        z_lo, z_hi = -thickness / 2.0, thickness / 2.0
+    else:
+        z_lo, z_hi = 0.0, thickness
+    center = [(min(xs) + max(xs)) / 2.0, (min(ys) + max(ys)) / 2.0, (z_lo + z_hi) / 2.0]
+    return center, [z_lo, z_hi]
+
+
+def _plate_reference_candidates(spec: "PlateSpec", reference: "MatePortReference"):
+    """Authored-history candidates for one plate side, or an unresolved reason."""
+    history = spec.history
+    rows = {row["id"]: row for row in history.report()["features"]}
+    by_id = {feature.id: feature for feature in history.features}
+    center, z_range = _extrusion_center_and_zrange(spec.extrusion)
+    feature_id = reference.feature_id
+
+    def datum_candidate(datum: CenterDatum):
+        return {
+            "feature_id": datum.id, "port_id": reference.port_id, "datum_id": datum.id,
+            "kind": "datum", "origin_mm": center, "axis_local": [0.0, 0.0, 1.0],
+            "diameter_mm": None, "z_range_mm": z_range,
+            "face_ref": f"{datum.id}/center", "source": "authored_history",
+        }
+
+    def hole_candidate(hole: ThroughHole):
+        return {
+            "feature_id": hole.id, "port_id": reference.port_id, "datum_id": hole.inputs[1],
+            "kind": "hole", "origin_mm": center, "axis_local": [0.0, 0.0, 1.0],
+            "diameter_mm": float(hole.diameter_mm), "z_range_mm": z_range,
+            "face_ref": f"{hole.id}/wall", "source": "authored_history",
+        }
+
+    def hole_block_reason(hole: ThroughHole):
+        if reference.datum_id is not None and reference.datum_id != hole.inputs[1]:
+            return (f"reference datum {reference.datum_id!r} does not match the datum "
+                    f"{hole.inputs[1]!r} supporting feature {hole.id!r}")
+        datum_row = rows.get(hole.inputs[1])
+        if datum_row is None or datum_row.get("status") != "ready":
+            blocked = (datum_row or {}).get("blocked_by") or [hole.inputs[1]]
+            return (f"supporting datum {hole.inputs[1]!r} is missing or blocked by "
+                    f"{blocked}; restore the datum or repoint the reference")
+        return None
+
+    if feature_id is not None:
+        if feature_id == history.extrusion_id:
+            if reference.port_id not in ("axis", "center"):
+                return [], "port_missing", (
+                    f"extrusion {feature_id!r} exposes an axis/center port, not {reference.port_id!r}"
+                )
+            return [{
+                "feature_id": feature_id, "port_id": reference.port_id, "datum_id": None,
+                "kind": "extrusion", "origin_mm": center, "axis_local": [0.0, 0.0, 1.0],
+                "diameter_mm": None, "z_range_mm": z_range,
+                "face_ref": f"{feature_id}/axis", "source": "authored_history",
+            }], None, ""
+        feature = by_id.get(feature_id)
+        if feature is None:
+            return [], "feature_deleted", (
+                f"feature {feature_id!r} is not present in the regenerated history; "
+                "restore it or explicitly repoint the mate reference — the original "
+                "selection is preserved"
+            )
+        if isinstance(feature, CenterDatum):
+            if reference.datum_id is not None and reference.datum_id != feature.id:
+                return [], "datum_mismatch", (
+                    f"reference datum {reference.datum_id!r} does not match datum {feature.id!r}"
+                )
+            if reference.port_id not in ("center", "axis", "datum"):
+                return [], "port_missing", (
+                    f"datum {feature.id!r} exposes a center/axis port, not {reference.port_id!r}"
+                )
+            return [datum_candidate(feature)], None, ""
+        # The only remaining plate feature kind is the through hole.
+        if feature.suppressed:
+            return [], "feature_suppressed", (
+                f"feature {feature.id!r} is suppressed; unsuppress it or repoint the "
+                "mate reference — the original selection is preserved"
+            )
+        blocked = hole_block_reason(feature)
+        if blocked:
+            reason = "datum_mismatch" if reference.datum_id is not None and reference.datum_id != feature.inputs[1] else "missing_datum"
+            return [], reason, blocked
+        if reference.port_id not in ("wall", "axis"):
+            return [], "port_missing", (
+                f"hole {feature.id!r} exposes a wall/axis port, not {reference.port_id!r}"
+            )
+        return [hole_candidate(feature)], None, ""
+
+    # Legacy reference without a feature id: the plate history supports at
+    # most one hole, so an active hole is the unique authored candidate.
+    holes = [f for f in history.features if isinstance(f, ThroughHole)]
+    if reference.datum_id is not None and reference.port_id in ("center", "axis", "datum"):
+        datum = by_id.get(reference.datum_id)
+        if isinstance(datum, CenterDatum) and rows.get(datum.id, {}).get("status") == "ready":
+            return [datum_candidate(datum)], None, ""
+    if not holes:
+        return [], "feature_deleted", (
+            "no hole feature remains in the regenerated history; restore it or "
+            "explicitly repoint the mate reference — the original selection is preserved"
+        )
+    hole = holes[0]
+    if hole.suppressed:
+        return [], "feature_suppressed", (
+            f"feature {hole.id!r} is suppressed; unsuppress it or repoint the mate reference"
+        )
+    blocked = hole_block_reason(hole)
+    if blocked:
+        reason = "datum_mismatch" if reference.datum_id is not None and reference.datum_id != hole.inputs[1] else "missing_datum"
+        return [], reason, blocked
+    if reference.port_id not in ("wall", "axis"):
+        return [], "port_missing", (
+            f"hole {hole.id!r} exposes a wall/axis port, not {reference.port_id!r}"
+        )
+    return [hole_candidate(hole)], None, ""
+
+
+def _generic_reference_candidates(item_spec: Any, reference: "MatePortReference"):
+    """Authored candidates for specs without a feature history."""
+    if isinstance(item_spec, ExtrusionSpec):
+        if reference.feature_id is not None and reference.feature_id != str(item_spec.feature_id):
+            return [], "feature_deleted", (
+                f"extrusion feature {reference.feature_id!r} is not this occurrence's "
+                f"feature {str(item_spec.feature_id)!r}; restore it or repoint the reference"
+            )
+        if reference.port_id not in ("axis", "center"):
+            return [], "port_missing", (
+                f"extrusion exposes an axis/center port, not {reference.port_id!r}"
+            )
+        if reference.datum_id is not None:
+            return [], "datum_mismatch", "an extrusion axis port carries no supporting datum"
+        center, z_range = _extrusion_center_and_zrange(item_spec)
+        return [{
+            "feature_id": str(item_spec.feature_id), "port_id": reference.port_id,
+            "datum_id": None, "kind": "extrusion", "origin_mm": center,
+            "axis_local": [0.0, 0.0, 1.0], "diameter_mm": None, "z_range_mm": z_range,
+            "face_ref": f"{item_spec.feature_id}/axis", "source": "authored_spec",
+        }], None, ""
+    if isinstance(item_spec, CylinderSpec):
+        if reference.feature_id is not None:
+            return [], "unsupported_reference", (
+                "a cylinder occurrence has no authored feature history to resolve "
+                f"feature {reference.feature_id!r} against; drop the feature id or repoint it"
+            )
+        if reference.datum_id is not None:
+            return [], "datum_mismatch", "a cylinder axis port carries no supporting datum"
+        half = float(item_spec.height) / 2.0
+        return [{
+            "feature_id": None, "port_id": reference.port_id, "datum_id": None,
+            "kind": "cylinder", "origin_mm": [0.0, 0.0, 0.0], "axis_local": [0.0, 0.0, 1.0],
+            "diameter_mm": 2.0 * float(item_spec.radius), "z_range_mm": [-half, half],
+            "face_ref": None, "source": "authored_spec",
+        }], None, ""
+    if isinstance(item_spec, TubeSpec):
+        if reference.feature_id is not None:
+            return [], "unsupported_reference", (
+                "a tube occurrence has no authored feature history to resolve "
+                f"feature {reference.feature_id!r} against; drop the feature id or repoint it"
+            )
+        if reference.datum_id is not None:
+            return [], "datum_mismatch", "a tube port carries no supporting datum"
+        half = float(item_spec.height) / 2.0
+        candidates = [{
+            "feature_id": None, "port_id": "axis", "datum_id": None, "kind": "tube_axis",
+            "origin_mm": [0.0, 0.0, 0.0], "axis_local": [0.0, 0.0, 1.0],
+            "diameter_mm": 2.0 * float(item_spec.inner_radius), "z_range_mm": [-half, half],
+            "face_ref": None, "source": "authored_spec", "wall_id": "inner",
+        }]
+        for wall_id, radius in (("inner", item_spec.inner_radius), ("outer", item_spec.outer_radius)):
+            candidates.append({
+                "feature_id": None, "port_id": "wall", "datum_id": None, "kind": "tube_wall",
+                "origin_mm": [0.0, 0.0, 0.0], "axis_local": [0.0, 0.0, 1.0],
+                "diameter_mm": 2.0 * float(radius), "z_range_mm": [-half, half],
+                "face_ref": None, "source": "authored_spec", "wall_id": wall_id,
+            })
+        return candidates, None, ""
+    return [], "unsupported_reference", (
+        f"occurrence spec kind {getattr(item_spec, 'kind', '?')!r} exposes no authored "
+        "feature ports; remove the reference or repoint it at a plate/extrusion/cylinder/tube port"
+    )
+
+
+def _reference_candidates(item_spec: Any, reference: "MatePortReference"):
+    if isinstance(item_spec, PlateSpec):
+        return _plate_reference_candidates(item_spec, reference)
+    return _generic_reference_candidates(item_spec, reference)
+
+
+def _filter_mate_candidates(candidates, reference: "MatePortReference"):
+    """Apply port/evidence expectations. Semantic references keep their
+    feature across diameter edits; legacy references filter by evidence."""
+    semantic = reference.feature_id is not None
+    expected_axis = (
+        _mate_unit_vector(reference.expected_axis_local)
+        if reference.expected_axis_local is not None else None
+    )
+    kept = []
+    for candidate in candidates:
+        if candidate.get("port_id") != reference.port_id:
+            continue
+        if reference.datum_id is not None and candidate.get("datum_id") != reference.datum_id:
+            continue
+        if expected_axis is not None:
+            axis = _mate_unit_vector(candidate.get("axis_local") or [])
+            if axis is None or float(np.dot(axis, expected_axis)) < _MATE_AXIS_COS_TOL:
+                continue
+        if reference.expected_diameter_mm is not None:
+            diameter = candidate.get("diameter_mm")
+            matches = (
+                diameter is not None
+                and math.isclose(float(diameter), float(reference.expected_diameter_mm),
+                                 rel_tol=0.0, abs_tol=_MATE_GEOM_TOL_MM)
+            )
+            if not semantic and not matches:
+                continue
+            if semantic and diameter is not None and not matches:
+                candidate = {**candidate, "diameter_changed": True}
+        kept.append(candidate)
+    return kept
+
+
+def _mate_candidate_report(candidate: dict, transform) -> dict:
+    local = {
+        "feature_id": candidate.get("feature_id"),
+        "port_id": candidate.get("port_id"),
+        "datum_id": candidate.get("datum_id"),
+        "face_ref": candidate.get("face_ref"),
+        "kind": candidate.get("kind"),
+        "wall_id": candidate.get("wall_id"),
+        "diameter_mm": candidate.get("diameter_mm"),
+        "diameter_changed": bool(candidate.get("diameter_changed", False)),
+        "origin_mm": [float(v) for v in candidate["origin_mm"]],
+        "axis": [float(v) for v in candidate["axis_local"]],
+        "z_range_mm": (
+            [float(v) for v in candidate["z_range_mm"]]
+            if candidate.get("z_range_mm") is not None else None
+        ),
+        "source": candidate.get("source"),
+    }
+    world = None
+    if transform is not None:
+        world_axis = _mate_world_axis(transform, candidate["axis_local"])
+        if world_axis is not None:
+            world = {
+                "origin_mm": _mate_world_point(transform, candidate["origin_mm"]),
+                "axis": world_axis,
+                "diameter_mm": candidate.get("diameter_mm"),
+            }
+    return {"local": local, "world": world}
+
+
+def _plate_brep_candidates(spec: "PlateSpec", shape) -> List[dict]:
+    """Every cylindrical face of the regenerated plate, as port evidence."""
+    hole = spec.history.active_hole()
+    if hole is None:
+        return []
+    from OCP.BRepAdaptor import BRepAdaptor_Surface
+
+    candidates = []
+    for index, face in enumerate(shape.Faces()):
+        if face.geomType() != "CYLINDER":
+            continue
+        surface = BRepAdaptor_Surface(face.wrapped).Cylinder()
+        location = surface.Location()
+        direction = surface.Axis().Direction()
+        wall = face.BoundingBox()
+        candidates.append({
+            "feature_id": hole.id, "port_id": "wall", "datum_id": hole.inputs[1],
+            "kind": "hole", "candidate_index": index,
+            "origin_mm": [float(location.X()), float(location.Y()),
+                          float((wall.zmin + wall.zmax) / 2.0)],
+            "axis_local": [float(direction.X()), float(direction.Y()), float(direction.Z())],
+            "diameter_mm": 2.0 * float(surface.Radius()),
+            "z_range_mm": [float(wall.zmin), float(wall.zmax)],
+            "face_ref": f"{hole.id}/wall", "source": "brep_face",
+        })
+    return candidates
+
+
+def _brep_matches_authored(candidate: dict, authored: dict) -> bool:
+    def close(a, b):
+        return math.isclose(float(a), float(b), rel_tol=0.0, abs_tol=_MATE_GEOM_TOL_MM)
+
+    if not close(candidate["diameter_mm"], authored["diameter_mm"]):
+        return False
+    if not (close(candidate["origin_mm"][0], authored["origin_mm"][0])
+            and close(candidate["origin_mm"][1], authored["origin_mm"][1])):
+        return False
+    if not (close(candidate["z_range_mm"][0], authored["z_range_mm"][0])
+            and close(candidate["z_range_mm"][1], authored["z_range_mm"][1])):
+        return False
+    axis = _mate_unit_vector(candidate["axis_local"])
+    return axis is not None and abs(float(axis[2])) >= 1.0 - 1e-6
+
+
+def _unresolved_mate_side(occurrence_id, reference, reason, message, *, candidates=None):
+    return {
+        "occurrence_id": occurrence_id,
+        "status": "unresolved",
+        "valid": False,
+        "feature_resolved": False,
+        "reason": reason,
+        "message": message,
+        "reference": reference.model_dump(mode="json") if reference is not None else None,
+        "feature_id": reference.feature_id if reference is not None else None,
+        "port_id": reference.port_id if reference is not None else None,
+        "datum_id": reference.datum_id if reference is not None else None,
+        "evidence_source": None,
+        "verified": False,
+        "candidate_count": len(candidates or []),
+        "candidates": candidates or [],
+        "evidence": None,
+    }
+
+
+def _resolve_mate_side(item, occurrence_id, reference, side_name, *, verify_brep, brep_cache=None):
+    """Resolve one side of one mate rule against its (unique) occurrence."""
+    if reference is None:
+        return {
+            "occurrence_id": occurrence_id, "status": "occurrence_only", "valid": True,
+            "feature_resolved": False, "reason": None,
+            "message": "occurrence-pair mate without an authored feature reference",
+            "reference": None, "feature_id": None, "port_id": None, "datum_id": None,
+            "evidence_source": None, "verified": False, "candidate_count": 0,
+            "candidates": [], "evidence": None,
+        }
+    transform = _item_placement(item)
+    candidates, reason, message = _reference_candidates(item.spec, reference)
+    if reason is not None:
+        return _unresolved_mate_side(occurrence_id, reference, reason, message)
+    kept = _filter_mate_candidates(candidates, reference)
+    if not kept:
+        return _unresolved_mate_side(
+            occurrence_id, reference, "evidence_mismatch",
+            f"no regenerated {reference.port_id!r} port on occurrence {occurrence_id!r} matches "
+            "the authored expectation (axis/diameter/datum); restore the feature or "
+            "explicitly repoint the reference — no nearest face was selected",
+        )
+    if len(kept) > 1:
+        reports = [_mate_candidate_report(c, transform) for c in kept]
+        return _unresolved_mate_side(
+            occurrence_id, reference, "ambiguous_evidence",
+            f"{len(kept)} regenerated ports on occurrence {occurrence_id!r} match the "
+            "authored expectation; add a stable feature_id or an expected "
+            "diameter/axis to disambiguate — no nearest face was selected",
+            candidates=reports,
+        )
+    candidate = kept[0]
+    verified = False
+    if verify_brep and isinstance(item.spec, PlateSpec) and candidate.get("kind") == "hole":
+        if cq is None:
+            return _unresolved_mate_side(
+                occurrence_id, reference, "kernel_unavailable",
+                "OpenCascade is required to verify regenerated bore evidence; "
+                "the authored reference is preserved but not claimed resolved",
+            )
+        cache_key = None
+        if brep_cache is not None:
+            geometry = json.dumps(item.spec.model_dump(mode="json"), sort_keys=True,
+                                  separators=(",", ":"), allow_nan=False)
+            cache_key = hashlib.sha256(geometry.encode("utf-8")).hexdigest()
+            if cache_key in brep_cache:
+                matches = [c for c in brep_cache[cache_key]
+                           if _brep_matches_authored(c, candidate)]
+                # Fall through to the shared match handling below.
+                shape = None
+            else:
+                matches = None
+        else:
+            matches = None
+        if matches is None:
+            try:
+                shape = _plate_solid(item.spec).val()
+            except HTTPException as exc:
+                detail = exc.detail
+                reason = ("missing_datum" if isinstance(detail, dict)
+                          and detail.get("code") == "missing_feature_reference"
+                          else "evidence_unavailable")
+                return _unresolved_mate_side(
+                    occurrence_id, reference, reason,
+                    f"regenerated plate for occurrence {occurrence_id!r} could not be built "
+                    f"for evidence verification: {detail}",
+                )
+            brep_candidates = _plate_brep_candidates(item.spec, shape)
+            if brep_cache is not None and cache_key is not None:
+                brep_cache[cache_key] = brep_candidates
+            matches = [c for c in brep_candidates if _brep_matches_authored(c, candidate)]
+        if not matches:
+            return _unresolved_mate_side(
+                occurrence_id, reference, "evidence_mismatch",
+                f"regenerated B-rep has no cylindrical wall matching authored feature "
+                f"{candidate.get('feature_id')!r} on occurrence {occurrence_id!r}; "
+                "restore the feature or explicitly repoint the reference",
+            )
+        if len(matches) > 1:
+            reports = [_mate_candidate_report(c, transform) for c in matches]
+            return _unresolved_mate_side(
+                occurrence_id, reference, "ambiguous_evidence",
+                f"{len(matches)} regenerated B-rep faces match authored feature "
+                f"{candidate.get('feature_id')!r} on occurrence {occurrence_id!r}; "
+                "the mate needs explicit repair — no nearest face was selected",
+                candidates=reports,
+            )
+        match = matches[0]
+        candidate = {
+            **candidate,
+            "origin_mm": match["origin_mm"], "diameter_mm": match["diameter_mm"],
+            "z_range_mm": match["z_range_mm"], "face_ref": match["face_ref"],
+            "source": "authored_history+brep_face",
+        }
+        verified = True
+    evidence = _mate_candidate_report(candidate, transform)
+    return {
+        "occurrence_id": occurrence_id,
+        "status": "resolved",
+        "valid": True,
+        "feature_resolved": True,
+        "reason": None,
+        "message": (
+            "authored feature resolved and verified against regenerated B-rep evidence"
+            if verified else
+            "authored feature resolved from the regenerated history/specification"
+        ),
+        "reference": reference.model_dump(mode="json"),
+        "feature_id": candidate.get("feature_id"),
+        "port_id": candidate.get("port_id"),
+        "datum_id": candidate.get("datum_id"),
+        "evidence_source": candidate.get("source"),
+        "verified": verified,
+        "candidate_count": 1,
+        "candidates": [],
+        "evidence": evidence,
+    }
+
+
+def _resolve_mate_references(spec: "AssemblySpec", *, verify_brep: bool = False,
+                             items: Optional[List["AssemblyItem"]] = None) -> dict:
+    """Resolve every mate rule in an assembly against the current specs.
+
+    Structural mode (``verify_brep=False``) resolves authored history only —
+    the mode used for saved-document responses. Verified mode additionally
+    checks regenerated B-rep face evidence for plate holes. Unresolved sides
+    keep their authored reference verbatim; nothing is repointed silently.
+    """
+    try:
+        expanded = list(items) if items is not None else list(_expand_items(spec))
+    except Exception:  # noqa: BLE001 - structural validation still reports per-rule state
+        expanded = list(spec.items)
+    by_occurrence: Dict[str, List[int]] = {}
+    for index, item in enumerate(expanded):
+        by_occurrence.setdefault(_mate_occurrence_id(item, index), []).append(index)
+
+    mates = []
+    brep_cache: Dict[str, List[dict]] = {}
+    counts = {"total": 0, "resolved": 0, "unresolved": 0, "legacy": 0}
+    for rule_index, rule in enumerate(spec.mate_rules):
+        counts["total"] += 1
+        sides = {}
+        for side_name, occurrence_id, reference in (
+            ("a", rule.occurrence_a, rule.reference_a),
+            ("b", rule.occurrence_b, rule.reference_b),
+        ):
+            matches = by_occurrence.get(occurrence_id, [])
+            if not matches:
+                sides[side_name] = _unresolved_mate_side(
+                    occurrence_id, reference, "missing_occurrence",
+                    f"mate references unknown occurrence {occurrence_id!r}; "
+                    "restore the occurrence or explicitly repoint the mate",
+                )
+            elif len(matches) > 1:
+                sides[side_name] = _unresolved_mate_side(
+                    occurrence_id, reference, "ambiguous_occurrence",
+                    f"occurrence id {occurrence_id!r} matches {len(matches)} placed "
+                    "occurrences; occurrence ids must be unique to resolve a mate",
+                )
+            else:
+                sides[side_name] = _resolve_mate_side(
+                    expanded[matches[0]], occurrence_id, reference, side_name,
+                    verify_brep=verify_brep, brep_cache=brep_cache,
+                )
+        referenced = rule.reference_a is not None or rule.reference_b is not None
+        unresolved_side = next(
+            (sides[name] for name in ("a", "b") if sides[name]["status"] == "unresolved"), None,
+        )
+        if unresolved_side is not None:
+            status = "unresolved"
+            counts["unresolved"] += 1
+        elif referenced:
+            status = "resolved"
+            counts["resolved"] += 1
+        else:
+            status = "legacy_valid"
+            counts["legacy"] += 1
+        mates.append({
+            "id": rule.id or f"mate-{rule_index}",
+            "authored_id": rule.id,
+            "index": rule_index,
+            "occurrence_a": rule.occurrence_a,
+            "occurrence_b": rule.occurrence_b,
+            "allow_touching": bool(rule.allow_touching),
+            "status": status,
+            "valid": status != "unresolved",
+            "feature_resolved": bool(
+                referenced and unresolved_side is None
+                and all(sides[name]["feature_resolved"]
+                        for name, ref in (("a", rule.reference_a), ("b", rule.reference_b))
+                        if ref is not None)
+            ),
+            "reason": unresolved_side["reason"] if unresolved_side else None,
+            "message": unresolved_side["message"] if unresolved_side else (
+                "authored feature/port references resolved" if referenced
+                else "legacy occurrence-pair mate (no feature reference)"
+            ),
+            "sides": sides,
+        })
+    needs_repair = counts["unresolved"] > 0
+    return {
+        "status": "needs_repair" if needs_repair else "valid",
+        "needs_repair": needs_repair,
+        "verified": bool(verify_brep),
+        "mates": mates,
+        "counts": counts,
+    }
 
 
 class MassPropertiesRequest(BaseModel):
@@ -858,28 +1571,63 @@ def _require_closed_profile(profile: SketchSpec) -> None:
         raise HTTPException(422, "open sketch perimeter: close the profile before extrusion")
 
 
-def _rebuild_plate(spec: "PlateSpec"):
-    """Rebuild a plate from its feature history (exact path only).
+def _plate_solid(spec: "PlateSpec"):
+    """Apply the authored plate history and return the solid (exact path only).
 
-    Returns the placed solid and the re-selected bore description. A plate is
-    never synthesized from a mesh: without OpenCascade the request fails with
-    503 and the document is left exactly as stored.
+    The history itself resolves each datum from the current solid before any
+    face is searched, so a deleted datum still fails here with
+    ``missing_feature_reference``. Bore *re-selection* is deliberately not
+    part of this helper: mesh evidence and mate resolution need the same
+    resolved cut even when bore re-selection later proves ambiguous.
     """
     if cq is None:
         raise HTTPException(503, detail="Datum-referenced plates require the OpenCascade backend")
     try:
-        solid = spec.history.apply(_cq_build(spec.extrusion), cq)
-        return solid, spec.history.measure_bore(solid.val())
+        return spec.history.apply(_cq_build(spec.extrusion), cq)
     except HTTPException:
         raise
     except Exception as exc:  # noqa: BLE001 - kernel backends raise arbitrary types
         raise HTTPException(422, detail=f"plate recompute failed: {exc}") from exc
 
 
+def _enrich_bore_evidence(spec: "PlateSpec", bore: Optional[dict]) -> Optional[dict]:
+    """Attach the stable feature/port identity to a measured bore (17.001)."""
+    if bore is None:
+        return None
+    hole = spec.history.active_hole()
+    datum_id = hole.inputs[1] if hole is not None else None
+    return {
+        **bore,
+        "port_id": "wall",
+        "datum_id": datum_id,
+        "extrusion_id": spec.history.extrusion_id,
+        "axis_local": [0.0, 0.0, 1.0],
+        "stable_ref": f"{bore['feature_id']}/wall",
+    }
+
+
+def _rebuild_plate(spec: "PlateSpec"):
+    """Rebuild a plate from its feature history (exact path only).
+
+    Returns the placed solid and the strictly re-selected bore description.
+    A plate is never synthesized from a mesh: without OpenCascade the
+    request fails with 503 and the document is left exactly as stored.
+    """
+    solid = _plate_solid(spec)
+    try:
+        bore = spec.history.measure_bore(solid.val())
+    except Exception as exc:  # noqa: BLE001 - keep the historical 422 contract
+        raise HTTPException(422, detail=f"plate recompute failed: {exc}") from exc
+    return solid, _enrich_bore_evidence(spec, bore)
+
+
 def _build_mesh(spec: Spec) -> trimesh.Trimesh:
     if isinstance(spec, PlateSpec):
-        # Section, clash and non-STEP exports see the same resolved cut as the exact path.
-        solid, _ = _rebuild_plate(spec)
+        # Section, clash and non-STEP exports see the same resolved cut as the
+        # exact path. Bore re-selection strictness lives in _measure_spec /
+        # mate resolution, so ambiguous evidence is reported, not hidden by
+        # failing every mesh product.
+        solid = _plate_solid(spec)
         vertices, faces = solid.val().tessellate(0.01, 0.1)
         return trimesh.Trimesh(vertices=[v.toTuple() for v in vertices], faces=faces)
     if isinstance(spec, ExtrusionSpec):
@@ -1427,6 +2175,8 @@ def standard_parts_catalog():
         "m8_trace_records": m8_trace_records(),
         "option_sets": catalog_option_sets(),
         "parameter_ranges": catalog_parameter_ranges(),
+        # 12.002: machine-readable part-source manifest (provenance + rights).
+        "part_sources": part_source_manifest(),
         "contract": {
             "generated_from": "cad_service/standard_parts.py dimension tables",
             "guarantee": "each advertised select option builds through POST /cad/standard-part",
@@ -1442,6 +2192,116 @@ def catalog_options():
         "option_sets": catalog_option_sets(),
         "parameter_ranges": catalog_parameter_ranges(),
         "sources": SOURCES,
+    }
+
+
+# ---------------------------------------------------------------------------
+# Part-source provenance and redistribution rights (12.002)
+# ---------------------------------------------------------------------------
+
+class PartSourcePackRequest(BaseModel):
+    """Build a distributable pack for one use from the catalogue + synthetic family.
+
+    ``use`` is one of local/export/redistribute/train. ``include_synthetic``
+    adds the original synthetic family (for contract tests). Only records
+    approved for ``use`` are included; excluded records retain citations.
+    """
+
+    use: Literal["local", "export", "redistribute", "train"] = "redistribute"
+    include_synthetic: bool = False
+
+
+class PartSourceValidateRequest(BaseModel):
+    """Validate one provenance record (import allowlist enforcement)."""
+
+    record: Dict[str, Any]
+
+
+@app.get("/cad/part-sources")
+def part_sources_manifest(use: Optional[str] = Query(default=None)):
+    """Machine-readable part-source manifest (provenance + rights).
+
+    With ``?use=redistribute`` (or local/export/train), only records
+    approved for that use are returned in ``records``; the rest appear
+    as citations in ``excluded``. Without ``use``, all records are
+    returned with per-use decisions.
+    """
+    if use is not None and use not in ALLOWED_USES:
+        raise HTTPException(422, f"unknown use {use!r}; expected one of {ALLOWED_USES}")
+    manifest = part_source_manifest()
+    if use is None:
+        return manifest
+    approved, excluded = [], []
+    for record in manifest["records"]:
+        decision = record["decisions"][use]
+        if decision["approved"]:
+            approved.append(record)
+        else:
+            excluded.append({
+                "part": record.get("part", ""),
+                "standard": record.get("standard", ""),
+                "attribution": record.get("attribution", ""),
+                "review_state": record.get("review_state", ""),
+                "reason": decision["reason"],
+            })
+    return {
+        "schema": manifest["schema"],
+        "use": use,
+        "records": approved,
+        "excluded": excluded,
+        "fastenerswb_trace": manifest["fastenerswb_trace"],
+        "synthetic_family": manifest["synthetic_family"],
+    }
+
+
+@app.post("/cad/part-sources/pack")
+def part_sources_pack(req: PartSourcePackRequest):
+    """Build a distributable pack: manifest + NOTICE + approved bytes.
+
+    The pack exporter enforces the allowlist: only records approved for
+    ``req.use`` are included. Unreviewed/restricted content stays outside
+    the pack while its citation remains in ``excluded``. The NOTICE is
+    generated from the included records and survives packaging.
+    """
+    full_records = _catalogue_provenance()
+    if req.include_synthetic:
+        full_records = full_records + synthetic_family()
+    pack = build_pack(full_records, use=req.use)
+    return pack
+
+
+@app.get("/cad/part-sources/notice")
+def part_sources_notice(use: Optional[str] = Query(default="redistribute")):
+    """Generated NOTICE file text for records approved for ``use``."""
+    if use is None or use not in ALLOWED_USES:
+        raise HTTPException(422, f"unknown use {use!r}; expected one of {ALLOWED_USES}")
+    included, _excluded = filter_pack_records(_catalogue_provenance(), use=use)
+    return Response(
+        content=build_notice(included),
+        media_type="text/plain; charset=utf-8",
+        headers={"Content-Disposition": 'attachment; filename="NOTICE.txt"'},
+    )
+
+
+@app.post("/cad/part-sources/validate")
+def part_sources_validate(req: PartSourceValidateRequest):
+    """Validate one provenance record (import allowlist enforcement).
+
+    Returns diagnostics and per-use approval decisions. A record with
+    diagnostics or no approved use is rejected by the importer; a
+    citation alone never grants rights.
+    """
+    diagnostics = validate_part_source(req.record)
+    decisions = {
+        use: {"approved": is_approved_for_use(req.record, use)[0],
+              "reason": is_approved_for_use(req.record, use)[1]}
+        for use in ALLOWED_USES
+    }
+    return {
+        "valid": not diagnostics,
+        "diagnostics": diagnostics,
+        "decisions": decisions,
+        "importable": any(d["approved"] for d in decisions.values()),
     }
 
 
@@ -1500,6 +2360,387 @@ def catalog_contract():
     return result
 
 
+# ---------------------------------------------------------------------------
+# Offline searchable part catalogue — assignment 21.001
+#
+# Builds a local SQLite FTS5 index over the catalogue variant records
+# (:func:`catalogue_variants`, generated from the same dimension tables the
+# builder reads) so the picker can search *offline* — no network, no per-query
+# table sweep. A structured ``catalogue_variants`` table carries the exact
+# recipe, revision, coverage and source for each variant; the FTS5 table
+# carries the ranked search text. When FTS5 is unavailable (a SQLite build
+# without the extension) the search falls back to a LIKE scan over the same
+# structured table — same filters, same ranking contract, just slower.
+#
+# No silent substitution: a thread query's pitch becomes an *exact* structured
+# filter (M8 × 1.25 excludes the M8x1 fine-pitch record). When an exact pitch
+# has no match, same-diameter alternatives are returned as an explicit
+# ``suggestions`` list (the FreeCAD_FastenersWB ``FindClosest`` idea, reused as
+# a suggestion rather than a substitute).
+# ---------------------------------------------------------------------------
+
+_FTS5_AVAILABLE: Optional[bool] = None
+
+
+def _fts5_available() -> bool:
+    """Probe once whether this SQLite build exposes the FTS5 extension."""
+    global _FTS5_AVAILABLE
+    if _FTS5_AVAILABLE is None:
+        try:
+            probe = sqlite3.connect(":memory:")
+            probe.execute("CREATE VIRTUAL TABLE _probe USING fts5(x)")
+            probe.close()
+            _FTS5_AVAILABLE = True
+        except sqlite3.OperationalError:
+            _FTS5_AVAILABLE = False
+    return _FTS5_AVAILABLE
+
+
+# Module-level in-memory index. Built on demand / on POST /cad/catalogue/index.
+_CATALOGUE_INDEX: Optional[sqlite3.Connection] = None
+_CATALOGUE_INDEX_STATS: Dict[str, Any] = {
+    "indexed": False,
+    "records": 0,
+    "source": "catalogue",
+    "fts5_available": _fts5_available(),
+    "cold_index_ms": None,
+    "built_at": None,
+}
+_CATALOGUE_INDEX_LOCK = threading.Lock()
+
+
+def _catalogue_index_connect() -> sqlite3.Connection:
+    """Return (creating if needed) the in-memory catalogue index connection."""
+    global _CATALOGUE_INDEX
+    if _CATALOGUE_INDEX is None:
+        conn = sqlite3.connect(":memory:", check_same_thread=False)
+        conn.row_factory = sqlite3.Row
+        conn.execute(
+            "CREATE TABLE catalogue_variants ("
+            " variant_id TEXT PRIMARY KEY, part TEXT, category TEXT, spec_kind TEXT,"
+            " label TEXT, source TEXT, param TEXT, value TEXT, family TEXT, unit TEXT,"
+            " designation TEXT, diameter_mm REAL, pitch_mm REAL, material TEXT,"
+            " params_json TEXT, revision TEXT, coverage TEXT, source_url TEXT,"
+            " standard TEXT, buildable INTEGER, search_text TEXT)"
+        )
+        if _fts5_available():
+            conn.execute(
+                "CREATE VIRTUAL TABLE catalogue_fts USING fts5("
+                " search_text, family, designation, part, label,"
+                " variant_id UNINDEXED)"
+            )
+        _CATALOGUE_INDEX = conn
+    return _CATALOGUE_INDEX
+
+
+def _catalogue_index_build(records: List[Dict[str, Any]]) -> Dict[str, Any]:
+    """(Re)build the in-memory index from *records*. Returns index stats."""
+    global _CATALOGUE_INDEX
+    with _CATALOGUE_INDEX_LOCK:
+        started = time.perf_counter()
+        conn = _catalogue_index_connect()
+        # Reset both tables (FTS5 has no DROP-friendly CASCADE; recreate the
+        # virtual table by dropping it first when it exists).
+        conn.execute("DELETE FROM catalogue_variants")
+        if _fts5_available():
+            conn.execute("DROP TABLE IF EXISTS catalogue_fts")
+            conn.execute(
+                "CREATE VIRTUAL TABLE catalogue_fts USING fts5("
+                " search_text, family, designation, part, label,"
+                " variant_id UNINDEXED)"
+            )
+        conn.executemany(
+            "INSERT INTO catalogue_variants VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+            [
+                (
+                    r["variant_id"], r["part"], r["category"], r["spec_kind"],
+                    r["label"], r["source"], r["param"], r["value"], r["family"],
+                    r["unit"], r["designation"], r["diameter_mm"], r["pitch_mm"],
+                    r["material"], json.dumps(r["params"], sort_keys=True),
+                    r["revision"], r["coverage"], r["source_url"],
+                    r["standard"], 1 if r.get("buildable") else 0, r["search_text"],
+                )
+                for r in records
+            ],
+        )
+        if _fts5_available():
+            conn.executemany(
+                "INSERT INTO catalogue_fts(search_text, family, designation, part,"
+                " label, variant_id) VALUES (?,?,?,?,?,?)",
+                [
+                    (r["search_text"], r["family"], r["designation"], r["part"],
+                     r["label"], r["variant_id"])
+                    for r in records
+                ],
+            )
+        conn.commit()
+        cold_ms = round((time.perf_counter() - started) * 1000.0, 3)
+        _CATALOGUE_INDEX_STATS.update({
+            "indexed": True,
+            "records": len(records),
+            "source": "catalogue",
+            "fts5_available": _fts5_available(),
+            "cold_index_ms": cold_ms,
+            "built_at": time.time(),
+        })
+        return dict(_CATALOGUE_INDEX_STATS)
+
+
+# Thread designations we can parse out of a free-text query for exact
+# diameter/pitch filtering: M8, M8x1, M8 × 1.25, 1/4-20, 5/16-18, …
+# Whitespace around the ×/x separator is allowed; thread_diameter_pitch strips
+# it before matching.
+_THREAD_QUERY_RE = re.compile(
+    r"\b(M\d+(?:\s*[xX×]\s*\d+(?:\.\d+)?)?|\d+/\d+-\d+)\b", re.IGNORECASE)
+
+
+def _catalogue_parse_query(q: str):
+    """Extract ``(diameter_mm, pitch_mm, designation)`` from a free-text query.
+
+    Uses the builder's own ``thread_diameter_pitch`` so the index and builder
+    agree. Returns ``(None, None, None)`` when no thread designation is present
+    or the designation is not resolvable.
+    """
+    if not q:
+        return None, None, None
+    for m in _THREAD_QUERY_RE.finditer(q):
+        token = m.group(1)
+        try:
+            dia, pitch = thread_diameter_pitch(token)
+            return dia, pitch, token
+        except Exception:  # noqa: BLE001 — keep scanning other matches
+            continue
+    return None, None, None
+
+
+def _catalogue_fts_query(q: str) -> str:
+    """Build a safe FTS5 MATCH query from a free-text string.
+
+    Tokens are lowercased alphanumeric runs; each is double-quoted and joined
+    with OR so a query never raises an FTS5 syntax error on user input
+    (``×``, ``/``, ``-`` etc. are simply not tokens).
+    """
+    tokens = re.findall(r"[A-Za-z0-9]+", q or "")
+    seen: List[str] = []
+    for tok in tokens:
+        low = tok.lower()
+        if low not in seen:
+            seen.append(low)
+    if not seen:
+        return ""
+    return " OR ".join(f'"{t}"' for t in seen)
+
+
+def _catalogue_row_to_result(row: sqlite3.Row) -> Dict[str, Any]:
+    return {
+        "variant_id": row["variant_id"],
+        "part": row["part"],
+        "category": row["category"],
+        "spec_kind": row["spec_kind"],
+        "label": row["label"],
+        "param": row["param"],
+        "value": row["value"],
+        "designation": row["designation"],
+        "family": row["family"],
+        "unit": row["unit"],
+        "diameter_mm": row["diameter_mm"],
+        "pitch_mm": row["pitch_mm"],
+        "material": row["material"],
+        "params": json.loads(row["params_json"]),
+        "revision": row["revision"],
+        "coverage": row["coverage"],
+        "source": row["standard"],
+        "source_url": row["source_url"],
+        "buildable": bool(row["buildable"]),
+    }
+
+
+def _catalogue_search(
+    q: str,
+    family: Optional[str] = None,
+    unit: Optional[str] = None,
+    material: Optional[str] = None,
+    diameter_mm: Optional[float] = None,
+    pitch_mm: Optional[float] = None,
+    page: int = 1,
+    page_size: int = 25,
+) -> Dict[str, Any]:
+    """Search the offline index with FTS5 ranking (or LIKE fallback).
+
+    Deterministic ranking: FTS5 ``bm25`` (lower = better) with ``variant_id``
+    as the tiebreak; the LIKE fallback ranks by match-token count then
+    ``variant_id``. Structured filters (family/unit/material + the parsed
+    diameter/pitch) are applied as exact WHERE predicates so a pitch query
+    never returns a different-pitch same-diameter record.
+    """
+    page = max(1, int(page))
+    page_size = max(1, min(100, int(page_size)))
+    conn = _catalogue_index_connect()
+    fts = _fts5_available()
+
+    # Parse a thread designation out of the query for exact dia/pitch filtering.
+    parsed_dia, parsed_pitch, parsed_designation = _catalogue_parse_query(q)
+    if diameter_mm is None and parsed_dia is not None:
+        diameter_mm = parsed_dia
+    if pitch_mm is None and parsed_pitch is not None:
+        pitch_mm = parsed_pitch
+
+    where: List[str] = []
+    params: List[Any] = []
+    if family:
+        where.append("v.family = ?")
+        params.append(family)
+    if unit:
+        where.append("v.unit = ?")
+        params.append(unit)
+    if material:
+        where.append("v.material = ?")
+        params.append(material)
+    if diameter_mm is not None:
+        where.append("v.diameter_mm = ?")
+        params.append(diameter_mm)
+    if pitch_mm is not None:
+        where.append("v.pitch_mm = ?")
+        params.append(pitch_mm)
+    where_sql = ("WHERE " + " AND ".join(where)) if where else ""
+
+    fts_query = _catalogue_fts_query(q)
+    suggestions: List[Dict[str, Any]] = []
+
+    if fts and fts_query:
+        rank_sql = (
+            "SELECT v.*, bm25(catalogue_fts) AS rank FROM catalogue_fts f "
+            "JOIN catalogue_variants v ON v.variant_id = f.variant_id "
+            f"{where_sql} AND catalogue_fts MATCH ?"
+        )
+        rank_params = params + [fts_query]
+        rows = conn.execute(
+            rank_sql, rank_params).fetchall()
+        rows.sort(key=lambda r: (r["rank"], r["variant_id"]))
+        engine = "fts5"
+    else:
+        # Fallback without FTS5 (or no tokenizable query): LIKE scan over the
+        # structured table. Rank by the number of distinct query tokens found
+        # in search_text, then by variant_id for determinism.
+        tokens = [t for t in re.findall(r"[A-Za-z0-9]+", q or "") if t]
+        sql = f"SELECT v.* FROM catalogue_variants v {where_sql}"
+        rows = conn.execute(sql, params).fetchall()
+        low_tokens = [t.lower() for t in tokens]
+
+        def _like_rank(r):
+            text = (r["search_text"] or "").lower()
+            hits = sum(1 for t in set(low_tokens) if t and t in text)
+            return (-hits, r["variant_id"])
+
+        rows.sort(key=_like_rank)
+        engine = "like"
+
+    total = len(rows)
+    offset = (page - 1) * page_size
+    page_rows = rows[offset:offset + page_size]
+    results = [_catalogue_row_to_result(r) for r in page_rows]
+
+    # No silent substitution: if a pitch was specified and nothing matched on
+    # the exact pitch, surface same-diameter alternatives as explicit suggestions.
+    if pitch_mm is not None and total == 0 and diameter_mm is not None:
+        sug_rows = conn.execute(
+            "SELECT v.* FROM catalogue_variants v "
+            "WHERE v.diameter_mm = ? ORDER BY v.variant_id LIMIT 5",
+            (diameter_mm,)).fetchall()
+        suggestions = [_catalogue_row_to_result(r) for r in sug_rows]
+
+    return {
+        "engine": engine,
+        "fts5_available": fts,
+        "query": q,
+        "parsed_designation": parsed_designation,
+        "diameter_mm": diameter_mm,
+        "pitch_mm": pitch_mm,
+        "total": total,
+        "page": page,
+        "page_size": page_size,
+        "rows": results,
+        "suggestions": suggestions,
+        "note": ("exact pitch filter applied; alternatives are suggestions, "
+                 "not substitutions") if suggestions else None,
+    }
+
+
+class CatalogueIndexRequest(BaseModel):
+    """Build/refresh the offline catalogue index."""
+    fixture: bool = False
+    records: Optional[int] = Field(default=None, ge=1, le=50000)
+
+
+class CatalogueSearchRequest(BaseModel):
+    q: str = ""
+    family: Optional[str] = None
+    unit: Optional[str] = None
+    material: Optional[str] = None
+    diameter_mm: Optional[float] = None
+    pitch_mm: Optional[float] = None
+    page: int = 1
+    page_size: int = 25
+
+
+@app.post("/cad/catalogue/index")
+def catalogue_index_route(req: CatalogueIndexRequest):
+    """(Re)build the local offline catalogue index.
+
+    Without ``fixture`` this indexes the real catalogue
+    (:func:`catalogue_variants`). With ``fixture: true`` it indexes a
+    deterministic synthetic fixture of ``records`` (default 10,000) variants
+    for the cold-index / warm-query latency benchmark. Returns cold-index
+    latency and the record count.
+    """
+    if req.fixture:
+        n = req.records or 10000
+        records = synthetic_catalogue_variants(n=n)
+        source = f"synthetic-fixture:{n}"
+    else:
+        records = catalogue_variants()
+        source = "catalogue"
+    stats = _catalogue_index_build(records)
+    stats["source"] = source
+    return stats
+
+
+@app.get("/cad/catalogue/status")
+def catalogue_status_route():
+    """Current offline catalogue index status (no build)."""
+    conn = _catalogue_index_connect()
+    indexed = _CATALOGUE_INDEX_STATS.get("indexed", False)
+    records = 0
+    if indexed:
+        try:
+            records = conn.execute(
+                "SELECT COUNT(*) FROM catalogue_variants").fetchone()[0]
+        except sqlite3.OperationalError:
+            records = 0
+    return {
+        "indexed": indexed,
+        "records": records,
+        "source": _CATALOGUE_INDEX_STATS.get("source", "catalogue"),
+        "fts5_available": _fts5_available(),
+        "cold_index_ms": _CATALOGUE_INDEX_STATS.get("cold_index_ms"),
+        "built_at": _CATALOGUE_INDEX_STATS.get("built_at"),
+    }
+
+
+@app.post("/cad/catalogue/search")
+def catalogue_search_route(req: CatalogueSearchRequest):
+    """Search the offline catalogue index (FTS5, LIKE fallback)."""
+    if not _CATALOGUE_INDEX_STATS.get("indexed"):
+        # Auto-build the real catalogue on first search so the picker works
+        # without an explicit index call.
+        _catalogue_index_build(catalogue_variants())
+    return _catalogue_search(
+        q=req.q, family=req.family, unit=req.unit, material=req.material,
+        diameter_mm=req.diameter_mm, pitch_mm=req.pitch_mm,
+        page=req.page, page_size=req.page_size,
+    )
+
+
 @app.post("/cad/thread-compatibility")
 def thread_compatibility(req: ThreadCompatibilityRequest):
     """Compare authoritative, validated specs rather than accepting client-authored port limits."""
@@ -1513,6 +2754,18 @@ def standard_part_build(req: StandardPartRequest):
     entry = _PART_INDEX.get(req.part)
     if not entry:
         raise HTTPException(404, f"unknown part '{req.part}'")
+    # 12.002: enforce the import allowlist. A part whose provenance record
+    # is rejected is refused; unreviewed parts still build locally (their
+    # citation remains available) but stay outside distributable packs.
+    _provenance_by_part = {r["part"]: r for r in _catalogue_provenance()}
+    _prov = _provenance_by_part.get(req.part)
+    if _prov is not None and str(_prov.get("review_state", "")) == "rejected":
+        raise HTTPException(422, {
+            "error": "source_rejected",
+            "message": f"part '{req.part}' source is rejected: {_prov.get('attribution', '')}",
+            "part": req.part,
+            "review_state": "rejected",
+        })
     kind = entry["spec_kind"]
     cls = _SPEC_CLASS_BY_KIND.get(kind)
     if cls is None:
@@ -1577,6 +2830,8 @@ def standard_part_build(req: StandardPartRequest):
         **({"part_record": record} if record else {}),
         "spec": spec.model_dump(mode="json"),
         "computed": computed,
+        # 12.002: provenance for this part (author, upstream, SPDX, uses).
+        "provenance": _prov,
         "mesh_stats": {
             "triangles": int(len(mesh.faces)),
             "watertight": bool(mesh.is_watertight),
@@ -1612,9 +2867,24 @@ def _assembly_source(req: AssemblySource):
     return assembly, revision
 
 
+def _with_mate_references_in_detail(exc: HTTPException, assembly: Optional["AssemblySpec"]) -> HTTPException:
+    """Attach structural mate resolution to a missing-feature failure body."""
+    detail = exc.detail
+    if assembly is None or not isinstance(detail, dict) or detail.get("code") != "missing_feature_reference":
+        return exc
+    if not any(r.reference_a is not None or r.reference_b is not None for r in assembly.mate_rules):
+        return exc
+    try:
+        mate_references = _resolve_mate_references(assembly, verify_brep=False)
+    except Exception:  # noqa: BLE001 - the original kernel failure stays primary
+        return exc
+    return HTTPException(status_code=exc.status_code, detail={**detail, "mate_references": mate_references})
+
+
 @app.post("/cad/assembly-report")
 def assembly_report(req: AssemblyReportRequest):
     """One pass supplies per-item measurements, the world envelope and BOM."""
+    assembly = None
     try:
         assembly, revision = _assembly_source(req)
         occurrences = _measure_occurrences(assembly)
@@ -1626,9 +2896,15 @@ def assembly_report(req: AssemblyReportRequest):
             envelope=_bounds.envelope,
             merge_boxes=_bounds.merge_boxes,
         )
-        return {**report, "revision": revision, "document_id": req.document_id}
-    except HTTPException:
-        raise
+        mate_references = _resolve_mate_references(
+            assembly, verify_brep=True, items=[occ["item"] for occ in occurrences],
+        )
+        return {
+            **report, "mate_references": mate_references,
+            "revision": revision, "document_id": req.document_id,
+        }
+    except HTTPException as exc:
+        raise _with_mate_references_in_detail(exc, assembly) from exc
     except Exception as exc:  # noqa: BLE001
         raise HTTPException(422, f"assembly report failed: {type(exc).__name__}: {exc}") from exc
 
@@ -1694,16 +2970,32 @@ def assembly_clash_route(req: AssemblyClashRequest):
     try:
         # Keep the existing pairwise-work limit, even for patterned input.
         _expand_items(assembly, max_items=256)
-        return contact_classification.classify_assembly(
+        mate_references = _resolve_mate_references(assembly, verify_brep=False)
+        # An unknown/ambiguous occurrence id remains a hard input error (the
+        # historical clash contract); a deleted feature is reported in
+        # mate_references and simply earns no touching exclusion.
+        for mate in mate_references["mates"]:
+            for side in mate["sides"].values():
+                if side["reason"] in ("missing_occurrence", "ambiguous_occurrence"):
+                    raise HTTPException(
+                        422, detail=f"mate rule references an unknown occurrence ID: {side['occurrence_id']!r}"
+                    )
+        allowed_mates = [
+            (rule.occurrence_a, rule.occurrence_b)
+            for rule, mate in zip(assembly.mate_rules, mate_references["mates"])
+            if mate["status"] in ("resolved", "legacy_valid")
+        ]
+        report = contact_classification.classify_assembly(
             assembly,
             tolerance_mm=req.tolerance_mm,
             search_length_mm=req.search_length,
             revision=revision,
             document_id=req.document_id,
-            mate_rules=[(rule.occurrence_a, rule.occurrence_b) for rule in assembly.mate_rules],
+            mate_rules=allowed_mates,
         )
-    except HTTPException:
-        raise
+        return {**report, "mate_references": mate_references}
+    except HTTPException as exc:
+        raise _with_mate_references_in_detail(exc, assembly) from exc
     except (ValueError, ArithmeticError) as exc:
         raise HTTPException(422, f"classification error: {exc}") from exc
 
@@ -1744,11 +3036,46 @@ def _measure_spec(spec: Spec, density: Optional[float]) -> dict[str, Any]:
     is installed (#34, assignment 009), and report a non-exact representation.
     """
     if cq is not None and _exact_step_supported(spec):
+        if isinstance(spec, PlateSpec):
+            # Build through the tolerant solid helper so an ambiguous/mismatched
+            # bore re-selection is reported as bore_resolution instead of
+            # aborting the whole measurement; STEP export still uses the
+            # strict _rebuild_plate path via _cq_build.
+            solid = _plate_solid(spec)
+            measurement = _mass_from_brep(solid.val(), density)
+            measurement["feature_report"] = spec.history.report()
+            try:
+                bore = spec.history.measure_bore(solid.val())
+            except ValueError as exc:
+                measurement["bore"] = None
+                measurement["bore_resolution"] = {
+                    "status": "unresolved",
+                    "reason": "ambiguous_evidence" if "uniquely" in str(exc) else "evidence_mismatch",
+                    "message": str(exc),
+                }
+                measurement["ports"] = []
+            else:
+                bore = _enrich_bore_evidence(spec, bore)
+                measurement["bore"] = bore
+                if bore is not None:
+                    measurement["bore_resolution"] = {
+                        "status": "resolved", "feature_id": bore["feature_id"],
+                        "port_id": "wall", "datum_id": bore["datum_id"],
+                    }
+                    measurement["ports"] = [{
+                        "feature_id": bore["feature_id"], "port_id": "wall",
+                        "datum_id": bore["datum_id"], "face_ref": bore["face_ref"],
+                        "origin_mm": bore["center_mm"], "axis_local": bore["axis_local"],
+                        "diameter_mm": bore["diameter_mm"],
+                    }]
+                else:
+                    measurement["bore_resolution"] = {
+                        "status": "not_present", "reason": "no_active_hole",
+                    }
+                    measurement["ports"] = []
+            return measurement
         workplane = _cq_build(spec)
         measurement = _mass_from_brep(workplane.val(), density)
-        if isinstance(spec, PlateSpec):
-            measurement["feature_report"] = spec.history.report()
-            measurement["bore"] = spec.history.measure_bore(workplane.val())
         return measurement
     mesh = _build_mesh(spec)
     return _mass_from_mesh(mesh, density)
@@ -1792,10 +3119,13 @@ def _geometry_failure_detail(
 
 
 def _document_response(document: dict) -> dict:
-    """Attach the computed plate feature report without persisting it.
+    """Attach computed validation views without persisting them.
 
-    Only authored input is stored. The report is a structural reading of the
-    spec at read time — never written back to the document.
+    Only authored input is stored. The plate feature report and the assembly
+    mate-resolution report are structural readings of the spec at read time —
+    never written back to the document. An assembly whose mate target was
+    deleted therefore reopens with its original references intact and a
+    ``mate_references`` section naming exactly which mates need repair.
     """
     spec = document.get("spec") or {}
     if spec.get("kind") == "plate":
@@ -1804,6 +3134,12 @@ def _document_response(document: dict) -> dict:
         except ValidationError as exc:
             raise HTTPException(422, detail=f"invalid saved plate history: {exc}") from exc
         return {**document, "feature_report": history.report()}
+    if spec.get("kind") == "assembly":
+        try:
+            assembly = TypeAdapter(AssemblySpec).validate_python(spec)
+        except ValidationError as exc:
+            raise HTTPException(422, detail=f"invalid saved assembly: {exc}") from exc
+        return {**document, "mate_references": _resolve_mate_references(assembly, verify_brep=False)}
     return document
 
 
@@ -2961,6 +4297,13 @@ def dxf_import_route(req: DxfImportRequest):
         import ezdxf
     except ImportError:
         raise HTTPException(status_code=501, detail="ezdxf not installed")
+    # Untrusted input boundary (see docs/security/PROJECT_FILE_SECURITY.md):
+    # bound the payload, reject embedded executables and external references
+    # before the parser sees the document.
+    try:
+        validate_dxf_text(req.content)
+    except UntrustedInputError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
     try:
         doc = ezdxf.read(io.StringIO(req.content))
         msp = doc.modelspace()

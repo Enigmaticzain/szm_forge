@@ -16,3 +16,31 @@ Provide only the minimum information needed to reproduce and assess the issue: a
 - Report test failures and unsupported configurations accurately. Do not downgrade security checks or use a clean mergeability state as proof that checks or approvals passed.
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) and [AGENTS.md](AGENTS.md) for the repository workflow.
+
+## Defensive security program
+
+The repository ships a tested, maintainable defensive baseline. Start at
+[docs/security/SECURITY_DASHBOARD.md](docs/security/SECURITY_DASHBOARD.md) for what is
+implemented, what is proposed but owner-only, and what is unverified.
+
+- Run the gate before every pull request:
+  `python3 scripts/security/security_check.py scan --fail-on error`
+- Defensive regression tests: `python3 -m unittest discover -s tests/security -p 'test_*.py'`
+- Agents must load `.agents/skills/szm-secure-development/SKILL.md` before touching
+  dependencies, workflows, release scripts, models/datasets, agent configuration or
+  project-file importers.
+- Policies: [dependency](docs/security/DEPENDENCY_POLICY.md),
+  [Actions](docs/security/GITHUB_ACTIONS_HARDENING.md),
+  [models/datasets](docs/security/AI_MODEL_ACQUISITION.md),
+  [agents](docs/security/AI_AGENT_SECURITY.md),
+  [local services](docs/security/LOCAL_SERVICE_SECURITY.md),
+  [project files](docs/security/PROJECT_FILE_SECURITY.md),
+  [release](docs/security/SECURE_BUILD_RELEASE.md).
+- If you suspect a compromise, follow
+  [docs/security/INCIDENT_RESPONSE.md](docs/security/INCIDENT_RESPONSE.md) and report
+  privately; do not open a public issue and do not attempt destructive cleanup.
+- Exceptions are time-limited and recorded in `security/exceptions.json`.
+
+Nothing in this program makes the project "completely secure". It reduces the
+chance that untrusted code runs, makes compromises visible quickly, and keeps
+recovery practical.

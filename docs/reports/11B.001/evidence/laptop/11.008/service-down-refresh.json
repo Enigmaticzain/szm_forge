@@ -1,0 +1,10 @@
+{
+  "refreshResponse": {
+    "status": "timeout"
+  },
+  "chip": "REPORT FAILED",
+  "alerts": [
+    "Assembly report request rejected (HTTP 500)"
+  ],
+  "liveSection": "LIVE (SERVICE) · REVISION-MATCHED"
+}

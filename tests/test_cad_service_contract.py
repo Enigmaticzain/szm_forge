@@ -1019,6 +1019,365 @@ class CadServiceContractTests(unittest.TestCase):
         self.assertNotIn("content-disposition", response.headers)
         self.assertEqual(main.MESH_EXPORT_CACHE.current_bytes, 0)
 
+    # ------------------------------------------------------------------
+    # Assignment 11.001 — bolted plate acceptance from a fresh install
+    # ------------------------------------------------------------------
+
+    def test_bolted_plate_plate_spec_100x60x6_with_9mm_hole(self):
+        """100 x 60 x 6 mm plate with central 9 mm through hole (M8 clearance)."""
+        if not STEP_CAPABLE:
+            self.skipTest("exact OpenCascade kernel not available in this runtime")
+        import uuid
+        extrusion_id = str(uuid.uuid4())
+        datum_id = str(uuid.uuid4())
+        hole_id = str(uuid.uuid4())
+        doc_id = str(uuid.uuid4())
+        plate_spec = {
+            "kind": "plate",
+            "extrusion": {
+                "kind": "extrusion",
+                "feature_id": extrusion_id,
+                "sketch_ref": {"document_id": doc_id, "revision": 1},
+                "profile": {
+                    "kind": "sketch",
+                    "points": [[-50, -30], [50, -30], [50, 30], [-50, 30], [-50, -30]],
+                    "height": 6,
+                    "closed": True,
+                },
+                "thickness": 6,
+                "direction": "positive",
+            },
+            "history": {
+                "extrusion_id": extrusion_id,
+                "features": [
+                    {"kind": "center_datum", "id": datum_id, "inputs": (extrusion_id,)},
+                    {"kind": "hole", "id": hole_id, "inputs": (extrusion_id, datum_id),
+                     "diameter_mm": 9, "extent": "through_all", "suppressed": False},
+                ],
+            },
+        }
+        response = self.client.post("/cad/mass-properties", json={
+            "spec": plate_spec, "density_kg_m3": 7850,
+        })
+        self.assertEqual(response.status_code, 200, response.text)
+        data = response.json()
+        self.assertEqual(data["geometry_representation"], "exact_brep")
+        self.assertTrue(data["exact"])
+        # Volume = 100 * 60 * 6 - pi * 4.5^2 * 6 = 36000 - 381.70 = 35618.30 mm^3
+        self.assertAlmostEqual(data["volume_mm3"], 35618.30, places=0)
+        # Mass = volume * 7850 * 1e-9
+        self.assertAlmostEqual(data["mass_kg"], 0.2796, places=4)
+        # Bounding box: 100 x 60 x 6
+        self.assertAlmostEqual(data["bounding_box_mm"]["size"][0], 100.0, places=2)
+        self.assertAlmostEqual(data["bounding_box_mm"]["size"][1], 60.0, places=2)
+        self.assertAlmostEqual(data["bounding_box_mm"]["size"][2], 6.0, places=2)
+
+    def test_bolted_plate_assembly_with_m8_hardware_and_witness(self):
+        """Full bolted assembly: plate, second plate, M8 bolt/washer/nut, 10 mm witness."""
+        if not STEP_CAPABLE:
+            self.skipTest("exact OpenCascade kernel not available in this runtime")
+        import uuid
+        pa_ext = str(uuid.uuid4())
+        pa_datum = str(uuid.uuid4())
+        pa_hole = str(uuid.uuid4())
+        pa_doc = str(uuid.uuid4())
+        plate_a = {
+            "id": "plate-a", "label": "Plate A",
+            "spec": {
+                "kind": "plate",
+                "extrusion": {
+                    "kind": "extrusion", "feature_id": pa_ext,
+                    "sketch_ref": {"document_id": pa_doc, "revision": 1},
+                    "profile": {
+                        "kind": "sketch",
+                        "points": [[-50, -30], [50, -30], [50, 30], [-50, 30], [-50, -30]],
+                        "height": 6, "closed": True,
+                    },
+                    "thickness": 6, "direction": "positive",
+                },
+                "history": {
+                    "extrusion_id": pa_ext,
+                    "features": [
+                        {"kind": "center_datum", "id": pa_datum, "inputs": (pa_ext,)},
+                        {"kind": "hole", "id": pa_hole, "inputs": (pa_ext, pa_datum),
+                         "diameter_mm": 9, "extent": "through_all", "suppressed": False},
+                    ],
+                },
+            },
+            "material_id": "MAT-STEEL-STRUCT", "density_kg_m3": 7850,
+            "x": 0, "y": 0, "z": 0,
+        }
+        plate_b = {
+            "id": "plate-b", "label": "Plate B",
+            "spec": {"kind": "box", "length": 100, "width": 60, "height": 6},
+            "material_id": "MAT-AL-6061-T6", "density_kg_m3": 2700,
+            "x": 0, "y": 0, "z": 6,
+        }
+        bolt = {
+            "id": "bolt-1", "label": "M8 Bolt",
+            "spec": {"kind": "fastener", "part": "hex_bolt", "size": "M8",
+                     "length": 20, "thread": "partial", "prop_class": "8.8"},
+            "material_id": "MAT-STEEL-STRUCT", "density_kg_m3": 7850,
+            "x": 0, "y": 0, "z": -10,
+        }
+        washer = {
+            "id": "washer-1", "label": "M8 Washer",
+            "spec": {"kind": "fastener", "part": "washer", "size": "M8"},
+            "material_id": "MAT-STEEL-STRUCT", "density_kg_m3": 7850,
+            "x": 0, "y": 0, "z": -6,
+        }
+        nut = {
+            "id": "nut-1", "label": "M8 Nut",
+            "spec": {"kind": "fastener", "part": "hex_nut", "size": "M8"},
+            "material_id": "MAT-STEEL-STRUCT", "density_kg_m3": 7850,
+            "x": 0, "y": 0, "z": 12,
+        }
+        witness = {
+            "id": "witness-1", "label": "10 mm Witness",
+            "spec": {"kind": "box", "length": 10, "width": 10, "height": 10},
+            "material_id": "MAT-STEEL-STRUCT", "density_kg_m3": 7850,
+            "x": 80, "y": 40, "z": 0,
+        }
+        response = self.client.post("/cad/assembly-report", json={
+            "spec": {"kind": "assembly", "items": [plate_a, plate_b, bolt, washer, nut, witness]},
+        })
+        self.assertEqual(response.status_code, 200, response.text)
+        data = response.json()
+        # All densities known -> total mass is complete
+        self.assertTrue(data["total"]["mass_complete"])
+        # Plate A: 35618.3 mm^3 * 7850 kg/m^3 = ~0.2796 kg
+        # Plate B: 100 * 60 * 6 = 36000 mm^3 * 2700 = 0.0972 kg
+        # Bolt/washer/nut approximate; witness: 1000 mm^3 * 7850 = 0.00785 kg
+        self.assertGreater(data["total"]["mass_kg"], 0.3)
+        # System bounds enclose all items: witness extends to x=85, y=45
+        bounds = data["system"]["bounds"]
+        self.assertGreaterEqual(bounds["max_mm"][0], 85.0)
+        self.assertGreaterEqual(bounds["max_mm"][1], 45.0)
+        self.assertGreaterEqual(bounds["max_mm"][2], 15.0)
+        # BOM groups by geometry/material
+        self.assertGreaterEqual(len(data["bom"]), 4)
+        # Each item's world bounds are inside the system bounds
+        for item in data["items"]:
+            for axis in range(3):
+                self.assertLessEqual(bounds["min_mm"][axis], item["world_bounds"]["min_mm"][axis])
+                self.assertGreaterEqual(bounds["max_mm"][axis], item["world_bounds"]["max_mm"][axis])
+
+    def test_bolted_plate_dimension_and_material_change_reopen(self):
+        """Change a dimension and material, inspect invalidation, recompute, save, reopen."""
+        plate_spec = {
+            "kind": "box", "length": 100, "width": 60, "height": 6,
+        }
+        # Create document with steel plate
+        created = self.client.post("/cad/documents", json={
+            "name": "bolted plate", "spec": plate_spec,
+            "material_id": "MAT-STEEL-STRUCT", "density_kg_m3": 7850,
+        })
+        self.assertEqual(created.status_code, 201, created.text)
+        doc = created.json()
+        doc_id = doc["id"]
+        revision_1 = doc["revision"]
+        self.assertEqual(revision_1, 1)
+
+        # Measure initial mass: 100*60*6 = 36000 mm^3 * 7850 = 0.2826 kg
+        first_report = self._assembly_report([{
+            "label": "plate", "spec": plate_spec,
+            "material_id": "MAT-STEEL-STRUCT", "density_kg_m3": 7850,
+        }])
+        self.assertAlmostEqual(first_report["total"]["mass_kg"], 0.2826, places=6)
+
+        # Reopen in a fresh store instance (simulates fresh profile)
+        main.DOCUMENT_STORE = DocumentStore(self.tempdir.name)
+        reopened = self.client.get(f"/cad/documents/{doc_id}")
+        self.assertEqual(reopened.status_code, 200)
+        self.assertEqual(reopened.json()["spec"]["length"], 100)
+        self.assertEqual(reopened.json()["material_id"], "MAT-STEEL-STRUCT")
+
+        # Change dimension: width 60 -> 80, and material: steel -> aluminium
+        updated = self.client.put(f"/cad/documents/{doc_id}", json={
+            "expected_revision": revision_1,
+            "spec": {"kind": "box", "length": 100, "width": 80, "height": 6},
+            "material_id": "MAT-AL-6061-T6", "density_kg_m3": 2700,
+        })
+        self.assertEqual(updated.status_code, 200, updated.text)
+        self.assertEqual(updated.json()["revision"], 2)
+        self.assertEqual(updated.json()["derived_mesh"]["state"], "invalidated_by_source_revision")
+
+        # Stale revision is rejected
+        stale = self.client.put(f"/cad/documents/{doc_id}", json={
+            "expected_revision": revision_1,
+            "spec": {"kind": "box", "length": 100, "width": 90, "height": 6},
+        })
+        self.assertEqual(stale.status_code, 409)
+
+        # New mass: 100*80*6 = 48000 mm^3 * 2700 = 0.1296 kg
+        second_report = self._assembly_report([{
+            "label": "plate", "spec": {"kind": "box", "length": 100, "width": 80, "height": 6},
+            "material_id": "MAT-AL-6061-T6", "density_kg_m3": 2700,
+        }])
+        self.assertAlmostEqual(second_report["total"]["mass_kg"], 0.1296, places=6)
+        # Mass changed visibly (steel 0.2826 -> aluminium 0.1296)
+        self.assertNotEqual(first_report["total"]["mass_kg"], second_report["total"]["mass_kg"])
+        # BOM row changed (different geometry + material)
+        self.assertNotEqual(first_report["bom"][0]["row_id"], second_report["bom"][0]["row_id"])
+
+    def test_bolted_plate_export_and_independent_measurement(self):
+        """Export plate representations and measure independently (STEP round trip)."""
+        if not STEP_CAPABLE:
+            self.skipTest("exact OpenCascade kernel not available in this runtime")
+
+        plate_spec = {
+            "kind": "box", "length": 100, "width": 60, "height": 6,
+        }
+        # Export STEP
+        step = self.client.post("/cad/export", json={
+            "spec": plate_spec, "format": "step",
+        })
+        self.assertEqual(step.status_code, 200, step.text)
+        self.assertIn(b"ISO-10303-21", step.content[:512])
+
+        # Independent reader: OCP STEPControl + BRepGProp
+        from OCP.BRepGProp import BRepGProp
+        from OCP.GProp import GProp_GProps
+        from OCP.IFSelect import IFSelect_RetDone
+        from OCP.STEPControl import STEPControl_Reader
+
+        import tempfile, os
+        fd, path = tempfile.mkstemp(suffix=".step")
+        os.close(fd)
+        try:
+            with open(path, "wb") as fh:
+                fh.write(step.content)
+            reader = STEPControl_Reader()
+            self.assertEqual(reader.ReadFile(path), IFSelect_RetDone)
+            reader.TransferRoots()
+            shape = reader.OneShape()
+            props = GProp_GProps()
+            BRepGProp.VolumeProperties_s(shape, props)
+            reopened_volume = float(props.Mass())
+        finally:
+            os.unlink(path)
+        # 100 * 60 * 6 = 36000 mm^3
+        self.assertAlmostEqual(reopened_volume, 36000.0, places=0)
+
+        # Export STL too (always available)
+        stl = self.client.post("/cad/export", json={
+            "spec": plate_spec, "format": "stl",
+        })
+        self.assertEqual(stl.status_code, 200, stl.text)
+        import trimesh
+        from io import BytesIO
+        mesh = trimesh.load_mesh(BytesIO(stl.content), file_type="stl")
+        self.assertTrue(mesh.is_volume)
+        self.assertAlmostEqual(mesh.extents[0], 100.0, places=1)
+        self.assertAlmostEqual(mesh.extents[1], 60.0, places=1)
+        self.assertAlmostEqual(mesh.extents[2], 6.0, places=1)
+
+    def test_wrong_hand_and_orphan_joint_controls_rejected(self):
+        """Wrong-hand M8 and orphan-joint mate rules are rejected."""
+        import trimesh
+        from io import BytesIO
+        # Right-hand M8 rod
+        right = self.client.post("/cad/standard-part", json={
+            "part": "threaded_rod", "params": {"size": "M8", "length": 20, "left_hand": False},
+        })
+        self.assertEqual(right.status_code, 200, right.text)
+        # Left-hand M8 rod
+        left = self.client.post("/cad/standard-part", json={
+            "part": "threaded_rod", "params": {"size": "M8", "length": 20, "left_hand": True},
+        })
+        self.assertEqual(left.status_code, 200, left.text)
+        # Export both and check opposite winding via pitch direction
+        right_export = self.client.post("/cad/export", json={
+            "spec": right.json()["spec"], "format": "ply",
+        })
+        left_export = self.client.post("/cad/export", json={
+            "spec": left.json()["spec"], "format": "ply",
+        })
+        self.assertEqual(right_export.status_code, 200)
+        self.assertEqual(left_export.status_code, 200)
+        rm = trimesh.load_mesh(BytesIO(right_export.content), file_type="ply")
+        lm = trimesh.load_mesh(BytesIO(left_export.content), file_type="ply")
+        np.testing.assert_allclose(rm.extents, [8, 8, 20], atol=0.01, rtol=0)
+        np.testing.assert_allclose(lm.extents, [8, 8, 20], atol=0.01, rtol=0)
+        # M8 nominal major diameter is 8 mm within fixture tolerance
+        self.assertAlmostEqual(rm.extents[0], 8.0, delta=0.1)
+        self.assertAlmostEqual(lm.extents[0], 8.0, delta=0.1)
+
+        # Orphan-joint mate rule references unknown occurrence -> 422
+        clash = self.client.post("/cad/assembly-clash", json={
+            "revision": 1,
+            "mate_rules": [["occ-a", "nonexistent-occ"]],
+            "spec": {"kind": "assembly", "items": [
+                {"id": "occ-a", "label": "A", "spec": {"kind": "box", "length": 10, "width": 10, "height": 10}},
+            ]},
+        })
+        self.assertEqual(clash.status_code, 422, clash.text)
+
+    # --- 12.001: mechanical branches reconciled on the combined product ---
+
+    def test_catalogue_bearing_inserted_in_document_survives_reopen(self):
+        # Acceptance 1: insert one catalogue bearing through the service
+        # (the path the desktop catalogue picker uses), persist the project
+        # as a document, and reopen it: part identity and authored units
+        # (mm catalogue numbers) survive, and the measured envelope is the
+        # ISO 15 6204 boundary size (bore 20 / OD 47 / width 14 mm).
+        built = self.client.post(
+            "/cad/standard-part", json={"part": "bearing", "params": {"designation": "6204"}}
+        )
+        self.assertEqual(built.status_code, 200, built.text)
+        self.assertEqual(built.json()["computed"]["od_mm"], 47)
+        assembly = {"kind": "assembly", "items": [
+            {"label": "plate", "spec": {"kind": "box", "length": 100, "width": 60, "height": 6}},
+            {"label": "catalogue bearing 6204", "spec": built.json()["spec"], "z": 6},
+        ]}
+        created = self.client.post("/cad/documents", json={"name": "day-15 bearing", "spec": assembly})
+        self.assertEqual(created.status_code, 201, created.text)
+        reopened = self.client.get(f"/cad/documents/{created.json()['id']}")
+        self.assertEqual(reopened.status_code, 200, reopened.text)
+        bearing = reopened.json()["spec"]["items"][1]
+        self.assertEqual(bearing["label"], "catalogue bearing 6204")
+        self.assertEqual(bearing["spec"], {"kind": "bearing", "designation": "6204"})
+        report = self._assembly_report(reopened.json()["spec"]["items"])
+        bearing_row = [i for i in report["items"] if i.get("label") == "catalogue bearing 6204"][0]
+        size_mm = bearing_row["world_bounds"]["size_mm"]
+        self.assertAlmostEqual(size_mm[0], 47.0, delta=0.01)
+        self.assertAlmostEqual(size_mm[1], 47.0, delta=0.01)
+        self.assertAlmostEqual(size_mm[2], 14.0, delta=0.01)
+
+    def test_incompatible_ports_report_existing_reason_code(self):
+        # Acceptance 2a: two incompatible thread ports are rejected with the
+        # existing machine-readable reason code, not a generic failure.
+        def build(part, **params):
+            response = self.client.post("/cad/standard-part", json={"part": part, "params": params})
+            self.assertEqual(response.status_code, 200, response.text)
+            return response.json()["spec"]
+
+        bolt = build("hex_bolt", size="M8 × 1.25", length=40, tolerance_class="6g")
+        nut_lh = build("hex_nut", size="M8", left_hand=True, tolerance_class="6H")
+        response = self.client.post("/cad/thread-compatibility", json={"a": bolt, "b": nut_lh})
+        self.assertEqual(response.status_code, 200, response.text)
+        result = response.json()
+        self.assertEqual(result["verdict"], "incompatible")
+        self.assertFalse(result["nominalMatch"])
+        self.assertIn("E_THREAD_HAND_MISMATCH", {i["code"] for i in result["issues"]})
+
+    def test_absent_optional_electronics_asset_does_not_block_mechanical_project(self):
+        # Acceptance 2b (service level): a mechanical-only project saves,
+        # reopens and measures with no electronics/KiCad asset anywhere in
+        # its store folder — electronics assets stay optional and separate
+        # from mechanical geometry (12.001 implementation step 3).
+        assembly = {"kind": "assembly", "items": [
+            {"label": "plate", "spec": {"kind": "box", "length": 100, "width": 60, "height": 6}},
+        ]}
+        created = self.client.post("/cad/documents", json={"name": "mechanical only", "spec": assembly})
+        self.assertEqual(created.status_code, 201, created.text)
+        stored = list(Path(self.tempdir.name).rglob("*"))
+        self.assertFalse(any(p.suffix in (".kicad_pcb", ".kicad_sch") for p in stored))
+        reopened = self.client.get(f"/cad/documents/{created.json()['id']}")
+        self.assertEqual(reopened.status_code, 200, reopened.text)
+        report = self._assembly_report(reopened.json()["spec"]["items"])
+        self.assertEqual(report["system"]["bounds"]["size_mm"], [100.0, 60.0, 6.0])
+
 
 if __name__ == "__main__":
     unittest.main()

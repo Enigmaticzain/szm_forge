@@ -1,0 +1,52 @@
+11B.001 combined replay — 2026-12-25T03:50:14Z
+revision=074d4221d86760e81a090548dc579f2dd58d30d5
+branch=arena/df4fd913-szm-forge
+origin/main=d460619d3b59452c34334a6e7846a3cb313b80fb
+host=Linux 6.1.158+ x86_64 cores=2 python=Python 3.11.2
+exact_runtime=2.8.0
+mesh_runtime=fastapi 0.104.0 usd-core ok mujoco 3.17.0
+git_status_before=' M docs/reports/11.001/return.json|?? docs/reports/11B.001/|'
+
+PASS baseline/diff-check-product exit=0 want=0 0s diff-check-product.log
+PASS baseline/diff-check-evidence exit=0 want=0 0s diff-check-evidence.log
+PASS baseline/unittest exit=0 want=0 38s unittest.log
+PASS baseline/doctor exit=0 want=0 0s doctor.log
+PASS baseline/plan-check exit=0 want=0 1s plan-check.log
+PASS baseline/returns-criteria exit=0 want=0 0s returns-criteria.log
+PASS baseline/returns-board exit=0 want=0 1s returns-board.log
+control_cleanup=removed
+PASS service/registration exit=0 want=0 2s service-registration.log
+PASS counts/per-file exit=0 want=0 28s counts-per-file.log
+PASS cad/contract-exact exit=0 want=0 10s pytest-contract-exact.log
+PASS cad/contract-mesh exit=0 want=0 5s pytest-contract-mesh.log
+PASS assets/registry+permissions exit=0 want=0 3s pytest-assets.log
+PASS assets/scene-and-document-suite exit=0 want=0 4s pytest-scene-documents.log
+PASS cad/section-contact-starter exit=0 want=0 34s pytest-section-contact-starter.log
+PASS bench/gate+recovery exit=0 want=0 3s pytest-bench-recovery.log
+PASS replay/11.004-pattern exit=0 want=0 12s replay-11.004.log
+PASS replay/11.005-units exit=0 want=0 0s replay-11.005.log
+PASS replay/11.007-bounds exit=0 want=0 4s replay-11.007.log
+PASS replay/11.009-persistence exit=0 want=0 0s replay-11.009.log
+PASS replay/11.010-step exit=0 want=0 2s replay-11.010.log
+PASS replay/11.011-fallback exit=0 want=0 34s replay-11.011.log
+PASS replay/11.012-bom exit=0 want=0 0s replay-11.012.log
+PASS replay/11.015-usd exit=0 want=0 0s replay-11.015.log
+PASS replay/11.016-mjcf exit=0 want=0 1s replay-11.016.log
+PASS replay/11.017-sdf exit=0 want=0 0s replay-11.017.log
+PASS replay/11.019-permissions exit=0 want=0 0s replay-11.019.log
+PASS replay/11.021-catalogues exit=0 want=0 0s replay-11.021.log
+PASS replay/11.022-identity exit=0 want=0 3s replay-11.022.log
+PASS negative/11.005-mutated-usda exit=0 want=0 1s negative-11.005.log
+PASS negative/11.012-wrong-bom-total exit=0 want=0 0s negative-11.012.log
+PASS negative/11.019-dependency-cache exit=0 want=0 0s negative-11.019.log
+PASS negative/returns-gate exit=0 want=0 0s negative-returns-gate.log
+worktree_cleanup=removed
+PASS workshop/npm-test exit=0 want=0 72s workshop-test.log
+PASS workshop/tsc exit=0 want=0 16s workshop-tsc.log
+PASS workshop/build exit=0 want=0 12s workshop-build.log
+PASS workshop/11.018-gltf-twice exit=0 want=0 5s workshop-gltf.log
+PASS workshop/11.006-mate exit=0 want=0 4s workshop-mate.log
+
+steps_passed=37 steps_failed=0
+revision_after=074d4221d86760e81a090548dc579f2dd58d30d5
+git_status_after=' M docs/reports/11.001/return.json|?? docs/reports/11B.001/|'

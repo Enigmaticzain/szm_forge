@@ -1,0 +1,120 @@
+{
+  "invalidEditControl": "cleared POS X -> input reverted to 50 (mm-frame inspector value)",
+  "beforeNegativeControls": {
+    "parts": [
+      {
+        "id": "obj_1798133914454",
+        "name": "Box 1",
+        "type": "box",
+        "lengthUnit": "mm",
+        "size": {
+          "x": 100,
+          "y": 100,
+          "z": 100
+        },
+        "position": {
+          "x": 50,
+          "y": 0,
+          "z": 0
+        }
+      },
+      {
+        "id": "import_1798133916138",
+        "name": "Cube 10x10",
+        "type": "custom",
+        "lengthUnit": "m",
+        "size": {
+          "x": 0.009999999776482582,
+          "y": 0.009999999776482582,
+          "z": 0.009999999776482582
+        },
+        "position": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        }
+      }
+    ]
+  },
+  "corruptProjectAlert": "Could not open project file: Saved project was corrupted. Select a valid project JSON file. The active project remains unchanged; the previous recovery snapshot was preserved.",
+  "corruptStepToast": "Import failed: \"corrupt.stp\" is not a valid STEP file (missing ISO-10303-21 header).",
+  "cancelledImport": "valid STEP selected then CANCEL clicked; dialog closed, no ADD TO SCENE",
+  "afterNegativeControls": {
+    "parts": [
+      {
+        "id": "obj_1798133914454",
+        "name": "Box 1",
+        "type": "box",
+        "lengthUnit": "mm",
+        "size": {
+          "x": 100,
+          "y": 100,
+          "z": 100
+        },
+        "position": {
+          "x": 50,
+          "y": 0,
+          "z": 0
+        }
+      },
+      {
+        "id": "import_1798133916138",
+        "name": "Cube 10x10",
+        "type": "custom",
+        "lengthUnit": "m",
+        "size": {
+          "x": 0.009999999776482582,
+          "y": 0.009999999776482582,
+          "z": 0.009999999776482582
+        },
+        "position": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        }
+      }
+    ]
+  },
+  "reopenedImportedPartVisible": "Cube 10x10",
+  "afterReopen": {
+    "parts": [
+      {
+        "id": "obj_1798133914454",
+        "name": "Box 1",
+        "type": "box",
+        "lengthUnit": "mm",
+        "size": {
+          "x": 100,
+          "y": 100,
+          "z": 100
+        },
+        "position": {
+          "x": 50,
+          "y": 0,
+          "z": 0
+        }
+      },
+      {
+        "id": "import_1798133916138",
+        "name": "Cube 10x10",
+        "type": "custom",
+        "lengthUnit": "m",
+        "size": {
+          "x": 0.009999999776482582,
+          "y": 0.009999999776482582,
+          "z": 0.009999999776482582
+        },
+        "position": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        }
+      }
+    ]
+  },
+  "usdaContains": {
+    "metersPerUnit1": true,
+    "translate005": true,
+    "boxPrim": true
+  }
+}

@@ -1,0 +1,12 @@
+[PASS] check identity: source_root=/tmp/tmp.4Zwl2FIe0D HEAD=074d4221d86760e81a090548dc579f2dd58d30d5 expect=6515c4fb1ff9a105d3aaec0c0aec6fb7a806c4bd clean=True blobs_match=True [{"expect_blob": "6fb64dc18b349343d1391b83a1ab2fd60bd26427", "head_blob": "6fb64dc18b349343d1391b83a1ab2fd60bd26427", "match": true, "path": "ai_service/assets/supplier_index.py"}, {"expect_blob": "492fa0878420d7aa0425e8a0efa0463f244b1d53", "head
+[PASS] check offline.index: keys=[('frankarobotics', 'franka_hand', '89b84c2e10b49f2ed5b056e08164ece2cfe0fb94'), ('onrobot', 'onrobot_2fg14', '4f6b0c091d6e1e28296527c8bc1884c8c1ad875a')] count=2
+[PASS] check offline.rights_and_unknowns: [{"access_status": "public_metadata", "articulation_verified": false, "conditions": ["Hub payload access and package terms not independently verified"], "license": "UNVERIFIED — see source ledger", "package_id": "franka_hand", "payload_kg": null, "stroke_mm": null}, {"access_status": "public_metadata", "articulation_verified": false, "conditions": ["Hub payload access and package terms not indepen
+[PASS] check offline.namespace_isolation: foreign_publisher_lookup=None cross_namespace_lookup=None
+[PASS] check offline.determinism: sha256(offline_records)=b3b1e3f371871fe58ee6cf9b564063b63281f9e9610fb64da9ac2ffc87ab701a second_load_identical=True
+[PASS] check cross.no_conflicting_ids: conflicts=[] aliases=[]
+[PASS] control negative.denied_access_rejected_state_retained: rejected=True message='manifest unavailable: record access status separately' state_unchanged=True
+[PASS] control negative.same_revision_content_change_quarantined: add_first=True add_second=False quarantined=1 first_retained=True
+[PASS] control negative.malformed_manifest_rejected: json_decode_error_raised=True
+[FAIL] control negative.wrong_revision_correlation_fails: not-run: live inputs absent
+[PASS] control negative.offline_rights_not_backfilled_from_live: offline_license='UNVERIFIED — see source ledger' after_forbidden_merge='cc-by-4.0' detectable=True actual_offline_records_unmodified=True
+summary: 6/6 checks, 4/5 controls passed

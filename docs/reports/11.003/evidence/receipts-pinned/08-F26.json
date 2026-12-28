@@ -1,0 +1,65 @@
+{
+  "build": {
+    "artifact_url": "https://github.com/Enigmaticzain/szm_forge/actions/runs/50378905011/artifacts/17266345051",
+    "build_id": "b820db30d80e690c9a2c93386ebfff835a00dc05",
+    "built_from": "b820db30d80e690c9a2c93386ebfff835a00dc05",
+    "candidate_sha": "b820db30d80e690c9a2c93386ebfff835a00dc05",
+    "job_code": "set10B/linux-x86_64/tar.gz",
+    "ledger": "/home/user/szm_forge/docs/reports/11.003/build-ledger.json",
+    "package_sha256": "b4e4c1a6b27f3aee1590c71d85a8c5e57729e683e6362904b38ebd4e322003bd",
+    "ui_digest": "5319ecf66bc6d504b97442b4c7d81365aad42bc566fd0271fd902a15c002f1c0"
+  },
+  "check": "F26",
+  "decision": "candidate",
+  "evidence_links": [],
+  "failures": [
+    "assembly: no --assembly was supplied: no edited assembly was inspected"
+  ],
+  "job": "11.003",
+  "note": "candidate only: an independent reviewer must reproduce every observation and the release owner decides promotion",
+  "observations": [
+    {
+      "description": "save and reopen in a fresh profile keeps edited values",
+      "id": "S8",
+      "satisfied": false,
+      "source": "starter"
+    },
+    {
+      "description": "a versioned fixture migrates and a future version is refused",
+      "id": "R26-migration",
+      "satisfied": false,
+      "source": "supplemental"
+    },
+    {
+      "description": "a delayed solve after undo never replaces the current result",
+      "id": "R26-stale",
+      "satisfied": false,
+      "source": "supplemental"
+    },
+    {
+      "description": "no persisted result is stale for its part revision",
+      "gate": "assembly",
+      "id": "R26-current",
+      "satisfied": false,
+      "source": "assembly",
+      "status": "unavailable"
+    }
+  ],
+  "order": 8,
+  "promotion": "withheld",
+  "receiving_tasks": [
+    "10.009",
+    "10.012"
+  ],
+  "reviewer": "independent package verifier (11.003, this run)",
+  "schema": "szm-forge-starter-receipt-candidate/v1",
+  "self_approved": false,
+  "severity": "high",
+  "status": "withheld",
+  "title": "Document contract holds across invalidation and recovery",
+  "unevidenced": [
+    "S8: no connected evidence row",
+    "R26-migration: not supplied by another track",
+    "R26-stale: not supplied by another track"
+  ]
+}

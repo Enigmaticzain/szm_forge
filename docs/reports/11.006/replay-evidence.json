@@ -1,0 +1,364 @@
+{
+  "task": "11.006",
+  "fixture": {
+    "parts": [
+      {
+        "id": "plate-A",
+        "name": "Plate plate-A",
+        "type": "plate",
+        "lengthUnit": "mm",
+        "position": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "size": {
+          "x": 100,
+          "y": 6,
+          "z": 60
+        },
+        "bendAngle": 0
+      },
+      {
+        "id": "plate-B",
+        "name": "Plate plate-B",
+        "type": "plate",
+        "lengthUnit": "mm",
+        "position": {
+          "x": 18,
+          "y": 24,
+          "z": -10
+        },
+        "size": {
+          "x": 100,
+          "y": 6,
+          "z": 60
+        },
+        "bendAngle": 0
+      }
+    ],
+    "holesCentered": {
+      "base": {
+        "documentId": "base",
+        "featureId": "mount#1",
+        "datumId": "stock",
+        "revision": 3,
+        "widthMm": 100,
+        "heightMm": 60,
+        "thicknessMm": 6,
+        "xMm": 0,
+        "yMm": 0,
+        "diameterMm": 9,
+        "spinDeg": 0
+      },
+      "moving": {
+        "documentId": "moving",
+        "featureId": "mount#1",
+        "datumId": "stock",
+        "revision": 3,
+        "widthMm": 100,
+        "heightMm": 60,
+        "thicknessMm": 6,
+        "xMm": 0,
+        "yMm": 0,
+        "diameterMm": 9,
+        "spinDeg": 0
+      }
+    },
+    "holesEdited": {
+      "base": {
+        "documentId": "base",
+        "featureId": "mount#1",
+        "datumId": "stock",
+        "revision": 4,
+        "widthMm": 100,
+        "heightMm": 60,
+        "thicknessMm": 6,
+        "xMm": 12,
+        "yMm": 0,
+        "diameterMm": 9,
+        "spinDeg": 0
+      },
+      "moving": {
+        "documentId": "moving",
+        "featureId": "mount#1",
+        "datumId": "stock",
+        "revision": 3,
+        "widthMm": 100,
+        "heightMm": 60,
+        "thicknessMm": 6,
+        "xMm": 0,
+        "yMm": 0,
+        "diameterMm": 9,
+        "spinDeg": 0
+      }
+    }
+  },
+  "initialHash": "ec71a76f86421778342c27f33f92752adbc220a810949fd0b0d878f466a857bf",
+  "finalHash": "8072523d2620a319af4d5a8824f6a06389e4e2a4384be062d6660f9cb8efa183",
+  "steps": [
+    {
+      "step": "1-preview-then-cancel",
+      "action": "previewTwoPlateJoint(centered) then discard (cancel)",
+      "hashBefore": "ec71a76f86421778342c27f33f92752adbc220a810949fd0b0d878f466a857bf",
+      "hashAfter": "ec71a76f86421778342c27f33f92752adbc220a810949fd0b0d878f466a857bf",
+      "detail": {
+        "canCommit": true,
+        "jointId": "joint:two-plate-bolt:v1:plate-A:plate-B",
+        "metrics": {
+          "faceGapBeforeMm": 18,
+          "centerOffsetBeforeMm": 20.591260281974,
+          "faceGapAfterMm": 0,
+          "centerOffsetAfterMm": 0,
+          "faceNormalAngleAfterRad": 0,
+          "holeAxisAngleAfterRad": 0,
+          "constraintRows": 5,
+          "estimatedRank": 5,
+          "remainingDofBefore": 6,
+          "remainingDofAfter": 1,
+          "remainingDof": 1
+        },
+        "note": "preview is pure: parts/joints unchanged, nothing committed"
+      }
+    },
+    {
+      "step": "2-commit-centered",
+      "action": "append committed J1; effective pose from committedPositionsMm",
+      "hashBefore": "ec71a76f86421778342c27f33f92752adbc220a810949fd0b0d878f466a857bf",
+      "hashAfter": "e190703db02ddc5a339984d42b7df756241a28322536a6ed6414b8838339a370",
+      "detail": {
+        "jointId": "joint:two-plate-bolt:v1:plate-A:plate-B",
+        "occurrenceIds": [
+          "occ:joint:two-plate-bolt:v1:plate-A:plate-B:base-plate",
+          "occ:joint:two-plate-bolt:v1:plate-A:plate-B:moving-plate",
+          "occ:joint:two-plate-bolt:v1:plate-A:plate-B:bolt",
+          "occ:joint:two-plate-bolt:v1:plate-A:plate-B:washer",
+          "occ:joint:two-plate-bolt:v1:plate-A:plate-B:nut"
+        ],
+        "committedMovingMm": {
+          "x": 0,
+          "y": 6,
+          "z": 0
+        },
+        "endpoints": {
+          "baseHoleWorldMm": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "movingHoleWorldMm": {
+            "x": 0,
+            "y": 6,
+            "z": 0
+          },
+          "baseFaceWorldMm": {
+            "x": 0,
+            "y": 3,
+            "z": 0
+          },
+          "movingFaceWorldMm": {
+            "x": 0,
+            "y": 3,
+            "z": 0
+          }
+        },
+        "mateDiagnosis": {
+          "faceGapBeforeMm": 18,
+          "centerOffsetBeforeMm": 20.591260281974,
+          "faceGapAfterMm": 0,
+          "centerOffsetAfterMm": 0,
+          "faceNormalAngleAfterRad": 0,
+          "holeAxisAngleAfterRad": 0,
+          "constraintRows": 5,
+          "estimatedRank": 5,
+          "remainingDofBefore": 6,
+          "remainingDofAfter": 1,
+          "remainingDof": 1,
+          "model": "five-row revolute port mate; ideal port geometry"
+        }
+      }
+    },
+    {
+      "step": "3-invalid-edits-rejected",
+      "action": "wrong-hand, duplicate, orphan-selection and orphan-existing previews",
+      "hashBefore": "e190703db02ddc5a339984d42b7df756241a28322536a6ed6414b8838339a370",
+      "hashAfter": "e190703db02ddc5a339984d42b7df756241a28322536a6ed6414b8838339a370",
+      "detail": {
+        "wrongHandCodes": [
+          "E_THREAD_HAND_MISMATCH"
+        ],
+        "duplicateCodes": [
+          "E_DUPLICATE_MATE"
+        ],
+        "orphanSelectionCodes": [
+          "E_MISSING_PART_REFERENCE"
+        ],
+        "orphanExistingCodes": [
+          "E_MISSING_PART_REFERENCE",
+          "E_MISSING_PART_REFERENCE"
+        ],
+        "note": "all canCommit=false, joint=null; committed J1 and its pose retained"
+      }
+    },
+    {
+      "step": "3b-persisted-invalid-rejected",
+      "action": "decode/persist wrong-hand and orphan project payloads",
+      "hashBefore": "e190703db02ddc5a339984d42b7df756241a28322536a6ed6414b8838339a370",
+      "hashAfter": "e190703db02ddc5a339984d42b7df756241a28322536a6ed6414b8838339a370",
+      "detail": {
+        "decodeWrongHand": "E_THREAD_HAND_MISMATCH",
+        "saveOk": false,
+        "saveError": "Could not persist project: E_THREAD_HAND_MISMATCH: Joint \"joint:two-plate-bolt:v1:plate-A:plate-B\" has an opposite-handed nut; bolt and nut threads must match.. The previous recovery snapshot was preserved.",
+        "storedSnapshotUnchanged": true,
+        "decodeOrphan": "references missing part \"plate-B\""
+      }
+    },
+    {
+      "step": "4-removal-undo",
+      "action": "undoLastTwoPlateMate([legacy,J1])",
+      "hashBefore": "e190703db02ddc5a339984d42b7df756241a28322536a6ed6414b8838339a370",
+      "hashAfter": "30493e067fae64aa540a640e606e99b94af1235231e40d0190e0fa1252488342",
+      "detail": {
+        "removedJointId": "joint:two-plate-bolt:v1:plate-A:plate-B",
+        "remainingJointIds": [
+          "legacy-hinge"
+        ],
+        "effectiveMovingPoseSource": "no committed override, so authored plate-B position applies",
+        "authoredMovingMm": {
+          "x": 18,
+          "y": 24,
+          "z": -10
+        },
+        "checkMateSourcesAfterRemoval": "n/a (no two-plate mate remains)"
+      }
+    },
+    {
+      "step": "5a-edit-preview-cancelled",
+      "action": "preview +12mm edit then discard (cancel control)",
+      "hashBefore": "30493e067fae64aa540a640e606e99b94af1235231e40d0190e0fa1252488342",
+      "hashAfter": "30493e067fae64aa540a640e606e99b94af1235231e40d0190e0fa1252488342",
+      "detail": {
+        "canCommit": true,
+        "jointId": "joint:two-plate-bolt:v1:plate-A:plate-B",
+        "note": "cancelled: J2 not appended, state hash unchanged"
+      }
+    },
+    {
+      "step": "5b-commit-edited-reference",
+      "action": "commit J2 (+12 mm X bore, revision 4) after legacy hinge",
+      "hashBefore": "30493e067fae64aa540a640e606e99b94af1235231e40d0190e0fa1252488342",
+      "hashAfter": "8072523d2620a319af4d5a8824f6a06389e4e2a4384be062d6660f9cb8efa183",
+      "detail": {
+        "jointId": "joint:two-plate-bolt:v1:plate-A:plate-B",
+        "occurrenceIds": [
+          "occ:joint:two-plate-bolt:v1:plate-A:plate-B:base-plate",
+          "occ:joint:two-plate-bolt:v1:plate-A:plate-B:moving-plate",
+          "occ:joint:two-plate-bolt:v1:plate-A:plate-B:bolt",
+          "occ:joint:two-plate-bolt:v1:plate-A:plate-B:washer",
+          "occ:joint:two-plate-bolt:v1:plate-A:plate-B:nut"
+        ],
+        "committedMovingMm": {
+          "x": 12,
+          "y": 6,
+          "z": 0
+        },
+        "endpoints": {
+          "baseHoleWorldMm": {
+            "x": 12,
+            "y": 0,
+            "z": 0
+          },
+          "movingHoleWorldMm": {
+            "x": 12,
+            "y": 6,
+            "z": 0
+          },
+          "baseFaceWorldMm": {
+            "x": 12,
+            "y": 3,
+            "z": 0
+          },
+          "movingFaceWorldMm": {
+            "x": 12,
+            "y": 3,
+            "z": 0
+          }
+        },
+        "poseDeltaVsJ1Mm": {
+          "x": 12,
+          "y": 0,
+          "z": 0
+        },
+        "baseHoleLocalOriginMm": {
+          "x": 12,
+          "y": 0,
+          "z": 0
+        },
+        "holes": {
+          "base": {
+            "documentId": "base",
+            "featureId": "mount#1",
+            "datumId": "stock",
+            "revision": 4,
+            "widthMm": 100,
+            "heightMm": 60,
+            "thicknessMm": 6,
+            "xMm": 12,
+            "yMm": 0,
+            "diameterMm": 9,
+            "spinDeg": 0
+          },
+          "moving": {
+            "documentId": "moving",
+            "featureId": "mount#1",
+            "datumId": "stock",
+            "revision": 3,
+            "widthMm": 100,
+            "heightMm": 60,
+            "thicknessMm": 6,
+            "xMm": 0,
+            "yMm": 0,
+            "diameterMm": 9,
+            "spinDeg": 0
+          }
+        }
+      }
+    },
+    {
+      "step": "6-reopen-from-disk",
+      "action": "encodeProjectFile -> reopened-project.v1.json -> decodeProjectFile",
+      "hashBefore": "8072523d2620a319af4d5a8824f6a06389e4e2a4384be062d6660f9cb8efa183",
+      "hashAfter": "8072523d2620a319af4d5a8824f6a06389e4e2a4384be062d6660f9cb8efa183",
+      "detail": {
+        "reopenedJointIds": [
+          "legacy-hinge",
+          "joint:two-plate-bolt:v1:plate-A:plate-B"
+        ],
+        "reopenedMateEqualsJ2": true,
+        "reopenedOccurrenceIds": [
+          "occ:joint:two-plate-bolt:v1:plate-A:plate-B:base-plate",
+          "occ:joint:two-plate-bolt:v1:plate-A:plate-B:moving-plate",
+          "occ:joint:two-plate-bolt:v1:plate-A:plate-B:bolt",
+          "occ:joint:two-plate-bolt:v1:plate-A:plate-B:washer",
+          "occ:joint:two-plate-bolt:v1:plate-A:plate-B:nut"
+        ],
+        "reopenedCommittedMovingMm": {
+          "x": 12,
+          "y": 6,
+          "z": 0
+        },
+        "note": "state hash projects codec null defaults (bendAxis/materialId) out of parts; equality asserted below"
+      }
+    },
+    {
+      "step": "7-undo-recommit",
+      "action": "undoLastTwoPlateMate then re-preview/recommit edited reference",
+      "hashBefore": "8072523d2620a319af4d5a8824f6a06389e4e2a4384be062d6660f9cb8efa183",
+      "hashAfter": "8072523d2620a319af4d5a8824f6a06389e4e2a4384be062d6660f9cb8efa183",
+      "detail": {
+        "recommitEqualsJ2": true,
+        "note": "hashAfter equals step 5b hashAfter"
+      }
+    }
+  ]
+}

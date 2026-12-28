@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "savedAt": 1767225600000,
+  "project": null,
+  "members": [
+    {"id": "m-beam-1", "name": "beam-1", "kind": "beam", "length": 0.4, "width": 0.05, "height": 0.02, "cx": -0.25, "cy": 0, "cz": 0, "rotY": 30, "materialId": "MAT-STEEL-STRUCT", "attachTo": null, "attachEnd": "end"},
+    {"id": "m-beam-2", "name": "beam-2", "kind": "beam", "length": 0.3, "width": 0.05, "height": 0.02, "cx": 0.35, "cy": 0, "cz": 0, "rotY": 60, "materialId": "MAT-STEEL-STRUCT", "attachTo": null, "attachEnd": "end"}
+  ],
+  "bodyParts": [],
+  "bodyJoints": [],
+  "parts": [],
+  "customMaterials": []
+}

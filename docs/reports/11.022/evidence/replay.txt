@@ -1,0 +1,48 @@
+# 11.022 identity replay · pinned tools from b820db30d80e
+python 3.11.2 · Linux x86_64 · issued source 6515c4fb1ff9 · scratch $SCRATCH
+PASS  identity.two_revisions_are_distinct: b820db30d80e (packaged build) is a strict ancestor of 6515c4fb1ff9 (issued development source); both are recorded separately and never substituted for one another
+PASS  identity.runtime_trees_identical: 23 shipped runtime paths carry identical Git tree IDs on both revisions
+PASS  identity.only_agent_plane_changed: 289 paths differ between the identities; 0 fall outside docs, plan, CI and the agent control plane
+PASS  package.manifest_written_by_product_tool: scripts/write_workshop_identity.py on the clean build tree: exit 0, declared sha256-tree-v1 2a688ecd3871c772… 
+PASS  package.independent_digest_agreement: sha256-tree-v1 of the served tree matches between the pinned product tool and this independent reimplementation: 2a688ecd3871c772df0af90a…
+PASS  replay.clean_package_verified_outside_source: identity gate on the clean bundle from cwd=/tmp with GIT_* stripped: exit 0, verdict=verified, layout=exe-adjacent
+PASS  replay.package_bytes_never_modified: archive sha256 unchanged after verification (cc3d3b1b984ec752…); the CLI's own report records the same value
+PASS  replay.nothing_written_outside_extract_dir: 23 staged package files byte-identical after the run; only the --extract-dir tree was written
+PASS  negative.wrong_build_id: exit 1, verdict=mismatch, failed=['build_id_matches_expected'] — the issued development SHA cannot certify the packaged candidate
+PASS  negative.wrong_candidate_sha: exit 1, verdict=mismatch, failed=['candidate_sha_matches_manifest', 'installed_binary_matches_commit'] — a different revision is a different identity, even with identical bytes
+PASS  negative.wrong_declared_digest: exit 1, verdict=mismatch, failed=['served_digest_matches_declared', 'manifest_digest_matches_declared'] — an untrusted expected digest is refused even when the manifest agrees with the bytes
+PASS  negative.invalid_candidate_sha_format: exit 2, verdict=invalid_input, failed=n/a — a short or non-hex revision is an invalid input, not a silent pass
+PASS  negative.invalid_declared_digest_format: exit 2, verdict=invalid_input, failed=n/a — a non-sha256 expected digest is an invalid input
+PASS  negative.stale_ui_under_correct_filenames: exit 1, verdict=mismatch, failed=['served_digest_matches_manifest', 'served_digest_matches_declared'] — older frontend bytes shipped under the correct file names fail closed
+PASS  negative.one_changed_byte_in_served_asset: exit 1, verdict=mismatch, failed=['served_digest_matches_manifest', 'served_digest_matches_declared'] — a single flipped bit in one served asset fails closed
+PASS  package.baseline_restored: restoring the frontend bytes reproduces the same archive sha256 cc3d3b1b984ec752…, so every control above shares one baseline
+PASS  negative.tampered_archive_stream_fails_closed: single-byte flip at offset 990 of the compressed stream: identity gate exit 3, verdict=incomplete, measured digest None…; the tampered file hashes to e8cb009480d5143f… so the trusted sha256 sidecar rejects it (sha256sum -c exit 1)
+PASS  measurement.compressed_stream_flip_rate: 5914 single-bit flips scanned over the compressed archive: 10 still yield the declared served-UI digest (0.17%) — the identity gate certifies served bytes, while only the .sha256 sidecar certifies archive bytes
+PASS  negative.truncated_archive: exit 1, verdict=None, failed=Traceback (most recent call last):
+  File "$SCRATCH/work/tools/verify_workshop_identity.py", l — a partially transferred archive fails closed
+PASS  negative.unrecognised_package_falls_back_only: unknown magic: exit 3, verdict=incomplete, fallback=['package magic not recognized: no extraction ran; fallback run = whole-package sha256 only (recorded under package.sha2
+PASS  negative.forged_manifest_build_id: exit 1, verdict=mismatch, failed=['build_id_matches_manifest'] — a manifest rewritten to another revision contradicts the embedded marker
+PASS  negative.duplicate_manifest_ambiguous: two identity manifests in one package: exit 3, verdict=incomplete, reason=['ambiguous identity manifests: szm-forge/identity/manifest.json, szm-forge/ui/identity/ma
+PASS  package.baseline_restored_again: the clean archive rebuilds identically (cc3d3b1b984ec752…) after each control
+PASS  cache.stale_server_and_ui_override_cannot_satisfy: a stale workshop served on 127.0.0.1:8391 plus SZM_UI_DIST and http_proxy pointing at it: measured digest still 2a688ecd3871c772…, exit 0, verdict=verified, server reached=True
+PASS  cache.identity_gate_reads_no_service: network-client or environment tokens in the pinned CLI: none; extraction uses subprocess only for unsquashfs
+PASS  negative.installer_refuses_non_native_payload: a fully checksummed synthetic bundle still cannot install without the native identity check passing: exit 1, «tract/szm-forge/SZM_Forge: 8: Syntax error: "(" unexpected
+Native executable rejects the packaged UI identity.»
+PASS  negative.installer_missing_checksum_file: archive with no checksum file: exit 1, «Required checksum sidecar not found: $SCRATCH/pkg/orphan.tar.gz.sha256»
+PASS  negative.installer_mismatched_archive: trusted archive digest b4e4c1a6… against different bytes: exit 1, «Checksum mismatch for supplied archive: $SCRATCH/pkg/szm-forge-l», no release prefix created
+PASS  negative.installer_malformed_sidecar: multi-line non-hex sidecar: exit 1, «Malformed SHA-256 sidecar (expected one non-empty line)
+Malformed SHA-256 sideca»
+PASS  negative.installer_path_traversal: '../escaped' member: exit 1, «Unexpected or unsafe archive path: '../escaped'», nothing written outside the prefix
+PASS  negative.installer_incomplete_bundle: checksummed archive missing one required runtime file: exit 1, «Bundle is incomplete; missing runtime file: cad_service/main.py»
+PASS  negative.installer_unlisted_payload: payload not covered by its own runtime manifest: exit 1, «Runtime file manifest does not match extracted payload.
+--- /dev/fd/63	2026-12-24 18:00:14.768504536»
+PASS  negative.installer_tampered_payload_bytes: package whose bytes were changed after its own digests were written: exit 1, «sha256sum: WARNING: 1 computed checksum did NOT match»
+PASS  negative.installer_dirty_source: a package declaring dirty tracked sources: exit 1, «Refusing a package built from dirty tracked sources.»
+PASS  installer.no_release_activated: no refusal above installed a release or switched a 'current' link — the last good state is kept
+PASS  replay.verdict_is_repeatable: two separate runs on the same archive returned the same digest and verdict (2a688ecd3871c772…)
+PASS  defect.declared_digest_not_reproducible_from_the_commit: same candidate b820db30d80e, byte-identical frontend, only build_time differs: sha256-tree-v1 2a688ecd3871c772… versus 16838d16282349c7… — the trusted declared digest is bound to one runner wall clock instead of the revision
+PASS  defect.build_time_is_never_pinned_in_the_build: the pinned revision sets neither SOURCE_DATE_EPOCH nor SZM_BUILD_TIME in any workflow or build script (matches: none)
+PASS  chain.notice_binds_declared_digest_to_the_package_build: GitHub check-run annotation: commit=b820db30d80e690c9a2c93386ebfff835a00dc05 ui_sha256_tree_v1=5319ecf66bc6d504b97442b4c7d81365aad42bc566fd0271fd902a15c002f1c0
+PASS  chain.notice_binds_appimage_digest_to_the_package_build: benchmark annotation: artifact_sha=1fa74423a9aa…, revision=b820db30d80e, all_checks_ok=True
+
+40/40 replay controls behaved as required

@@ -1,0 +1,135 @@
+{
+  "checks": [
+    {
+      "name": "S1_initial_r1_two_steel_7800",
+      "pass": true,
+      "itemsDimensionalSumKg": "0.015600000",
+      "itemsPartialKnownKg": "0.015600000",
+      "bomRowsSumKg": "0.015600000000000002",
+      "bomPartialKnownKg": "0.015600000000000002",
+      "serviceTotalMassKg": 0.015600000000000003,
+      "mass_complete": true,
+      "unknownIndices": [],
+      "visibleHeader": "Bill of materials \u00b7 2 items \u00b7 0.015600 kg"
+    },
+    {
+      "name": "S2_unsaved_edit_box-b_aluminum_2700",
+      "pass": true,
+      "itemsDimensionalSumKg": "0.010500000",
+      "itemsPartialKnownKg": "0.010500000",
+      "bomRowsSumKg": "0.0105000000000000016",
+      "bomPartialKnownKg": "0.0105000000000000016",
+      "serviceTotalMassKg": 0.010500000000000002,
+      "mass_complete": true,
+      "unknownIndices": [],
+      "visibleHeader": "Bill of materials \u00b7 2 items \u00b7 0.010500 kg"
+    },
+    {
+      "name": "S4_reopened_r2_10.5g",
+      "pass": true,
+      "itemsDimensionalSumKg": "0.010500000",
+      "itemsPartialKnownKg": "0.010500000",
+      "bomRowsSumKg": "0.0105000000000000016",
+      "bomPartialKnownKg": "0.0105000000000000016",
+      "serviceTotalMassKg": 0.010500000000000002,
+      "mass_complete": true,
+      "unknownIndices": [],
+      "visibleHeader": "Bill of materials \u00b7 2 items \u00b7 0.010500 kg"
+    },
+    {
+      "name": "S5_fresh_browser_profile_r2",
+      "pass": true,
+      "itemsDimensionalSumKg": "0.010500000",
+      "itemsPartialKnownKg": "0.010500000",
+      "bomRowsSumKg": "0.0105000000000000016",
+      "bomPartialKnownKg": "0.0105000000000000016",
+      "serviceTotalMassKg": 0.010500000000000002,
+      "mass_complete": true,
+      "unknownIndices": [],
+      "visibleHeader": "Bill of materials \u00b7 2 items \u00b7 0.010500 kg"
+    },
+    {
+      "name": "S7_unknown_density_unsaved",
+      "pass": true,
+      "itemsDimensionalSumKg": null,
+      "itemsPartialKnownKg": "0.007800000",
+      "bomRowsSumKg": null,
+      "bomPartialKnownKg": "0.007800000000000001",
+      "serviceTotalMassKg": null,
+      "mass_complete": false,
+      "unknownIndices": [
+        1
+      ],
+      "visibleHeader": "Bill of materials \u00b7 2 items \u00b7 mass unavailable (unknown density)"
+    },
+    {
+      "name": "S8_unknown_density_reopened_r3",
+      "pass": true,
+      "itemsDimensionalSumKg": null,
+      "itemsPartialKnownKg": "0.007800000",
+      "bomRowsSumKg": null,
+      "bomPartialKnownKg": "0.007800000000000001",
+      "serviceTotalMassKg": null,
+      "mass_complete": false,
+      "unknownIndices": [
+        1
+      ],
+      "visibleHeader": "Bill of materials \u00b7 2 items \u00b7 mass unavailable (unknown density)"
+    },
+    {
+      "name": "S10_fresh_context_reopened_r3_unknown",
+      "pass": true,
+      "itemsDimensionalSumKg": null,
+      "itemsPartialKnownKg": "0.007800000",
+      "bomRowsSumKg": null,
+      "bomPartialKnownKg": "0.007800000000000001",
+      "serviceTotalMassKg": null,
+      "mass_complete": false,
+      "unknownIndices": [
+        1
+      ],
+      "visibleHeader": "Bill of materials \u00b7 2 items \u00b7 mass unavailable (unknown density)"
+    },
+    {
+      "name": "szm_project_bodyParts_independent_sum_g",
+      "pass": true,
+      "lineMassesG": [
+        "7.800000",
+        "2.700000"
+      ],
+      "sumG": "10.500000",
+      "expectedG": "10.5"
+    },
+    {
+      "name": "new_ui_dom_mass_grams_added",
+      "pass": true,
+      "baselineLineGrams": [
+        "7.8",
+        "7.8"
+      ],
+      "baselineSumG": "15.6",
+      "reopenedLineGrams": [
+        "7.8",
+        "2.7"
+      ],
+      "reopenedSumG": "10.5",
+      "expectedEditedG": "10.5"
+    },
+    {
+      "name": "stable_ids_across_edit_save_reopen",
+      "pass": true,
+      "steelRowId": "8d535a45543fa3d38c3ff54175bffe76920dbfd03d5c011c11b506d323de0780",
+      "aluRowId": "bf26bd36a23548a2542227eabe56bc2f855b23f9a2d65b697b2b43884484407e",
+      "occurrenceInstanceIds": [
+        "occ-obj_1797869623273",
+        "occ-obj_1797869627192"
+      ],
+      "materialRevisionsReopened": [
+        1,
+        2
+      ]
+    }
+  ],
+  "pass": true,
+  "failures": []
+}

@@ -1,0 +1,225 @@
+name: Security gate
+
+# Runs on pull requests, main pushes and a weekly schedule. `workflow_call` is
+# declared so a future release workflow can invoke it; the current release
+# workflow runs the same checks inline with a read-only token. Fails on confirmed *errors* in the repository security
+# policy checks; slower dependency/vulnerability scans run on a schedule or on
+# dependency changes so ordinary PRs stay fast.
+#
+# See docs/security/SECURITY_AUTOMATION.md for the tool rationale and the
+# exception process.
+
+on:
+  workflow_call:
+  pull_request:
+  push:
+    branches: [main]
+  schedule:
+    - cron: '0 4 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: security-gate-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  repository-security:
+    name: Repository security policy
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # actions/checkout v4 (SHA-pinned)
+        with:
+          persist-credentials: false
+          # codes/ is 4 GB of vendored reference material that is explicitly
+          # outside the dependency policy; never download it for a security scan.
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /*
+            !/codes/
+
+      - name: Set up Python
+        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065  # actions/setup-python v5 (SHA-pinned)
+        with:
+          python-version: '3.12'
+
+      - name: Install the workflow parser only
+        run: |
+          python -m pip install --upgrade pip
+          # Version-pinned; this is the only third-party package the gate needs.
+          python -m pip install 'pyyaml==6.0.2'
+
+      - name: Run repository security checks
+        run: |
+          python3 scripts/security/security_check.py scan \
+            --json security-report.json \
+            --markdown security-report.md \
+            --fail-on error
+
+      - name: Compare Shai-Hulud indicators (summary only)
+        if: always()
+        run: |
+          python3 scripts/security/security_check.py shai-hulud --json-out shai-hulud-report.json > /dev/null || true
+          python3 - <<'PY'
+          import json, pathlib
+          path = pathlib.Path("shai-hulud-report.json")
+          if not path.exists():
+              print("::warning title=Supply-chain intel::indicator report was not produced")
+              raise SystemExit(0)
+          report = json.loads(path.read_text())
+          summary = report["summary"]
+          print(f"::notice title=Supply-chain intel::errors={summary['errors']} warnings={summary['warnings']} "
+                f"checks={report['checks'].get('shai-hulud', 'n/a')}")
+          PY
+
+      - name: Upload security reports
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02  # actions/upload-artifact v4 (SHA-pinned)
+        with:
+          name: security-reports
+          path: |
+            security-report.json
+            security-report.md
+            shai-hulud-report.json
+          retention-days: 30
+          if-no-files-found: warn
+
+  security-regression-tests:
+    name: Security regression tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # actions/checkout v4 (SHA-pinned)
+        with:
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /*
+            !/codes/
+
+      - name: Set up Python
+        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065  # actions/setup-python v5 (SHA-pinned)
+        with:
+          python-version: '3.12'
+
+      - name: Install the workflow parser only
+        run: python -m pip install 'pyyaml==6.0.2'
+
+      - name: Run harmless defensive fixtures
+        run: python3 -m unittest discover -s tests/security -p 'test_*.py' -v
+
+  dependency-diff:
+    name: Dependency diff (pull requests)
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # actions/checkout v4 (SHA-pinned)
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+
+      - name: Diff dependency risk introduced by this branch
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        run: |
+          set -euo pipefail
+          git fetch --no-tags --quiet origin "$BASE_REF"
+          python3 scripts/security/dependency_diff.py \
+            --base "origin/$BASE_REF" --head HEAD --json dependency-diff.json
+
+      - name: Upload dependency diff
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02  # actions/upload-artifact v4 (SHA-pinned)
+        with:
+          name: dependency-diff
+          path: dependency-diff.json
+          retention-days: 30
+          if-no-files-found: warn
+
+  dependency-audit:
+    name: Dependency vulnerability audit (scheduled)
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    permissions:
+      contents: read
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # actions/checkout v4 (SHA-pinned)
+        with:
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065  # actions/setup-python v5 (SHA-pinned)
+        with:
+          python-version: '3.12'
+
+      - name: Set up Node.js
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020  # actions/setup-node v4 (SHA-pinned)
+        with:
+          node-version: '22'
+
+      - name: Python advisory scan (pip-audit)
+        run: |
+          set -o pipefail
+          python -m pip install --upgrade pip
+          python -m pip install 'pip-audit==2.9.0'
+          status=0
+          for req in ai_service/requirements/base.txt cad_service/requirements.txt cad_service/requirements-test.txt; do
+            echo "::group::pip-audit $req"
+            pip-audit --progress-spinner off --format columns -r "$req" || status=1
+            echo "::endgroup::"
+          done
+          exit $status
+
+      - name: JavaScript advisory scan (npm audit, lockfile only)
+        run: |
+          status=0
+          for dir in "new ui" webui webui/backend src/WebViewer/react-app; do
+            echo "::group::npm audit $dir"
+            (cd "$dir" && npm audit --package-lock-only --audit-level=high) || status=1
+            echo "::endgroup::"
+          done
+          exit $status
+
+  codeql:
+    name: CodeQL static analysis (scheduled)
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      security-events: write
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # actions/checkout v4 (SHA-pinned)
+        with:
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /*
+            !/codes/
+
+      - name: Initialise CodeQL
+        uses: github/codeql-action/init@6c5e0c29fc5fd9142d11e4ec66d615dd8aeeb0fc  # github/codeql-action v3 (SHA-pinned)
+        with:
+          languages: python, javascript-typescript
+          queries: security-extended
+
+      - name: Analyse
+        uses: github/codeql-action/analyze@6c5e0c29fc5fd9142d11e4ec66d615dd8aeeb0fc  # github/codeql-action v3 (SHA-pinned)
+        with:
+          category: "/language:python,javascript-typescript"

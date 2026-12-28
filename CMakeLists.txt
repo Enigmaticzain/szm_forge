@@ -154,10 +154,18 @@ if(SZM_ENABLE_FASTAPI_SERVER)
 endif()
 
 # nlohmann/json — JSON library (required for AI module)
+#
+# Supply-chain controls (see docs/security/NATIVE_DEPENDENCY_POLICY.md):
+#  * the URL is an immutable tag archive, not a mutable branch or release alias;
+#  * URL_HASH pins the exact bytes CMake will unpack, so a replaced upstream
+#    archive fails the configure step instead of silently entering the build.
+# Recompute after an intentional upgrade:
+#   curl -fsSL <url> | sha256sum
 include(FetchContent)
 FetchContent_Declare(
     nlohmann_json
-    URL https://github.com/nlohmann/json/releases/download/v3.11.3/json.tar.xz
+    URL https://codeload.github.com/nlohmann/json/tar.gz/refs/tags/v3.11.3
+    URL_HASH SHA256=0d8ef5af7f9794e3263480193c491549b2ba6cc74bb018906202ada498a79406
 )
 FetchContent_MakeAvailable(nlohmann_json)
 
@@ -165,6 +173,7 @@ FetchContent_MakeAvailable(nlohmann_json)
 FetchContent_Declare(
     cpp_httplib
     URL https://github.com/yhirose/cpp-httplib/archive/refs/tags/v0.14.3.tar.gz
+    URL_HASH SHA256=dcf6486d9030937636d8a4f820ca9531808fd7edb283893dddbaa05f99357e63
 )
 FetchContent_MakeAvailable(cpp_httplib)
 
@@ -262,6 +271,7 @@ if(SZM_BUILD_FULL_DESKTOP)
     add_subdirectory(src/Core)
     add_subdirectory(src/Physics)
     add_subdirectory(src/Fluids)
+    add_subdirectory(src/Mechanical)
     add_subdirectory(src/Assembly)
     add_subdirectory(src/Thermal)
     add_subdirectory(src/Electrical)
@@ -370,6 +380,7 @@ else()
     add_subdirectory(src/Input)
     add_subdirectory(src/Data)
     add_subdirectory(src/Geometry)
+    add_subdirectory(src/Mechanical)
     add_subdirectory(src/Assembly)
     add_subdirectory(src/Knowledge)
     add_subdirectory(src/Materials)
@@ -526,10 +537,24 @@ if(BUILD_TESTING)
     # ── Plan 03 / assignment 018: world-frame assembly bounds ─────────────
     # Header-only measurement (Geometry/AABB + Assembly/WorldBounds.hpp), so it
     # builds without Eigen, Eigen3::Eigen or any external solver.
+    # Plan 03A: part/port contract, catalogue fixtures and compatibility reasons.
+    add_executable(test_mechanical_library tests/test_mechanical_library.cpp)
+    target_include_directories(test_mechanical_library PRIVATE ${CMAKE_SOURCE_DIR}/src)
+    target_link_libraries(test_mechanical_library PRIVATE SZM_Mechanical_Library)
+    add_test(NAME test_mechanical_library COMMAND test_mechanical_library)
+
     add_executable(test_assembly_world_bounds tests/test_assembly_world_bounds.cpp)
     target_include_directories(test_assembly_world_bounds PRIVATE ${CMAKE_SOURCE_DIR}/src)
     target_compile_features(test_assembly_world_bounds PRIVATE cxx_std_20)
     add_test(NAME test_assembly_world_bounds COMMAND test_assembly_world_bounds)
+
+    # ── Assignment 14.002: bearing-seat fit from signed tolerance limits ───
+    # The classifier is header-only (Assembly/Definitions.hpp) and needs no
+    # Eigen, solver or CAD kernel, so this target builds on a bare compiler.
+    add_executable(test_assembly_bearing_seat_fit tests/test_assembly_bearing_seat_fit.cpp)
+    target_include_directories(test_assembly_bearing_seat_fit PRIVATE ${CMAKE_SOURCE_DIR}/src)
+    target_compile_features(test_assembly_bearing_seat_fit PRIVATE cxx_std_20)
+    add_test(NAME test_assembly_bearing_seat_fit COMMAND test_assembly_bearing_seat_fit)
 
     add_executable(simulation_test tests/simulation_test.cpp)
     target_include_directories(simulation_test PRIVATE ${CMAKE_SOURCE_DIR}/src)
@@ -541,6 +566,12 @@ if(BUILD_TESTING)
         target_include_directories(test_kinematic_solver_phase02 PRIVATE ${CMAKE_SOURCE_DIR}/src)
         target_link_libraries(test_kinematic_solver_phase02 PRIVATE SZM_Assembly_Module Eigen3::Eigen)
         add_test(NAME test_kinematic_solver_phase02 COMMAND test_kinematic_solver_phase02)
+
+        # 14.002: the seat mate command and the AttachmentManager snap gate.
+        add_executable(test_assembly_bearing_seat_mate tests/test_assembly_bearing_seat_mate.cpp)
+        target_include_directories(test_assembly_bearing_seat_mate PRIVATE ${CMAKE_SOURCE_DIR}/src)
+        target_link_libraries(test_assembly_bearing_seat_mate PRIVATE SZM_Assembly_Module Eigen3::Eigen)
+        add_test(NAME test_assembly_bearing_seat_mate COMMAND test_assembly_bearing_seat_mate)
     endif()
 
     if(TARGET SZM_Electrical_Module AND TARGET SZM_Simulation_Module AND TARGET SZM_WebAPI_Module)

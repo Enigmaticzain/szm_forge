@@ -1,0 +1,14 @@
+{
+  "$comment": "Security exception register. Every exception needs an owner, a reason and a review_by date; the security gate fails once a date passes. Renewing requires the owner's approval on a reviewed PR.",
+  "exceptions": [
+    {
+      "id": "EXC-2027-001",
+      "path": "new ui/package-lock.json",
+      "rule": "NPM004",
+      "summary": "puppeteer runs a postinstall download in the 'new ui' workspace",
+      "reason": "Puppeteer is a development-only dependency used for screenshot regression tests. CI installs with PUPPETEER_SKIP_DOWNLOAD=1 in an isolated job; developers who need a browser install it explicitly.",
+      "owner": "@Enigmaticzain",
+      "review_by": "2027-03-31"
+    }
+  ]
+}

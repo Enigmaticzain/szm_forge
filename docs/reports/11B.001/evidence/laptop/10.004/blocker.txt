@@ -1,0 +1,4 @@
+command: tests/test_bom_density_replay.py and live chat/browser controls
+result: NOT RUN for chat/superseded-request behavior
+observed: tests/test_bom_density_replay.py: 3 skipped; independent arithmetic is 7.8 g for 0.01 m or 10 mm at 7800 kg/m3 and 15.6 g after a 20 mm side edit
+reason: no chat turn or custom-mesh browser fixture was executed on this laptop

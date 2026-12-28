@@ -1,0 +1,84 @@
+{
+  "task": "ops-repository-governance",
+  "status": "ready",
+  "base": "7eba4da4d17e317cf725381fb25022b128dc5ca4",
+  "tested": "65b5f259c637dd2be0094e7b67307aef367c692a",
+  "owner": "Enigmaticzain (repository owner, requesting the 2026-12-26 cleanup); execution by the Arena session agent on branch arena/a2ef245c-szm-forge",
+  "summary": "Permanent repository governance established and continued-cleanup executed on PR #188: AGENTS.md governance + 12-step lifecycle, REPOSITORY_GOVERNANCE.md audit/resolution log, label taxonomy, scoped Dependabot, strengthened governance workflow (duplicate-assignment/title warnings, added+modified large-file gate with exceptions file, per-item weekly inventory), repo_guard mirrored-adapter check (11 tests). Branches: 88 fully merged deleted (first pass); then 36 evidence-only preserved branches archive-tagged at exact tips (archive/2026-12-26/*) and deleted, 21 code-bearing preserved — 204 audited branches now 80 + this PR branch = 81. PRs: 6 superseded closed with blob/ancestry evidence (#121,#123,#152,#153,#100,#106); authoritative candidates and blockers documented on #141/#142, #149, #147, #154/#155, #157/#160, #118. Issues #101/#107 narrowed with verified main-tree evidence, honestly still open. Pitch deck relocated root -> docs/presentations (blob-identical; assets/ placement shipped it in the bundle and timed out Full App — corrected). No product code changed. Independent-review continuation (session arena/28b83dd6-szm-forge, stacked into this same PR branch): fail-loud paginated inventory (INVENTORY INCOMPLETE + non-zero instead of false zero), duplicate-assignment enforcement for later same-base claims (earlier/legacy/stacked warn only), maintainer-gated justified large-file exceptions, mirrored-adapter check wired into repo_guard main(), explicit CODEOWNERS for governance surfaces, and AGENTS.md/governance-doc delegation so authorized integrators own routine integration and cleanup (owner retains only settings/release/exception approval). Review comment on PR #188 lists findings 1-5 with live dry-run evidence (54 PRs/84 branches rc=0; bad repo rc=1; synthetic later [11.004] duplicate rc=1).",
+  "skills": "Used targeted source inspection (git grep, GitHub compare API) per AGENTS.md fallback; repository skills under .agents/skills/ were inventoried, none was required for this docs/governance scope. Report what each helped verify: inventory confirmed existing skill layout is preserved unchanged.",
+  "sources_and_rights": "All evidence from this repository and the GitHub API (branch compare ahead_by, PR/issue lists, labels). No external code, assets, or datasets copied. The pitch deck move preserves the exact tracked blob e7f942ca within the same repository.",
+  "decisions": "Canonical policy stays in root AGENTS.md; provider stubs already point there and were verified, so no .github/instructions/ duplicate was created. Branch naming adds the hosted arena/* exemption (record task ID in PR title, never rename by duplicating). Deleting merged branches was executed only for ahead_by=0 tips unreferenced by open PRs, with manifest committed first and lease-guarded deletes; 57 unique branches preserved. Weekly inventory is report-only (never auto-closes/deletes). Large-file gate uses rename detection so moves are not flagged as additions. Repository settings (auto-delete heads, branch protection, secret scanning) are owner-only because the agent token gets 403 on settings APIs; exact navigation steps are in REPOSITORY_GOVERNANCE.md section 8.",
+  "defects": "Residuals, none concealed: (1) 21 code-bearing preserved branches await owner/integrator disposition (addendum lists exact diffs); (2) codes/ vendor snapshots (182426 files) await owner provenance decision; (3) 3 registered workflows without files at audited main need owner confirmation; (4) PRs #149/#147/#154/#155/#157/#160/#118/#141/#142 remain open with documented blockers (dirty issued bases, failing checks on #160, missing return/title on #118, 10B.001 test-hunk recovery #142->#141); (5) issues #101 (Set 9 handoff/unit-tag acceptance) and #107 (installed-UI replay) genuinely unresolved; (6) owner settings (auto-delete heads — pre-checked safe, branch protection, secret scanning) not yet enabled. Sandbox clone is shallow so local plan.py --check withholds (exit 2); no agent_plans changes in this PR and CI fetch-depth-0 jobs are deciding evidence.",
+  "remaining": "Owner/integrator remainders: independent review + integration of PR #188 via finish.py flow (workers do not self-merge); confirm Build Full App green on final head after deck relocation (was cancelled/timeout with deck under assets/; rerun in progress on this head — reviewer must confirm pass before merge); enable settings per REPOSITORY_GOVERNANCE.md section 8; disposition 21 preserved code branches; integrate 51 open PRs in documented order (#154->#155, 10B recovery, #149/#147 replays, #157->#160 after fixes, #118 fixes, then remaining ready PRs); close #107 after installed-UI replay and #101 after Set 9 handoff replay.",
+  "next_owner": "Authorized integration agent (owner-delegated in the 2026-12-26 continuation task): merge continuation into #188, integrate #188 to main, verify on main, then execute branch dispositions (archive-tag + verified deletion/recovery). Owner-only remainders: repository settings in REPOSITORY_GOVERNANCE.md section 8 (auto-delete heads, branch protection/ruleset, secret scanning/CodeQL) and release decisions.",
+  "resume": "git fetch origin main arena/a2ef245c-szm-forge && git checkout arena/a2ef245c-szm-forge && python3 -B scripts/returns.py show ops-repository-governance; then follow docs/reports/README.md finish-on-main with scripts/finish.py 188 from a clean control checkout of main.",
+  "rollback": "Revert the merge commit on main (docs/governance only, plus pptx rename back to root). Deleted branches: recreate any at its manifest SHA with git push origin <sha>:refs/heads/<branch> (all 88 tips remain reachable from main). Removed one-shot workflows/scripts remain in history at 7eba4da4d. Labels added can be deleted from Settings > Labels; dependabot/workflow files revert with the PR.",
+  "checks": [
+    {
+      "command": "python3 -B -m unittest scripts.test_repo_guard -v",
+      "expected": "Guard unit tests pass incl adapter-pair divergence cases",
+      "observed": "11 tests OK (8 original + 3 mirrored-adapter tests)",
+      "result": "pass"
+    },
+    {
+      "command": "python3 -B scripts/repo_guard.py --base 7eba4da4d... --head 007b73f4c... --scope <all 19 changed paths>",
+      "expected": "0 findings",
+      "observed": "Repository guard: 19 changed paths, 8 additions, 0 findings (exit 0)",
+      "result": "pass"
+    },
+    {
+      "command": "git diff --check 7eba4da4d... HEAD",
+      "expected": "No whitespace errors",
+      "observed": "Clean (exit 0)",
+      "result": "pass"
+    },
+    {
+      "command": "YAML parse + bash -n + python compile of governance workflow; dry-run duplicate/large-file/inventory logic vs live repo",
+      "expected": "All valid; inventory surfaces 10B.001 duplicate, blocked list, orphans + preserved individually",
+      "observed": "Valid; dry-run reproduced expected groups (duplicates 10B.001 [141,142] + stacked readiness [154,155])",
+      "result": "pass"
+    },
+    {
+      "command": "PYTHONPATH=<throwaway cad deps> python3 -B -m unittest tests.test_finite_placements tests.test_cad_document_recovery (main tree)",
+      "expected": "Main-tree equivalents of #100/#106 pass",
+      "observed": "27 tests OK in 0.309s",
+      "result": "pass"
+    },
+    {
+      "command": "Per-file blob-SHA comparison: 57 preserved branches vs main; PR pairs #121/#149, #123/#147, #141/#142, #100, #106; ancestry compares for #152-#155",
+      "expected": "Identify incorporated vs unique content before any close/delete",
+      "observed": "Priors byte-identical (2442d00b, 1842998d); readiness chain strict ancestry 2/0, 9/0, 4/0; 36 branches evidence-only (0 code diffs), 21 code-bearing",
+      "result": "pass"
+    },
+    {
+      "command": "Archive-tag push (36 tags archive/2026-12-26/*) + lease-guarded branch deletes + post-counts",
+      "expected": "Tags at exact tips before deletion; main/PRs intact",
+      "observed": "36/36 tags verified at tips (one mistagged ref caught and corrected before branch deletion); branches 117 -> 81; main unchanged 7eba4da4d; open PRs 51 intact",
+      "result": "pass"
+    },
+    {
+      "command": "Full local C++ build / UI suites; Build Full App on final head",
+      "expected": "No product code changed locally; Full App must pass in CI after deck relocation out of assets/",
+      "observed": "First-pass heads: all checks pass except Build Full App cancelled at 45m timeout during AppImage smoke (deck under assets/ shipped in bundle — root cause identified in package_runtime_manifest.py include(assets/)=True). Deck moved to docs/presentations; rerun on tested head 007b73f4c+ must be confirmed green by reviewer before merge — not claimed here.",
+      "result": "skip"
+    },
+    {
+      "command": "python3 -B -m unittest scripts.test_repo_guard scripts.test_repository_governance_check -v (tested head)",
+      "expected": "Fail-loud pagination, duplicate enforcement (later same-base fails; earlier/stacked warn), exception justification/maintainer approval, dead-code adapter check regressions all pass",
+      "observed": "42 tests OK",
+      "result": "pass"
+    },
+    {
+      "command": "Live dry-runs of scripts/repository_governance_check.py: inventory (correct vs nonexistent repo), duplicate (PR #188 itself; synthetic later [11.004] vs #149)",
+      "expected": "Inventory rc=0 with 54 PRs for real repo, rc=1 INVENTORY INCOMPLETE for bad repo; duplicate rc=0 for #188, rc=1 citing #149 for synthetic later claim",
+      "observed": "As expected; dry-run also caught and fixed a double-'?' URL bug (30/54) before commit",
+      "result": "pass"
+    },
+    {
+      "command": "YAML parse (pyyaml throwaway target) + py_compile + git diff --check",
+      "expected": "Workflow parses; scripts compile; no whitespace errors",
+      "observed": "yaml-ok; compile-ok; diff --check clean",
+      "result": "pass"
+    }
+  ]
+}

@@ -1,0 +1,128 @@
+11.002 · registration and replay evidence
+=========================================
+
+All measurements below ran on 2026-12-21 (UTC) in the task workspace with the
+project environment `.venv` (Python 3.11, fastapi 0.104.0, pydantic 2.5.0,
+usd-core via pxr, mujoco 4.2.0, pytest 9.2.0).
+
+Issued product SHA : 6515c4fb1ff9a105d3aaec0c0aec6fb7a806c4bd
+Prior Linux package: b820db30d80e690c9a2c93386ebfff835a00dc05 (kept distinct)
+
+
+1. Baseline before editing (failing measurement)
+-----------------------------------------------
+
+Command:
+    .venv/bin/python -B -m pytest -q tests/test_asset_registry.py
+
+Observed:
+    ERROR: file or directory not found: tests/test_asset_registry.py
+    no tests ran in 0.00s
+
+Surrounding asset suite at the issued baseline (same command listing
+test_usd_scene, test_sdf_scene, test_mjcf_scene, test_asset_permissions,
+test_supplier_index, test_simready_manifest):
+
+    92 passed, 4 skipped, 1 warning in 1.08s
+    (the 4 skips are the SZM_SDF_PROVIDER_ROOT provider-payload checks)
+
+`ai_service/assets/registry.py` and `ai_service/assets/routes.py` did not
+exist; no production caller imported `ai_service.assets` (traced with
+`git grep -n -F 'ai_service.assets' HEAD` and `git grep -n -F 'assets' HEAD -- ai_service/main.py`: main.py mounts auth/chemistry/mechanical/
+electrical/materials/engine/virtual-workshop routers only).
+
+
+2. Registration through the existing service entry point
+--------------------------------------------------------
+
+ai_service/main.py is a shared file outside this assignment's scope, so the
+proposed hunk was tried in a disposable worktree at the issued SHA and then
+rolled back. The exact hunk for the integrator is registration.patch.
+
+Commands:
+    git worktree add --detach /tmp/wt11002 6515c4fb1ff9a105d3aaec0c0aec6fb7a806c4bd
+    cp ai_service/assets/registry.py ai_service/assets/routes.py /tmp/wt11002/ai_service/assets/
+    cp tests/test_asset_registry.py /tmp/wt11002/tests/
+    # apply docs/reports/11.002/registration.patch to /tmp/wt11002/ai_service/main.py
+    cd /tmp/wt11002 && PYTHONPATH=/tmp/wt11002:/tmp/wt11002/ai_service \
+        /home/user/szm_forge/.venv/bin/python -B -c "
+        import ai_service.main as m
+        paths = sorted({getattr(r, 'path', '') for r in m.app.routes
+                        if getattr(r, 'path', '').startswith('/api/assets')})
+        print('total routes:', len(m.app.routes)); print('asset routes:', len(paths))
+        [print(' ', p) for p in paths]; assert len(paths) == 6"
+
+Observed (exit 0):
+    ai_service.main import OK; total routes: 109
+    asset registry routes: 6
+      /api/assets/inspect
+      /api/assets/providers
+      /api/assets/query
+      /api/assets/receipts
+      /api/assets/stage
+      /api/assets/store
+    REGISTRATION PROOF: PASS
+
+Rollback:
+    git worktree remove --force /tmp/wt11002
+    (the main checkout's ai_service/main.py was never modified; `git status`
+     shows only the three in-scope product files plus this report folder)
+
+
+3. Reserved suite replayed on the issued SHA (disposable worktree)
+------------------------------------------------------------------
+
+Command (inside /tmp/wt11002 = issued SHA + the three in-scope files):
+    PYTHONPATH=/tmp/wt11002 .venv/bin/python -B -m pytest -q tests/test_asset_registry.py
+
+Observed:
+    19 passed, 1 warning in 1.92s (exit 0)
+
+
+4. Combined asset suite on the task branch
+------------------------------------------
+
+Command:
+    .venv/bin/python -B -m pytest -q tests/test_asset_registry.py \
+        tests/test_usd_scene.py tests/test_sdf_scene.py tests/test_mjcf_scene.py \
+        tests/test_asset_permissions.py tests/test_supplier_index.py \
+        tests/test_simready_manifest.py
+
+Observed:
+    111 passed, 4 skipped, 2 warnings in 1.79s (exit 0)
+    (487 tests of the full tests/ directory also pass with this change; the 21
+     failures in test_cad_plate_hole / test_install_desktop_linux /
+     test_metrology_oracle / test_step_two_pass reproduce identically WITHOUT
+     the 11.002 files present — pre-existing CAD-stack environment gaps, not
+     regressions. The 4 skips remain the SZM_SDF_PROVIDER_ROOT provider checks.)
+
+
+5. Pinned source verification against docs/engineering/REUSE.md
+---------------------------------------------------------------
+
+pydantic · validate_python
+    repo/revision : pydantic/pydantic @ 42b926def1c5980216035d0144c5f365fbd8791b
+    file          : pydantic/type_adapter.py
+    fetched blob (git hash-object) : dc82a4539027bd57d99c396b643b03dd4087c0b9
+    ledger blob                    : dc82a4539027bd57d99c396b643b03dd4087c0b9
+    verdict      : MATCH; line 362 is `def validate_python(`
+    terms        : MIT (LICENSE at the same revision)
+    use in 11.002: ai_service/assets/registry.py::validate_exchange ->
+                   TypeAdapter(AssetExchange).validate_python gates every
+                   complete record before any byte is staged.
+
+sqlite · fts5FilterMethod
+    repo/revision : sqlite/sqlite @ b0bd9841a570a7548fe027cecb06ade67664dafd
+    file          : ext/fts5/fts5_main.c
+    fetched blob (git hash-object) : 9ff5505029509ec05c8ef67b7bffc1eb22e49538
+    ledger blob                    : 9ff5505029509ec05c8ef67b7bffc1eb22e49538
+    verdict      : MATCH; line 1490 is `static int fts5FilterMethod(`
+    terms        : public domain notice (SQLite blessing)
+    use in 11.002: ai_service/assets/registry.py::AssetRegistry.query runs
+                   `... WHERE catalogue MATCH ?` over an FTS5 table; the
+                   measured query plan is
+                   `SCAN catalogue VIRTUAL TABLE INDEX 0:M5`, i.e. the FTS5
+                   xFilter (fts5FilterMethod) executes the search.
+
+No external code was copied into Forge; both sources are API/behavior references
+only, consistent with the ledger.

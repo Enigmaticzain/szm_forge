@@ -1,0 +1,9 @@
+# Mandated tooling baseline from the 12B.001 brief
+$ python3 -B -m unittest scripts.test_plan scripts.test_set_cycle scripts.test_agent_handoff scripts.test_repo_guard scripts.test_forge_dev
+..................................................
+Ran 50 tests in 32.985s
+OK
+
+## not run here and why
+- npm ci / npm test / npx tsc --noEmit / npm run build in 'new ui': no batch-12 delta touches new ui (12.004, the only Workshop job, has no submission)
+- CAD-backed Playwright and native CMake suites: no cmake/ctest and no exact kernel in this sandbox; CI jobs 'Build C++ Engine', 'Build Full App (Linux x86_64)' and 'Build React Frontend' pass on all three heads

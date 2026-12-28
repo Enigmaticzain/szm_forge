@@ -1,0 +1,28 @@
+{
+  "version": 1,
+  "savedAt": 1766700000000,
+  "project": null,
+  "members": [],
+  "bodyParts": [
+    {
+      "id": "legacy-plate",
+      "name": "Imported plate",
+      "type": "plate",
+      "position": { "x": 0, "y": 0, "z": 0 },
+      "size": { "x": 0.12, "y": 0.06, "z": 0.01 },
+      "materialId": "m1"
+    },
+    {
+      "id": "legacy-boss",
+      "name": "Boss (authored in mm)",
+      "type": "cylinder",
+      "position": { "x": 0.05, "y": 0.02, "z": 0.01 },
+      "size": { "x": 0.02, "y": 0.02, "z": 0.03 },
+      "lengthUnit": "mm",
+      "materialId": "m1"
+    }
+  ],
+  "bodyJoints": [],
+  "parts": [],
+  "customMaterials": []
+}

@@ -1,0 +1,22 @@
+# 11.003 · downloading the pinned Set 10 artifact (F19/F28 path)
+
+## The artifact exists and has not expired
+$ gh api repos/Enigmaticzain/szm_forge/actions/artifacts/17266345051 --jq "{id,name,size_in_bytes,expired}"
+{"expired":false,"id":17266345051,"name":"szm-forge-linux-x86_64","size_in_bytes":102198410,"workflow_run":50378905011}
+
+## The download redirects to Azure Blob storage, which this sandbox refuses
+$ gh run download 50378905011 -n szm-forge-linux-x86_64 -D /tmp/szm-package
+error downloading szm-forge-linux-x86_64: Get "https://productionresultssa1.blob.core.windows.net/actions-results/0fd43d1d-3070-80bb-9ee9-ee585a4313b2/workflow-job-run-97f74b97-c91f-5a04-8f2c-5b40bd7f98e7/artifacts/460af1de750f0c5d204e3eb469753dafbfbe1747f24e86bdce05097efa5d2eea.zip?rscd=attachment%3B+filename%3D%22szm-forge-linux-x86_64.zip%22&rsct=application%2Fzip&se=<redacted>&sig=<redacted>&ske=2026-12-20T12%3A39%3A05Z&skoid=ca7593d4-ee42-46cd-af88-8b886a2f84eb&sks=b&skt=<redacted>&sktid=398a6654-997b-47e9-b12b-9515b896b4de&skv=2025-11-05&sp=r&spr=https&sr=b&st=2026-12-20T11%3A00%3A56Z&sv=2025-11-05": EOF
+exit=1
+
+## Consequence recorded in the verdict
+The package gate reports 'unavailable' (exit 3). No receipt is promoted from an unverified download.
+The pinned digests stay in docs/reports/11.003/build-ledger.json; a laptop with normal egress
+must obtain the same bytes, or request a reviewed rebuild on the exact product SHA.
+
+## Environment facts
+Linux 6.1.158+ x86_64
+node v22.22.3
+chromium: not installed
+playwright browsers cache: absent
+unsquashfs: not installed  # AppImage extraction unavailable too

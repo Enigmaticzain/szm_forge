@@ -1,0 +1,3243 @@
+{
+  "repository": "Enigmaticzain/szm_forge",
+  "date": "2026-12-26",
+  "audited_main_sha": "7eba4da4d17e317cf725381fb25022b128dc5ca4",
+  "authority": "Owner cleanup task 2026-12-26 (Complete Repository Cleanup, sections 2-3); supersedes/extends branch-prune-manifest-2026-12-26.json preserved list",
+  "method": "For each of the 57 preserved branches from the 2026-12-26 manifest: GitHub compare main...tip file list, then per-file blob-SHA comparison branch tip vs main (contents API). A branch is evidence-only iff zero files under src/, ai_service/, cad_service/, cad_kernel/, new ui/src, web-ui src, scripts/, .github/, tests/ differ from main. Evidence-only branches were archive-tagged at exact tip SHA, then the branch ref deleted. Code-bearing branches were retained untouched.",
+  "archived_evidence_branches": [
+    {
+      "branch": "arena/a7c07816-szm-forge",
+      "tip_sha": "623bcdab886fb9c4bca51a7e27788ce8b2955ded",
+      "ahead_by_vs_audited_main": 1,
+      "files_compared_vs_main": 5,
+      "files_identical_to_main": 0,
+      "files_absent_on_main": 5,
+      "files_differing_from_main": 0,
+      "code_files_differing": [],
+      "disposition": "archived_evidence_branch_deleted",
+      "archive_tag": "archive/2026-12-26/arena-a7c07816-szm-forge",
+      "recovery": "Verified archive tag pushed at the exact tip SHA before branch deletion; commit/tree remain reachable from the tag indefinitely. Content is evidence/handoff/planning material with no product-code diff vs main (per-file blob comparison in this addendum); successor records live on main / in authoritative PRs. Restore with: git push origin <tip_sha>:refs/heads/<branch> (or fetch the archive tag).",
+      "files": [
+        {
+          "path": "agent_plans/75-day-plan/evidence/P09/apply-p09-fix.mjs",
+          "branch_blob": "03e46a5d7c327f1c794c0590401f6ab846671cbc",
+          "main_blob": null
+        },
+        {
+          "path": "agent_plans/75-day-plan/evidence/P09/boolean.test.tsx",
+          "branch_blob": "19e202cde3b68c00fc81b35d413cae60794bc851",
+          "main_blob": null
+        },
+        {
+          "path": "agent_plans/75-day-plan/evidence/P09/proposal.patch",
+          "branch_blob": "e32930fabed7807c3a87dae243115dd16b1ab4d2",
+          "main_blob": null
+        },
+        {
+          "path": "agent_plans/75-day-plan/evidence/P09/reference-model.ts",
+          "branch_blob": "7e1f487617671a5eee261cbd09d4bffae635edc9",
+          "main_blob": null
+        },
+        {
+          "path": "agent_plans/75-day-plan/evidence/P09/report.md",
+          "branch_blob": "bd5a69862497a7b84eb13c781d8bb6f44b2ba52b",
+          "main_blob": null
+        }
+      ]
+    },
+    {
+      "branch": "arena/a8c61b9f-szm-forge",
+      "tip_sha": "4f5850942725f9b46e1d435e3ce3c92d2799277e",
+      "ahead_by_vs_audited_main": 1,
+      "files_compared_vs_main": 1,
+      "files_identical_to_main": 0,
+      "files_absent_on_main": 0,
+      "files_differing_from_main": 1,
+      "code_files_differing": [],
+      "disposition": "archived_evidence_branch_deleted",
+      "archive_tag": "archive/2026-12-26/arena-a8c61b9f-szm-forge",
+      "recovery": "Verified archive tag pushed at the exact tip SHA before branch deletion; commit/tree remain reachable from the tag indefinitely. Content is evidence/handoff/planning material with no product-code diff vs main (per-file blob comparison in this addendum); successor records live on main / in authoritative PRs. Restore with: git push origin <tip_sha>:refs/heads/<branch> (or fetch the archive tag).",
+      "files": [
+        {
+          "path": "docs/reports/11.014/return.json",
+          "branch_blob": "568074d0ec681969196f807bc307a9bf4c79f9fb",
+          "main_blob": "4aea74526adec0c14432380572ecb78cdbd5c26a"
+        }
+      ]
+    },
+    {
+      "branch": "arena/a9802f68-szm-forge",
+      "tip_sha": "954d4a5178f2fe27f9556e7262910a28e00ddabb",
+      "ahead_by_vs_audited_main": 1,
+      "files_compared_vs_main": 3,
+      "files_identical_to_main": 0,
+      "files_absent_on_main": 3,
+      "files_differing_from_main": 0,
+      "code_files_differing": [],
+      "disposition": "archived_evidence_branch_deleted",
+      "archive_tag": "archive/2026-12-26/arena-a9802f68-szm-forge",
+      "recovery": "Verified archive tag pushed at the exact tip SHA before branch deletion; commit/tree remain reachable from the tag indefinitely. Content is evidence/handoff/planning material with no product-code diff vs main (per-file blob comparison in this addendum); successor records live on main / in authoritative PRs. Restore with: git push origin <tip_sha>:refs/heads/<branch> (or fetch the archive tag).",
+      "files": [
+        {
+          "path": "handoff/1.023/joint_cases.json",
+          "branch_blob": "a94496eca09f2cbdcb229b00e18d2cf5502f380a",
+          "main_blob": null
+        },
+        {
+          "path": "handoff/1.023/replay.py",
+          "branch_blob": "e5019e7bbf2c2e733318c9bfefbfb559980ad269",
+          "main_blob": null
+        },
+        {
+          "path": "handoff/1.023/report.md",
+          "branch_blob": "5e272dafc1b814f56df95c75d7d6d028408c737b",
+          "main_blob": null
+        }
+      ]
+    },
+    {
+      "branch": "arena/ac56bb82-szm-forge",
+      "tip_sha": "189b0bd011547d079345be88d0bc0e7366515558",
+      "ahead_by_vs_audited_main": 1,
+      "files_compared_vs_main": 2,
+      "files_identical_to_main": 0,
+      "files_absent_on_main": 2,
+      "files_differing_from_main": 0,
+      "code_files_differing": [],
+      "disposition": "archived_evidence_branch_deleted",
+      "archive_tag": "archive/2026-12-26/arena-ac56bb82-szm-forge",
+      "recovery": "Verified archive tag pushed at the exact tip SHA before branch deletion; commit/tree remain reachable from the tag indefinitely. Content is evidence/handoff/planning material with no product-code diff vs main (per-file blob comparison in this addendum); successor records live on main / in authoritative PRs. Restore with: git push origin <tip_sha>:refs/heads/<branch> (or fetch the archive tag).",
+      "files": [
+        {
+          "path": "handoff/1.024/exchange.py",
+          "branch_blob": "b048003b3e2effcc7e97763dffde05a1070412cd",
+          "main_blob": null
+        },
+        {
+          "path": "handoff/1.024/report.md",
+          "branch_blob": "930d27c8a8a000bb3f287b3364f1b85ade96c63e",
+          "main_blob": null
+        }
+      ]
+    },
+    {
+      "branch": "arena/bfed34ec-szm-forge",
+      "tip_sha": "d1f9712d56d5e6e1ea583c3817f1cf3ef03e8514",
+      "ahead_by_vs_audited_main": 1,
+      "files_compared_vs_main": 1,
+      "files_identical_to_main": 0,
+      "files_absent_on_main": 0,
+      "files_differing_from_main": 1,
+      "code_files_differing": [],
+      "disposition": "archived_evidence_branch_deleted",
+      "archive_tag": "archive/2026-12-26/arena-bfed34ec-szm-forge",
+      "recovery": "Verified archive tag pushed at the exact tip SHA before branch deletion; commit/tree remain reachable from the tag indefinitely. Content is evidence/handoff/planning material with no product-code diff vs main (per-file blob comparison in this addendum); successor records live on main / in authoritative PRs. Restore with: git push origin <tip_sha>:refs/heads/<branch> (or fetch the archive tag).",
+      "files": [
+        {
+          "path": "docs/reports/11.021/return.json",
+          "branch_blob": "c8a4b9e5c193e0013edd7a1fb64633bb0a24be94",
+          "main_blob": "99fd6ca04c3f67524f2942731d9bbb2ef938ed4b"
+        }
+      ]
+    },
+    {
+      "branch": "arena/d82a8fe2-szm-forge",
+      "tip_sha": "b33fd3bef56c8d1b0e8c9d022bc02850b8972af4",
+      "ahead_by_vs_audited_main": 1,
+      "files_compared_vs_main": 4,
+      "files_identical_to_main": 2,
+      "files_absent_on_main": 1,
+      "files_differing_from_main": 1,
+      "code_files_differing": [],
+      "disposition": "archived_evidence_branch_deleted",
+      "archive_tag": "archive/2026-12-26/arena-d82a8fe2-szm-forge",
+      "recovery": "Verified archive tag pushed at the exact tip SHA before branch deletion; commit/tree remain reachable from the tag indefinitely. Content is evidence/handoff/planning material with no product-code diff vs main (per-file blob comparison in this addendum); successor records live on main / in authoritative PRs. Restore with: git push origin <tip_sha>:refs/heads/<branch> (or fetch the archive tag).",
+      "files": [
+        {
+          "path": "docs/reports/10.014/report.md",
+          "branch_blob": "fe320d62d45c1c2b38038fa782ae3eb5a2872030",
+          "main_blob": null
+        },
+        {
+          "path": "new ui/tests/e2e/assembly-accounting.spec.ts",
+          "branch_blob": "86d020c44fac2be9cb6a7f22952ef3c708be3eaa",
+          "main_blob": "6c4ad81164d4b742538042956b3aae43721bad75"
+        },
+        {
+          "path": "new ui/tests/e2e/support/assemblyAccounting.ts",
+          "branch_blob": "a5d173633a36f7451a6a463920d98bff5c3b629b",
+          "main_blob": "a5d173633a36f7451a6a463920d98bff5c3b629b"
+        },
+        {
+          "path": "tests/test_bom_density_replay.py",
+          "branch_blob": "3fe9394a7c71c5d26cd3cd81ce19f858719da949",
+          "main_blob": "3fe9394a7c71c5d26cd3cd81ce19f858719da949"
+        }
+      ]
+    },
+    {
+      "branch": "arena/daa0fe82-szm-forge",
+      "tip_sha": "b8a568d2a937bb612bbe803cd208d284affb89e1",
+      "ahead_by_vs_audited_main": 1,
+      "files_compared_vs_main": 1,
+      "files_identical_to_main": 0,
+      "files_absent_on_main": 0,
+      "files_differing_from_main": 1,
+      "code_files_differing": [],
+      "disposition": "archived_evidence_branch_deleted",
+      "archive_tag": "archive/2026-12-26/arena-daa0fe82-szm-forge",
+      "recovery": "Verified archive tag pushed at the exact tip SHA before branch deletion; commit/tree remain reachable from the tag indefinitely. Content is evidence/handoff/planning material with no product-code diff vs main (per-file blob comparison in this addendum); successor records live on main / in authoritative PRs. Restore with: git push origin <tip_sha>:refs/heads/<branch> (or fetch the archive tag).",
+      "files": [
+        {
+          "path": "docs/reports/11.010/return.json",
+          "branch_blob": "29740df3c84d48ddc4333c5049306cbd96e017f1",
+          "main_blob": "1d948178d2f5f764ab74233161712fba80f07aaf"
+        }
+      ]
+    },
+    {
+      "branch": "arena/ed5ec2e2-szm-forge",
+      "tip_sha": "f8a694aed1f47b10a6e0c3a9b30d33b3b16cdbbb",
+      "ahead_by_vs_audited_main": 2,
+      "files_compared_vs_main": 4,
+      "files_identical_to_main": 0,
+      "files_absent_on_main": 4,
+      "files_differing_from_main": 0,
+      "code_files_differing": [],
+      "disposition": "archived_evidence_branch_deleted",
+      "archive_tag": "archive/2026-12-26/arena-ed5ec2e2-szm-forge",
+      "recovery": "Verified archive tag pushed at the exact tip SHA before branch deletion; commit/tree remain reachable from the tag indefinitely. Content is evidence/handoff/planning material with no product-code diff vs main (per-file blob comparison in this addendum); successor records live on main / in authoritative PRs. Restore with: git push origin <tip_sha>:refs/heads/<branch> (or fetch the archive tag).",
+      "files": [
+        {
+          "path": "handoff/1.003/handoff.py",
+          "branch_blob": "7fed9ddfebae02a1a0e9bddda1155d9002715864",
+          "main_blob": null
+        },
+        {
+          "path": "handoff/1.003/report.md",
+          "branch_blob": "36384ffa4161d8e0d5a2e480eb744b3d45559808",
+          "main_blob": null
+        },
+        {
+          "path": "handoff/1.021/bounds.py",
+          "branch_blob": "4b2120b412267e0b3a5d1803eecb96fa3c4b58d3",
+          "main_blob": null
+        },
+        {
+          "path": "handoff/1.021/report.md",
+          "branch_blob": "fd6644b985f1a3681fc00ab374c312826dbda493",
+          "main_blob": null
+        }
+      ]
+    },
+    {
+      "branch": "arena/f29572dc-szm-forge",
+      "tip_sha": "9d5847571f795728a5bf888cb37d425398f7299c",
+      "ahead_by_vs_audited_main": 2,
+      "files_compared_vs_main": 4,
+      "files_identical_to_main": 0,
+      "files_absent_on_main": 4,
+      "files_differing_from_main": 0,
+      "code_files_differing": [],
+      "disposition": "archived_evidence_branch_deleted",
+      "archive_tag": "archive/2026-12-26/arena-f29572dc-szm-forge",
+      "recovery": "Verified archive tag pushed at the exact tip SHA before branch deletion; commit/tree remain reachable from the tag indefinitely. Content is evidence/handoff/planning material with no product-code diff vs main (per-file blob comparison in this addendum); successor records live on main / in authoritative PRs. Restore with: git push origin <tip_sha>:refs/heads/<branch> (or fetch the archive tag).",
+      "files": [
+        {
+          "path": "handoff/1.012/report.md",
+          "branch_blob": "339b0c980589364a2f546d46e1de1e4450e9fc5c",
+          "main_blob": null
+        },
+        {
+          "path": "handoff/1.012/source_fixture.py",
+          "branch_blob": "882e4d82eb6aedd22d36144d9c9ec90068d1159d",
+          "main_blob": null
+        },
+        {
+          "path": "handoff/1.013/hole_oracle.py",
+          "branch_blob": "5cdcf1f36ba5ff666ce924f3c2c7985040010c0d",
+          "main_blob": null
+        },
+        {
+          "path": "handoff/1.013/report.md",
+          "branch_blob": "638276201f6400d56709d5455e377682d5c8f6bd",
+          "main_blob": null
+        }
+      ]
+    },
+    {
+      "branch": "arena/feb4a416-szm-forge",
+      "tip_sha": "4db778201d2fc92a15b27c9bf302d0347a6feb11",
+      "ahead_by_vs_audited_main": 4,
+      "files_compared_vs_main": 5,
+      "files_identical_to_main": 1,
+      "files_absent_on_main": 1,
+      "files_differing_from_main": 3,
+      "code_files_differing": [],
+      "disposition": "archived_evidence_branch_deleted",
+      "archive_tag": "archive/2026-12-26/arena-feb4a416-szm-forge",
+      "recovery": "Verified archive tag pushed at the exact tip SHA before branch deletion; commit/tree remain reachable from the tag indefinitely. Content is evidence/handoff/planning material with no product-code diff vs main (per-file blob comparison in this addendum); successor records live on main / in authoritative PRs. Restore with: git push origin <tip_sha>:refs/heads/<branch> (or fetch the archive tag).",
+      "files": [
+        {
+          "path": "docs/reports/11.010/README.md",
+          "branch_blob": "2b1ebdb929a0c93f8abdcb5f740116cddd35170c",
+          "main_blob": "ab5765d4dfa91caa721df6b5f2e4b9555c5c1161"
+        },
+        {
+          "path": "docs/reports/11.010/evidence.json",
+          "branch_blob": "905e34136ac4e266d78c3a9dccd791a53cfc571b",
+          "main_blob": "f2b111c5a8de5a2e2350f776043285dbafd80aa7"
+        },
+        {
+          "path": "docs/reports/11.010/proposed-test-set-cycle-fix.diff",
+          "branch_blob": "6f218d5b7c4f58b3cd5eafee38ccaad0d62bb46e",
+          "main_blob": null
+        },
+        {
+          "path": "docs/reports/11.010/replay_step.py",
+          "branch_blob": "d12a7fae1bc6ef4f320175039046e09f76fea35f",
+          "main_blob": "d12a7fae1bc6ef4f320175039046e09f76fea35f"
+        },
+        {
+          "path": "docs/reports/11.010/return.json",
+          "branch_blob": "b6ac75439dc8cfe64de04c14d31989248dc3f5d7",
+          "main_blob": "1d948178d2f5f764ab74233161712fba80f07aaf"
+        }
+      ]
+    },
+    {
+      "branch": "arena/ff641187-szm-forge",
+      "tip_sha": "62c65fc68bfc74d971c2d8df0ee62d724863c758",
+      "ahead_by_vs_audited_main": 7,
+      "files_compared_vs_main": 173,
+      "files_identical_to_main": 0,
+      "files_absent_on_main": 173,
+      "files_differing_from_main": 0,
+      "code_files_differing": [],
+      "disposition": "archived_evidence_branch_deleted",
+      "archive_tag": "archive/2026-12-26/arena-ff641187-szm-forge",
+      "recovery": "Verified archive tag pushed at the exact tip SHA before branch deletion; commit/tree remain reachable from the tag indefinitely. Content is evidence/handoff/planning material with no product-code diff vs main (per-file blob comparison in this addendum); successor records live on main / in authoritative PRs. Restore with: git push origin <tip_sha>:refs/heads/<branch> (or fetch the archive tag).",
+      "files": [
+        {
+          "path": "agent_plans/75-day-plan/.gitattributes",
+          "branch_blob": "a6e8a4a17ffe688d70ab40572f18aba30265ddeb",
+          "main_blob": null
+        },
+        {
+          "path": "agent_plans/75-day-plan/ASSIGNMENT_BOARD.md",
+          "branch_blob": "1a483c38362646fa674b7ec6b976f9859db0e8fc",
+          "main_blob": null
+        },
+        {
+          "path": "agent_plans/75-day-plan/DISPATCH_TEXT.md",
+          "branch_blob": "a7b3632b461105030b0ef1065fff2be87aca5549",
+          "main_blob": null
+        },
+        {
+          "path": "agent_plans/75-day-plan/GLOSSARY.md",
+          "branch_blob": "ec9f24379681df342a4eb61adc5ef8453b451f97",
+          "main_blob": null
+        },
+        {
+          "path": "agent_plans/75-day-plan/MISTAKES.md",
+          "branch_blob": "5635ac2fcb0eb31412c403f01c9cb437f55469e3",
+          "main_blob": null
+        },
+        {
+          "path": "agent_plans/75-day-plan/README.md",
+          "branch_blob": "c391acb9df988d401b1e0eeb8dc5e6a1b0396552",
+          "main_blob": null
+        },
+        {
+          "path": "agent_plans/75-day-plan/REPAIR.md",
+          "branch_blob": "8561302f838c93374642aa6f359e6419452c7401",
+          "main_blob": null
+        },
+        {
+          "path": "agent_plans/75-day-plan/REVIEW.md",
+          "branch_blob": "b722db642a5bc8d310edb0802c28e4b6fc4e3fb6",
+          "main_blob": null
+        },
+        {
+          "path": "agent_plans/75-day-plan/SESSION_REPORT_2026-12-14.md",
+          "branch_blob": "63ec16558ef4092902cae90ca73a49bee8f3a405",
+          "main_blob": null
+        },
+        {
+          "path": "agent_plans/75-day-plan/SOURCES.md",
+          "branch_blob": "ae7c102a0b100c758c430c2a943ac1e0b26dfdfd",
+          "main_blob": null
+        },
+        {
+          "path": "agent_plans/75-day-plan/WORK_SETS.md",
+          "branch_blob": "0b7b1760b2ecb3f7fcbe7e62b500eebb89e9d553",
+          "main_blob": null
+        },
+        {
+          "path": "agent_plans/75-day-plan/assignments/001-freeze-the-working-integration-base.md",
+          "branch_blob": "bdbbbcc920391cad143b386e88142a0045e9979a",
+          "main_blob": null
+        },
+        {
+          "path": "agent_plans/75-day-plan/assignments/002-build-a-metrology-fixture-other-agents-can-run.md",
+          "branch_blob": "0cd499f6fa83e7bb29d70c1cb09ebc026bf514ef",
+          "main_blob": null
+        },
+        {
+          "path": "agent_plans/75-day-plan/assignments/003-integrate-the-reviewed-usd-and-thread-repairs.md",
+          "branch_blob": "d2634148a45ae7df47e94454d24dd8aae87b3ee5",
+          "main_blob": null
+        },
+        {
+          "path": "agent_plans/75-day-plan/assignments/004-qualify-the-exact-cad-kernel-runtime.md",
+          "branch_blob": "0b2f6ab2b77bf0020675c7ba5713bdacc55a0746",
+          "main_blob": null
+        },
+        {
+          "path": "agent_plans/75-day-plan/assignments/005-define-the-canonical-part-and-revision-contract.md",
+          "branch_blob": "e07a51780c965db30b1d401bb6e2c50d3f7ae571",
+          "main_blob": null
+        },
+        {
+          "path": "agent_plans/75-day-plan/assignments/006-repair-physical-dimensions-on-dxf-import.md",
+          "branch_blob": "3a0e2cd8dbd6899680ee6086105b92d5c6c1b491",
+          "main_blob": null
+        },
+        {
+          "path": "agent_plans/75-day-plan/assignments/007-normalize-mixed-unit-viewport-operations.md",
+          "branch_blob": "87e2741604383f6f973b596bec6974ff989cdb22",
+          "main_blob": null
+        },
+        {
+          "path": "agent_plans/75-day-plan/assignments/008-reject-dangling-project-references-and-recover-valid-saves.md",
+          "branch_blob": "c299a641ba9c11b5bac758bf6b0f7cad6f39cde7",
+          "main_blob": null
+        },
+        {
+          "path": "agent_plans/75-day-plan/assignments/009-route-standard-part-exports-to-their-real-geometry-representation.md",
+          "branch_blob": "ff7ef59f4ba59612bef39ce65fa92ca8ed06abb8",
+          "main_blob": null
+        },
+        {
+          "path": "agent_plans/75-day-plan/assignments/010-persist-cad-documents-and-expose-revision-conflicts.md",
+          "branch_blob": "8100c7a2a9d21195b50d85bac83ba28a5e05cb66",
+          "main_blob": null
+        },
+        {
+          "path": "agent_plans/75-day-plan/assignments/011-expose-only-buildable-catalogue-combinations.md",
+          "branch_blob": "6c6b52ea4442299048c6e72c126fa3dd2544a4fe",
+          "main_blob": null
+        },
+        {
+          "path": "agent_plans/75-day-plan/assignments/012-attach-traceable-dimensions-and-material-properties.md",
+          "branch_blob": "f5a95931c7806a4d64accb113eb1ffc63d3b82cc",
+          "main_blob": null
+        },
+        {
+          "path": "agent_plans/75-day-plan/assignments/013-constrain-the-plate-sketch-in-real-units.md",
+          "branch_blob": "ececb5213b7de6e72c29f1486c5fd7b7a79934fa",
+          "main_blob": null
+        },
+        {
+          "path": "agent_plans/75-day-plan/assignments/014-create-an-editable-plate-extrusion-on-the-exact-kernel.md",
+          "branch_blob": "eabd67811c18c99aa81afaa34b5ab31f83755157",
+          "main_blob": null
+        },
+        {
+          "path": "agent_plans/75-day-plan/assignments/015-drill-a-datum-referenced-clearance-hole.md",
+          "branch_blob": "855f7c34403171a85720e69a830aec6480f753b1",
+          "main_blob": null
+        },
+        {
+          "path": "agent_plans/75-day-plan/assignments/016-verify-mass-properties-and-units-against-analytic-shapes.md",
+          "branch_blob": "a8cde14e0bbf4a3cb27dfc38395117d53e942b5d",
+          "main_blob": null
+        },
+        {
+          "path": "agent_plans/75-day-plan/assignments/017-represent-thread-geometry-and-mating-limits.md",
+          "branch_blob": "4e63aa53712cecdf5863396eb610e4b14c974f56",
+          "main_blob": null
+        },
+        {
+          "path": "agent_plans/75-day-plan/assignments/018-compute-assembly-bounds-in-the-world-frame.md",
+          "branch_blob": "2969b180538825cb4c034c0f9455c3649bcc5f4b",
+          "main_blob": null
+        },
+        {
+          "path": "agent_plans/75-day-plan/assignments/019-reconcile-bom-masses-by-material-and-revision.md",
+          "branch_blob": "95380fe2463dd3c3a1fbeae4ab0df6265b698347",
+          "main_blob": null
+        },
+        {
+          "path": "agent_plans/75-day-plan/assignments/020-assemble-the-first-two-plate-joint.md",
+          "branch_blob": "344d6aa8de99b7ade997b971656d42c8f1f7604d",
+          "main_blob": null
+        },
+        {
+          "path": "agent_plans/75-day-plan/assignments/021-pattern-holes-and-fasteners-from-one-definition.md",
+          "branch_blob": "be1b1216acc3e21f8cee9cc496d49bf0962ec85c",
+          "main_blob": null
+        },
+        {
+          "path": "agent_plans/75-day-plan/assignments/022-distinguish-clearance-contact-and-interference.md",
+          "branch_blob": "6115650686e5a4a8579b71d8bdf56ef51c1c7eb5",
+          "main_blob": null
+        },
+        {
+          "path": "agent_plans/75-day-plan/assignments/023-round-trip-exact-parts-through-step.md",
+          "branch_blob": "9076fdc9b8927a9662354ca367a8f9a14b38eb3c",
+          "main_blob": null
+        },
+        {
+          "path": "agent_plans/75-day-plan/assignments/024-expose-an-assembly-inspector-in-the-desktop-ui.md",
+          "branch_blob": "b6d7bd01866d9cc517cb53df66c0b1fc452ef797",
+          "main_blob": null
+        },
+        {
+          "path": "agent_plans/75-day-plan/assignments/025-invalidate-and-recompute-dependent-results.md",
+          "branch_blob": "95bc2db31c6e92cec70814208e36c857c8d87f6a",
+          "main_blob": null
+        },
+        {
+          "path": "agent_plans/75-day-plan/assignments/026-generate-a-dimensioned-plate-drawing.md",
+          "branch_blob": "f9b866c242971259ba1ba53dbd53af9baafc78cf",
+          "main_blob": null
+        },
+        {
+          "path": "agent_plans/75-day-plan/assignments/027-measure-the-free-offline-desktop-profile.md",
+          "branch_blob": "34a73c42e8c5da6204672cc830e247d5ef98f3c5",
+          "main_blob": null
+        },
+        {
+          "path": "agent_plans/75-day-plan/assignments/028-test-undo-interruption-and-project-restoration.md",
+          "branch_blob": "9eff0aabb1893b7840ff35e5a85797d86d52fff0",
+          "main_blob": null
+        },
+        {
+          "path": "agent_plans/75-day-plan/assignments/029-build-and-replay-the-linux-release-candidate.md",
+          "branch_blob": "b5fd80467d323058212faa3f421305c6cfe5af46",
+          "main_blob": null
+        },
+        {
+          "path": "agent_plans/75-day-plan/assignments/030-accept-the-bolted-plate-from-a-fresh-installation.md",
+          "branch_blob": "5f6a573d66bbf80b398084c7f34b1ccfb6e0d5cb",
+          "main_blob": null
+        },
+        {
+          "path": "agent_plans/75-day-plan/assignments/031-reconcile-the-mechanical-branches.md",
+          "branch_blob": "2d387e354522735c476aa09a66fb094be462aae3",
+          "main_blob": null
+        },
+        {
+          "path": "agent_plans/75-day-plan/assignments/032-record-redistribution-rights-for-each-part-source.md",
+          "branch_blob": "17d5cafc9f740fd33dbcf64feccfb2ebe7c731ce",
+          "main_blob": null
+        },
+        {
+          "path": "agent_plans/75-day-plan/assignments/033-version-family-definitions-and-individual-occurrences.md",
+          "branch_blob": "32e0a060ce2fcc5bf5ea6f73b88d90b302d12627",
+          "main_blob": null
+        },
+        {
+          "path": "agent_plans/75-day-plan/assignments/034-add-provenance-aware-materials-to-parts.md",
+          "branch_blob": "167225fb73c49a1d21da062e1823acdbb9e3eaa7",
+          "main_blob": null
+        },
+        {
+          "path": "agent_plans/75-day-plan/assignments/035-build-a-versioned-family-generator.md",
+          "branch_blob": "3fa7f0cd6b048dcc97a26bf5bc66af308cc6726e",
+          "main_blob": null
+        },
+        {
+          "path": "agent_plans/75-day-plan/assignments/036-specify-and-inspect-a-full-thread-profile.md",
+          "branch_blob": "79b26fc481f92a0d9d550f8e05d82a71f3aafc23",
+          "main_blob": null
+        },
+        {
+          "path": "agent_plans/75-day-plan/assignments/037-switch-between-lightweight-and-detailed-geometry.md",
+          "branch_blob": "8a30b7a53d0b383fe6cb8eaf95b87521794cb26c",
+          "main_blob": null
+        },
+        {
+          "path": "agent_plans/75-day-plan/assignments/038-classify-shaft-fits-from-signed-tolerance-limits.md",
+          "branch_blob": "1fb7227d9dbd8bbaa4f243c88d553cb54b1bb77d",
+          "main_blob": null
+        },
+        {
+          "path": "agent_plans/75-day-plan/assignments/039-provide-a-searchable-offline-part-catalogue.md",
+          "branch_blob": "fb64de59fb31d7714238b64982748a63a444f17f",
+          "main_blob": null
+        },
+        {
+          "path": "agent_plans/75-day-plan/assignments/040-install-and-roll-back-verified-library-packs.md",
+          "branch_blob": "1277eb8bb8a72123452df41b102f4275e451af47",
+          "main_blob": null
+        },
+        {
+          "path": "agent_plans/75-day-plan/assignments/041-snap-actual-part-ports-in-the-assembly-editor.md",
+          "branch_blob": "2a4fe14e408df75992b0dc5626b11c713b449134",
+          "main_blob": null
+        },
+        {
+          "path": "agent_plans/75-day-plan/assignments/042-preserve-mating-references-through-parametric-edits.md",
+          "branch_blob": "d26fdddf8319dd7267c8071a25faac06625b7b85",
+          "main_blob": null
+        },
+        {
+          "path": "agent_plans/75-day-plan/assignments/043-expose-fixed-revolute-and-prismatic-joints.md",
+          "branch_blob": "603d1f81f32300267a6a493aef3138edd1ff54df",
+          "main_blob": null
+        },
+        {
+          "path": "agent_plans/75-day-plan/assignments/044-diagnose-underconstrained-and-contradictory-assemblies.md",
+          "branch_blob": "6c3cc225e8e9fa3c8b1a19a8264b700838881f22",
+          "main_blob": null
+        },
+        {
+          "path": "agent_plans/75-day-plan/assignments/045-validate-keys-keyways-and-bearing-seats.md",
+          "branch_blob": "d2a767ba2b154bc089114226af7a7bc076f76092",
+          "main_blob": null
+        },
+        {
+          "path": "agent_plans/75-day-plan/assignments/046-detect-interference-after-moving-and-patterning-parts.md",
+          "branch_blob": "9f38e862de3d810b27ceca6973ae6b11af72a2a0",
+          "main_blob": null
+        },
+        {
+          "path": "agent_plans/75-day-plan/assignments/047-parametrize-the-bearing-housing-and-its-mounting-datums.md",
+          "branch_blob": "fa9e5b1f1b2744589c37b5415195d5b101637d49",
+          "main_blob": null
+        },
+        {
+          "path": "agent_plans/75-day-plan/assignments/048-compute-and-label-mass-center-of-mass-and-inertia.md",
+          "branch_blob": "4f44cbbef7a3e315c05d1dccb6c233d6ffb18107",
+          "main_blob": null
+        },
+        {
+          "path": "agent_plans/75-day-plan/assignments/049-resolve-the-two-gearbox-definitions.md",
+          "branch_blob": "ea673e51bcc8938d81835e46e3e1e9b5f25d36db",
+          "main_blob": null
+        },
+        {
+          "path": "agent_plans/75-day-plan/assignments/050-measure-and-constrain-spur-gear-geometry.md",
+          "branch_blob": "b714aafc8843a40f5f58ea15bc5ca18cab14a09e",
+          "main_blob": null
+        },
+        {
+          "path": "agent_plans/75-day-plan/assignments/051-construct-the-physical-gearbox-in-the-normal-editor.md",
+          "branch_blob": "0cade8f636a74b169b132c9244b88b0d9399510d",
+          "main_blob": null
+        },
+        {
+          "path": "agent_plans/75-day-plan/assignments/052-drive-the-gearbox-by-an-input-shaft.md",
+          "branch_blob": "d0cbba37b66f5c0b90b0a30f092aa2da48c7c757",
+          "main_blob": null
+        },
+        {
+          "path": "agent_plans/75-day-plan/assignments/053-make-a-tooth-change-rebuild-the-housing-layout.md",
+          "branch_blob": "e85d956a12f5a387639f309da282eb01269986d8",
+          "main_blob": null
+        },
+        {
+          "path": "agent_plans/75-day-plan/assignments/054-report-a-dimensional-tolerance-stack.md",
+          "branch_blob": "a5caf69aa1f19aca27c850beb168b923bb51f724",
+          "main_blob": null
+        },
+        {
+          "path": "agent_plans/75-day-plan/assignments/055-publish-a-revisioned-engineering-bom.md",
+          "branch_blob": "23a3e62ba825ee863bb05f9fdbb8931eb34fd950",
+          "main_blob": null
+        },
+        {
+          "path": "agent_plans/75-day-plan/assignments/056-measure-collision-clearance-throughout-a-cycle.md",
+          "branch_blob": "d3fd02a6c0e62a38915f3c72e87ae1e1a5f2687d",
+          "main_blob": null
+        },
+        {
+          "path": "agent_plans/75-day-plan/assignments/057-connect-operating-point-and-power-balance-results.md",
+          "branch_blob": "5e94522c41ff1a9c6d2f2093ba3e0622abcbf788",
+          "main_blob": null
+        },
+        {
+          "path": "agent_plans/75-day-plan/assignments/058-generate-the-first-solver-input-from-the-physical-assembly.md",
+          "branch_blob": "a3be639a717a4511820a872b8c4396b3fef20916",
+          "main_blob": null
+        },
+        {
+          "path": "agent_plans/75-day-plan/assignments/059-round-trip-the-gearbox-across-independent-readers.md",
+          "branch_blob": "c2c7deba5b99e4ce2990c05b0664c4a122c97cf6",
+          "main_blob": null
+        },
+        {
+          "path": "agent_plans/75-day-plan/assignments/060-accept-the-editable-functional-gearbox.md",
+          "branch_blob": "53c012daab9c50c73be2ae0422bcf97b5c05288b",
+          "main_blob": null
+        },
+        {
+          "path": "agent_plans/75-day-plan/assignments/061-freeze-the-input-snapshot-for-each-experiment.md",
+          "branch_blob": "95bc69e721e3e4ee1ecbb583a7008cc17df33610",
+          "main_blob": null
+        },
+        {
+          "path": "agent_plans/75-day-plan/assignments/062-recover-and-lock-the-real-solver-fixtures.md",
+          "branch_blob": "44ca9a75a9327f1aad14343ad4ce36e7ae699120",
+          "main_blob": null
+        },
+        {
+          "path": "agent_plans/75-day-plan/assignments/063-conserve-the-applied-load-in-the-structural-estimator.md",
+          "branch_blob": "c094a2b742b90ae38578a8e8d19091b0b09b16c2",
+          "main_blob": null
+        },
+        {
+          "path": "agent_plans/75-day-plan/assignments/064-bind-material-properties-and-units-to-solve-validity.md",
+          "branch_blob": "98cd6ce65ad9013f1919aefc9c53e327e51166a3",
+          "main_blob": null
+        },
+        {
+          "path": "agent_plans/75-day-plan/assignments/065-carry-real-cad-faces-into-mesh-groups.md",
+          "branch_blob": "96386bba27a34bdb49922aa2a541175b57a2f249",
+          "main_blob": null
+        },
+        {
+          "path": "agent_plans/75-day-plan/assignments/066-run-and-cancel-optional-analysis-jobs.md",
+          "branch_blob": "7338c099bd3eb9245fa9a512491092e0f075dc3e",
+          "main_blob": null
+        },
+        {
+          "path": "agent_plans/75-day-plan/assignments/067-generate-and-qualify-volumetric-meshes.md",
+          "branch_blob": "9d00b09702a82fe2fa89f2a92ca7831787e91627",
+          "main_blob": null
+        },
+        {
+          "path": "agent_plans/75-day-plan/assignments/068-solve-a-real-dc-circuit-through-the-engineering-ui.md",
+          "branch_blob": "8ff47d5299b6f15fb730c26746c9034b2846d78e",
+          "main_blob": null
+        },
+        {
+          "path": "agent_plans/75-day-plan/assignments/069-map-loads-and-supports-into-a-calculix-deck.md",
+          "branch_blob": "21212e37124818ed0f1cbd0c336ddc467a4ba4c2",
+          "main_blob": null
+        },
+        {
+          "path": "agent_plans/75-day-plan/assignments/070-capture-electrical-transient-time-and-energy.md",
+          "branch_blob": "858432a5e9267c2d03462b3c4804e28c1ac92de2",
+          "main_blob": null
+        },
+        {
+          "path": "agent_plans/75-day-plan/assignments/071-return-calculix-displacement-stress-and-reactions.md",
+          "branch_blob": "05cd8896af313312bdcf6541e2946933d805e9ab",
+          "main_blob": null
+        },
+        {
+          "path": "agent_plans/75-day-plan/assignments/072-validate-steady-heat-transfer-and-heat-balance.md",
+          "branch_blob": "8a5b4ffbfdb02370514f3932ca4e12536369cb35",
+          "main_blob": null
+        },
+        {
+          "path": "agent_plans/75-day-plan/assignments/073-establish-mesh-convergence-for-bending.md",
+          "branch_blob": "c2831677124e64e8517e03dbe3bb14f73877140e",
+          "main_blob": null
+        },
+        {
+          "path": "agent_plans/75-day-plan/assignments/074-validate-duct-pressure-loss-and-flow-regimes.md",
+          "branch_blob": "6feae95a95620623269c36aefb9af8ba58642f41",
+          "main_blob": null
+        },
+        {
+          "path": "agent_plans/75-day-plan/assignments/075-display-fields-on-the-geometry-that-generated-them.md",
+          "branch_blob": "50442451ccd78d224bb765f4670e5dc5202c46a8",
+          "main_blob": null
+        },
+        {
+          "path": "agent_plans/75-day-plan/assignments/076-verify-a-steady-brushed-dc-motor-model.md",
+          "branch_blob": "b955fe79620c0d73c2a73d778d854106dfbcbed8",
+          "main_blob": null
+        },
+        {
+          "path": "agent_plans/75-day-plan/assignments/077-turn-gearbox-operation-into-bearing-loads.md",
+          "branch_blob": "1d6906926453a440ee8c5c9fdf4fe6ef0ff69e05",
+          "main_blob": null
+        },
+        {
+          "path": "agent_plans/75-day-plan/assignments/078-assemble-the-motor-impeller-and-duct-reference-machine.md",
+          "branch_blob": "04c3f8827672af817077af1ea52dde4bd294304b",
+          "main_blob": null
+        },
+        {
+          "path": "agent_plans/75-day-plan/assignments/079-solve-a-gearbox-mounting-load-case.md",
+          "branch_blob": "41ef3a39cc431bf2ab42f4740be211dfe8e6e823",
+          "main_blob": null
+        },
+        {
+          "path": "agent_plans/75-day-plan/assignments/080-build-a-versioned-fan-performance-curve.md",
+          "branch_blob": "e874cc3873ee6c76ed5f60e3041538e2f3c3aeb3",
+          "main_blob": null
+        },
+        {
+          "path": "agent_plans/75-day-plan/assignments/081-couple-gearbox-losses-to-a-thermal-boundary.md",
+          "branch_blob": "31c8e6c1ab273feb4bafa877080432ef9ad478cb",
+          "main_blob": null
+        },
+        {
+          "path": "agent_plans/75-day-plan/assignments/082-solve-the-fan-and-duct-operating-point.md",
+          "branch_blob": "7cdb8d9f7b6bb356991a4b17263ee54827127585",
+          "main_blob": null
+        },
+        {
+          "path": "agent_plans/75-day-plan/assignments/083-inspect-governed-results-across-workspaces.md",
+          "branch_blob": "c5322d6be98e7b245910ec028576c2cfdd595f8e",
+          "main_blob": null
+        },
+        {
+          "path": "agent_plans/75-day-plan/assignments/084-close-the-motor-shaft-fan-power-balance.md",
+          "branch_blob": "d4b04411ee9673997e9530839d5ddd8d0462e7e2",
+          "main_blob": null
+        },
+        {
+          "path": "agent_plans/75-day-plan/assignments/085-expose-uncertainty-and-local-design-sensitivity.md",
+          "branch_blob": "026021e86bfdb75fa20af0ff41294f7a146be754",
+          "main_blob": null
+        },
+        {
+          "path": "agent_plans/75-day-plan/assignments/086-compare-a-bounded-cfd-reference-to-a-closed-form.md",
+          "branch_blob": "cbc48fe4cb2fd0c4af92cb00d27466126f86e53e",
+          "main_blob": null
+        },
+        {
+          "path": "agent_plans/75-day-plan/assignments/087-replay-measured-or-openly-sourced-response-data.md",
+          "branch_blob": "b0bdc2417d9160d4c07bda1c87b566a1b963fdc6",
+          "main_blob": null
+        },
+        {
+          "path": "agent_plans/75-day-plan/assignments/088-publish-reusable-engineering-result-evidence-for-the-ai.md",
+          "branch_blob": "8abfcbf73e72b95589016caeec1e598f96e7b5e3",
+          "main_blob": null
+        },
+        {
+          "path": "agent_plans/75-day-plan/assignments/089-exercise-revisions-invalid-jobs-and-replay-on-both-machines.md",
+          "branch_blob": "e5b1372dc0a31ea0bb0577f215913361ba65e8c6",
+          "main_blob": null
+        },
+        {
+          "path": "agent_plans/75-day-plan/assignments/090-accept-the-gearbox-and-fan-reference-experiments.md",
+          "branch_blob": "ce1f9794fc5d89c287b76132704501451038da93",
+          "main_blob": null
+        },
+        {
+          "path": "agent_plans/75-day-plan/assignments/091-repair-the-numeric-answer-scorer.md",
+          "branch_blob": "1e065c245e426d72699281e6bf7f48de074fbff3",
+          "main_blob": null
+        },
+        {
+          "path": "agent_plans/75-day-plan/assignments/092-expose-immutable-engineering-evidence-to-the-assistant.md",
+          "branch_blob": "3f9e7f41957eea36683069363cab059a342abc7d",
+          "main_blob": null
+        },
+        {
+          "path": "agent_plans/75-day-plan/assignments/093-build-a-blind-engineering-evaluation-set.md",
+          "branch_blob": "1c01fa745d24394af12a37426fb2820950b1e4bc",
+          "main_blob": null
+        },
+        {
+          "path": "agent_plans/75-day-plan/assignments/094-integrate-an-optional-local-model-runtime.md",
+          "branch_blob": "930e249ba4b5b1a55fa2a2459fdb079d3b1c4fc7",
+          "main_blob": null
+        },
+        {
+          "path": "agent_plans/75-day-plan/assignments/095-retrieve-evidence-with-source-and-revision-filters.md",
+          "branch_blob": "df1d680f792cc2d94a7a275b0a27e5712521eff5",
+          "main_blob": null
+        },
+        {
+          "path": "agent_plans/75-day-plan/assignments/096-translate-requests-into-reviewable-design-requirements.md",
+          "branch_blob": "6f6a28548f3fa17613311a5d025d340d60d67202",
+          "main_blob": null
+        },
+        {
+          "path": "agent_plans/75-day-plan/assignments/097-expose-read-only-engineering-tools-with-typed-results.md",
+          "branch_blob": "ce4ea33c6b3f1683cd4fd2cf66e1516f6c1f86ed",
+          "main_blob": null
+        },
+        {
+          "path": "agent_plans/75-day-plan/assignments/098-choose-the-initial-inference-and-retrieval-configuration.md",
+          "branch_blob": "0869df236a15efa4aa0ee613f0c0772c1d7df830",
+          "main_blob": null
+        },
+        {
+          "path": "agent_plans/75-day-plan/assignments/099-create-revision-bound-edit-proposals.md",
+          "branch_blob": "755a2f6a13b5fef88c1f7c9dd94b2ac6e8b220c9",
+          "main_blob": null
+        },
+        {
+          "path": "agent_plans/75-day-plan/assignments/100-define-measured-manufacturing-profiles.md",
+          "branch_blob": "8de769a67d11c39b3fd432542e0828f0591b225f",
+          "main_blob": null
+        },
+        {
+          "path": "agent_plans/75-day-plan/assignments/101-commit-and-undo-confirmed-assistant-edits.md",
+          "branch_blob": "55e4a0e080f1922a1eff34e261c258860e4e062c",
+          "main_blob": null
+        },
+        {
+          "path": "agent_plans/75-day-plan/assignments/102-evaluate-geometric-design-for-manufacture-rules.md",
+          "branch_blob": "5b3f4bebde32523ed7bd559ebe97c534b8a82241",
+          "main_blob": null
+        },
+        {
+          "path": "agent_plans/75-day-plan/assignments/103-let-the-ai-launch-a-real-solver-job.md",
+          "branch_blob": "d7f06e8f6195051e0b9b29b0d9a9eff54188e3c8",
+          "main_blob": null
+        },
+        {
+          "path": "agent_plans/75-day-plan/assignments/104-export-a-dimensioned-manufacturing-drawing.md",
+          "branch_blob": "acfb564b5218c35841516afe8699245a22473d1e",
+          "main_blob": null
+        },
+        {
+          "path": "agent_plans/75-day-plan/assignments/105-recover-incomplete-assistant-actions-without-stale-results.md",
+          "branch_blob": "1f19bb0a09e23d1d912a3c88542b71261db04ee9",
+          "main_blob": null
+        },
+        {
+          "path": "agent_plans/75-day-plan/assignments/106-simulate-a-plate-toolpath-against-stock-and-fixtures.md",
+          "branch_blob": "6d89835f795fac95ef41b49bdb2a6a6a965180e5",
+          "main_blob": null
+        },
+        {
+          "path": "agent_plans/75-day-plan/assignments/107-optimize-a-small-gearbox-design-space-with-the-real-solver.md",
+          "branch_blob": "fe662d6e779bea48a80c4d1c5ff2a696e9f16490",
+          "main_blob": null
+        },
+        {
+          "path": "agent_plans/75-day-plan/assignments/108-replay-recorded-machine-telemetry-against-model-predictions.md",
+          "branch_blob": "46a29a8994753f531a5f149555415112ab310f9e",
+          "main_blob": null
+        },
+        {
+          "path": "agent_plans/75-day-plan/assignments/109-compare-pareto-alternatives-under-physical-constraints.md",
+          "branch_blob": "f7750e7547f62c582acb4b5ea23dbeefd2b46906",
+          "main_blob": null
+        },
+        {
+          "path": "agent_plans/75-day-plan/assignments/110-present-the-virtual-workshop-at-true-scale-on-desktop-and-webxr.md",
+          "branch_blob": "38551e8cf69a79240db2afd5255ca0d39cc7ec92",
+          "main_blob": null
+        },
+        {
+          "path": "agent_plans/75-day-plan/assignments/111-generate-and-compare-candidate-machines-from-a-brief.md",
+          "branch_blob": "63c12a6550712fe8e821509ce84978cd0e33981a",
+          "main_blob": null
+        },
+        {
+          "path": "agent_plans/75-day-plan/assignments/112-connect-dfm-findings-to-revisioned-engineering-changes.md",
+          "branch_blob": "ef04ad62b93a830ff57467d3533be772010512e3",
+          "main_blob": null
+        },
+        {
+          "path": "agent_plans/75-day-plan/assignments/113-create-an-optional-free-compute-adaptation-run.md",
+          "branch_blob": "f0f82f0bf7f8cb738e90a29b7ac6ae3caabbcaa1",
+          "main_blob": null
+        },
+        {
+          "path": "agent_plans/75-day-plan/assignments/114-calibrate-a-twin-against-a-separate-trace.md",
+          "branch_blob": "799ea9d438e5d1245c855fa002478ac0491eac87",
+          "main_blob": null
+        },
+        {
+          "path": "agent_plans/75-day-plan/assignments/115-promote-a-tuned-adapter-only-when-it-beats-the-baseline.md",
+          "branch_blob": "82bf7487fff92a4041715073229f6ff0baa96c12",
+          "main_blob": null
+        },
+        {
+          "path": "agent_plans/75-day-plan/assignments/116-evaluate-project-to-machine-synthesis-on-unfamiliar-briefs.md",
+          "branch_blob": "ad49faaddc58150ce7d4fe5e6211ed815c6b9919",
+          "main_blob": null
+        },
+        {
+          "path": "agent_plans/75-day-plan/assignments/117-inspect-a-machine-and-its-evidence-in-the-workshop.md",
+          "branch_blob": "d64914aab751600d13e1547a9cc8ca62bc88efb8",
+          "main_blob": null
+        },
+        {
+          "path": "agent_plans/75-day-plan/assignments/118-profile-the-complete-free-local-engineering-loop.md",
+          "branch_blob": "3d601206cf33bf5b11b4a63349d5ea7b9ba65c85",
+          "main_blob": null
+        },
+        {
+          "path": "agent_plans/75-day-plan/assignments/119-rebuild-two-ai-generated-alternatives-from-independent-evidence.md",
+          "branch_blob": "ad12f39b3c877554b414130c86ece68c685f787e",
+          "main_blob": null
+        },
+        {
+          "path": "agent_plans/75-day-plan/assignments/120-accept-the-requirement-to-verified-design-workflow.md",
+          "branch_blob": "3eceba0fe5d759b49b451e69ae773f9a0f5b22c9",
+          "main_blob": null
+        },
+        {
+          "path": "agent_plans/75-day-plan/assignments/121-build-an-editable-suspension-corner.md",
+          "branch_blob": "0c7c4b56518ff639f4439d292f44d1d45274ad5d",
+          "main_blob": null
+        },
+        {
+          "path": "agent_plans/75-day-plan/assignments/122-lock-reference-measurements-before-tuning.md",
+          "branch_blob": "35dd151a61ac7c7bd3780b8c9607be4762a283aa",
+          "main_blob": null
+        },
+        {
+          "path": "agent_plans/75-day-plan/assignments/123-measure-suspension-motion-against-a-second-solver.md",
+          "branch_blob": "5944960c2f2da11c10c2511373c1f08af648b137",
+          "main_blob": null
+        },
+        {
+          "path": "agent_plans/75-day-plan/assignments/124-build-a-parametric-brake-cooling-duct.md",
+          "branch_blob": "ac0d65dacc48efb4c6e4d40e142eab8e763baf67",
+          "main_blob": null
+        },
+        {
+          "path": "agent_plans/75-day-plan/assignments/125-expose-a-suspension-load-transfer-experiment.md",
+          "branch_blob": "b56d3d4ef4c032d422a07b6a57d893ffa1af6f0a",
+          "main_blob": null
+        },
+        {
+          "path": "agent_plans/75-day-plan/assignments/126-qualify-the-duct-flow-solver-against-measurements.md",
+          "branch_blob": "1ecd87501a9e3c196d30143bdab3e9408c230f77",
+          "main_blob": null
+        },
+        {
+          "path": "agent_plans/75-day-plan/assignments/127-build-the-civil-instrument-mount-fixture.md",
+          "branch_blob": "2afa06ead4f39502ee0dd8a78b880f01b472365b",
+          "main_blob": null
+        },
+        {
+          "path": "agent_plans/75-day-plan/assignments/128-import-a-measured-heating-transient.md",
+          "branch_blob": "0fd761d290cad85b5e5d91bc9b3f33df6bd8dc44",
+          "main_blob": null
+        },
+        {
+          "path": "agent_plans/75-day-plan/assignments/129-run-and-refine-the-bracket-modal-analysis.md",
+          "branch_blob": "0bddb0af4401bbeb27ec44ec297055d5e25dd84f",
+          "main_blob": null
+        },
+        {
+          "path": "agent_plans/75-day-plan/assignments/130-replay-the-motor-fan-digital-twin.md",
+          "branch_blob": "ba245789d5b55d7f8d0c3f3d250dad6ac656107b",
+          "main_blob": null
+        },
+        {
+          "path": "agent_plans/75-day-plan/assignments/131-solve-a-thermal-transient-for-the-civil-instrument-bracket.md",
+          "branch_blob": "2d4fd29bf04ed7892bce7d0495f040f5606333a7",
+          "main_blob": null
+        },
+        {
+          "path": "agent_plans/75-day-plan/assignments/132-compare-suspension-and-duct-design-alternatives.md",
+          "branch_blob": "13f4b8d901c0ef175f3d7eb65893c457fe9fe5b1",
+          "main_blob": null
+        },
+        {
+          "path": "agent_plans/75-day-plan/assignments/133-correlate-bracket-modes-with-a-physical-reference.md",
+          "branch_blob": "ce240951d38ace49c900dc0e8be3cbc33c3ab73d",
+          "main_blob": null
+        },
+        {
+          "path": "agent_plans/75-day-plan/assignments/134-ship-a-scalable-rights-cleared-catalogue-pack.md",
+          "branch_blob": "2440798046d8cb4e549b861e1f62e3d157c0403b",
+          "main_blob": null
+        },
+        {
+          "path": "agent_plans/75-day-plan/assignments/135-verify-true-scale-inspection-on-a-vr-headset.md",
+          "branch_blob": "275d11d7964a22488a13b662387ff61d679b8eda",
+          "main_blob": null
+        },
+        {
+          "path": "agent_plans/75-day-plan/assignments/136-measure-anchored-ar-placement-and-recovery.md",
+          "branch_blob": "2f9abdbb8201843804e87f97c9ac1a5030db467f",
+          "main_blob": null
+        },
+        {
+          "path": "agent_plans/75-day-plan/assignments/137-define-and-exercise-a-portable-extension-contract.md",
+          "branch_blob": "49a44a776e5e2618ed46e1f1bebe0e0d756b3f68",
+          "main_blob": null
+        },
+        {
+          "path": "agent_plans/75-day-plan/assignments/138-handoff-a-machine-project-between-two-engineers.md",
+          "branch_blob": "809f7f338ba46ed7587ad23c0ea92a43c2c8f94f",
+          "main_blob": null
+        },
+        {
+          "path": "agent_plans/75-day-plan/assignments/139-measure-interactive-performance-on-a-large-project.md",
+          "branch_blob": "801ab50e96e4540d0febd1aed82b084445a35cef",
+          "main_blob": null
+        },
+        {
+          "path": "agent_plans/75-day-plan/assignments/140-score-the-ai-on-sealed-cross-domain-requests.md",
+          "branch_blob": "ab44958007d69e0b2c634062205065702880ad80",
+          "main_blob": null
+        },
+        {
+          "path": "agent_plans/75-day-plan/assignments/141-prove-the-free-offline-install-and-optional-packs.md",
+          "branch_blob": "392291e86b2f5eab215de6f08cd90e76acf45a9b",
+          "main_blob": null
+        },
+        {
+          "path": "agent_plans/75-day-plan/assignments/142-run-a-supervised-first-use-workshop.md",
+          "branch_blob": "f2ad6a1b2e56302af374e2779423d162ec21453c",
+          "main_blob": null
+        },
+        {
+          "path": "agent_plans/75-day-plan/assignments/143-freeze-the-release-notices-and-provenance-manifest.md",
+          "branch_blob": "5f7478183c27b15c435fbf69ddfcf9254433fba0",
+          "main_blob": null
+        },
+        {
+          "path": "agent_plans/75-day-plan/assignments/144-replay-domain-evidence-on-the-packaged-application.md",
+          "branch_blob": "4419dce2690c1a6c19dc7395bb4d28572f3f192b",
+          "main_blob": null
+        },
+        {
+          "path": "agent_plans/75-day-plan/assignments/145-close-the-mistakes-register-on-the-candidate.md",
+          "branch_blob": "46f12dc1095dfe98b495da59c286f56c22fdac8f",
+          "main_blob": null
+        },
+        {
+          "path": "agent_plans/75-day-plan/assignments/146-rehearse-recovery-and-release-rollback.md",
+          "branch_blob": "b508807f6776e71882821c1e361f79130fa02991",
+          "main_blob": null
+        },
+        {
+          "path": "agent_plans/75-day-plan/assignments/147-run-the-unannounced-machine-design-challenge.md",
+          "branch_blob": "c1bbc0cec0df33fc9c775ab0d9a4842625b1ed4f",
+          "main_blob": null
+        },
+        {
+          "path": "agent_plans/75-day-plan/assignments/148-publish-reproducible-examples-and-the-engineering-coverage-matrix.md",
+          "branch_blob": "42b31e8a7f3f04d45295c3372e4fb510c714b74e",
+          "main_blob": null
+        },
+        {
+          "path": "agent_plans/75-day-plan/assignments/149-freeze-and-independently-reproduce-the-release-candidate.md",
+          "branch_blob": "34ab07a33e01da6f21ca672ac0e8f0967fc17840",
+          "main_blob": null
+        },
+        {
+          "path": "agent_plans/75-day-plan/assignments/150-decide-release-and-hand-over-the-engineering-workbench.md",
+          "branch_blob": "89ea65b066f1c7af3f648bb2d8f57e9eccff58f4",
+          "main_blob": null
+        },
+        {
+          "path": "agent_plans/75-day-plan/baselines/SZM-Forge-reviewed-CAD.mbox",
+          "branch_blob": "09562603a23a93a1c48d055ff409cea71165ed4b",
+          "main_blob": null
+        },
+        {
+          "path": "agent_plans/75-day-plan/build_kit.py",
+          "branch_blob": "ea8bcd02484de868d7fe41bfad6d8b516af1b6e6",
+          "main_blob": null
+        },
+        {
+          "path": "agent_plans/75-day-plan/check_sketch.py",
+          "branch_blob": "6451b2df60b2dfb417f6f915fa13d23eca8c0f67",
+          "main_blob": null
+        },
+        {
+          "path": "agent_plans/75-day-plan/dispatch.py",
+          "branch_blob": "c6b524694ec9ffda15cf4e2a1f432d0f25eb8584",
+          "main_blob": null
+        },
+        {
+          "path": "agent_plans/75-day-plan/evidence/001-002-independent-review-2026-12-14.md",
+          "branch_blob": "d1ccd1221f9aa8b14ce43574ffd654d9dea54878",
+          "main_blob": null
+        },
+        {
+          "path": "agent_plans/75-day-plan/evidence/003-004-006-independent-review-2026-12-14.md",
+          "branch_blob": "c1b829dba132c370931596d380f57591ac28e8b9",
+          "main_blob": null
+        },
+        {
+          "path": "agent_plans/75-day-plan/evidence/006-dxf-physical-dimensions.md",
+          "branch_blob": "ff286d4350fb050861db90a3f0d0da68746a45d9",
+          "main_blob": null
+        },
+        {
+          "path": "agent_plans/75-day-plan/evidence/009-013-independent-review-2026-12-14.md",
+          "branch_blob": "fe8e97f2b2b01191edfeded903b498a07791fe92",
+          "main_blob": null
+        },
+        {
+          "path": "agent_plans/75-day-plan/index.template.html",
+          "branch_blob": "74279f6c3ff959b463c223ac36edbf5bbc8288ef",
+          "main_blob": null
+        },
+        {
+          "path": "agent_plans/75-day-plan/release.json",
+          "branch_blob": "6d55b823c4a3210cb97c2c6c10a39776b2f58db9",
+          "main_blob": null
+        },
+        {
+          "path": "agent_plans/75-day-plan/schedule.csv",
+          "branch_blob": "91d347b37b5f55a893291b0e7172603ab89d5329",
+          "main_blob": null
+        },
+        {
+          "path": "agent_plans/75-day-plan/test_dispatch.py",
+          "branch_blob": "c200a2e055191348469f86ec5e35247c45a6b754",
+          "main_blob": null
+        }
+      ]
+    },
+    {
+      "branch": "arena/1b21f171-szm-forge",
+      "tip_sha": "e681d18880ff6fb9199870666a0c3775b39a1c77",
+      "ahead_by_vs_audited_main": 2,
+      "files_compared_vs_main": 2,
+      "files_identical_to_main": 0,
+      "files_absent_on_main": 1,
+      "files_differing_from_main": 1,
+      "code_files_differing": [],
+      "disposition": "archived_evidence_branch_deleted",
+      "archive_tag": "archive/2026-12-26/arena-1b21f171-szm-forge",
+      "recovery": "Verified archive tag pushed at the exact tip SHA before branch deletion; commit/tree remain reachable from the tag indefinitely. Content is evidence/handoff/planning material with no product-code diff vs main (per-file blob comparison in this addendum); successor records live on main / in authoritative PRs. Restore with: git push origin <tip_sha>:refs/heads/<branch> (or fetch the archive tag).",
+      "files": [
+        {
+          "path": "docs/reports/11.017/preparation.md",
+          "branch_blob": "584111182436c74427c60adbca30500377d28b3d",
+          "main_blob": null
+        },
+        {
+          "path": "docs/reports/11.017/return.json",
+          "branch_blob": "1bde623fc85d1443d27499a043cca73d5edb320a",
+          "main_blob": "84a87178267ea31dc4767ea426bb0c17c0501335"
+        }
+      ]
+    },
+    {
+      "branch": "arena/1be7f4f2-szm-forge",
+      "tip_sha": "5f61db6a2664c9415483dbd6c4c13ef092a02947",
+      "ahead_by_vs_audited_main": 1,
+      "files_compared_vs_main": 2,
+      "files_identical_to_main": 0,
+      "files_absent_on_main": 2,
+      "files_differing_from_main": 0,
+      "code_files_differing": [],
+      "disposition": "archived_evidence_branch_deleted",
+      "archive_tag": "archive/2026-12-26/arena-1be7f4f2-szm-forge",
+      "recovery": "Verified archive tag pushed at the exact tip SHA before branch deletion; commit/tree remain reachable from the tag indefinitely. Content is evidence/handoff/planning material with no product-code diff vs main (per-file blob comparison in this addendum); successor records live on main / in authoritative PRs. Restore with: git push origin <tip_sha>:refs/heads/<branch> (or fetch the archive tag).",
+      "files": [
+        {
+          "path": "handoff/1.001/report.md",
+          "branch_blob": "a4eb434ed83795521360ff2c9d4ca849ede0da8e",
+          "main_blob": null
+        },
+        {
+          "path": "handoff/1.001/routing.diff",
+          "branch_blob": "c2c840071f220742c4e00bf8fe0e0a0af9006941",
+          "main_blob": null
+        }
+      ]
+    },
+    {
+      "branch": "arena/1bf771ac-szm-forge",
+      "tip_sha": "8ca5a53258278537b484f46b1f78a5ac719b66c0",
+      "ahead_by_vs_audited_main": 2,
+      "files_compared_vs_main": 44,
+      "files_identical_to_main": 0,
+      "files_absent_on_main": 41,
+      "files_differing_from_main": 3,
+      "code_files_differing": [],
+      "disposition": "archived_evidence_branch_deleted",
+      "archive_tag": "archive/2026-12-26/arena-1bf771ac-szm-forge",
+      "recovery": "Verified archive tag pushed at the exact tip SHA before branch deletion; commit/tree remain reachable from the tag indefinitely. Content is evidence/handoff/planning material with no product-code diff vs main (per-file blob comparison in this addendum); successor records live on main / in authoritative PRs. Restore with: git push origin <tip_sha>:refs/heads/<branch> (or fetch the archive tag).",
+      "files": [
+        {
+          "path": "docs/development/ENGINEERING_STARTER.md",
+          "branch_blob": "3a6a5a8c44783b8531707281278e51efd40fec15",
+          "main_blob": "3d6f133fb306ea8dd45f57b7703bf94932a9b030"
+        },
+        {
+          "path": "docs/reports/10.010/evidence/02-backend-live.png",
+          "branch_blob": "7479619dcfcb69d14c6c3b04362a5969f12b8fcd",
+          "main_blob": null
+        },
+        {
+          "path": "docs/reports/10.010/evidence/06-assistant-local-reply.png",
+          "branch_blob": "12ce0e446db2b8661c1e62ee821f53e53d676051",
+          "main_blob": null
+        },
+        {
+          "path": "docs/reports/10.010/evidence/08-reopened-edited-values.png",
+          "branch_blob": "164b769abc0609daf7743b12a49b27f3c9cc1035",
+          "main_blob": null
+        },
+        {
+          "path": "docs/reports/10.010/evidence/11-reopened-reachable-values.png",
+          "branch_blob": "b7ad40e9b847a680fecfa44fa9753cd71185ff32",
+          "main_blob": null
+        },
+        {
+          "path": "docs/reports/10.010/evidence/12-gear-study-reachable.png",
+          "branch_blob": "6e9dbf9ec62d47d8cd16b420101d96b5631863d0",
+          "main_blob": null
+        },
+        {
+          "path": "docs/reports/10.010/evidence/20-service-off-unreachable.png",
+          "branch_blob": "995b3c7ede518c7c50e206afb389d94a53c67ee9",
+          "main_blob": null
+        },
+        {
+          "path": "docs/reports/10.010/evidence/21-service-off-assistant.png",
+          "branch_blob": "b33bc81ee738b314850a5499decc5f75313c3393",
+          "main_blob": null
+        },
+        {
+          "path": "docs/reports/10.010/evidence/30-hidden-action-red-control.png",
+          "branch_blob": "9f4ae1ee9e22f0c5ef51d5b74b6052d5fd060c12",
+          "main_blob": null
+        },
+        {
+          "path": "docs/reports/10.010/evidence/default/starter-measurements-connected-independent-check-real-cad-service-gives-7-8-g-for-a-10-mm-steel-primitive.json",
+          "branch_blob": "e512557ebbbeb2e2facb820389b94352b46957ec",
+          "main_blob": null
+        },
+        {
+          "path": "docs/reports/10.010/evidence/default/starter-measurements-connected-reachable-controls-100-10-mm-material-edit-save-and-reopen-240-360-rpm.json",
+          "branch_blob": "9f3c411f9d97d7f1138767bb396792da4f9361ac",
+          "main_blob": null
+        },
+        {
+          "path": "docs/reports/10.010/evidence/default/starter-measurements-connected-release-full-engineering-starter-workflow-from-a-clean-profile.json",
+          "branch_blob": "b3078b4c8ff0dbd39625209b693e4dfad8e9eb39",
+          "main_blob": null
+        },
+        {
+          "path": "docs/reports/10.010/evidence/default/starter-measurements-degradation-service-off-unavailable-states-stay-visible-and-editing-intact.json",
+          "branch_blob": "653203841b2be9347c28232a79ca61221e7f5eef",
+          "main_blob": null
+        },
+        {
+          "path": "docs/reports/10.010/evidence/default/starter-measurements-negative-control-hiding-one-action-turns-the-gate-red.json",
+          "branch_blob": "f0843d8d44b560cc16e2943af2d328371be982f6",
+          "main_blob": null
+        },
+        {
+          "path": "docs/reports/10.010/evidence/packaged/02-backend-live.png",
+          "branch_blob": "8375356f6089425395f58810a2ed69fcfe8d97f1",
+          "main_blob": null
+        },
+        {
+          "path": "docs/reports/10.010/evidence/packaged/06-assistant-local-reply.png",
+          "branch_blob": "55435358627ab8b021456f4fe6b96c2929508232",
+          "main_blob": null
+        },
+        {
+          "path": "docs/reports/10.010/evidence/packaged/08-reopened-edited-values.png",
+          "branch_blob": "f0467d46e905325672115a1287ba5433ab11eb3a",
+          "main_blob": null
+        },
+        {
+          "path": "docs/reports/10.010/evidence/packaged/11-reopened-reachable-values.png",
+          "branch_blob": "2658406b7e39c6cd81539f3bc45d5785f4721986",
+          "main_blob": null
+        },
+        {
+          "path": "docs/reports/10.010/evidence/packaged/12-gear-study-reachable.png",
+          "branch_blob": "3193ff1467c292398dd7873d861e93854a531c75",
+          "main_blob": null
+        },
+        {
+          "path": "docs/reports/10.010/evidence/packaged/30-hidden-action-red-control.png",
+          "branch_blob": "e1546803c54c0be75bf52b2165a04c6963b45fa9",
+          "main_blob": null
+        },
+        {
+          "path": "docs/reports/10.010/evidence/packaged/starter-measurements-connected-independent-check-real-cad-service-gives-7-8-g-for-a-10-mm-steel-primitive.json",
+          "branch_blob": "d851f35ee81ca17210b5ff9cfa1d64d403719a30",
+          "main_blob": null
+        },
+        {
+          "path": "docs/reports/10.010/evidence/packaged/starter-measurements-connected-reachable-controls-100-10-mm-material-edit-save-and-reopen-240-360-rpm.json",
+          "branch_blob": "5e6fd4db6592274888f146d01eb681f0b8009e50",
+          "main_blob": null
+        },
+        {
+          "path": "docs/reports/10.010/evidence/packaged/starter-measurements-connected-release-full-engineering-starter-workflow-from-a-clean-profile.json",
+          "branch_blob": "d880d324bb2baa51abd61eb36483804ba2070d3e",
+          "main_blob": null
+        },
+        {
+          "path": "docs/reports/10.010/evidence/packaged/starter-measurements-degradation-service-off-unavailable-states-stay-visible-and-editing-intact.json",
+          "branch_blob": "dc8d5bdcec833828661c513df697719c3a869193",
+          "main_blob": null
+        },
+        {
+          "path": "docs/reports/10.010/evidence/packaged/starter-measurements-negative-control-hiding-one-action-turns-the-gate-red.json",
+          "branch_blob": "50c89b51ae92c445448203fd1bbfe973f830b213",
+          "main_blob": null
+        },
+        {
+          "path": "docs/reports/10.010/evidence/starter-measurements-connected-independent-check-real-cad-service-gives-7-8-g-for-a-10-mm-steel-primitive.json",
+          "branch_blob": "e512557ebbbeb2e2facb820389b94352b46957ec",
+          "main_blob": null
+        },
+        {
+          "path": "docs/reports/10.010/evidence/starter-measurements-connected-reachable-controls-100-10-mm-material-edit-save-and-reopen-240-360-rpm.json",
+          "branch_blob": "9f3c411f9d97d7f1138767bb396792da4f9361ac",
+          "main_blob": null
+        },
+        {
+          "path": "docs/reports/10.010/evidence/starter-measurements-connected-release-full-engineering-starter-workflow-from-a-clean-profile.json",
+          "branch_blob": "b3078b4c8ff0dbd39625209b693e4dfad8e9eb39",
+          "main_blob": null
+        },
+        {
+          "path": "docs/reports/10.010/evidence/starter-measurements-degradation-service-off-unavailable-states-stay-visible-and-editing-intact.json",
+          "branch_blob": "653203841b2be9347c28232a79ca61221e7f5eef",
+          "main_blob": null
+        },
+        {
+          "path": "docs/reports/10.010/evidence/starter-measurements-negative-control-hiding-one-action-turns-the-gate-red.json",
+          "branch_blob": "f0843d8d44b560cc16e2943af2d328371be982f6",
+          "main_blob": null
+        },
+        {
+          "path": "docs/reports/10.010/evidence/strict/02-backend-live.png",
+          "branch_blob": "6e6e36650b768159edd3aab4e0c3b451feafe869",
+          "main_blob": null
+        },
+        {
+          "path": "docs/reports/10.010/evidence/strict/06-assistant-local-reply.png",
+          "branch_blob": "121d45828d3afc9bf13cb550313f3331ba775b53",
+          "main_blob": null
+        },
+        {
+          "path": "docs/reports/10.010/evidence/strict/08-reopened-edited-values.png",
+          "branch_blob": "164b769abc0609daf7743b12a49b27f3c9cc1035",
+          "main_blob": null
+        },
+        {
+          "path": "docs/reports/10.010/evidence/strict/11-reopened-reachable-values.png",
+          "branch_blob": "b7ad40e9b847a680fecfa44fa9753cd71185ff32",
+          "main_blob": null
+        },
+        {
+          "path": "docs/reports/10.010/evidence/strict/12-gear-study-reachable.png",
+          "branch_blob": "085582c4debc35504928cf42803e1c19bd58ecd7",
+          "main_blob": null
+        },
+        {
+          "path": "docs/reports/10.010/evidence/strict/30-hidden-action-red-control.png",
+          "branch_blob": "fbdf7e5909ca410b11812ccdf4f4cc3dff73f866",
+          "main_blob": null
+        },
+        {
+          "path": "docs/reports/10.010/evidence/strict/starter-measurements-connected-independent-check-real-cad-service-gives-7-8-g-for-a-10-mm-steel-primitive.json",
+          "branch_blob": "f6f356a626fd20eac4efd51fdb964eb8bbcd5472",
+          "main_blob": null
+        },
+        {
+          "path": "docs/reports/10.010/evidence/strict/starter-measurements-connected-reachable-controls-100-10-mm-material-edit-save-and-reopen-240-360-rpm.json",
+          "branch_blob": "bff81248568583d0e68023cab35933a532af2537",
+          "main_blob": null
+        },
+        {
+          "path": "docs/reports/10.010/evidence/strict/starter-measurements-connected-release-full-engineering-starter-workflow-from-a-clean-profile.json",
+          "branch_blob": "eb11016633499b90c321c94f19a8dda5d2e05e1a",
+          "main_blob": null
+        },
+        {
+          "path": "docs/reports/10.010/evidence/strict/starter-measurements-degradation-service-off-unavailable-states-stay-visible-and-editing-intact.json",
+          "branch_blob": "e42f6250e5e90c4e2cac4ba391177d71839dadbe",
+          "main_blob": null
+        },
+        {
+          "path": "docs/reports/10.010/evidence/strict/starter-measurements-negative-control-hiding-one-action-turns-the-gate-red.json",
+          "branch_blob": "2f350e7e9564c481f218330556154b38d631fd84",
+          "main_blob": null
+        },
+        {
+          "path": "docs/reports/10.010/replay-log.md",
+          "branch_blob": "f6769b63409a0ca1ffa88b784c1c55925f70c001",
+          "main_blob": null
+        },
+        {
+          "path": "new ui/tests/e2e/engineering-starter.spec.ts",
+          "branch_blob": "7032218061341629db7bfce4b57719b8d9eaa961",
+          "main_blob": "535e213607374f9d266e9606703518f479aae69b"
+        },
+        {
+          "path": "new ui/tests/e2e/support/starterMeasurements.ts",
+          "branch_blob": "324d3f622ba63f36d243c42c6305537a9550938b",
+          "main_blob": "75d51f85c3f8b591d2fdad58bf416a082e66ca7a"
+        }
+      ]
+    },
+    {
+      "branch": "arena/1db66fbd-szm-forge",
+      "tip_sha": "ca476a7a1113d036d4be3cad38eb82924b9c9d4e",
+      "ahead_by_vs_audited_main": 1,
+      "files_compared_vs_main": 2,
+      "files_identical_to_main": 0,
+      "files_absent_on_main": 2,
+      "files_differing_from_main": 0,
+      "code_files_differing": [],
+      "disposition": "archived_evidence_branch_deleted",
+      "archive_tag": "archive/2026-12-26/arena-1db66fbd-szm-forge",
+      "recovery": "Verified archive tag pushed at the exact tip SHA before branch deletion; commit/tree remain reachable from the tag indefinitely. Content is evidence/handoff/planning material with no product-code diff vs main (per-file blob comparison in this addendum); successor records live on main / in authoritative PRs. Restore with: git push origin <tip_sha>:refs/heads/<branch> (or fetch the archive tag).",
+      "files": [
+        {
+          "path": "handoff/1.022/bom.py",
+          "branch_blob": "9f84067964d5c5b44e58eafd4875ebac70e6a885",
+          "main_blob": null
+        },
+        {
+          "path": "handoff/1.022/report.md",
+          "branch_blob": "f383ef3d9dff4ff9031c0fa9cf5c44b036b10d75",
+          "main_blob": null
+        }
+      ]
+    },
+    {
+      "branch": "arena/4d08460e-szm-forge",
+      "tip_sha": "c6edeffe2bfe1e3a8bdf66e904ad2f0c6da39674",
+      "ahead_by_vs_audited_main": 2,
+      "files_compared_vs_main": 4,
+      "files_identical_to_main": 0,
+      "files_absent_on_main": 4,
+      "files_differing_from_main": 0,
+      "code_files_differing": [],
+      "disposition": "archived_evidence_branch_deleted",
+      "archive_tag": "archive/2026-12-26/arena-4d08460e-szm-forge",
+      "recovery": "Verified archive tag pushed at the exact tip SHA before branch deletion; commit/tree remain reachable from the tag indefinitely. Content is evidence/handoff/planning material with no product-code diff vs main (per-file blob comparison in this addendum); successor records live on main / in authoritative PRs. Restore with: git push origin <tip_sha>:refs/heads/<branch> (or fetch the archive tag).",
+      "files": [
+        {
+          "path": "handoff/1.010/conflicts.md",
+          "branch_blob": "76a281f2b580b3248190deba425c134c34b608b3",
+          "main_blob": null
+        },
+        {
+          "path": "handoff/1.010/report.md",
+          "branch_blob": "94f658db4c71827eb50146a2ff31da5299d41260",
+          "main_blob": null
+        },
+        {
+          "path": "handoff/1.015/report.md",
+          "branch_blob": "f682c2bf85aff9e0ab7893037e60b23b1dd918f5",
+          "main_blob": null
+        },
+        {
+          "path": "handoff/1.015/ui_flow.spec.ts",
+          "branch_blob": "169fcb729c2b6449908018eb087f63144aa2983b",
+          "main_blob": null
+        }
+      ]
+    },
+    {
+      "branch": "arena/4ea5fe8c-szm-forge",
+      "tip_sha": "1c7946312cc8be3de4d2bc31aee3d29c1759e0af",
+      "ahead_by_vs_audited_main": 2,
+      "files_compared_vs_main": 18,
+      "files_identical_to_main": 0,
+      "files_absent_on_main": 18,
+      "files_differing_from_main": 0,
+      "code_files_differing": [],
+      "disposition": "archived_evidence_branch_deleted",
+      "archive_tag": "archive/2026-12-26/arena-4ea5fe8c-szm-forge",
+      "recovery": "Verified archive tag pushed at the exact tip SHA before branch deletion; commit/tree remain reachable from the tag indefinitely. Content is evidence/handoff/planning material with no product-code diff vs main (per-file blob comparison in this addendum); successor records live on main / in authoritative PRs. Restore with: git push origin <tip_sha>:refs/heads/<branch> (or fetch the archive tag).",
+      "files": [
+        {
+          "path": "handoff/1.011/adapter.md",
+          "branch_blob": "0bbabffdbd2fe30c276c92f8e64a63145488ddad",
+          "main_blob": null
+        },
+        {
+          "path": "handoff/1.011/adapter_check.py",
+          "branch_blob": "3ce335cad1ed4ccb1107f7d52044e593139aa14a",
+          "main_blob": null
+        },
+        {
+          "path": "handoff/1.011/evidence/control_results.json",
+          "branch_blob": "2739ec49b3782b4d7b002171aaf3414ceab7d55d",
+          "main_blob": null
+        },
+        {
+          "path": "handoff/1.011/evidence/roundtrip_plate_37.json",
+          "branch_blob": "1d1e1443d2dc0248aa03c740d4a7967b798bcbc9",
+          "main_blob": null
+        },
+        {
+          "path": "handoff/1.011/evidence/schema_compat.txt",
+          "branch_blob": "1dfcfae3e160c795fb2be953972213302bc4fbe6",
+          "main_blob": null
+        },
+        {
+          "path": "handoff/1.011/evidence/store_37.json",
+          "branch_blob": "678c09f9b17d820f395035d210fbba3dfd4dc002",
+          "main_blob": null
+        },
+        {
+          "path": "handoff/1.011/evidence/store_48.json",
+          "branch_blob": "117defd3a0608e52cc90378f676bf9bc914c34b1",
+          "main_blob": null
+        },
+        {
+          "path": "handoff/1.011/evidence/string_feature_id_invalid.json",
+          "branch_blob": "b7dbea6d4a12ad8bb305b1e349da6aca8affd2ff",
+          "main_blob": null
+        },
+        {
+          "path": "handoff/1.011/payloads/extrusion_48.json",
+          "branch_blob": "98a1bdfb4500def7670c15f3aa62b206ec7d4f50",
+          "main_blob": null
+        },
+        {
+          "path": "handoff/1.011/payloads/plate_37.json",
+          "branch_blob": "11a8ff4172ae683fd047ef3775c79ae03c9859fe",
+          "main_blob": null
+        },
+        {
+          "path": "handoff/1.011/payloads/sidecar_plate2extrusion.json",
+          "branch_blob": "7840ee72352998498fe27bdea13d7993deee37b9",
+          "main_blob": null
+        },
+        {
+          "path": "handoff/1.011/report.md",
+          "branch_blob": "7fc2c540ad8173550faa4bf500db9ca4347cb634",
+          "main_blob": null
+        },
+        {
+          "path": "handoff/1.014/evidence/control_summary.json",
+          "branch_blob": "f416609e3b33129bf015d7ef42a9a4265698ddb3",
+          "main_blob": null
+        },
+        {
+          "path": "handoff/1.014/evidence/product_steps.json",
+          "branch_blob": "5eae298e4f60dc765e9e673f2fb1cc24b2cadc20",
+          "main_blob": null
+        },
+        {
+          "path": "handoff/1.014/evidence/source_steps.json",
+          "branch_blob": "7ea4a56aa08559f56a41fb3417d974d0667953fc",
+          "main_blob": null
+        },
+        {
+          "path": "handoff/1.014/report.md",
+          "branch_blob": "cce575c743dc2dc9f66e305925d4e842f47bf8b4",
+          "main_blob": null
+        },
+        {
+          "path": "handoff/1.014/revision_cases.json",
+          "branch_blob": "b5fe7412429ddf8ff120f2167315714256e052d0",
+          "main_blob": null
+        },
+        {
+          "path": "handoff/1.014/revision_runner.py",
+          "branch_blob": "a11a4393856355b60c61cc8fd0aa8a0c26d8c269",
+          "main_blob": null
+        }
+      ]
+    },
+    {
+      "branch": "arena/4f7fb763-szm-forge",
+      "tip_sha": "cb9b1d2dcc35f48fca86e22444553afccb790854",
+      "ahead_by_vs_audited_main": 2,
+      "files_compared_vs_main": 4,
+      "files_identical_to_main": 0,
+      "files_absent_on_main": 4,
+      "files_differing_from_main": 0,
+      "code_files_differing": [],
+      "disposition": "archived_evidence_branch_deleted",
+      "archive_tag": "archive/2026-12-26/arena-4f7fb763-szm-forge",
+      "recovery": "Verified archive tag pushed at the exact tip SHA before branch deletion; commit/tree remain reachable from the tag indefinitely. Content is evidence/handoff/planning material with no product-code diff vs main (per-file blob comparison in this addendum); successor records live on main / in authoritative PRs. Restore with: git push origin <tip_sha>:refs/heads/<branch> (or fetch the archive tag).",
+      "files": [
+        {
+          "path": "handoff/1.004/navigation.md",
+          "branch_blob": "9fe6a785c70f481bf7711faae9bb93950661141d",
+          "main_blob": null
+        },
+        {
+          "path": "handoff/1.004/report.md",
+          "branch_blob": "dbd9818dcdbb910fcf438d52a221257c566bf8b3",
+          "main_blob": null
+        },
+        {
+          "path": "handoff/1.020/precision.py",
+          "branch_blob": "4220a5b173f86238992508c9069ac4a87cff08dd",
+          "main_blob": null
+        },
+        {
+          "path": "handoff/1.020/report.md",
+          "branch_blob": "e52bad84958db25a3b84eb62ab6d4a390c9d5674",
+          "main_blob": null
+        }
+      ]
+    },
+    {
+      "branch": "arena/5bb794b8-szm-forge",
+      "tip_sha": "9d7d17c68df66720dd19e3a02568d0ca0d6f1b3f",
+      "ahead_by_vs_audited_main": 2,
+      "files_compared_vs_main": 4,
+      "files_identical_to_main": 0,
+      "files_absent_on_main": 4,
+      "files_differing_from_main": 0,
+      "code_files_differing": [],
+      "disposition": "archived_evidence_branch_deleted",
+      "archive_tag": "archive/2026-12-26/arena-5bb794b8-szm-forge",
+      "recovery": "Verified archive tag pushed at the exact tip SHA before branch deletion; commit/tree remain reachable from the tag indefinitely. Content is evidence/handoff/planning material with no product-code diff vs main (per-file blob comparison in this addendum); successor records live on main / in authoritative PRs. Restore with: git push origin <tip_sha>:refs/heads/<branch> (or fetch the archive tag).",
+      "files": [
+        {
+          "path": "handoff/1.008/export.py",
+          "branch_blob": "57cdd33f0d1cd80355bedb9ccea63d6ffc636806",
+          "main_blob": null
+        },
+        {
+          "path": "handoff/1.008/report.md",
+          "branch_blob": "82b2150ba8212bce0de7529df671927919934595",
+          "main_blob": null
+        },
+        {
+          "path": "handoff/1.017/persistence.py",
+          "branch_blob": "8ba2b94066775222a721521b5a4d889058544ecc",
+          "main_blob": null
+        },
+        {
+          "path": "handoff/1.017/report.md",
+          "branch_blob": "b132afae5995600da0cc9ca59e5f900382a38610",
+          "main_blob": null
+        }
+      ]
+    },
+    {
+      "branch": "arena/5c14d02e-szm-forge",
+      "tip_sha": "6a72af1e9cc30b843046455d913144fe9f7d33e6",
+      "ahead_by_vs_audited_main": 2,
+      "files_compared_vs_main": 5,
+      "files_identical_to_main": 2,
+      "files_absent_on_main": 0,
+      "files_differing_from_main": 3,
+      "code_files_differing": [],
+      "disposition": "archived_evidence_branch_deleted",
+      "archive_tag": "archive/2026-12-26/arena-5c14d02e-szm-forge",
+      "recovery": "Verified archive tag pushed at the exact tip SHA before branch deletion; commit/tree remain reachable from the tag indefinitely. Content is evidence/handoff/planning material with no product-code diff vs main (per-file blob comparison in this addendum); successor records live on main / in authoritative PRs. Restore with: git push origin <tip_sha>:refs/heads/<branch> (or fetch the archive tag).",
+      "files": [
+        {
+          "path": "docs/reports/11.006/mate-replay.11.006.test.ts",
+          "branch_blob": "dafc11d1801c329bfe942b5a394bd571eab013c2",
+          "main_blob": "dafc11d1801c329bfe942b5a394bd571eab013c2"
+        },
+        {
+          "path": "docs/reports/11.006/reopened-project.v1.json",
+          "branch_blob": "192ce1f4e7f341e9469d7a5f2cff14fccc0b874b",
+          "main_blob": "1ef69a6626e50c1bae693650820175931ca481b6"
+        },
+        {
+          "path": "docs/reports/11.006/replay-evidence.json",
+          "branch_blob": "a3c8f7a9aa80f570134b42ef563c9bea08af13bd",
+          "main_blob": "a3c8f7a9aa80f570134b42ef563c9bea08af13bd"
+        },
+        {
+          "path": "docs/reports/11.006/replay.md",
+          "branch_blob": "68abceefffb7750d1704f96cf924dda69b79af0c",
+          "main_blob": "bc03ed2d5384e0ffdc4d9b574a4a76d20a975c7d"
+        },
+        {
+          "path": "docs/reports/11.006/return.json",
+          "branch_blob": "395ebf9d39ff9778a70682ba0c87f192952d9d2f",
+          "main_blob": "06a49a9d475f83739952600f1273ed1c3edbc317"
+        }
+      ]
+    },
+    {
+      "branch": "arena/6b4ee989-szm-forge",
+      "tip_sha": "6283cc2be774b172166bb4cd178732afeba65abc",
+      "ahead_by_vs_audited_main": 1,
+      "files_compared_vs_main": 2,
+      "files_identical_to_main": 0,
+      "files_absent_on_main": 2,
+      "files_differing_from_main": 0,
+      "code_files_differing": [],
+      "disposition": "archived_evidence_branch_deleted",
+      "archive_tag": "archive/2026-12-26/arena-6b4ee989-szm-forge",
+      "recovery": "Verified archive tag pushed at the exact tip SHA before branch deletion; commit/tree remain reachable from the tag indefinitely. Content is evidence/handoff/planning material with no product-code diff vs main (per-file blob comparison in this addendum); successor records live on main / in authoritative PRs. Restore with: git push origin <tip_sha>:refs/heads/<branch> (or fetch the archive tag).",
+      "files": [
+        {
+          "path": "handoff/1.002/report.md",
+          "branch_blob": "3430db942b977f4941b9b9907e41b06b42d1b940",
+          "main_blob": null
+        },
+        {
+          "path": "handoff/1.002/workflows.md",
+          "branch_blob": "1140a0a467b154f7e859d54e7d90317fefb26302",
+          "main_blob": null
+        }
+      ]
+    },
+    {
+      "branch": "arena/6e3da943-szm-forge",
+      "tip_sha": "6dba3c247a71ba3e0b65b96d7f4da3f56eb8045d",
+      "ahead_by_vs_audited_main": 1,
+      "files_compared_vs_main": 1,
+      "files_identical_to_main": 0,
+      "files_absent_on_main": 0,
+      "files_differing_from_main": 1,
+      "code_files_differing": [],
+      "disposition": "archived_evidence_branch_deleted",
+      "archive_tag": "archive/2026-12-26/arena-6e3da943-szm-forge",
+      "recovery": "Verified archive tag pushed at the exact tip SHA before branch deletion; commit/tree remain reachable from the tag indefinitely. Content is evidence/handoff/planning material with no product-code diff vs main (per-file blob comparison in this addendum); successor records live on main / in authoritative PRs. Restore with: git push origin <tip_sha>:refs/heads/<branch> (or fetch the archive tag).",
+      "files": [
+        {
+          "path": "docs/reports/11.015/return.json",
+          "branch_blob": "852b727c5b277a7da75ec718770d0b31da866509",
+          "main_blob": "924c20eab6bd8a5409eb11d56ef9e8950a658352"
+        }
+      ]
+    },
+    {
+      "branch": "arena/57c1b582-szm-forge",
+      "tip_sha": "9d8a7a1a60e17c12a0316a57f0a04f495eb28380",
+      "ahead_by_vs_audited_main": 2,
+      "files_compared_vs_main": 4,
+      "files_identical_to_main": 0,
+      "files_absent_on_main": 4,
+      "files_differing_from_main": 0,
+      "code_files_differing": [],
+      "disposition": "archived_evidence_branch_deleted",
+      "archive_tag": "archive/2026-12-26/arena-57c1b582-szm-forge",
+      "recovery": "Verified archive tag pushed at the exact tip SHA before branch deletion; commit/tree remain reachable from the tag indefinitely. Content is evidence/handoff/planning material with no product-code diff vs main (per-file blob comparison in this addendum); successor records live on main / in authoritative PRs. Restore with: git push origin <tip_sha>:refs/heads/<branch> (or fetch the archive tag).",
+      "files": [
+        {
+          "path": "handoff/1.007/placement.test.ts",
+          "branch_blob": "6c66d53e2618052fe69a425f6aacc119f01ed3fe",
+          "main_blob": null
+        },
+        {
+          "path": "handoff/1.007/report.md",
+          "branch_blob": "e5c73720c0d47a0f7059b6493c333d84e9463cc3",
+          "main_blob": null
+        },
+        {
+          "path": "handoff/1.018/mass_oracle.py",
+          "branch_blob": "87dcbedbfa1f5e07d36799fdc5dcba39dc4d7de5",
+          "main_blob": null
+        },
+        {
+          "path": "handoff/1.018/report.md",
+          "branch_blob": "70f08b650c58654ed028255a9050e070467155fe",
+          "main_blob": null
+        }
+      ]
+    },
+    {
+      "branch": "arena/80dc3b1f-szm-forge",
+      "tip_sha": "94d73ee97b9a3de8c96a8c2180851c33f31fce0f",
+      "ahead_by_vs_audited_main": 1,
+      "files_compared_vs_main": 2,
+      "files_identical_to_main": 0,
+      "files_absent_on_main": 2,
+      "files_differing_from_main": 0,
+      "code_files_differing": [],
+      "disposition": "archived_evidence_branch_deleted",
+      "archive_tag": "archive/2026-12-26/arena-80dc3b1f-szm-forge",
+      "recovery": "Verified archive tag pushed at the exact tip SHA before branch deletion; commit/tree remain reachable from the tag indefinitely. Content is evidence/handoff/planning material with no product-code diff vs main (per-file blob comparison in this addendum); successor records live on main / in authoritative PRs. Restore with: git push origin <tip_sha>:refs/heads/<branch> (or fetch the archive tag).",
+      "files": [
+        {
+          "path": "handoff/1.006/picking.spec.ts",
+          "branch_blob": "6f1ac34989a5fc881f163e0f1f36a95d747da54a",
+          "main_blob": null
+        },
+        {
+          "path": "handoff/1.006/report.md",
+          "branch_blob": "bf9eb8c042d0a523b4a9c174704e0cec67c70345",
+          "main_blob": null
+        }
+      ]
+    },
+    {
+      "branch": "arena/90c85e0a-szm-forge",
+      "tip_sha": "876b65004e71b6b808c8f7d423293d64cff655c0",
+      "ahead_by_vs_audited_main": 4,
+      "files_compared_vs_main": 32,
+      "files_identical_to_main": 29,
+      "files_absent_on_main": 0,
+      "files_differing_from_main": 3,
+      "code_files_differing": [],
+      "disposition": "archived_evidence_branch_deleted",
+      "archive_tag": "archive/2026-12-26/arena-90c85e0a-szm-forge",
+      "recovery": "Verified archive tag pushed at the exact tip SHA before branch deletion; commit/tree remain reachable from the tag indefinitely. Content is evidence/handoff/planning material with no product-code diff vs main (per-file blob comparison in this addendum); successor records live on main / in authoritative PRs. Restore with: git push origin <tip_sha>:refs/heads/<branch> (or fetch the archive tag).",
+      "files": [
+        {
+          "path": "docs/reports/11.012/README.md",
+          "branch_blob": "0f8e7f3c6433367f9551a68eae99d18ecdedcc7d",
+          "main_blob": "0279616165b5d2e5ca79c9cac4b59eab3b6b355b"
+        },
+        {
+          "path": "docs/reports/11.012/check_measurements.py",
+          "branch_blob": "e215c62206619ce7a5f9db2e0de5a4b47e36b0b8",
+          "main_blob": "e215c62206619ce7a5f9db2e0de5a4b47e36b0b8"
+        },
+        {
+          "path": "docs/reports/11.012/evidence/cadwb-replay.json",
+          "branch_blob": "25bb79d30ca64d3ba69a78a5e05da4792a3649db",
+          "main_blob": "25bb79d30ca64d3ba69a78a5e05da4792a3649db"
+        },
+        {
+          "path": "docs/reports/11.012/evidence/environment.json",
+          "branch_blob": "cbd6bae6ca7039f6bd1638cc2686e9b6f3bfff6d",
+          "main_blob": "cbd6bae6ca7039f6bd1638cc2686e9b6f3bfff6d"
+        },
+        {
+          "path": "docs/reports/11.012/evidence/evidence-after-report.json",
+          "branch_blob": "52b2d6a96a1a6198c339103e76c85f59fd3e7b5c",
+          "main_blob": "52b2d6a96a1a6198c339103e76c85f59fd3e7b5c"
+        },
+        {
+          "path": "docs/reports/11.012/evidence/evidence-baseline-report.json",
+          "branch_blob": "fe9d8dd493de3285bc285b577298278b3ab636a7",
+          "main_blob": "fe9d8dd493de3285bc285b577298278b3ab636a7"
+        },
+        {
+          "path": "docs/reports/11.012/evidence/evidence-missing-density-report.json",
+          "branch_blob": "085fe0a49d8820394d76282e28f90b6618aaa0f4",
+          "main_blob": "085fe0a49d8820394d76282e28f90b6618aaa0f4"
+        },
+        {
+          "path": "docs/reports/11.012/evidence/independent-arithmetic.json",
+          "branch_blob": "5d69a4d17a2388dedb33e1001728cbf29600eb5f",
+          "main_blob": "5d69a4d17a2388dedb33e1001728cbf29600eb5f"
+        },
+        {
+          "path": "docs/reports/11.012/evidence/new-ui-replay.json",
+          "branch_blob": "2ad69adcef48d3f4eea30ee0af8e4ff7df7bd4b0",
+          "main_blob": "2ad69adcef48d3f4eea30ee0af8e4ff7df7bd4b0"
+        },
+        {
+          "path": "docs/reports/11.012/evidence/prior-return-d3a2d5fe.json",
+          "branch_blob": "3a7a1572d154caf5a4f7146d9c9feb24759b21a8",
+          "main_blob": "3a7a1572d154caf5a4f7146d9c9feb24759b21a8"
+        },
+        {
+          "path": "docs/reports/11.012/evidence/stock-assembly-accounting.config.mjs",
+          "branch_blob": "ec2a32822dc900b748809ec103c520e66c546cf1",
+          "main_blob": "ec2a32822dc900b748809ec103c520e66c546cf1"
+        },
+        {
+          "path": "docs/reports/11.012/project/bom-11.012-before.szm-project.json",
+          "branch_blob": "54f3495710953c18757433429f93ff810e948029",
+          "main_blob": "54f3495710953c18757433429f93ff810e948029"
+        },
+        {
+          "path": "docs/reports/11.012/project/bom-11.012-edited.szm-project.json",
+          "branch_blob": "f5f8d5d54ef175c47a6fa62dcd7c518c68621954",
+          "main_blob": "f5f8d5d54ef175c47a6fa62dcd7c518c68621954"
+        },
+        {
+          "path": "docs/reports/11.012/project/bom-11.012-reopened.szm-project.json",
+          "branch_blob": "3b7fc978ac023ca84e5b9cf19e2c65135e22929e",
+          "main_blob": "3b7fc978ac023ca84e5b9cf19e2c65135e22929e"
+        },
+        {
+          "path": "docs/reports/11.012/project/document-r1-two-steel-cubes.json",
+          "branch_blob": "64856e4216e66d5e85df2925b571077a67873586",
+          "main_blob": "64856e4216e66d5e85df2925b571077a67873586"
+        },
+        {
+          "path": "docs/reports/11.012/project/document-r2-edited-aluminum.json",
+          "branch_blob": "96935b28fdd67a66df27b0734c25d38318fbb670",
+          "main_blob": "96935b28fdd67a66df27b0734c25d38318fbb670"
+        },
+        {
+          "path": "docs/reports/11.012/project/document-r3-unknown-density.json",
+          "branch_blob": "89ef9bfdfbe62365441722a6901a891e085c52fe",
+          "main_blob": "89ef9bfdfbe62365441722a6901a891e085c52fe"
+        },
+        {
+          "path": "docs/reports/11.012/replay_cadworkbench.mjs",
+          "branch_blob": "8eca6e1e1a74d758b810a31db33c7d219f6e9f4c",
+          "main_blob": "8eca6e1e1a74d758b810a31db33c7d219f6e9f4c"
+        },
+        {
+          "path": "docs/reports/11.012/replay_new_ui_project.mjs",
+          "branch_blob": "2ae45bae7137f781c91823d38236f05b28d34221",
+          "main_blob": "2ae45bae7137f781c91823d38236f05b28d34221"
+        },
+        {
+          "path": "docs/reports/11.012/return.json",
+          "branch_blob": "4803e395fcd1b8a52cb1c62a2ae79b82fa0c9e4a",
+          "main_blob": "2b087cb4bb7b67cc3fc921d3919a3e8db2aabef2"
+        },
+        {
+          "path": "docs/reports/11.012/run_regressions.sh",
+          "branch_blob": "afdd11c2f44434a16af95547b1af29ae46397f28",
+          "main_blob": "afdd11c2f44434a16af95547b1af29ae46397f28"
+        },
+        {
+          "path": "docs/reports/11.012/screens/bom-s1-15.6g.png",
+          "branch_blob": "88abb4f05946f4e8368b3741f794671f4b509bd5",
+          "main_blob": "88abb4f05946f4e8368b3741f794671f4b509bd5"
+        },
+        {
+          "path": "docs/reports/11.012/screens/bom-s10-fresh-r3-unknown.png",
+          "branch_blob": "888340c50c9e89dad3bda884ed834d8bca8a78ea",
+          "main_blob": "888340c50c9e89dad3bda884ed834d8bca8a78ea"
+        },
+        {
+          "path": "docs/reports/11.012/screens/bom-s2-10.5g.png",
+          "branch_blob": "7b92e18817c4a2a77f501aea2a614ec48b56a657",
+          "main_blob": "7b92e18817c4a2a77f501aea2a614ec48b56a657"
+        },
+        {
+          "path": "docs/reports/11.012/screens/bom-s4-reopen-r2-10.5g.png",
+          "branch_blob": "7b92e18817c4a2a77f501aea2a614ec48b56a657",
+          "main_blob": "7b92e18817c4a2a77f501aea2a614ec48b56a657"
+        },
+        {
+          "path": "docs/reports/11.012/screens/bom-s5-fresh-profile-10.5g.png",
+          "branch_blob": "7b92e18817c4a2a77f501aea2a614ec48b56a657",
+          "main_blob": "7b92e18817c4a2a77f501aea2a614ec48b56a657"
+        },
+        {
+          "path": "docs/reports/11.012/screens/bom-s7-unknown-unsaved.png",
+          "branch_blob": "888340c50c9e89dad3bda884ed834d8bca8a78ea",
+          "main_blob": "888340c50c9e89dad3bda884ed834d8bca8a78ea"
+        },
+        {
+          "path": "docs/reports/11.012/screens/bom-s8-reopened-r3-unknown.png",
+          "branch_blob": "888340c50c9e89dad3bda884ed834d8bca8a78ea",
+          "main_blob": "888340c50c9e89dad3bda884ed834d8bca8a78ea"
+        },
+        {
+          "path": "docs/reports/11.012/screens/newui-box1-steel-7.8g.png",
+          "branch_blob": "70bb6304319f51c346ff9da2477972b4055857f5",
+          "main_blob": "70bb6304319f51c346ff9da2477972b4055857f5"
+        },
+        {
+          "path": "docs/reports/11.012/screens/newui-box2-alu-2.7g.png",
+          "branch_blob": "d8bd7028c8684bf92d5aafa15f251e13c765a587",
+          "main_blob": "d8bd7028c8684bf92d5aafa15f251e13c765a587"
+        },
+        {
+          "path": "docs/reports/11.012/screens/newui-box2-no-material-mass-unavailable.png",
+          "branch_blob": "c0e4dd6a8ce7dd4306e3d5732a46ada766eeedef",
+          "main_blob": "c0e4dd6a8ce7dd4306e3d5732a46ada766eeedef"
+        },
+        {
+          "path": "docs/reports/11.012/sha256sums.txt",
+          "branch_blob": "a3108eac72efd937a30f7a28beefa385e432eaf7",
+          "main_blob": "c38206d5d742ba52e2e23ac30d221de275dcf7b7"
+        }
+      ]
+    },
+    {
+      "branch": "arena/432b2126-szm-forge",
+      "tip_sha": "f98a8e269c6f503c14d715c1042dbce4721043a2",
+      "ahead_by_vs_audited_main": 1,
+      "files_compared_vs_main": 2,
+      "files_identical_to_main": 0,
+      "files_absent_on_main": 1,
+      "files_differing_from_main": 1,
+      "code_files_differing": [],
+      "disposition": "archived_evidence_branch_deleted",
+      "archive_tag": "archive/2026-12-26/arena-432b2126-szm-forge",
+      "recovery": "Verified archive tag pushed at the exact tip SHA before branch deletion; commit/tree remain reachable from the tag indefinitely. Content is evidence/handoff/planning material with no product-code diff vs main (per-file blob comparison in this addendum); successor records live on main / in authoritative PRs. Restore with: git push origin <tip_sha>:refs/heads/<branch> (or fetch the archive tag).",
+      "files": [
+        {
+          "path": "docs/reports/11.008/preparation.md",
+          "branch_blob": "ac77e8d62e7a2b923d4da667160f642fa230569e",
+          "main_blob": null
+        },
+        {
+          "path": "docs/reports/11.008/return.json",
+          "branch_blob": "e8a8c3dea0919c1d37edd79185be35422698a230",
+          "main_blob": "4ddbbfec8321c53b6a252afc4748eb9d01af8591"
+        }
+      ]
+    },
+    {
+      "branch": "arena/785e19f4-szm-forge",
+      "tip_sha": "e41bad5acb42e6ddc0550b4bb7a1ee0ccfb8e974",
+      "ahead_by_vs_audited_main": 2,
+      "files_compared_vs_main": 4,
+      "files_identical_to_main": 0,
+      "files_absent_on_main": 4,
+      "files_differing_from_main": 0,
+      "code_files_differing": [],
+      "disposition": "archived_evidence_branch_deleted",
+      "archive_tag": "archive/2026-12-26/arena-785e19f4-szm-forge",
+      "recovery": "Verified archive tag pushed at the exact tip SHA before branch deletion; commit/tree remain reachable from the tag indefinitely. Content is evidence/handoff/planning material with no product-code diff vs main (per-file blob comparison in this addendum); successor records live on main / in authoritative PRs. Restore with: git push origin <tip_sha>:refs/heads/<branch> (or fetch the archive tag).",
+      "files": [
+        {
+          "path": "handoff/1.009/boolean.test.ts",
+          "branch_blob": "b8a1bb53826fb3821985a6c2dcd480a19b037ecb",
+          "main_blob": null
+        },
+        {
+          "path": "handoff/1.009/report.md",
+          "branch_blob": "d95d4692dbf071f3a27af1cf8c31504c31b6e1ab",
+          "main_blob": null
+        },
+        {
+          "path": "handoff/1.016/independent_f15.py",
+          "branch_blob": "13061dac75979669bcc35921a78ab7edc954d846",
+          "main_blob": null
+        },
+        {
+          "path": "handoff/1.016/report.md",
+          "branch_blob": "28879ee695257999e8c4141998377218c0ba2202",
+          "main_blob": null
+        }
+      ]
+    },
+    {
+      "branch": "arena/3795c59b-szm-forge",
+      "tip_sha": "1f9d626492e9a4b03493fe49bb47af401bb0bb7f",
+      "ahead_by_vs_audited_main": 2,
+      "files_compared_vs_main": 4,
+      "files_identical_to_main": 0,
+      "files_absent_on_main": 4,
+      "files_differing_from_main": 0,
+      "code_files_differing": [],
+      "disposition": "archived_evidence_branch_deleted",
+      "archive_tag": "archive/2026-12-26/arena-3795c59b-szm-forge",
+      "recovery": "Verified archive tag pushed at the exact tip SHA before branch deletion; commit/tree remain reachable from the tag indefinitely. Content is evidence/handoff/planning material with no product-code diff vs main (per-file blob comparison in this addendum); successor records live on main / in authoritative PRs. Restore with: git push origin <tip_sha>:refs/heads/<branch> (or fetch the archive tag).",
+      "files": [
+        {
+          "path": "handoff/1.005/report.md",
+          "branch_blob": "13cc18b15232989f2e956f3431cd6371c9246e87",
+          "main_blob": null
+        },
+        {
+          "path": "handoff/1.005/selection.diff",
+          "branch_blob": "9f34e7e73e9f7f7eb69f328810b684c1d3a4fc57",
+          "main_blob": null
+        },
+        {
+          "path": "handoff/1.019/report.md",
+          "branch_blob": "3964010a15f62bfd36adc211d9f9a500b6e846fd",
+          "main_blob": null
+        },
+        {
+          "path": "handoff/1.019/route_matrix.py",
+          "branch_blob": "05c4de4dab0993e6ac145227e349265ef42077f5",
+          "main_blob": null
+        }
+      ]
+    },
+    {
+      "branch": "arena/4156d4ef-szm-forge",
+      "tip_sha": "252e5a0b590f1fdf9d07988227360100d4102096",
+      "ahead_by_vs_audited_main": 1,
+      "files_compared_vs_main": 53,
+      "files_identical_to_main": 34,
+      "files_absent_on_main": 0,
+      "files_differing_from_main": 19,
+      "code_files_differing": [],
+      "disposition": "archived_evidence_branch_deleted",
+      "archive_tag": "archive/2026-12-26/arena-4156d4ef-szm-forge",
+      "recovery": "Verified archive tag pushed at the exact tip SHA before branch deletion; commit/tree remain reachable from the tag indefinitely. Content is evidence/handoff/planning material with no product-code diff vs main (per-file blob comparison in this addendum); successor records live on main / in authoritative PRs. Restore with: git push origin <tip_sha>:refs/heads/<branch> (or fetch the archive tag).",
+      "files": [
+        {
+          "path": "docs/reports/11.011/evidence/A1-absent-probe.body",
+          "branch_blob": "23c70aa506584184812ccd945695a0177d8f8012",
+          "main_blob": "23c70aa506584184812ccd945695a0177d8f8012"
+        },
+        {
+          "path": "docs/reports/11.011/evidence/A1-absent-probe.headers",
+          "branch_blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+          "main_blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391"
+        },
+        {
+          "path": "docs/reports/11.011/evidence/A1-absent-probe.status",
+          "branch_blob": "27e5fff37563d2d65d5da8c9a527b9ea26a21329",
+          "main_blob": "27e5fff37563d2d65d5da8c9a527b9ea26a21329"
+        },
+        {
+          "path": "docs/reports/11.011/evidence/E1-capability-exact.err",
+          "branch_blob": "66a706796cf02074712d45e5152f1a4b009ec6b7",
+          "main_blob": "66a706796cf02074712d45e5152f1a4b009ec6b7"
+        },
+        {
+          "path": "docs/reports/11.011/evidence/E1-capability-exact.json",
+          "branch_blob": "ca769772b698e014bc5cf8e29565708dba2b06e7",
+          "main_blob": "ca769772b698e014bc5cf8e29565708dba2b06e7"
+        },
+        {
+          "path": "docs/reports/11.011/evidence/E2-capabilities-exact.body",
+          "branch_blob": "37cfced61a2c991e22125d7a470a31ef8d539cef",
+          "main_blob": "37cfced61a2c991e22125d7a470a31ef8d539cef"
+        },
+        {
+          "path": "docs/reports/11.011/evidence/E2-capabilities-exact.headers",
+          "branch_blob": "a78abe534c3f2d0a00896c86c3bef2a395f8ba34",
+          "main_blob": "24bd9c9f2496a8a5e6f56346fddfcf28af576ae7"
+        },
+        {
+          "path": "docs/reports/11.011/evidence/E2-capabilities-exact.status",
+          "branch_blob": "ae4ee13c08e7628701b925b8962108bd7643bf6e",
+          "main_blob": "ae4ee13c08e7628701b925b8962108bd7643bf6e"
+        },
+        {
+          "path": "docs/reports/11.011/evidence/E2-health-exact.body",
+          "branch_blob": "464baa6002fbe8043ae9bcc4aebd8e4e585b89cf",
+          "main_blob": "464baa6002fbe8043ae9bcc4aebd8e4e585b89cf"
+        },
+        {
+          "path": "docs/reports/11.011/evidence/E2-health-exact.headers",
+          "branch_blob": "b3624ebb4d3f2ab19cd68f97f6cb5c91aa3abae5",
+          "main_blob": "b9a9d4ccae2793bbe1e5a351121aca5e42ee8560"
+        },
+        {
+          "path": "docs/reports/11.011/evidence/E2-health-exact.status",
+          "branch_blob": "ae4ee13c08e7628701b925b8962108bd7643bf6e",
+          "main_blob": "ae4ee13c08e7628701b925b8962108bd7643bf6e"
+        },
+        {
+          "path": "docs/reports/11.011/evidence/E3-box10-exact.step",
+          "branch_blob": "938d119c9678364646ef5a74c4512b995e340768",
+          "main_blob": "9ef7ec4303cf7ac22d99b6cf38eec1bfeb02184a"
+        },
+        {
+          "path": "docs/reports/11.011/evidence/E3-mass-exact.body",
+          "branch_blob": "b8ac7763d3ae70ada30b02be5d6a45a39d667df7",
+          "main_blob": "b8ac7763d3ae70ada30b02be5d6a45a39d667df7"
+        },
+        {
+          "path": "docs/reports/11.011/evidence/E3-mass-exact.headers",
+          "branch_blob": "6a18b66336632ee98a375f57ff5a79c11d8e77ca",
+          "main_blob": "26befc1b1132c442311f2b5d6580a123ecbb3d40"
+        },
+        {
+          "path": "docs/reports/11.011/evidence/E3-mass-exact.status",
+          "branch_blob": "ae4ee13c08e7628701b925b8962108bd7643bf6e",
+          "main_blob": "ae4ee13c08e7628701b925b8962108bd7643bf6e"
+        },
+        {
+          "path": "docs/reports/11.011/evidence/E3-step-export-exact.body",
+          "branch_blob": "938d119c9678364646ef5a74c4512b995e340768",
+          "main_blob": "9ef7ec4303cf7ac22d99b6cf38eec1bfeb02184a"
+        },
+        {
+          "path": "docs/reports/11.011/evidence/E3-step-export-exact.headers",
+          "branch_blob": "7865f6ec3a7eeb7b34b987c13d8138760a6f8d18",
+          "main_blob": "e8ff82460d1f8b5f5fec49f8ff96d9590989ce70"
+        },
+        {
+          "path": "docs/reports/11.011/evidence/E3-step-export-exact.status",
+          "branch_blob": "ae4ee13c08e7628701b925b8962108bd7643bf6e",
+          "main_blob": "ae4ee13c08e7628701b925b8962108bd7643bf6e"
+        },
+        {
+          "path": "docs/reports/11.011/evidence/E4-stl-export-exact.body",
+          "branch_blob": "899aeee20f1df0bd6ed84dbae593f71f3b26a34f",
+          "main_blob": "899aeee20f1df0bd6ed84dbae593f71f3b26a34f"
+        },
+        {
+          "path": "docs/reports/11.011/evidence/E4-stl-export-exact.headers",
+          "branch_blob": "0201b06fbf06962802d53ebe7b89938e098e403f",
+          "main_blob": "70cd0e6f668137adc8d8a2ff7bc87e34798e8da0"
+        },
+        {
+          "path": "docs/reports/11.011/evidence/E4-stl-export-exact.status",
+          "branch_blob": "ae4ee13c08e7628701b925b8962108bd7643bf6e",
+          "main_blob": "ae4ee13c08e7628701b925b8962108bd7643bf6e"
+        },
+        {
+          "path": "docs/reports/11.011/evidence/E5-pytest-exact.txt",
+          "branch_blob": "4cacf2ec1d4ff77e16169b3cfc645937b26a8ba2",
+          "main_blob": "013ecf997d33a386fb1b232455af0f9393d7bc87"
+        },
+        {
+          "path": "docs/reports/11.011/evidence/G1-require-mesh.out",
+          "branch_blob": "5031ca05eaa53570a6d0cce6e76dac0141df8a1f",
+          "main_blob": "5031ca05eaa53570a6d0cce6e76dac0141df8a1f"
+        },
+        {
+          "path": "docs/reports/11.011/evidence/G2-require-exact-mesh.out",
+          "branch_blob": "5047dcb3a173feeed2a778d66921ba80a229f6fc",
+          "main_blob": "73d5af1b1156a1345f503c209506f54b1527acac"
+        },
+        {
+          "path": "docs/reports/11.011/evidence/G3-require-exact.out",
+          "branch_blob": "63fe14b1415e9c3631da3dd8daa7f12570be62a5",
+          "main_blob": "63fe14b1415e9c3631da3dd8daa7f12570be62a5"
+        },
+        {
+          "path": "docs/reports/11.011/evidence/M1-capability-mesh.err",
+          "branch_blob": "f0f37399921c825d099aad133771593ad27eee7b",
+          "main_blob": "f0f37399921c825d099aad133771593ad27eee7b"
+        },
+        {
+          "path": "docs/reports/11.011/evidence/M1-capability-mesh.json",
+          "branch_blob": "c515a835875706ed4548fab8157690f0b0c29499",
+          "main_blob": "c515a835875706ed4548fab8157690f0b0c29499"
+        },
+        {
+          "path": "docs/reports/11.011/evidence/M2-capabilities-mesh.body",
+          "branch_blob": "e5bd5bef143a5cef82b1c7f3b5adf3ffcc21e87d",
+          "main_blob": "e5bd5bef143a5cef82b1c7f3b5adf3ffcc21e87d"
+        },
+        {
+          "path": "docs/reports/11.011/evidence/M2-capabilities-mesh.headers",
+          "branch_blob": "540dba0aaa1fb559455f9519938f355e775fbc9e",
+          "main_blob": "1625f4b25726f515e35ff26af7951a25a4dadb21"
+        },
+        {
+          "path": "docs/reports/11.011/evidence/M2-capabilities-mesh.status",
+          "branch_blob": "ae4ee13c08e7628701b925b8962108bd7643bf6e",
+          "main_blob": "ae4ee13c08e7628701b925b8962108bd7643bf6e"
+        },
+        {
+          "path": "docs/reports/11.011/evidence/M2-health-mesh.body",
+          "branch_blob": "e07e47ac71b9479d0d390b94d301cebb0412acca",
+          "main_blob": "e07e47ac71b9479d0d390b94d301cebb0412acca"
+        },
+        {
+          "path": "docs/reports/11.011/evidence/M2-health-mesh.headers",
+          "branch_blob": "4fdf29792497f0492719b33d90c06dd0b334d91a",
+          "main_blob": "42f1218a2a95d08a7b643d06a9dbdab3450f25c9"
+        },
+        {
+          "path": "docs/reports/11.011/evidence/M2-health-mesh.status",
+          "branch_blob": "ae4ee13c08e7628701b925b8962108bd7643bf6e",
+          "main_blob": "ae4ee13c08e7628701b925b8962108bd7643bf6e"
+        },
+        {
+          "path": "docs/reports/11.011/evidence/M3-step-export-mesh.body",
+          "branch_blob": "19e1e64b156566bb543652ab79c211a377cf0ca8",
+          "main_blob": "19e1e64b156566bb543652ab79c211a377cf0ca8"
+        },
+        {
+          "path": "docs/reports/11.011/evidence/M3-step-export-mesh.headers",
+          "branch_blob": "a0c65fc077943c0076b44e9d67ae0139623050e5",
+          "main_blob": "72d85fc3b41968043431b2b09c81f7575d3daa67"
+        },
+        {
+          "path": "docs/reports/11.011/evidence/M3-step-export-mesh.status",
+          "branch_blob": "ec52cb80b9b9cef0839254b8e8d1412ed04924dd",
+          "main_blob": "ec52cb80b9b9cef0839254b8e8d1412ed04924dd"
+        },
+        {
+          "path": "docs/reports/11.011/evidence/M4-mass-mesh.body",
+          "branch_blob": "0bc61becb285dd64be6932723c6b224be9c5669c",
+          "main_blob": "0bc61becb285dd64be6932723c6b224be9c5669c"
+        },
+        {
+          "path": "docs/reports/11.011/evidence/M4-mass-mesh.headers",
+          "branch_blob": "bad360040b7b1311b16f404e69c04951c3fb22f6",
+          "main_blob": "350bd94543e9c004e0bc94384115f70bfd3cb95b"
+        },
+        {
+          "path": "docs/reports/11.011/evidence/M4-mass-mesh.status",
+          "branch_blob": "ae4ee13c08e7628701b925b8962108bd7643bf6e",
+          "main_blob": "ae4ee13c08e7628701b925b8962108bd7643bf6e"
+        },
+        {
+          "path": "docs/reports/11.011/evidence/M5-stl-export-mesh.body",
+          "branch_blob": "24f60d95b34fb625570af9e692a7bcbc0ac58c32",
+          "main_blob": "24f60d95b34fb625570af9e692a7bcbc0ac58c32"
+        },
+        {
+          "path": "docs/reports/11.011/evidence/M5-stl-export-mesh.headers",
+          "branch_blob": "b07de134728c354c0d59185165b881b2225ab2b2",
+          "main_blob": "22a9768f004f4538fe15823c81560cc66bf3d76f"
+        },
+        {
+          "path": "docs/reports/11.011/evidence/M5-stl-export-mesh.status",
+          "branch_blob": "ae4ee13c08e7628701b925b8962108bd7643bf6e",
+          "main_blob": "ae4ee13c08e7628701b925b8962108bd7643bf6e"
+        },
+        {
+          "path": "docs/reports/11.011/evidence/M6-pytest-mesh.txt",
+          "branch_blob": "8928ee758621ac2d67831cc7d7e6521d0373ea50",
+          "main_blob": "086c9f6ecb55e8c3d49789ec009bf401e4142d48"
+        },
+        {
+          "path": "docs/reports/11.011/evidence/O1-stale-answer.body",
+          "branch_blob": "acbc84a142cfce2ebe0523270856f8d804ac0fe3",
+          "main_blob": "acbc84a142cfce2ebe0523270856f8d804ac0fe3"
+        },
+        {
+          "path": "docs/reports/11.011/evidence/O1-stale-answer.headers",
+          "branch_blob": "86b0f790454afe00162c8f2ea1c3d61733bf219d",
+          "main_blob": "7c83d5e359781269334b026c501d32b8e6eb0afd"
+        },
+        {
+          "path": "docs/reports/11.011/evidence/O1-stale-answer.status",
+          "branch_blob": "ae4ee13c08e7628701b925b8962108bd7643bf6e",
+          "main_blob": "ae4ee13c08e7628701b925b8962108bd7643bf6e"
+        },
+        {
+          "path": "docs/reports/11.011/evidence/O1-with-cad-service.out",
+          "branch_blob": "e3f6101acef85c4a3ceca9a8930f754d82d46eec",
+          "main_blob": "e3f6101acef85c4a3ceca9a8930f754d82d46eec"
+        },
+        {
+          "path": "docs/reports/11.011/evidence/X1-capability-nostub.json",
+          "branch_blob": "1e2e50b924014f5a0400b377d7eaf7e06726b818",
+          "main_blob": "1e2e50b924014f5a0400b377d7eaf7e06726b818"
+        },
+        {
+          "path": "docs/reports/11.011/evidence/X1-import-nostub.out",
+          "branch_blob": "995b2b559b33058f2eabb5554be7532a25370831",
+          "main_blob": "995b2b559b33058f2eabb5554be7532a25370831"
+        },
+        {
+          "path": "docs/reports/11.011/evidence/summary.txt",
+          "branch_blob": "88d6e7a3c5205e22fa0c2f59921e934430db87c5",
+          "main_blob": "778234f5b9779bbb5f41813dff91796cb7cc4647"
+        },
+        {
+          "path": "docs/reports/11.011/replay.sh",
+          "branch_blob": "8ac038e264cf99e844380180c1c7366c66270f8b",
+          "main_blob": "8ac038e264cf99e844380180c1c7366c66270f8b"
+        },
+        {
+          "path": "docs/reports/11.011/report.md",
+          "branch_blob": "2f89fd105a3ede50ca7dff55a6c4d8c638aeaf3e",
+          "main_blob": "4016e73914b6f9c83fbc8932a82b049571bab0b0"
+        },
+        {
+          "path": "docs/reports/11.011/return.json",
+          "branch_blob": "29fa13d417365bda2b22902f1490441ac9eae512",
+          "main_blob": "8be623b34456d0bb77b286292f8f227780517da9"
+        }
+      ]
+    },
+    {
+      "branch": "arena/4202e281-szm-forge",
+      "tip_sha": "c915f6f61682f7e34b8810bcbffb35d114f50b39",
+      "ahead_by_vs_audited_main": 1,
+      "files_compared_vs_main": 2,
+      "files_identical_to_main": 0,
+      "files_absent_on_main": 2,
+      "files_differing_from_main": 0,
+      "code_files_differing": [],
+      "disposition": "archived_evidence_branch_deleted",
+      "archive_tag": "archive/2026-12-26/arena-4202e281-szm-forge",
+      "recovery": "Verified archive tag pushed at the exact tip SHA before branch deletion; commit/tree remain reachable from the tag indefinitely. Content is evidence/handoff/planning material with no product-code diff vs main (per-file blob comparison in this addendum); successor records live on main / in authoritative PRs. Restore with: git push origin <tip_sha>:refs/heads/<branch> (or fetch the archive tag).",
+      "files": [
+        {
+          "path": "agent_plans/75-day-plan/P01/report.md",
+          "branch_blob": "bb35eee2f6fa69cdd9a2c62eb01e6d86e73b4f16",
+          "main_blob": null
+        },
+        {
+          "path": "agent_plans/75-day-plan/P01/routing.diff",
+          "branch_blob": "150d44d372a5f88ab77bd20286bb3b639bc36eef",
+          "main_blob": null
+        }
+      ]
+    },
+    {
+      "branch": "arena/5148c6de-szm-forge",
+      "tip_sha": "83b79673a92c0458195471cb1410e180e658617d",
+      "ahead_by_vs_audited_main": 2,
+      "files_compared_vs_main": 9,
+      "files_identical_to_main": 7,
+      "files_absent_on_main": 0,
+      "files_differing_from_main": 2,
+      "code_files_differing": [],
+      "disposition": "archived_evidence_branch_deleted",
+      "archive_tag": "archive/2026-12-26/arena-5148c6de-szm-forge",
+      "recovery": "Verified archive tag pushed at the exact tip SHA before branch deletion; commit/tree remain reachable from the tag indefinitely. Content is evidence/handoff/planning material with no product-code diff vs main (per-file blob comparison in this addendum); successor records live on main / in authoritative PRs. Restore with: git push origin <tip_sha>:refs/heads/<branch> (or fetch the archive tag).",
+      "files": [
+        {
+          "path": "docs/reports/11.020/01a-material-library-steel-on-aluminium-full.png",
+          "branch_blob": "589a65d823bb86cbdb48d1694a879dbcabb85011",
+          "main_blob": "589a65d823bb86cbdb48d1694a879dbcabb85011"
+        },
+        {
+          "path": "docs/reports/11.020/01b-surface-sample-steel-on-aluminium-2p7g.png",
+          "branch_blob": "c3524091c400e85b7393ee2bd67f675ed8db97e6",
+          "main_blob": "c3524091c400e85b7393ee2bd67f675ed8db97e6"
+        },
+        {
+          "path": "docs/reports/11.020/02-surface-sample-appearance-only-mass-unknown.png",
+          "branch_blob": "021304b54ec9d0f3590722496c871571d57bb134",
+          "main_blob": "021304b54ec9d0f3590722496c871571d57bb134"
+        },
+        {
+          "path": "docs/reports/11.020/03-surface-sample-engineering-only-provider-fallbacks.png",
+          "branch_blob": "2336c44ea8a6ee42908fad2a5ef8b391c5f48cfd",
+          "main_blob": "2336c44ea8a6ee42908fad2a5ef8b391c5f48cfd"
+        },
+        {
+          "path": "docs/reports/11.020/browser-evidence.json",
+          "branch_blob": "d4745f7a99bfaf68736d3458f61c67c895985b87",
+          "main_blob": "d4745f7a99bfaf68736d3458f61c67c895985b87"
+        },
+        {
+          "path": "docs/reports/11.020/browser-evidence.mjs",
+          "branch_blob": "c13f7fbeadc9c752e74dfd2f08f48b9ccb75df0d",
+          "main_blob": "c13f7fbeadc9c752e74dfd2f08f48b9ccb75df0d"
+        },
+        {
+          "path": "docs/reports/11.020/calc-evidence.md",
+          "branch_blob": "7d8ce05e0c2a017e1108e8040ce5ab56fc2c2c32",
+          "main_blob": "7d8ce05e0c2a017e1108e8040ce5ab56fc2c2c32"
+        },
+        {
+          "path": "docs/reports/11.020/report.md",
+          "branch_blob": "a5318e54abc40c4fd7d823a066d07492ef695710",
+          "main_blob": "39762b5c20b3d032eeaa2ee7e7a29abcd06c2706"
+        },
+        {
+          "path": "docs/reports/11.020/return.json",
+          "branch_blob": "01d7df6a75cac7007c19285a3cf3c884dcb5eda9",
+          "main_blob": "37e81b301f59a221842411f682b22666437ded53"
+        }
+      ]
+    },
+    {
+      "branch": "arena/5308c14a-szm-forge",
+      "tip_sha": "dcd4a3962bba8483516ec492a2023f64d39ba74c",
+      "ahead_by_vs_audited_main": 1,
+      "files_compared_vs_main": 2,
+      "files_identical_to_main": 0,
+      "files_absent_on_main": 0,
+      "files_differing_from_main": 2,
+      "code_files_differing": [],
+      "disposition": "archived_evidence_branch_deleted",
+      "archive_tag": "archive/2026-12-26/arena-5308c14a-szm-forge",
+      "recovery": "Verified archive tag pushed at the exact tip SHA before branch deletion; commit/tree remain reachable from the tag indefinitely. Content is evidence/handoff/planning material with no product-code diff vs main (per-file blob comparison in this addendum); successor records live on main / in authoritative PRs. Restore with: git push origin <tip_sha>:refs/heads/<branch> (or fetch the archive tag).",
+      "files": [
+        {
+          "path": "docs/reports/11.019/replay.md",
+          "branch_blob": "6ec6eaab3ddf1933b0d5519b7938fada607bb7dc",
+          "main_blob": "dfc3d436e5bfdeea272fb5364b1c2630021e6462"
+        },
+        {
+          "path": "docs/reports/11.019/return.json",
+          "branch_blob": "31a5c7a819c4ccfc962af337914311c925b986de",
+          "main_blob": "d34e603fdfba77944b74b87650b254a6ba33190b"
+        }
+      ]
+    },
+    {
+      "branch": "arena/71126157-szm-forge",
+      "tip_sha": "fa1fd7674c22b99311c21f42dea0142ee6351744",
+      "ahead_by_vs_audited_main": 1,
+      "files_compared_vs_main": 7,
+      "files_identical_to_main": 2,
+      "files_absent_on_main": 0,
+      "files_differing_from_main": 5,
+      "code_files_differing": [],
+      "disposition": "archived_evidence_branch_deleted",
+      "archive_tag": "archive/2026-12-26/arena-71126157-szm-forge",
+      "recovery": "Verified archive tag pushed at the exact tip SHA before branch deletion; commit/tree remain reachable from the tag indefinitely. Content is evidence/handoff/planning material with no product-code diff vs main (per-file blob comparison in this addendum); successor records live on main / in authoritative PRs. Restore with: git push origin <tip_sha>:refs/heads/<branch> (or fetch the archive tag).",
+      "files": [
+        {
+          "path": "docs/reports/11.009/replay.md",
+          "branch_blob": "68e81943e9af43fb60ac44c532080ea979d4bd31",
+          "main_blob": "b9bf7e88bc868b2039762ab436cd2b4888620fd2"
+        },
+        {
+          "path": "docs/reports/11.009/replay_snapshot.mjs",
+          "branch_blob": "84c154bd90ddd23c8c5c08e1c06e755fa408fccb",
+          "main_blob": "84c154bd90ddd23c8c5c08e1c06e755fa408fccb"
+        },
+        {
+          "path": "docs/reports/11.009/replay_store.py",
+          "branch_blob": "45d448877929bc4ea35d2bc60530eb88d949faca",
+          "main_blob": "45d448877929bc4ea35d2bc60530eb88d949faca"
+        },
+        {
+          "path": "docs/reports/11.009/return.json",
+          "branch_blob": "47b441670092068a9ded73eadeb3151630d5e997",
+          "main_blob": "843a742cfa5ff75ef6c5d82de51496cf362bf082"
+        },
+        {
+          "path": "docs/reports/11.009/snapshot-replay.json",
+          "branch_blob": "5ccd09d31627917514cb16ad0df836e697244b11",
+          "main_blob": "fd183ffeb96a1b0fcd487b8eada1ffbf37e5559e"
+        },
+        {
+          "path": "docs/reports/11.009/store-replay.json",
+          "branch_blob": "058e2fd593aa6cbca5d3374edfdeff7466f89f63",
+          "main_blob": "084c1e1846b4a7568bc9fb6a9f31577d4972c5a0"
+        },
+        {
+          "path": "docs/reports/11.009/traces.md",
+          "branch_blob": "8fd8c0a53a11d1b8edb38696bb438f0f8fd4eb45",
+          "main_blob": "323eb1288346d2e1694023f69c81771f37185020"
+        }
+      ]
+    },
+    {
+      "branch": "docs/assignment-readiness-2026-12-13",
+      "tip_sha": "76fb563503c29277b20ba2ddcad1519dbd7ddc5c",
+      "ahead_by_vs_audited_main": 2,
+      "files_compared_vs_main": 1,
+      "files_identical_to_main": 0,
+      "files_absent_on_main": 1,
+      "files_differing_from_main": 0,
+      "code_files_differing": [],
+      "disposition": "archived_evidence_branch_deleted",
+      "archive_tag": "archive/2026-12-26/docs-assignment-readiness-2026-12-13",
+      "recovery": "Verified archive tag pushed at the exact tip SHA before branch deletion; commit/tree remain reachable from the tag indefinitely. Content is evidence/handoff/planning material with no product-code diff vs main (per-file blob comparison in this addendum); successor records live on main / in authoritative PRs. Restore with: git push origin <tip_sha>:refs/heads/<branch> (or fetch the archive tag).",
+      "files": [
+        {
+          "path": "agent_plans/75-day-plan/REPAIR.md",
+          "branch_blob": "01218f42c3df68df0d941042ef7bb8a0e250e49b",
+          "main_blob": null
+        }
+      ]
+    },
+    {
+      "branch": "docs/parallel-review-2026-12-14",
+      "tip_sha": "6cc26c449ba58fa3313b8d367e790d21e7272c4b",
+      "ahead_by_vs_audited_main": 2,
+      "files_compared_vs_main": 19,
+      "files_identical_to_main": 0,
+      "files_absent_on_main": 19,
+      "files_differing_from_main": 0,
+      "code_files_differing": [],
+      "disposition": "archived_evidence_branch_deleted",
+      "archive_tag": "archive/2026-12-26/docs-parallel-review-2026-12-14",
+      "recovery": "Verified archive tag pushed at the exact tip SHA before branch deletion; commit/tree remain reachable from the tag indefinitely. Content is evidence/handoff/planning material with no product-code diff vs main (per-file blob comparison in this addendum); successor records live on main / in authoritative PRs. Restore with: git push origin <tip_sha>:refs/heads/<branch> (or fetch the archive tag).",
+      "files": [
+        {
+          "path": "agent_plans/75-day-plan/ASSIGNMENT_BOARD.md",
+          "branch_blob": "c6139c4205bc787867ae32c1cf0c5861904abb98",
+          "main_blob": null
+        },
+        {
+          "path": "agent_plans/75-day-plan/DISPATCH_TEXT.md",
+          "branch_blob": "b173733f2b1b364490b85ed8a6fe74b3674821b7",
+          "main_blob": null
+        },
+        {
+          "path": "agent_plans/75-day-plan/GLOSSARY.md",
+          "branch_blob": "a6edb1a0de0cd7f19d25b74a9908d7a95b2cf007",
+          "main_blob": null
+        },
+        {
+          "path": "agent_plans/75-day-plan/INTEGRATION_REVIEW.md",
+          "branch_blob": "bc9c6620de65cb4d72cf005c5491e57a7263d45b",
+          "main_blob": null
+        },
+        {
+          "path": "agent_plans/75-day-plan/MISTAKES.md",
+          "branch_blob": "5635ac2fcb0eb31412c403f01c9cb437f55469e3",
+          "main_blob": null
+        },
+        {
+          "path": "agent_plans/75-day-plan/PARALLEL.md",
+          "branch_blob": "b8fbc546f89d2ba85750d70ca19ba4610ff729a3",
+          "main_blob": null
+        },
+        {
+          "path": "agent_plans/75-day-plan/README.md",
+          "branch_blob": "85ddf0091658b08828993ed42c1b60a4b03e658a",
+          "main_blob": null
+        },
+        {
+          "path": "agent_plans/75-day-plan/SESSION_REPORT_2026-12-14.md",
+          "branch_blob": "63ec16558ef4092902cae90ca73a49bee8f3a405",
+          "main_blob": null
+        },
+        {
+          "path": "agent_plans/75-day-plan/WORK_SETS.md",
+          "branch_blob": "1998816bda214431302171957eac8c3feab8201c",
+          "main_blob": null
+        },
+        {
+          "path": "agent_plans/75-day-plan/build_kit.py",
+          "branch_blob": "ff89ed895d0743d0886fec7f72b2ac826a1a2b5b",
+          "main_blob": null
+        },
+        {
+          "path": "agent_plans/75-day-plan/check_f15.py",
+          "branch_blob": "ee119cdac05fb18bc9b72df5951049365238c8a4",
+          "main_blob": null
+        },
+        {
+          "path": "agent_plans/75-day-plan/evidence/001-002-independent-review-2026-12-14.md",
+          "branch_blob": "d1ccd1221f9aa8b14ce43574ffd654d9dea54878",
+          "main_blob": null
+        },
+        {
+          "path": "agent_plans/75-day-plan/evidence/003-004-006-independent-review-2026-12-14.md",
+          "branch_blob": "c1b829dba132c370931596d380f57591ac28e8b9",
+          "main_blob": null
+        },
+        {
+          "path": "agent_plans/75-day-plan/evidence/009-013-independent-review-2026-12-14.md",
+          "branch_blob": "fe8e97f2b2b01191edfeded903b498a07791fe92",
+          "main_blob": null
+        },
+        {
+          "path": "agent_plans/75-day-plan/index.template.html",
+          "branch_blob": "be9a57b46055f4ca66e51421ea7b4fa27df3d1f3",
+          "main_blob": null
+        },
+        {
+          "path": "agent_plans/75-day-plan/parallel.py",
+          "branch_blob": "6e8c760e1627e1e1f685d71784cfe535a4eed6fa",
+          "main_blob": null
+        },
+        {
+          "path": "agent_plans/75-day-plan/release.json",
+          "branch_blob": "6d55b823c4a3210cb97c2c6c10a39776b2f58db9",
+          "main_blob": null
+        },
+        {
+          "path": "agent_plans/75-day-plan/schedule.csv",
+          "branch_blob": "91d347b37b5f55a893291b0e7172603ab89d5329",
+          "main_blob": null
+        },
+        {
+          "path": "agent_plans/75-day-plan/test_parallel.py",
+          "branch_blob": "97cbfeb43f4777f065a473d2ed88eeda8b5a353f",
+          "main_blob": null
+        }
+      ]
+    },
+    {
+      "branch": "integration/batch-10-product",
+      "tip_sha": "e59b33e4f32606b3d6fbf6cb3f5ecb14b7b0665e",
+      "ahead_by_vs_audited_main": 2,
+      "files_compared_vs_main": 2,
+      "files_identical_to_main": 0,
+      "files_absent_on_main": 0,
+      "files_differing_from_main": 2,
+      "code_files_differing": [],
+      "disposition": "archived_evidence_branch_deleted",
+      "archive_tag": "archive/2026-12-26/integration-batch-10-product",
+      "recovery": "Verified archive tag pushed at the exact tip SHA before branch deletion; commit/tree remain reachable from the tag indefinitely. Content is evidence/handoff/planning material with no product-code diff vs main (per-file blob comparison in this addendum); successor records live on main / in authoritative PRs. Restore with: git push origin <tip_sha>:refs/heads/<branch> (or fetch the archive tag).",
+      "files": [
+        {
+          "path": "docs/reports/10B.001/progress.md",
+          "branch_blob": "cfe903f79671a55b89bf5b9fe1bbaf986077763f",
+          "main_blob": "56235550421c645685f07c115f0ad588bc0d7dd3"
+        },
+        {
+          "path": "new ui/tests/e2e/project-file.spec.ts",
+          "branch_blob": "f8f3bff5a29a80ee0ce5037dfd2dda47a2b4c77e",
+          "main_blob": "495667b7d91c4a96874df1b75970c07b8211438f"
+        }
+      ]
+    }
+  ],
+  "preserved_code_branches": [
+    {
+      "branch": "arena/d1bde831-szm-forge",
+      "tip_sha": "03b406e1d09a70b7f8a80ce2f0156a883d1e3712",
+      "ahead_by_vs_audited_main": 1,
+      "files_compared_vs_main": 26,
+      "files_identical_to_main": 0,
+      "files_absent_on_main": 4,
+      "files_differing_from_main": 22,
+      "code_files_differing": [
+        "new ui/src/App.tsx",
+        "new ui/src/ModernApp.tsx",
+        "new ui/src/components/ActivityRail.tsx",
+        "new ui/src/components/AnalysisPanel.tsx",
+        "new ui/src/components/CommandCenterWorkspace.tsx",
+        "new ui/src/components/CommandPalette.test.tsx",
+        "new ui/src/components/CommandPalette.tsx",
+        "new ui/src/components/DigitalTwinDashboard.tsx",
+        "new ui/src/components/FleetCommand.tsx",
+        "new ui/src/components/ProjectHierarchy.tsx",
+        "new ui/src/components/PropertyInspector.tsx",
+        "new ui/src/components/ResultsViewer.tsx",
+        "new ui/src/components/SettingsPanel.tsx",
+        "new ui/src/components/SimulationWorkspace.tsx",
+        "new ui/src/components/TimelineBar.tsx",
+        "new ui/src/components/TopCommandBar.tsx",
+        "new ui/src/components/Viewport3D.tsx",
+        "new ui/src/components/ViewportShell.tsx",
+        "new ui/src/components/ViewportThree.tsx",
+        "new ui/src/components/WorkspaceLayout.tsx",
+        "new ui/src/index.css",
+        "new ui/src/store/ForgeStoreContext.tsx",
+        "new ui/src/store/ThemeContext.tsx",
+        "src/UI/UIThemeManager.cpp"
+      ],
+      "disposition": "preserved_unique_code",
+      "recovery": "Branch retained. Unique code-bearing diff vs main (see code_files_differing); owner/integrator must diff, recover useful parts into an authoritative PR, or archive after per-file review. Do not delete by age/prefix."
+    },
+    {
+      "branch": "arena/integration-2026-12-07",
+      "tip_sha": "4b744cef3103d126fedf00e7c8eb7b1943ee5edf",
+      "ahead_by_vs_audited_main": 3,
+      "files_compared_vs_main": 8,
+      "files_identical_to_main": 1,
+      "files_absent_on_main": 0,
+      "files_differing_from_main": 7,
+      "code_files_differing": [
+        ".github/workflows/szm_forge_pipeline.yml",
+        ".github/workflows/verify-stack.yml",
+        "new ui/src/components/FurnitureWorkshopPanel.tsx",
+        "new ui/src/offline/projectPersistence.ts"
+      ],
+      "disposition": "preserved_unique_code",
+      "recovery": "Branch retained. Unique code-bearing diff vs main (see code_files_differing); owner/integrator must diff, recover useful parts into an authoritative PR, or archive after per-file review. Do not delete by age/prefix."
+    },
+    {
+      "branch": "arena/integration-plan04-2026-12-07",
+      "tip_sha": "e7e3daa5ad55de37d4c58ebf93fd97e0af0dede1",
+      "ahead_by_vs_audited_main": 5,
+      "files_compared_vs_main": 63,
+      "files_identical_to_main": 44,
+      "files_absent_on_main": 0,
+      "files_differing_from_main": 19,
+      "code_files_differing": [
+        ".github/workflows/full-build-release.yml",
+        ".github/workflows/plan04-physics-validation.yml",
+        ".github/workflows/szm_forge_pipeline.yml",
+        ".github/workflows/verify-stack.yml",
+        "ai_service/external_engine_bridge.py",
+        "ai_service/solvers/__init__.py",
+        "ai_service/solvers/registry.py",
+        "ai_service/tests/test_fea_solver_unavailable.py",
+        "ai_service/tests/test_plan04_jobs.py",
+        "new ui/src/components/FurnitureWorkshopPanel.tsx",
+        "new ui/src/offline/projectPersistence.ts",
+        "scripts/smoke_desktop_linux.sh",
+        "scripts/verify_plan04_physics.py",
+        "src/FEA/LinearSolver.hpp",
+        "src/WebAPI/FastAPIBridge.cpp",
+        "tests/plan04/plan04_cpp_tests.cpp"
+      ],
+      "disposition": "preserved_unique_code",
+      "recovery": "Branch retained. Unique code-bearing diff vs main (see code_files_differing); owner/integrator must diff, recover useful parts into an authoritative PR, or archive after per-file review. Do not delete by age/prefix."
+    },
+    {
+      "branch": "arena/00e7f7dc-szm-forge",
+      "tip_sha": "b1600247c6d3bd54297afebebc6c502d32099d81",
+      "ahead_by_vs_audited_main": 1,
+      "files_compared_vs_main": 6,
+      "files_identical_to_main": 4,
+      "files_absent_on_main": 1,
+      "files_differing_from_main": 1,
+      "code_files_differing": [
+        "ai_service/assets/__init__.py"
+      ],
+      "disposition": "preserved_unique_code",
+      "recovery": "Branch retained. Unique code-bearing diff vs main (see code_files_differing); owner/integrator must diff, recover useful parts into an authoritative PR, or archive after per-file review. Do not delete by age/prefix."
+    },
+    {
+      "branch": "arena/4c5c9dc6-szm-forge",
+      "tip_sha": "3ca83fb14cdbdc695c3ea51422451ba2e819c427",
+      "ahead_by_vs_audited_main": 1,
+      "files_compared_vs_main": 2,
+      "files_identical_to_main": 0,
+      "files_absent_on_main": 2,
+      "files_differing_from_main": 0,
+      "code_files_differing": [
+        "new ui/src/offline/mixedUnitBaseline.test.ts"
+      ],
+      "disposition": "preserved_unique_code",
+      "recovery": "Branch retained. Unique code-bearing diff vs main (see code_files_differing); owner/integrator must diff, recover useful parts into an authoritative PR, or archive after per-file review. Do not delete by age/prefix."
+    },
+    {
+      "branch": "arena/7af0cbe0-szm-forge",
+      "tip_sha": "b823e123b423079952a4eb6fae13742354306248",
+      "ahead_by_vs_audited_main": 2,
+      "files_compared_vs_main": 52,
+      "files_identical_to_main": 2,
+      "files_absent_on_main": 34,
+      "files_differing_from_main": 16,
+      "code_files_differing": [
+        ".github/workflows/full-build-release.yml",
+        ".github/workflows/verify-stack.yml",
+        "ai_service/external_engine_bridge.py",
+        "ai_service/requirements/group-02-cad.txt",
+        "ai_service/tests/cad_kernel_support.py",
+        "ai_service/tests/conftest.py",
+        "ai_service/tests/fixtures/cad/expected_properties.json",
+        "ai_service/tests/fixtures/cad/multi_part_assembly.step",
+        "ai_service/tests/fixtures/cad/plate_with_hole.step",
+        "ai_service/tests/test_cad_bridge.py",
+        "ai_service/tests/test_cad_kernel_exchange.py",
+        "ai_service/tests/test_cad_kernel_features.py",
+        "ai_service/tests/test_cad_kernel_geometry.py",
+        "ai_service/tests/test_cad_kernel_service.py",
+        "ai_service/tests/test_cad_kernel_sketch.py",
+        "cad_kernel/README.md",
+        "cad_kernel/__init__.py",
+        "cad_kernel/document.py",
+        "cad_kernel/exchange.py",
+        "cad_kernel/occt.py",
+        "cad_kernel/operations.py",
+        "cad_kernel/properties.py",
+        "cad_kernel/service.py",
+        "cad_kernel/sketch.py",
+        "cad_kernel/tessellate.py",
+        "cad_service/main.py",
+        "scripts/cad/generate_fixtures.py",
+        "scripts/cad/headless_gl_stub.sh",
+        "scripts/cad/kernel_spike.py",
+        "scripts/cad/smoke_http_flow.py",
+        "scripts/cad/verify_kernel.py",
+        "src/CAD/CADImporter.cpp",
+        "src/CAD/CADImporter.hpp",
+        "src/CAD/CMakeLists.txt",
+        "src/CAD/IGESLoader.cpp",
+        "src/CAD/IGESLoader.hpp",
+        "src/CAD/KernelClient.cpp",
+        "src/CAD/KernelClient.hpp",
+        "src/CAD/STEPLoader.cpp",
+        "src/CAD/STEPLoader.hpp",
+        "webui/src/components/CadWorkbench.tsx"
+      ],
+      "disposition": "preserved_unique_code",
+      "recovery": "Branch retained. Unique code-bearing diff vs main (see code_files_differing); owner/integrator must diff, recover useful parts into an authoritative PR, or archive after per-file review. Do not delete by age/prefix."
+    },
+    {
+      "branch": "arena/7bc4d887-szm-forge",
+      "tip_sha": "9df0c5e1d66afd6aa7f15e88351ac04817110fef",
+      "ahead_by_vs_audited_main": 2,
+      "files_compared_vs_main": 11,
+      "files_identical_to_main": 7,
+      "files_absent_on_main": 1,
+      "files_differing_from_main": 3,
+      "code_files_differing": [
+        "ai_service/assets/__init__.py",
+        "ai_service/assets/permissions.py",
+        "tests/test_asset_permissions.py"
+      ],
+      "disposition": "preserved_unique_code",
+      "recovery": "Branch retained. Unique code-bearing diff vs main (see code_files_differing); owner/integrator must diff, recover useful parts into an authoritative PR, or archive after per-file review. Do not delete by age/prefix."
+    },
+    {
+      "branch": "arena/8e5ff406-szm-forge",
+      "tip_sha": "fdf7b2de6e4344a2c56ce2f81dd6939b777efa2d",
+      "ahead_by_vs_audited_main": 1,
+      "files_compared_vs_main": 10,
+      "files_identical_to_main": 0,
+      "files_absent_on_main": 2,
+      "files_differing_from_main": 8,
+      "code_files_differing": [
+        "new ui/src/components/geometry/SketchEditor.tsx",
+        "new ui/src/offline/geometry.ts",
+        "new ui/src/offline/profileLoops.test.ts",
+        "new ui/src/services/forgeApi.test.ts",
+        "new ui/src/services/forgeApi.ts",
+        "src/Geometry/Sketch/Sketch2D.cpp",
+        "src/Geometry/Sketch/SketchProfile.hpp",
+        "src/WebAPI/FastAPIBridge.cpp",
+        "tests/main_test.cpp"
+      ],
+      "disposition": "preserved_unique_code",
+      "recovery": "Branch retained. Unique code-bearing diff vs main (see code_files_differing); owner/integrator must diff, recover useful parts into an authoritative PR, or archive after per-file review. Do not delete by age/prefix."
+    },
+    {
+      "branch": "arena/53dbd695-szm-forge",
+      "tip_sha": "598fcab80079d59fec0410769a9c38b3c7173da1",
+      "ahead_by_vs_audited_main": 1,
+      "files_compared_vs_main": 89,
+      "files_identical_to_main": 0,
+      "files_absent_on_main": 74,
+      "files_differing_from_main": 15,
+      "code_files_differing": [
+        "ai_service/data/virtual_workshop_catalog.json",
+        "new ui/src/ModernApp.tsx",
+        "new ui/src/components/BodyDesign/ComponentDesignView.tsx",
+        "new ui/src/components/BodyDesign/InteractivePartEditor.tsx",
+        "new ui/src/components/GeometryWorkspace.test.tsx",
+        "new ui/src/components/GeometryWorkspace.tsx",
+        "new ui/src/components/VirtualWorkshop.test.tsx",
+        "new ui/src/components/VirtualWorkshop.tsx",
+        "new ui/src/components/VirtualWorkshopViewport.tsx",
+        "new ui/src/components/library/ComponentLibraryPanel.test.tsx",
+        "new ui/src/components/library/ComponentLibraryPanel.tsx",
+        "new ui/src/components/library/ParametricComponentPanel.test.tsx",
+        "new ui/src/components/library/ParametricComponentPanel.tsx",
+        "new ui/src/components/library/ParametricObjectEditor.test.tsx",
+        "new ui/src/components/library/ParametricObjectEditor.tsx",
+        "new ui/src/components/library/componentLibrary.test.ts",
+        "new ui/src/components/library/componentLibrary.ts",
+        "new ui/src/components/library/modelLoader.ts",
+        "new ui/src/components/library/parametricComponents.ts",
+        "new ui/src/components/library/parametricGeometry.test.ts",
+        "new ui/src/components/library/parametricGeometry.ts",
+        "new ui/src/components/library/parametricScene.ts",
+        "new ui/src/offline/parametricPersistence.test.ts",
+        "new ui/src/offline/projectPersistence.ts",
+        "new ui/src/workshop/virtualWorkshop/catalog.test.ts",
+        "new ui/src/workshop/virtualWorkshop/catalog.ts",
+        "new ui/src/workshop/virtualWorkshop/parametricSession.test.ts",
+        "new ui/src/workshop/virtualWorkshop/sceneBuilder.ts",
+        "new ui/src/workshop/virtualWorkshop/session.ts",
+        "new ui/src/workshop/virtualWorkshop/types.ts",
+        "scripts/build_workshop_models.py",
+        "scripts/kicad_dataset_selection.json"
+      ],
+      "disposition": "preserved_unique_code",
+      "recovery": "Branch retained. Unique code-bearing diff vs main (see code_files_differing); owner/integrator must diff, recover useful parts into an authoritative PR, or archive after per-file review. Do not delete by age/prefix."
+    },
+    {
+      "branch": "arena/3569a0eb-szm-forge",
+      "tip_sha": "24e533db4d7e71cf215e56f9ea53f93f6376af4f",
+      "ahead_by_vs_audited_main": 1,
+      "files_compared_vs_main": 10,
+      "files_identical_to_main": 3,
+      "files_absent_on_main": 6,
+      "files_differing_from_main": 1,
+      "code_files_differing": [
+        "new ui/src/components/BodyDesign/ComponentDesignView.tsx"
+      ],
+      "disposition": "preserved_unique_code",
+      "recovery": "Branch retained. Unique code-bearing diff vs main (see code_files_differing); owner/integrator must diff, recover useful parts into an authoritative PR, or archive after per-file review. Do not delete by age/prefix."
+    },
+    {
+      "branch": "arena/31110945-szm-forge",
+      "tip_sha": "85726e7c5a654611f23029d7f6d69bff2e065461",
+      "ahead_by_vs_audited_main": 5,
+      "files_compared_vs_main": 7,
+      "files_identical_to_main": 2,
+      "files_absent_on_main": 1,
+      "files_differing_from_main": 4,
+      "code_files_differing": [
+        ".github/workflows/external-solver-verification.yml",
+        "scripts/verify_external_solvers.py",
+        "tests/external_solvers/cube.geo",
+        "tests/external_solvers/test_verifier.py"
+      ],
+      "disposition": "preserved_unique_code",
+      "recovery": "Branch retained. Unique code-bearing diff vs main (see code_files_differing); owner/integrator must diff, recover useful parts into an authoritative PR, or archive after per-file review. Do not delete by age/prefix."
+    },
+    {
+      "branch": "cursor/engineering-stack-integration",
+      "tip_sha": "75273e1e298cbec5100038ec37a40f78351fee6b",
+      "ahead_by_vs_audited_main": 1,
+      "files_compared_vs_main": 3,
+      "files_identical_to_main": 0,
+      "files_absent_on_main": 0,
+      "files_differing_from_main": 3,
+      "code_files_differing": [
+        ".github/workflows/integration.yml",
+        ".github/workflows/szm_forge_pipeline.yml",
+        ".github/workflows/verify-stack.yml"
+      ],
+      "disposition": "preserved_unique_code",
+      "recovery": "Branch retained. Unique code-bearing diff vs main (see code_files_differing); owner/integrator must diff, recover useful parts into an authoritative PR, or archive after per-file review. Do not delete by age/prefix."
+    },
+    {
+      "branch": "feat/roadmap-00a-06a",
+      "tip_sha": "bd80a47cec82bc4aa7fe142cbaf043125ff74b4d",
+      "ahead_by_vs_audited_main": 3,
+      "files_compared_vs_main": 31,
+      "files_identical_to_main": 0,
+      "files_absent_on_main": 9,
+      "files_differing_from_main": 22,
+      "code_files_differing": [
+        "ai_service/main.py",
+        "ai_service/tests/test_graphrag_grounding.py",
+        "ai_service/tests/test_grounded_ai_evaluation.py",
+        "new ui/src/components/AIChatBot.test.tsx",
+        "new ui/src/components/AIChatBot.tsx",
+        "new ui/src/components/BodyDesign/ComponentDesignView.tsx",
+        "new ui/src/components/BodyDesign/InteractivePartEditor.tsx",
+        "new ui/src/components/Code8LibraryPanel.tsx",
+        "new ui/src/components/GeometryWorkspace.tsx",
+        "new ui/src/components/GraphRAGPanel.test.tsx",
+        "new ui/src/components/GraphRAGPanel.tsx",
+        "new ui/src/offline/projectPersistence.test.ts",
+        "new ui/src/offline/projectPersistence.ts",
+        "new ui/src/offline/usdExport.test.ts",
+        "new ui/src/offline/usdExport.ts",
+        "scripts/prepare_grounded_ai.py",
+        "src/AI/AssistantInterface/AssistantInterface.cpp",
+        "src/AI/AssistantInterface/AssistantInterface.hpp",
+        "src/AI/LearningIntegration/LearningIntegration.cpp",
+        "src/AI/LearningIntegration/LearningIntegration.hpp",
+        "src/AI/LegendaryCore/MemoryEngine.cpp",
+        "src/AI/LegendaryCore/MemoryEngine.hpp",
+        "src/AI/ObservationSystem/ObservationSystem.cpp",
+        "src/AI/ObservationSystem/ObservationSystem.hpp",
+        "src/AI/VisionSystem/VisionSystem.cpp",
+        "src/AI/VisionSystem/VisionSystem.hpp",
+        "tests/test_ai_observation_safety.cpp"
+      ],
+      "disposition": "preserved_unique_code",
+      "recovery": "Branch retained. Unique code-bearing diff vs main (see code_files_differing); owner/integrator must diff, recover useful parts into an authoritative PR, or archive after per-file review. Do not delete by age/prefix."
+    },
+    {
+      "branch": "feature/mechanical-attachments-precision-placement",
+      "tip_sha": "bc5d8b215a87a60175a071060d297a5fb9a6c5ec",
+      "ahead_by_vs_audited_main": 1,
+      "files_compared_vs_main": 10,
+      "files_identical_to_main": 1,
+      "files_absent_on_main": 0,
+      "files_differing_from_main": 9,
+      "code_files_differing": [
+        "src/Assembly/AttachmentManager.cpp",
+        "src/Assembly/AttachmentManager.hpp",
+        "src/Assembly/CMakeLists.txt",
+        "src/Assembly/FastenerDataTypes.hpp",
+        "src/Workshop3D/AttachmentPanel.hpp",
+        "src/Workshop3D/AttachmentRenderer.cpp",
+        "src/Workshop3D/AttachmentRenderer.hpp",
+        "src/Workshop3D/CMakeLists.txt",
+        "src/Workshop3D/WorkshopManager.hpp"
+      ],
+      "disposition": "preserved_unique_code",
+      "recovery": "Branch retained. Unique code-bearing diff vs main (see code_files_differing); owner/integrator must diff, recover useful parts into an authoritative PR, or archive after per-file review. Do not delete by age/prefix."
+    },
+    {
+      "branch": "fix/11.003-starter-package-retest",
+      "tip_sha": "fe3ae717ec8064c166350d4a44db94288a4bd4a2",
+      "ahead_by_vs_audited_main": 1,
+      "files_compared_vs_main": 3,
+      "files_identical_to_main": 0,
+      "files_absent_on_main": 0,
+      "files_differing_from_main": 3,
+      "code_files_differing": [
+        "scripts/verify_starter_package.py",
+        "tests/test_starter_package.py"
+      ],
+      "disposition": "preserved_unique_code",
+      "recovery": "Branch retained. Unique code-bearing diff vs main (see code_files_differing); owner/integrator must diff, recover useful parts into an authoritative PR, or archive after per-file review. Do not delete by age/prefix."
+    },
+    {
+      "branch": "integration/full-desktop-continuation",
+      "tip_sha": "7cba538ee31bef3d2bcbde27bbafa448db028418",
+      "ahead_by_vs_audited_main": 9,
+      "files_compared_vs_main": 300,
+      "files_identical_to_main": 95,
+      "files_absent_on_main": 182,
+      "files_differing_from_main": 23,
+      "code_files_differing": [
+        ".github/workflows/developer-tooling.yml",
+        ".github/workflows/full-build-release.yml",
+        ".github/workflows/integration.yml",
+        ".github/workflows/plan04-physics-validation.yml",
+        ".github/workflows/szm_forge_pipeline.yml",
+        "ai_service/external_engine_bridge.py",
+        "ai_service/main.py",
+        "ai_service/solvers/__init__.py",
+        "ai_service/solvers/registry.py",
+        "ai_service/tests/test_graphrag_grounding.py",
+        "ai_service/tests/test_grounded_ai_evaluation.py",
+        "ai_service/virtual_workshop_engine.py"
+      ],
+      "disposition": "preserved_unique_code",
+      "recovery": "Branch retained. Unique code-bearing diff vs main (see code_files_differing); owner/integrator must diff, recover useful parts into an authoritative PR, or archive after per-file review. Do not delete by age/prefix."
+    },
+    {
+      "branch": "maintenance/agent-portability-2026-12-07",
+      "tip_sha": "1e3b169354bfa58093f0f518bb3bfb08db29055a",
+      "ahead_by_vs_audited_main": 6,
+      "files_compared_vs_main": 26,
+      "files_identical_to_main": 16,
+      "files_absent_on_main": 0,
+      "files_differing_from_main": 10,
+      "code_files_differing": [
+        ".github/workflows/szm_forge_pipeline.yml",
+        ".github/workflows/verify-stack.yml",
+        "new ui/src/components/FurnitureWorkshopPanel.tsx",
+        "new ui/src/offline/projectPersistence.ts"
+      ],
+      "disposition": "preserved_unique_code",
+      "recovery": "Branch retained. Unique code-bearing diff vs main (see code_files_differing); owner/integrator must diff, recover useful parts into an authoritative PR, or archive after per-file review. Do not delete by age/prefix."
+    },
+    {
+      "branch": "recovery/plan-06-grounded-ai",
+      "tip_sha": "7d4b24d6383c216f800b96132cfd2a7cb5f54693",
+      "ahead_by_vs_audited_main": 5,
+      "files_compared_vs_main": 37,
+      "files_identical_to_main": 7,
+      "files_absent_on_main": 10,
+      "files_differing_from_main": 20,
+      "code_files_differing": [
+        "ai_service/external_engine_bridge.py",
+        "ai_service/machine_learning_training.py",
+        "ai_service/main.py",
+        "ai_service/tests/test_grounded_ai_recovery.py",
+        "ai_service/text_to_cad.py",
+        "new ui/src/ModernApp.tsx",
+        "new ui/src/components/AIChatBot.tsx",
+        "new ui/src/components/AIWorkspace.tsx",
+        "new ui/src/components/ActionObserver.tsx",
+        "new ui/src/components/BodyDesign/InteractivePartEditor.tsx",
+        "new ui/src/components/GroundedEngineeringPanel.tsx",
+        "new ui/src/engineering/groundedTools.test.ts",
+        "new ui/src/engineering/groundedTools.ts",
+        "new ui/src/offline/projectPersistence.ts",
+        "new ui/src/offline/usdExport.ts",
+        "new ui/src/store/ProjectContext.persistence.test.tsx",
+        "new ui/src/store/ProjectContext.tsx",
+        "scripts/inspect_engineering_asset.py",
+        "scripts/prepare_grounded_ai.py",
+        "src/AI/MachineLearningSystem/MachineLearningSystem.cpp",
+        "src/AI/MachineLearningSystem/MachineLearningSystem.hpp",
+        "src/Core/Application.cpp",
+        "src/WebAPI/FastAPIBridge.cpp",
+        "src/main.cpp",
+        "tests/test_ai_modification_preview.cpp"
+      ],
+      "disposition": "preserved_unique_code",
+      "recovery": "Branch retained. Unique code-bearing diff vs main (see code_files_differing); owner/integrator must diff, recover useful parts into an authoritative PR, or archive after per-file review. Do not delete by age/prefix."
+    },
+    {
+      "branch": "release/full-desktop-stable",
+      "tip_sha": "369b24ff2c1168e05553d55b843e6af18c65b61c",
+      "ahead_by_vs_audited_main": 8,
+      "files_compared_vs_main": 300,
+      "files_identical_to_main": 95,
+      "files_absent_on_main": 182,
+      "files_differing_from_main": 23,
+      "code_files_differing": [
+        ".github/workflows/developer-tooling.yml",
+        ".github/workflows/full-build-release.yml",
+        ".github/workflows/integration.yml",
+        ".github/workflows/plan04-physics-validation.yml",
+        ".github/workflows/szm_forge_pipeline.yml",
+        "ai_service/external_engine_bridge.py",
+        "ai_service/main.py",
+        "ai_service/solvers/__init__.py",
+        "ai_service/solvers/registry.py",
+        "ai_service/virtual_workshop_engine.py"
+      ],
+      "disposition": "preserved_unique_code",
+      "recovery": "Branch retained. Unique code-bearing diff vs main (see code_files_differing); owner/integrator must diff, recover useful parts into an authoritative PR, or archive after per-file review. Do not delete by age/prefix."
+    },
+    {
+      "branch": "review/set-2-qualification-2026-12-16",
+      "tip_sha": "86c94155b6c5d00e1de2f81e135c75e8aad4eb99",
+      "ahead_by_vs_audited_main": 4,
+      "files_compared_vs_main": 12,
+      "files_identical_to_main": 0,
+      "files_absent_on_main": 12,
+      "files_differing_from_main": 0,
+      "code_files_differing": [
+        ".github/workflows/repository-path-inventory.yml",
+        ".github/workflows/set-2-package-replay.yml",
+        ".github/workflows/set-2-qualification.yml",
+        "scripts/qualification/1.006/picking.spec.ts",
+        "scripts/qualification/1.008/export.py",
+        "scripts/qualification/1.016/independent_f15.py",
+        "scripts/qualification/1.017/persistence.py",
+        "scripts/qualification/1.018/mass_oracle.py",
+        "scripts/qualification/1.019/route_matrix.py",
+        "scripts/qualification/1.020/precision.py",
+        "scripts/qualification/README.md",
+        "scripts/qualification/fresh-export.test.ts"
+      ],
+      "disposition": "preserved_unique_code",
+      "recovery": "Branch retained. Unique code-bearing diff vs main (see code_files_differing); owner/integrator must diff, recover useful parts into an authoritative PR, or archive after per-file review. Do not delete by age/prefix."
+    },
+    {
+      "branch": "set-9-combined-handoff",
+      "tip_sha": "d98c37eaae365d11bb4a15d67e1054817e389f86",
+      "ahead_by_vs_audited_main": 2,
+      "files_compared_vs_main": 12,
+      "files_identical_to_main": 7,
+      "files_absent_on_main": 1,
+      "files_differing_from_main": 4,
+      "code_files_differing": [
+        "cad_service/documents.py",
+        "cad_service/main.py",
+        "new ui/src/offline/dxfImport.ts",
+        "webui/src/components/CadWorkbench.tsx"
+      ],
+      "disposition": "preserved_unique_code",
+      "recovery": "Branch retained. Unique code-bearing diff vs main (see code_files_differing); owner/integrator must diff, recover useful parts into an authoritative PR, or archive after per-file review. Do not delete by age/prefix."
+    }
+  ],
+  "summary": {
+    "archived_and_deleted": 36,
+    "preserved_unique_code": 21,
+    "total_reviewed": 57
+  }
+}

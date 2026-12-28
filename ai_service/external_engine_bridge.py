@@ -931,6 +931,18 @@ async def plan04_capabilities(include_unavailable: bool = True):
     return {"ok": True, "capabilities": _get_plan04_service().list_capabilities(include_unavailable=include_unavailable)}
 
 
+@app.get("/api/plan04/external-engines")
+async def plan04_external_engines():
+    """Optional real-binary engines (12.003): gmsh/ccx/ngspice availability.
+
+    Missing binaries are reported as unavailable; the base editor and the
+    built-in Plan 04 solvers do not depend on this optional profile.
+    """
+    from solvers.registry import external_engine_capabilities
+
+    return {"ok": True, "optional": True, "external_engines": external_engine_capabilities()}
+
+
 @app.post("/api/plan04/validate")
 async def plan04_validate(req: Plan04ValidateRequest):
     try:
@@ -1725,7 +1737,10 @@ async def telemetry_health():
 
 if __name__ == "__main__":
     import os as _os
-    _host = _os.environ.get("SZM_BRIDGE_HOST", "0.0.0.0")
+    # Loopback by default: the bridge can spawn external solvers and read/write
+    # files, so it must not be reachable from the local network unless a
+    # container deployment opts in explicitly with SZM_BRIDGE_HOST=0.0.0.0.
+    _host = _os.environ.get("SZM_BRIDGE_HOST", "127.0.0.1")
     _port = int(_os.environ.get("SZM_BRIDGE_PORT", "8003"))
     logger.info("Starting External Engine Bridge on %s:%d...", _host, _port)
     uvicorn.run(app, host=_host, port=_port)

@@ -1,0 +1,85 @@
+# Batch 12 submissions on current main (d460619d3b59452c34334a6e7846a3cb313b80fb) — read-only inspection
+
+## PR #182 (12.001)
+title: [12.001] Port isolated part/port library subset from PR #19
+head: ac8349666aae15a78649d15cab36f9a150a3168c on arena/92e7b727-szm-forge -> main
+draft: true  mergeable: MERGEABLE  files: 13  +3463/-0
+url: https://github.com/Enigmaticzain/szm_forge/pull/182
+merge-base with origin/main: d460619d3b59452c34334a6e7846a3cb313b80fb
+diff --stat BASE...HEAD:
+ CMakeLists.txt                        |   8 +
+ docs/mechanical/PART_PORT_CONTRACT.md | 269 ++++++++++
+ docs/reports/12.001/evidence.md       |  22 +
+ src/Mechanical/CMakeLists.txt         |  21 +
+ src/Mechanical/Compatibility.cpp      | 496 ++++++++++++++++++
+ src/Mechanical/Compatibility.hpp      | 120 +++++
+ src/Mechanical/Json.cpp               | 189 +++++++
+ src/Mechanical/Json.hpp               |  43 ++
+ src/Mechanical/Library.cpp            | 923 ++++++++++++++++++++++++++++++++++
+ src/Mechanical/Library.hpp            |  57 +++
+ src/Mechanical/Ports.cpp              | 419 +++++++++++++++
+ src/Mechanical/Ports.hpp              | 317 ++++++++++++
+ tests/test_mechanical_library.cpp     | 579 +++++++++++++++++++++
+ 13 files changed, 3463 insertions(+)
+commits:
+ac8349666 [12.001] Port isolated part/port library subset from PR #19
+return.json on head:
+ ABSENT
+
+## PR #183 (12.002)
+title: [12.002] Record redistribution rights for each part source
+head: c2dacbcb344e19ba4c6c63660e1148593400d4c2 on arena/c3460db5-szm-forge -> main
+draft: false  mergeable: MERGEABLE  files: 8  +1337/-7
+url: https://github.com/Enigmaticzain/szm_forge/pull/183
+merge-base with origin/main: d460619d3b59452c34334a6e7846a3cb313b80fb
+diff --stat BASE...HEAD:
+ cad_service/main.py                                | 132 +++++
+ cad_service/standard_parts.py                      | 566 +++++++++++++++++++++
+ data/knowledge/standards.json                      | 152 +++++-
+ docs/reports/12.002/return.json                    |  60 +++
+ tests/fixtures/part_sources/synthetic_allowed.txt  |   2 +
+ .../part_sources/synthetic_noncommercial.txt       |   2 +
+ tests/fixtures/part_sources/synthetic_unknown.txt  |   2 +
+ tests/test_part_source_rights.py                   | 428 ++++++++++++++++
+ 8 files changed, 1337 insertions(+), 7 deletions(-)
+commits:
+c2dacbcb3 Record 12.002 progress and next action
+48a16f972 [12.002] Record redistribution rights for each part source
+return.json on head:
+ status ready base d460619d3b59452c34334a6e7846a3cb313b80fb tested 48a16f972da8e5028d6be5ea233fbbce3ba32875
+ check results: ['pass', 'pass', 'pass', 'pass', 'pass', 'pass', 'pass']
+
+## PR #184 (12.005)
+title: [12.005] Independently audit a package before allowing physics
+head: 3e7ef884cf763bb6a439304c3e7afe416be1c7dc on arena/f89f32fc-szm-forge -> main
+draft: true  mergeable: MERGEABLE  files: 7  +3036/-0
+url: https://github.com/Enigmaticzain/szm_forge/pull/184
+merge-base with origin/main: d460619d3b59452c34334a6e7846a3cb313b80fb
+diff --stat BASE...HEAD:
+ ai_service/assets/qualification.py       | 2153 ++++++++++++++++++++++++++++++
+ docs/reports/12.005/overlay_replay.py    |  128 ++
+ docs/reports/12.005/owned_fixture.json   |   85 ++
+ docs/reports/12.005/provider_result.json |   67 +
+ docs/reports/12.005/registration.patch   |   65 +
+ docs/reports/12.005/return.json          |   78 ++
+ tests/test_asset_qualification.py        |  460 +++++++
+ 7 files changed, 3036 insertions(+)
+commits:
+3e7ef884c Record 12.005 blocked handoff
+9d620061e Implement independent asset qualification audit
+c8ab74b33 Add standalone qualification evidence artifacts
+return.json on head:
+ status blocked base d460619d3b59452c34334a6e7846a3cb313b80fb tested 9d620061ef5c474afed4d6c60dae2a1d721b25ea
+ check results: ['pass', 'not-run', 'pass', 'pass', 'pass', 'fail', 'pass', 'pass', 'pass', 'pass']
+
+## 11B.001 (PR #181) — the publication that issues batch 12's product
+head: 84ce20e0010675782e06fe41193ecc466686828d  draft: true  files: 358  +72588/-45
+url: https://github.com/Enigmaticzain/szm_forge/pull/181
+ status working base 6515c4fb1ff9a105d3aaec0c0aec6fb7a806c4bd tested 074d4221d86760e81a090548dc579f2dd58d30d5
+ results: {'pass': 47, 'fail': 1, 'skip': 2}
+ remaining: Measured on this Linux laptop: frozen package run 51720677573 downloaded and verified; archive 581dc93cbe859bcdeb264d3dfd1d68e8c2a01218501c4191a66a40b680985728; package/build SHA 17595262db7adf8ae2a820a47cc30a24401f3873; trusted UI digest cb65078e87ef2ed36ef11aee6a6c3c24e61f0f4aa505ae2f62a585e013bc0547 matched; smoke, corruption refusal and rollback passed; 11.008 2/2, 10.003 1/1 and 10.007 49/49 passed. Unresolved: 10.004 chat/superseded-request browser controls, 11.020 DOM surface-sample selector (script timed out after Chromium launched), 11.011 X1 missing-libGL negative control on a host with system libGL, live NVIDIA/SimReady provider access, and 11.024's historical published 10B handof
+
+## 12.003 and 12.004 submissions (searched every origin branch and every PR)
+PRs titled 12.003/12.004: none (gh pr list above shows 182/183/184 only)
+  12.003 return.json on any branch: no
+  12.004 return.json on any branch: no

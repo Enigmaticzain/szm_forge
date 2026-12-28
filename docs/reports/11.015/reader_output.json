@@ -1,0 +1,374 @@
+{
+  "task": "11.015",
+  "reader": "independent raw pxr script (this file) + product adapter import_usd_scene",
+  "environment": {
+    "python": "3.11.2",
+    "usd_core_version": "26.11"
+  },
+  "tolerance_m": 1e-05,
+  "stage_identity": {
+    "engineering_scale_y_up.usda": {
+      "report_sha256": "3da46872697bd583cf2eed2efa8799614d11c0e983757c5a0aedfbd84cfe06f6",
+      "fixture_sha256": "3da46872697bd583cf2eed2efa8799614d11c0e983757c5a0aedfbd84cfe06f6",
+      "byte_identical_to_owned_fixture": true
+    },
+    "engineering_scale_z_up_cm.usda": {
+      "report_sha256": "5a304d2a024aaaeac7cb7650e3b4a6656aa37387a1b0a95ecd1bbec96466317c",
+      "fixture_sha256": "5a304d2a024aaaeac7cb7650e3b4a6656aa37387a1b0a95ecd1bbec96466317c",
+      "byte_identical_to_owned_fixture": true
+    },
+    "missing_scale.usda": {
+      "report_sha256": "00f2a5052242b213aa6348ed60098aeee5fded5626a020d10c8f7287f62269f8",
+      "fixture_sha256": "00f2a5052242b213aa6348ed60098aeee5fded5626a020d10c8f7287f62269f8",
+      "byte_identical_to_owned_fixture": true
+    }
+  },
+  "independent_reader": {
+    "engineering_scale_y_up.usda": {
+      "stage_sha256": "3da46872697bd583cf2eed2efa8799614d11c0e983757c5a0aedfbd84cfe06f6",
+      "metersPerUnit_authored": true,
+      "metersPerUnit": 1.0,
+      "upAxis": "Y",
+      "occurrence_hierarchy": [
+        "/World",
+        "/World/Assembly",
+        "/World/Assembly/Occurrence",
+        "/World/Assembly/Occurrence/Visible",
+        "/World/Assembly/Occurrence/Collider"
+      ],
+      "prototype_tree": [
+        "/Prototypes",
+        "/Prototypes/Leaf",
+        "/Prototypes/Leaf/Visible",
+        "/Prototypes/Leaf/Collider",
+        "/Prototypes/Box"
+      ],
+      "occurrence_is_instance": true,
+      "occurrence_prototype_generated_normalized": "/__Prototype_N",
+      "occurrence_local_translation_stage_units": [
+        0.1,
+        0.02,
+        0.0
+      ],
+      "geometry": {
+        "/World/Assembly/Occurrence/Visible": {
+          "bounds_min_m": [
+            0.14999999776482587,
+            -0.05000000074505811,
+            -0.05000000149011613
+          ],
+          "bounds_max_m": [
+            0.4500000022351742,
+            0.05000000074505813,
+            0.1500000014901161
+          ],
+          "raw_stage_units_min": [
+            0.14999999776482587,
+            -0.05000000149011612,
+            -0.050000000745058094
+          ],
+          "raw_stage_units_max": [
+            0.4500000022351742,
+            0.1500000014901161,
+            0.050000000745058094
+          ]
+        },
+        "/World/Assembly/Occurrence/Collider": {
+          "bounds_min_m": [
+            0.24999999925494198,
+            -0.050000000745058074,
+            -7.450580680190557e-10
+          ],
+          "bounds_max_m": [
+            0.3500000007450581,
+            0.050000000745058094,
+            0.10000000074505808
+          ],
+          "raw_stage_units_min": [
+            0.24999999925494198,
+            -7.450580569168253e-10,
+            -0.050000000745058074
+          ],
+          "raw_stage_units_max": [
+            0.3500000007450581,
+            0.10000000074505806,
+            0.050000000745058074
+          ]
+        }
+      }
+    },
+    "engineering_scale_z_up_cm.usda": {
+      "stage_sha256": "5a304d2a024aaaeac7cb7650e3b4a6656aa37387a1b0a95ecd1bbec96466317c",
+      "metersPerUnit_authored": true,
+      "metersPerUnit": 0.01,
+      "upAxis": "Z",
+      "occurrence_hierarchy": [
+        "/World",
+        "/World/Assembly",
+        "/World/Assembly/Occurrence",
+        "/World/Assembly/Occurrence/Visible",
+        "/World/Assembly/Occurrence/Collider"
+      ],
+      "prototype_tree": [
+        "/Prototypes",
+        "/Prototypes/Leaf",
+        "/Prototypes/Leaf/Visible",
+        "/Prototypes/Leaf/Collider",
+        "/Prototypes/Box"
+      ],
+      "occurrence_is_instance": true,
+      "occurrence_prototype_generated_normalized": "/__Prototype_N",
+      "occurrence_local_translation_stage_units": [
+        10.0,
+        0.0,
+        2.0
+      ],
+      "geometry": {
+        "/World/Assembly/Occurrence/Visible": {
+          "bounds_min_m": [
+            0.15,
+            -0.05000000000000004,
+            -0.05
+          ],
+          "bounds_max_m": [
+            0.45,
+            0.05000000000000004,
+            0.15
+          ],
+          "raw_stage_units_min": [
+            15.0,
+            -5.0000000000000036,
+            -5.0
+          ],
+          "raw_stage_units_max": [
+            45.0,
+            5.0000000000000036,
+            15.0
+          ]
+        },
+        "/World/Assembly/Occurrence/Collider": {
+          "bounds_min_m": [
+            0.25,
+            -0.05000000000000001,
+            0.0
+          ],
+          "bounds_max_m": [
+            0.35000000000000003,
+            0.05000000000000001,
+            0.1
+          ],
+          "raw_stage_units_min": [
+            25.0,
+            -5.000000000000001,
+            0.0
+          ],
+          "raw_stage_units_max": [
+            35.0,
+            5.000000000000001,
+            10.0
+          ]
+        }
+      }
+    }
+  },
+  "adapter_reader": {
+    "engineering_scale_y_up.usda": {
+      "status": "complete",
+      "diagnostics": [],
+      "source": {
+        "metres_per_unit": 1.0,
+        "up": "Y",
+        "hand": "right"
+      },
+      "sha256": "3da46872697bd583cf2eed2efa8799614d11c0e983757c5a0aedfbd84cfe06f6",
+      "occurrence_path": "/World/Assembly/Occurrence",
+      "occurrence_parent": "/World/Assembly",
+      "prototype": "/Prototypes/Box",
+      "prototype_chain": [
+        "/Prototypes/Box",
+        "/Prototypes/Leaf"
+      ],
+      "translation_m": [
+        0.1,
+        4.440892098500626e-18,
+        0.02
+      ],
+      "rotation_xyzw": [
+        0.0,
+        1.570092458683775e-16,
+        0.7071067811865475,
+        0.7071067811865476
+      ],
+      "bounds": {
+        "/World/Assembly/Occurrence/Visible": {
+          "min_m": [
+            0.14999999776482587,
+            -0.05000000074505811,
+            -0.05000000149011613
+          ],
+          "max_m": [
+            0.4500000022351742,
+            0.05000000074505813,
+            0.1500000014901161
+          ]
+        },
+        "/World/Assembly/Occurrence/Collider": {
+          "min_m": [
+            0.24999999925494198,
+            -0.050000000745058074,
+            -7.450580680190557e-10
+          ],
+          "max_m": [
+            0.3500000007450581,
+            0.050000000745058094,
+            0.10000000074505808
+          ]
+        }
+      }
+    },
+    "engineering_scale_z_up_cm.usda": {
+      "status": "complete",
+      "diagnostics": [],
+      "source": {
+        "metres_per_unit": 0.01,
+        "up": "Z",
+        "hand": "right"
+      },
+      "sha256": "5a304d2a024aaaeac7cb7650e3b4a6656aa37387a1b0a95ecd1bbec96466317c",
+      "occurrence_path": "/World/Assembly/Occurrence",
+      "occurrence_parent": "/World/Assembly",
+      "prototype": "/Prototypes/Box",
+      "prototype_chain": [
+        "/Prototypes/Box",
+        "/Prototypes/Leaf"
+      ],
+      "translation_m": [
+        0.1,
+        0.0,
+        0.02
+      ],
+      "rotation_xyzw": [
+        0.0,
+        0.0,
+        0.7071067811865475,
+        0.7071067811865476
+      ],
+      "bounds": {
+        "/World/Assembly/Occurrence/Visible": {
+          "min_m": [
+            0.15,
+            -0.05000000000000004,
+            -0.05
+          ],
+          "max_m": [
+            0.45,
+            0.05000000000000004,
+            0.15
+          ]
+        },
+        "/World/Assembly/Occurrence/Collider": {
+          "min_m": [
+            0.25,
+            -0.05000000000000001,
+            0.0
+          ],
+          "max_m": [
+            0.35000000000000003,
+            0.05000000000000001,
+            0.1
+          ]
+        }
+      }
+    }
+  },
+  "comparisons": [
+    {
+      "label": "independent Y-up vs Z-up visible world bounds",
+      "max_abs_diff_m": 2.235174212383839e-09,
+      "max_abs_diff_mm": 2.235174212383839e-06,
+      "tolerance_m": 1e-05,
+      "within_0.01mm": true
+    },
+    {
+      "label": "independent Y-up vs Z-up collider world bounds",
+      "max_abs_diff_m": 7.450580846724009e-10,
+      "max_abs_diff_mm": 7.450580846724009e-07,
+      "tolerance_m": 1e-05,
+      "within_0.01mm": true
+    },
+    {
+      "label": "independent Y-up vs analytic oracle visible bounds",
+      "max_abs_diff_m": 2.235174212383839e-09,
+      "max_abs_diff_mm": 2.235174212383839e-06,
+      "tolerance_m": 1e-05,
+      "within_0.01mm": true
+    },
+    {
+      "label": "independent Y-up vs analytic oracle collision bounds",
+      "max_abs_diff_m": 7.450581263057643e-10,
+      "max_abs_diff_mm": 7.450581263057643e-07,
+      "tolerance_m": 1e-05,
+      "within_0.01mm": true
+    },
+    {
+      "label": "independent Z-up vs analytic oracle visible bounds",
+      "max_abs_diff_m": 3.469446951953614e-17,
+      "max_abs_diff_mm": 3.469446951953614e-14,
+      "tolerance_m": 1e-05,
+      "within_0.01mm": true
+    },
+    {
+      "label": "independent Z-up vs analytic oracle collision bounds",
+      "max_abs_diff_m": 5.551115123125783e-17,
+      "max_abs_diff_mm": 5.551115123125783e-14,
+      "tolerance_m": 1e-05,
+      "within_0.01mm": true
+    },
+    {
+      "label": "adapter vs independent engineering_scale_y_up.usda visible bounds",
+      "max_abs_diff_m": 0.0,
+      "max_abs_diff_mm": 0.0,
+      "tolerance_m": 1e-05,
+      "within_0.01mm": true
+    },
+    {
+      "label": "adapter vs independent engineering_scale_y_up.usda collider bounds",
+      "max_abs_diff_m": 0.0,
+      "max_abs_diff_mm": 0.0,
+      "tolerance_m": 1e-05,
+      "within_0.01mm": true
+    },
+    {
+      "label": "adapter vs independent engineering_scale_z_up_cm.usda visible bounds",
+      "max_abs_diff_m": 0.0,
+      "max_abs_diff_mm": 0.0,
+      "tolerance_m": 1e-05,
+      "within_0.01mm": true
+    },
+    {
+      "label": "adapter vs independent engineering_scale_z_up_cm.usda collider bounds",
+      "max_abs_diff_m": 0.0,
+      "max_abs_diff_mm": 0.0,
+      "tolerance_m": 1e-05,
+      "within_0.01mm": true
+    }
+  ],
+  "negative_control_missing_scale": {
+    "stage": "missing_scale.usda",
+    "independent_reader": {
+      "metersPerUnit_authored": false,
+      "usd_fallback_metersPerUnit": 0.01,
+      "note": "OpenUSD silently supplies 0.01 here; a reader assuming it would size the 100-unit cube as 1 m with no warning."
+    },
+    "adapter": {
+      "status": "review_required",
+      "diagnostics": [
+        "missing_meters_per_unit_metadata"
+      ],
+      "occurrences": 0
+    },
+    "rejected": true
+  },
+  "verdict": "PASS",
+  "failures": []
+}

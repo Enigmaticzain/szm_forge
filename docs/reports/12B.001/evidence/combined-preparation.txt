@@ -1,0 +1,32 @@
+# Local test combination for batch 12 (preparation only; no issued product exists)
+worktree: /tmp/wt-12002 (detached; no branch created)
+
+## base
+d460619d3b59452c34334a6e7846a3cb313b80fb (current origin/main; all three submissions share this merge base)
+
+## applied deltas (each generated with git diff BASE...PR_HEAD, applied in order)
+1. 12.002 tested tree: git worktree add --detach ... 48a16f972da8e5028d6be5ea233fbbce3ba32875
+2. git apply 12001.patch  (git diff d460619...origin/pr/182)  -> clean
+3. git apply 12005.patch  (git diff d460619...origin/pr/184)  -> clean (7 blank context lines warn as trailing whitespace)
+
+## combination commits (local objects, not pushed, no branch)
+baseline, as submitted:      caf828ccdab2fcbb285d29d7cd90b763676fcf75
+with proposed 12.002 repair: 28aa83471ac7d0bcb09ab3f964cb6c9c34ae6878
+
+## combined test result on the baseline combination caf828ccdab2fcbb285d29d7cd90b763676fcf75
+49 passed (tests/test_part_source_rights.py 23 + tests/test_asset_qualification.py 26), 1 warning in 1.05s
+
+## combined regressions on the baseline combination
+tests/test_asset_permissions.py:        19 passed in 0.06s
+tests/test_cad_catalog_contract.py:     13 passed, 51 subtests passed in 80.97s (77 pre-existing shapely warnings)
+
+## git diff --check on the baseline combination
+docs/reports/12.005/registration.patch:5: trailing whitespace.
++
+docs/reports/12.005/registration.patch:15: trailing whitespace.
+(exit 2: the blocked 12.005 registration.patch artifact carries trailing spaces on blank context lines)
+
+## C++ mechanical library in the combination
+g++ -std=c++20 -O1 -Wall -Wextra -I src -I <vendored nlohmann 3.11.3 header> src/Mechanical/{Ports,Compatibility,Json,Library}.cpp tests/test_mechanical_library.cpp
+build exit 0, no warnings; run: === 425 checks, 0 failures ===
+NOTE: root CMake configure is unavailable here (no cmake/ctest, no X11 dev headers); CI 'Build C++ Engine' is the authoritative build for the CMake stanza and it passes on PR #182.

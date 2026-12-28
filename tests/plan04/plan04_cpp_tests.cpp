@@ -533,6 +533,13 @@ static void TestCalculiXWrappers() {
 
     CalculiXThermalSolver thm;
     CalculiXThermalConfig tc;
+    // Hermetic engine absence: the checks below target the fail-closed and
+    // analytical-slab paths. CI now installs CalculiX in this same job (for
+    // the external-solver stage), and FindCalculiXOnPath only searches PATH,
+    // so hide any host ccx while they run and restore it afterwards.
+    const char* savedPath = std::getenv("PATH");
+    const std::string savedPathCopy = savedPath ? savedPath : "";
+    setenv("PATH", "/nonexistent-szm-plan04", 1);
     CHECK(!thm.RunThermalAnalysis(tc).success, "Thermal without CalculiX and without slab opt-in fails closed");
     const std::string deck = thm.GenerateThermalInputFile(tc);
     CHECK(deck.find("*NSET, NSET=NALL") != std::string::npos, "CalculiX thermal deck defines required NSET=NALL");
@@ -549,6 +556,7 @@ static void TestCalculiXWrappers() {
     tr = thm.SolveAnalytical(tc);
     // RunThermalAnalysis applies danger evaluation; SolveAnalytical leaves it to caller/RunThermalAnalysis.
     auto tr2 = thm.RunThermalAnalysis(tc);
+    if (savedPath) setenv("PATH", savedPathCopy.c_str(), 1); else unsetenv("PATH");
     if (tr2.success) {
         CHECK(tr2.dangerEvaluated && tr2.isDangerous, "Explicit maxServiceTemperatureC=25.1 C flags 25.2 C as dangerous");
     }

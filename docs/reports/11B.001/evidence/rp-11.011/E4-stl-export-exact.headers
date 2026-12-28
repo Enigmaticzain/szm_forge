@@ -1,0 +1,12 @@
+date: Fri, 25 Dec 2026 03:53:52 GMT
+server: uvicorn
+content-disposition: attachment; filename="szm-part.stl"
+x-szm-source-revision-key: unsaved
+x-szm-mesh-cache: MISS
+x-szm-mesh-cache-limit: 67108864
+x-szm-kernel: opencascade
+x-szm-geometry-representation: tessellated_from_exact_brep
+content-length: 684
+content-type: model/stl
+vary: Origin
+Connection: close

@@ -53,12 +53,15 @@ import { LoginScreen } from './components/LoginScreen';
 import { KnowledgeWorkspace } from './components/KnowledgeWorkspace';
 import { RoboticsWorkspace } from './components/RoboticsWorkspace';
 import { VirtualWorkshop } from './components/VirtualWorkshop';
+import { LibraryShelf, type LibraryInsertRequest } from './components/assets/LibraryShelf';
 
 const ModernApp: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [showNotifications, setShowNotifications] = useState(false);
   const [showSettings, setShowSettings] = useState(false);
   const [showWorkspaces, setShowWorkspaces] = useState(false);
+  const [showLibraryShelf, setShowLibraryShelf] = useState(false);
+  const [libraryInsertions, setLibraryInsertions] = useState<string[]>([]);
   const store = useForgeStore();
   const { addEvent } = useSessionEvents();
   const { user, logout } = useAuth();
@@ -404,6 +407,44 @@ const ModernApp: React.FC = () => {
     }
   }, [applyDxfImport, importFile, setBodyParts, store]);
 
+
+  // 12.004: insert a staged library asset as a placed scene occurrence.
+  // The occurrence id is the shelf-minted stable identity; the source identity rides in
+  // the part name so a reopened project still shows which library source
+  // each occurrence came from. Undo removes exactly that occurrence.
+  const handleLibraryInsert = useCallback(
+    (request: LibraryInsertRequest) => {
+      setBodyParts(prev => [
+        ...prev,
+        {
+          id: request.occurrenceId,
+          name: `${request.preview.package_id} (${request.occurrenceId})`,
+          type: 'box' as const,
+          lengthUnit: 'm' as const,
+          position: request.position,
+          size: { x: 0.047, y: 0.047, z: 0.014 },
+          bendAngle: 0,
+        },
+      ]);
+      setLibraryInsertions(prev => [...prev, request.occurrenceId]);
+      store.showToast(`Inserted ${request.preview.package_id} from ${request.sourceId}`);
+      addEvent(
+        'import',
+        `Library insert: ${request.occurrenceId} from ${request.sourceId}`,
+        'success',
+      );
+    },
+    [addEvent, setBodyParts, store],
+  );
+
+  const handleLibraryUndo = useCallback(
+    (occurrenceId: string) => {
+      setBodyParts(prev => prev.filter(part => part.id !== occurrenceId));
+      setLibraryInsertions(prev => prev.filter(id => id !== occurrenceId));
+    },
+    [setBodyParts],
+  );
+
   const partStress = Object.fromEntries(parts.map(p => [p.name, p.stressRatio]));
   const hasModel = (project?.hasFurniture && parts.length > 0) || members.length > 0 || bodyParts.length > 0;
 
@@ -683,6 +724,31 @@ const ModernApp: React.FC = () => {
         showAIPanel={store.showAIPanel}
         notificationCount={3}
       />
+
+
+      <div className="flex items-center gap-2 px-3 py-1 border-b border-white/10">
+        <button
+          type="button"
+          aria-label="Toggle asset library"
+          aria-expanded={showLibraryShelf}
+          onClick={() => setShowLibraryShelf(v => !v)}
+          className="px-2 py-1 text-xs rounded bg-white/10 hover:bg-white/20"
+        >
+          Asset library
+        </button>
+        {libraryInsertions.length > 0 ? (
+          <span className="text-xs opacity-70">
+            {libraryInsertions.length} library occurrence{libraryInsertions.length === 1 ? '' : 's'} placed
+          </span>
+        ) : null}
+      </div>
+      {showLibraryShelf ? (
+        <LibraryShelf
+          onInsert={handleLibraryInsert}
+          onUndoInsert={handleLibraryUndo}
+          canUndo={libraryInsertions.length > 0}
+        />
+      ) : null}
 
       <div className="flex-1 flex flex-col overflow-hidden min-h-0">
         <div key={projectViewVersion} className="flex-1 flex overflow-hidden min-h-0">{renderMainContent()}</div>

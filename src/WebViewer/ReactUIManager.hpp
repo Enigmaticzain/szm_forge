@@ -2,6 +2,7 @@
 
 #include <string>
 #include <memory>
+#include <sys/types.h>
 
 namespace SZM::WebViewer {
 
@@ -55,11 +56,24 @@ namespace SZM::WebViewer {
         ReactUIManager() = default;
         ~ReactUIManager() = default;
 
+        // Bounded readiness probe: true only when 127.0.0.1:5173 answers
+        // HTTP 200 with this application's own index (title + root div).
+        // A live process, a busy port or another server's page is not
+        // readiness. See ReactUIManager.cpp.
+        bool ProbeDevServer();
+        // Poll until ProbeDevServer() succeeds or the child exits or the
+        // deadline passes. Returns false (and reaps the child) on any
+        // startup failure, early termination or wrong-server response.
+        bool WaitForDevServer(pid_t pid);
+        // Signal exactly *pid* (never by name) and reap it.
+        void TerminateDevServer(pid_t pid);
+
         std::string m_UIPath;
         std::string m_BuildPath = "dist";
         std::string m_UIURL = "http://127.0.0.1:5173";
         bool m_Available = false;
         bool m_DevServerRunning = false;
+        pid_t m_DevServerPid = -1;
     };
 
 } // namespace SZM::WebViewer

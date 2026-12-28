@@ -1,0 +1,46 @@
+# Dependabot configuration — scoped to maintained ecosystems only.
+# Vendor/reference trees under codes/ and external*/ are intentionally excluded:
+# they are pinned upstream snapshots, not dependencies this repository maintains.
+# See docs/development/REPOSITORY_GOVERNANCE.md (2026-12-26 audit).
+version: 2
+updates:
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+    open-pull-requests-limit: 5
+    labels:
+      - "security"
+  - package-ecosystem: "pip"
+    directory: "/ai_service"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+    open-pull-requests-limit: 5
+    labels:
+      - "security"
+  - package-ecosystem: "pip"
+    directory: "/cad_service"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+    open-pull-requests-limit: 3
+    labels:
+      - "security"
+  - package-ecosystem: "npm"
+    directory: "/new ui"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+    open-pull-requests-limit: 5
+    labels:
+      - "security"
+  - package-ecosystem: "npm"
+    directory: "/webui"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+    open-pull-requests-limit: 3
+    labels:
+      - "security"

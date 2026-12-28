@@ -1,0 +1,64 @@
+{
+  "productCheckouts": {
+    "productTree": "/tmp/szm-product-11.012",
+    "productHead": "6515c4fb1ff9a105d3aaec0c0aec6fb7a806c4bd",
+    "productPorcelain": "",
+    "diffVs6515c4fbOutsideReport": "",
+    "issuedSet11Source": "6515c4fb1ff9a105d3aaec0c0aec6fb7a806c4bd",
+    "distinctLinuxPackageSourceNotRunHere": "b820db30d80e690c9a2c93386ebfff835a00dc05"
+  },
+  "platform": {
+    "system": "Linux",
+    "release": "6.1.158+",
+    "machine": "x86_64",
+    "python": "3.11.2",
+    "pythonBuild": "CPython"
+  },
+  "cadStack": {
+    "cadquery": "2.8.0",
+    "OCP": "7.9.3.1",
+    "kernelReported": "OpenCascade_GProp / exact_brep"
+  },
+  "sidecarHealth8010": {
+    "status": "healthy",
+    "service": "SZM_CAD_Kernel",
+    "kernel": "opencascade",
+    "detail": "OpenCascade (OCP) via cadquery 2.8.0",
+    "step_capable": true,
+    "units": "mm",
+    "standard_parts": 15,
+    "kernel_identity": {
+      "name": "opencascade_via_cadquery",
+      "selected_backend": "opencascade",
+      "representation": "exact_brep",
+      "exact_brep_available": true,
+      "step_capable": true,
+      "step_round_trip_qualified": true,
+      "cadquery_version": "2.8.0",
+      "ocp_package_version": "7.9.3.1.1",
+      "ocp_runtime_version": "7.9.3.1",
+      "import_error": null
+    },
+    "capabilities": {
+      "exact_brep": true,
+      "step_export": true,
+      "step_round_trip": true,
+      "mesh_export": true,
+      "mesh_fallback": true,
+      "mass_properties_exact": true,
+      "mass_properties_mesh_fallback": true
+    },
+    "representation": "exact_brep"
+  },
+  "runtimes": {
+    "node": "v22.22.3",
+    "chromium": "Chromium 158.0.8127.0",
+    "webglMode": "ANGLE SwiftShader software WebGL2 (--use-gl=angle --use-angle=swiftshader --enable-unsafe-swiftshader), VK_ICD_FILENAMES=/tmp/chromium-webgl/vk_swiftshader_icd.json; host libGL provided via GL stub for Python OCP import",
+    "packagesLicenseNote": "Chromium/SwiftShader runtime obtained from npm @sparticuz/chromium@158.0.1 (MIT license, Copyright (c) 2018 Alix Axel, (c) 2022 Kyle McNally); used locally in /tmp only as test runtime, never committed or redistributed."
+  },
+  "playwrightPin": {
+    "commit": "bc164873ac80976fdef1f27fa9ca05a376ab712b",
+    "license": "Apache-2.0",
+    "use": "Called Playwright test API (@playwright/test chromium/locator/tracing.start) via node_modules in new ui; no external Playwright source copied into repository."
+  }
+}

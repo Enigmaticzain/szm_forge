@@ -1,0 +1,4 @@
+command: bash docs/reports/11.011/replay.sh <evidence-dir>
+result: FAIL 1 environment negative control
+observed: exact/mesh selection, STEP/STL exports, occupied-port, absent-service and mesh/exact requirement gates passed; X1 failed because system libGL is present and CadQuery imports without the deliberate missing-libGL control
+required retest: host with libGL absent and exact runtime isolated by .glstub

@@ -1,0 +1,66 @@
+{
+  "build": {
+    "artifact_url": "https://github.com/Enigmaticzain/szm_forge/actions/runs/50378905011/artifacts/17266345051",
+    "build_id": "b820db30d80e690c9a2c93386ebfff835a00dc05",
+    "built_from": "b820db30d80e690c9a2c93386ebfff835a00dc05",
+    "candidate_sha": "b820db30d80e690c9a2c93386ebfff835a00dc05",
+    "job_code": "set10B/linux-x86_64/tar.gz",
+    "ledger": "/home/user/szm_forge/docs/reports/11.003/build-ledger.json",
+    "package_sha256": "b4e4c1a6b27f3aee1590c71d85a8c5e57729e683e6362904b38ebd4e322003bd",
+    "ui_digest": "5319ecf66bc6d504b97442b4c7d81365aad42bc566fd0271fd902a15c002f1c0"
+  },
+  "check": "F28",
+  "decision": "candidate",
+  "evidence_links": [],
+  "failures": [
+    "package: no --package was supplied: the downloaded build was not inspected",
+    "connected: no connected starter evidence was supplied; the service-on replay did not run",
+    "service_off: no service_off starter evidence was supplied; the service-off replay did not run"
+  ],
+  "job": "11.003",
+  "note": "candidate only: an independent reviewer must reproduce every observation and the release owner decides promotion",
+  "observations": [
+    {
+      "build_id": null,
+      "candidate_sha": null,
+      "description": "package digest, candidate SHA, UI digest and build id agree",
+      "gate": "package",
+      "id": "package",
+      "package_sha256": null,
+      "satisfied": false,
+      "served_ui_digest": null,
+      "source": "package",
+      "status": "unavailable"
+    },
+    {
+      "description": "strict connected replay on this exact build",
+      "gate": "connected",
+      "id": "connected",
+      "satisfied": false,
+      "source": "connected",
+      "status": "unavailable"
+    },
+    {
+      "description": "service-off replay on this exact build",
+      "gate": "service_off",
+      "id": "service_off",
+      "satisfied": false,
+      "source": "service_off",
+      "status": "unavailable"
+    }
+  ],
+  "order": 10,
+  "promotion": "withheld",
+  "receiving_tasks": [
+    "10.002",
+    "10.023",
+    "10.024"
+  ],
+  "reviewer": "independent package verifier (11.003, this run)",
+  "schema": "szm-forge-starter-receipt-candidate/v1",
+  "self_approved": false,
+  "severity": "release-blocker",
+  "status": "withheld",
+  "title": "The integrated product matches the measured checks",
+  "unevidenced": []
+}

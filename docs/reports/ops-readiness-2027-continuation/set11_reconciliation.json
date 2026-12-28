@@ -1,0 +1,1284 @@
+{
+ "read_at": "2026-12-23T11:36Z",
+ "main": "d460619d3b59452c34334a6e7846a3cb313b80fb",
+ "issued_base": "6515c4fb1ff9a105d3aaec0c0aec6fb7a806c4bd",
+ "ledger_active": false,
+ "receipts": 0,
+ "open_prs": 25,
+ "missing": [
+  "11.001",
+  "11.016",
+  "11.018"
+ ],
+ "duplicates": {
+  "11.004": [
+   121,
+   149
+  ],
+  "11.005": [
+   123,
+   147
+  ],
+  "11.006": [
+   122,
+   146
+  ],
+  "11.010": [
+   126,
+   148
+  ]
+ },
+ "published": [],
+ "assignments": {
+  "11.001": [],
+  "11.002": [
+   {
+    "number": 150,
+    "branch": "arena/f4cc99dd-szm-forge",
+    "head": "76a8cb5b853df1c1ec9ef4a843e1b25673fcdd5e",
+    "draft": true,
+    "target": "main",
+    "created": "2026-12-21T16:58:43Z",
+    "updated": "2026-12-21T16:58:43Z",
+    "mergeable": "MERGEABLE",
+    "commits": 2,
+    "comments": 0,
+    "reviews": 0,
+    "fork_point": "d460619d3b59452c34334a6e7846a3cb313b80fb",
+    "contains_source": true,
+    "files": 6,
+    "product_files": [
+     "ai_service/assets/registry.py",
+     "ai_service/assets/routes.py",
+     "tests/test_asset_registry.py"
+    ],
+    "failing_checks": [],
+    "dispatch": "working",
+    "status": "working",
+    "base": "6515c4fb1ff9a105d3aaec0c0aec6fb7a806c4bd",
+    "tested": "96c253def3864d6676f1b7a9b3c74343503170c1",
+    "owner": "arena/f4cc99dd-szm-forge (agent worker)",
+    "next_owner": "Independent reviewer for 11.002 (clean-state replay of the four criteria rows); afterwards the 11B.001 integrator for the main.py registration hunk once all Set 11 workers return.",
+    "remaining": "C2 independent replay on the combined SHA from clean state (requested via scripts/finish.py 11.002; PR kept in draft until then). Integration: apply docs/reports/11.002/registration.patch to ai_service/main.py after checking for concurrent main.py changes. Live provider access and the pre-existing CAD-suite failures stay outside this assignment's evidence.",
+    "results": {
+     "not-run": 1,
+     "pass": 11
+    },
+    "brief_rows": {
+     "[C1]": [
+      "pass"
+     ],
+     "[C2]": [
+      "not-run"
+     ],
+     "[C3]": [
+      "pass"
+     ],
+     "[negative]": [
+      "pass"
+     ]
+    },
+    "schema": null,
+    "coverage": "not ready",
+    "history": null,
+    "ownership": "not ready"
+   }
+  ],
+  "11.003": [
+   {
+    "number": 134,
+    "branch": "arena/9b7cc572-szm-forge",
+    "head": "6322ede5cdaffec411adc5efad1ad71d7affaf0a",
+    "draft": true,
+    "target": "main",
+    "created": "2026-12-20T11:03:33Z",
+    "updated": "2026-12-20T11:04:10Z",
+    "mergeable": "MERGEABLE",
+    "commits": 5,
+    "comments": 0,
+    "reviews": 0,
+    "fork_point": "6515c4fb1ff9a105d3aaec0c0aec6fb7a806c4bd",
+    "contains_source": true,
+    "files": 25,
+    "product_files": [
+     "scripts/verify_starter_package.py",
+     "tests/test_starter_package.py"
+    ],
+    "failing_checks": [],
+    "dispatch": "blocked",
+    "status": "blocked",
+    "base": "6515c4fb1ff9a105d3aaec0c0aec6fb7a806c4bd",
+    "tested": "cba1081c2237e1acd81937f370292ce654eab12d",
+    "owner": "Independent package verifier",
+    "next_owner": "Independent reviewer with normal egress and a browser (or the owner of the pinned bytes), then the release owner for any promotion. This author never approves this work.",
+    "remaining": "Three checks are unrun and stay visible in the verdict: the package identity on the downloaded bytes, the strict service-on replay (must be 4 passes, 0 failures, 0 skips) and the service-off degradation replay (1 pass, 0 failures, 0 skips). The supplemental observations for the non-starter checks (R18-*, R20-unit, R21-*, R22-*, R23-offset, R24-*, R25-*, R26-*) are not filled yet and leave their receipts withheld by design. The CAD contract suite and native tests were not run (no exact kernel or toolchain here). The local-checkout fallback is labelled and closes nothing.",
+    "results": {
+     "not-run": 3,
+     "pass": 6,
+     "skip": 1
+    },
+    "brief_rows": {
+     "[C1]": [
+      "missing"
+     ],
+     "[C2]": [
+      "missing"
+     ],
+     "[C3]": [
+      "missing"
+     ],
+     "[negative]": [
+      "missing"
+     ]
+    },
+    "schema": null,
+    "coverage": "not ready",
+    "history": null,
+    "ownership": "not ready"
+   }
+  ],
+  "11.004": [
+   {
+    "number": 121,
+    "branch": "arena/563735a3-szm-forge",
+    "head": "940d3da9fea9c1f136c4c4d2ab1912640fcc9cfa",
+    "draft": true,
+    "target": "main",
+    "created": "2026-12-20T10:55:33Z",
+    "updated": "2026-12-21T16:46:58Z",
+    "mergeable": "MERGEABLE",
+    "commits": 1,
+    "comments": 1,
+    "reviews": 0,
+    "fork_point": "6515c4fb1ff9a105d3aaec0c0aec6fb7a806c4bd",
+    "contains_source": true,
+    "files": 1,
+    "product_files": [],
+    "failing_checks": [],
+    "dispatch": "blocked",
+    "status": "blocked",
+    "base": "6515c4fb1ff9a105d3aaec0c0aec6fb7a806c4bd",
+    "tested": "6515c4fb1ff9a105d3aaec0c0aec6fb7a806c4bd",
+    "owner": "Mechanical pattern reviewer (repository agent)",
+    "next_owner": "10B integrator/plan owner to publish the tested product and handoff; then the 11.004 reviewer (or a different independent reviewer for acceptance replay).",
+    "remaining": "Not run: exact published 10B product verification; two- and four-occurrence replay; 90-degree angular spacing; pitch change 40 mm to 45 mm; suppression resulting quantity one; source/first occurrence ID stability; undo and reopen identity; independent clean-state reviewer replay. Reviewer has not measured any values or IDs. The issued approved product SHA is listed by plan but is not released as a working product; do not substitute it without owner/dispatcher confirmation.",
+    "results": {
+     "fail": 3,
+     "not-run": 1,
+     "pass": 1
+    },
+    "brief_rows": {
+     "[C1]": [
+      "missing"
+     ],
+     "[C2]": [
+      "missing"
+     ],
+     "[C3]": [
+      "missing"
+     ],
+     "[negative]": [
+      "missing"
+     ]
+    },
+    "schema": null,
+    "coverage": "not ready",
+    "history": null,
+    "ownership": "not ready"
+   },
+   {
+    "number": 149,
+    "branch": "arena/40bfa3a5-szm-forge",
+    "head": "567f07fcc151427e039639bcfe6c30db30b5d95a",
+    "draft": true,
+    "target": "main",
+    "created": "2026-12-21T16:21:15Z",
+    "updated": "2026-12-21T16:49:54Z",
+    "mergeable": "MERGEABLE",
+    "commits": 4,
+    "comments": 1,
+    "reviews": 0,
+    "fork_point": "d460619d3b59452c34334a6e7846a3cb313b80fb",
+    "contains_source": true,
+    "files": 4,
+    "product_files": [],
+    "failing_checks": [],
+    "dispatch": "working",
+    "status": "working",
+    "base": "6515c4fb1ff9a105d3aaec0c0aec6fb7a806c4bd",
+    "tested": "eba95e541d33ffb6112f2480737a24be11c4540d",
+    "owner": "Mechanical pattern reviewer (repository agent)",
+    "next_owner": "Independent reviewer (a different session/account) to replay docs/reports/11.004/replay_pattern.py on this PR head and record the [C2] result; browser/laptop cases to the laptop reviewer; Set 11 combination to the 11B.001 integrator once all workers return.",
+    "remaining": "[C2] not run: a different reviewer must repeat the same clean-state fixture on this head (self-review is prohibited) - exact command in resume; requested on the PR. Browser UI replay of the CadWorkbench mount controls (Insert plate with linked bolts -> linear 2 -> polar 4 -> pitch 45 -> suppress -> Undo mounting edit) not run: no Chromium/libnss3/libnspr4 and no packaged dashboard in this sandbox; next owner: laptop reviewer per docs/engineering/reviews/SET_11.md. Full-suite optional dependencies (networkx, mujoco, pxr) and Python 3.12-only installer tests were not run green here (see defects). Local cmake/ctest profile not run (cmake missing); CI integration.yml covers it on this PR. STEP-export-specific checks are outside this brief's prove line. No hardware, safety, supplier-rights or release claim is made by this return.",
+    "results": {
+     "fail": 1,
+     "not-run": 2,
+     "pass": 9,
+     "skip": 1
+    },
+    "brief_rows": {
+     "[C1]": [
+      "pass"
+     ],
+     "[C2]": [
+      "not-run"
+     ],
+     "[C3]": [
+      "pass"
+     ],
+     "[negative]": [
+      "pass"
+     ]
+    },
+    "schema": null,
+    "coverage": "not ready",
+    "history": null,
+    "ownership": "not ready"
+   }
+  ],
+  "11.005": [
+   {
+    "number": 123,
+    "branch": "arena/b15d57af-szm-forge",
+    "head": "b67b346130e13e50185b1fea537e7637dff97aee",
+    "draft": true,
+    "target": "main",
+    "created": "2026-12-20T10:56:28Z",
+    "updated": "2026-12-20T10:56:35Z",
+    "mergeable": "MERGEABLE",
+    "commits": 1,
+    "comments": 0,
+    "reviews": 0,
+    "fork_point": "6515c4fb1ff9a105d3aaec0c0aec6fb7a806c4bd",
+    "contains_source": true,
+    "files": 2,
+    "product_files": [],
+    "failing_checks": [],
+    "dispatch": "blocked",
+    "status": "blocked",
+    "base": "6515c4fb1ff9a105d3aaec0c0aec6fb7a806c4bd",
+    "tested": "6515c4fb1ff9a105d3aaec0c0aec6fb7a806c4bd",
+    "owner": "Unit exchange reviewer",
+    "next_owner": "10B.001 integration lead to publish the approved handoff, then the 11.005 unit exchange reviewer; independent reviewer for acceptance",
+    "remaining": "Not run: live browser workflow; 100 mm manual-object retention; imported 10 mm = 0.01 m through USD export; 50 mm move = 0.05 m at stable IDs; save/reopen; USDA bytes and independent parsing; stale/corrupt/cancelled import non-mutation. Consequently no export file, byte digest, parsed USDA values, or stable-ID comparison is available. Independent acceptance review is also not run. Do not mark ready until all are replayed on the issued batch-11 product and a different reviewer compares the exported units and stored values.",
+    "results": {
+     "fail": 2,
+     "not-run": 3,
+     "pass": 3
+    },
+    "brief_rows": {
+     "[C1]": [
+      "missing"
+     ],
+     "[C2]": [
+      "missing"
+     ],
+     "[C3]": [
+      "missing"
+     ],
+     "[negative]": [
+      "missing"
+     ]
+    },
+    "schema": null,
+    "coverage": "not ready",
+    "history": null,
+    "ownership": "not ready"
+   },
+   {
+    "number": 147,
+    "branch": "arena/b7ef90c8-szm-forge",
+    "head": "c28045fe7e53a2c8f5ca5ebf84380d7267d77a84",
+    "draft": true,
+    "target": "main",
+    "created": "2026-12-21T15:40:14Z",
+    "updated": "2026-12-21T15:40:14Z",
+    "mergeable": "MERGEABLE",
+    "commits": 3,
+    "comments": 0,
+    "reviews": 0,
+    "fork_point": "d460619d3b59452c34334a6e7846a3cb313b80fb",
+    "contains_source": true,
+    "files": 13,
+    "product_files": [],
+    "failing_checks": [],
+    "dispatch": "blocked",
+    "status": "blocked",
+    "base": "6515c4fb1ff9a105d3aaec0c0aec6fb7a806c4bd",
+    "tested": "6515c4fb1ff9a105d3aaec0c0aec6fb7a806c4bd",
+    "owner": "Unit exchange reviewer (11.005 replay author; independent reviewer still required)",
+    "next_owner": "Independent reviewer with a browser-capable environment (distinct from this replay author), then the delegated integrator via scripts/finish.py on the reviewed head; batch lead to close superseded draft PR #123 once this branch's PR is the surviving [11.005].",
+    "remaining": "Not run: live-browser DOM replay of cad-units-usd.spec.ts and open-example.spec.ts (including the unsaved-changes cancel dialog) in a real Chromium, and independent-reviewer acceptance (C2). Consequently criteria C3 is marked not-run as a whole: its corrupt-import half passed at product-module level (6/6 rejected, prior hash unchanged) but the browser cancel dialog half has no evidence. Everything else (values, IDs, USD bytes, both independent parsers, 101 regression tests) passed.",
+    "results": {
+     "not-run": 3,
+     "pass": 6
+    },
+    "brief_rows": {
+     "[C1]": [
+      "pass"
+     ],
+     "[C2]": [
+      "not-run"
+     ],
+     "[C3]": [
+      "not-run"
+     ],
+     "[negative]": [
+      "pass"
+     ]
+    },
+    "schema": null,
+    "coverage": "not ready",
+    "history": null,
+    "ownership": "not ready"
+   }
+  ],
+  "11.006": [
+   {
+    "number": 122,
+    "branch": "arena/a66ea705-szm-forge",
+    "head": "e3495784973baf00de71592ef0adf1b0234c9937",
+    "draft": true,
+    "target": "main",
+    "created": "2026-12-20T10:56:09Z",
+    "updated": "2026-12-20T10:56:09Z",
+    "mergeable": "MERGEABLE",
+    "commits": 1,
+    "comments": 0,
+    "reviews": 0,
+    "fork_point": "6515c4fb1ff9a105d3aaec0c0aec6fb7a806c4bd",
+    "contains_source": true,
+    "files": 1,
+    "product_files": [],
+    "failing_checks": [],
+    "dispatch": "blocked",
+    "status": "blocked",
+    "base": "6515c4fb1ff9a105d3aaec0c0aec6fb7a806c4bd",
+    "tested": "6515c4fb1ff9a105d3aaec0c0aec6fb7a806c4bd",
+    "owner": "Assembly mate reviewer",
+    "next_owner": "10B integrator and owner to publish the tested handoff; then assembly mate reviewer and independent reviewer.",
+    "remaining": "10B.001 has unfinished evidence and no dispatch approval. Inputs 10.005 and 10.013 and the batch 11 product remain unverified. Fixture, before/after state hashes, reference edit, wrong-hand and orphan rejection, cancellation, removal, undo/reopen and independent endpoint/pose measurement are all pending.",
+    "results": {
+     "fail": 2,
+     "not-run": 1,
+     "pass": 1
+    },
+    "brief_rows": {
+     "[C1]": [
+      "missing"
+     ],
+     "[C2]": [
+      "missing"
+     ],
+     "[C3]": [
+      "missing"
+     ],
+     "[negative]": [
+      "missing"
+     ]
+    },
+    "schema": null,
+    "coverage": "not ready",
+    "history": null,
+    "ownership": "not ready"
+   },
+   {
+    "number": 146,
+    "branch": "arena/5c14d02e-szm-forge",
+    "head": "6a72af1e9cc30b843046455d913144fe9f7d33e6",
+    "draft": true,
+    "target": "main",
+    "created": "2026-12-21T15:40:07Z",
+    "updated": "2026-12-21T15:40:07Z",
+    "mergeable": "MERGEABLE",
+    "commits": 2,
+    "comments": 0,
+    "reviews": 0,
+    "fork_point": "d460619d3b59452c34334a6e7846a3cb313b80fb",
+    "contains_source": true,
+    "files": 5,
+    "product_files": [],
+    "failing_checks": [
+     "verify-stack"
+    ],
+    "dispatch": "wrong-base",
+    "status": "blocked",
+    "base": "d460619d3b59452c34334a6e7846a3cb313b80fb",
+    "tested": "310b9308a2b707a291d7dbdf97a401fbcfeac077",
+    "owner": "Assembly mate reviewer",
+    "next_owner": "Independent reviewer (distinct from Assembly mate reviewer) for C2 replay; then delegated integrator via python3 -B \"$CONTROL/scripts/finish.py\" NUMBER --integrate REVIEWED_HEAD --watch (with --replay record on shared login). Coordinator to close superseded PR #122.",
+    "remaining": "[C2] Independent reviewer (distinct identity) must repeat endpoint/pose measurements on this head using replay.md commands and record a review JSON for finish.py --replay; owner must not self-approve. Browser-level click-through against a live CAD documents service not run in this session. PR #122 (blocked checkpoint on unrelated 6515 history) should be closed/superseded by the coordinator once this PR is accepted for review. Integration/merge pending reviewer pass; see next_owner.",
+    "results": {
+     "not-run": 1,
+     "pass": 5
+    },
+    "brief_rows": {
+     "[C1]": [
+      "pass"
+     ],
+     "[C2]": [
+      "not-run"
+     ],
+     "[C3]": [
+      "pass"
+     ],
+     "[negative]": [
+      "pass"
+     ]
+    },
+    "schema": null,
+    "coverage": "not ready",
+    "history": null,
+    "ownership": "not ready"
+   }
+  ],
+  "11.007": [
+   {
+    "number": 136,
+    "branch": "arena/84297932-szm-forge",
+    "head": "b2b1b8909995d3a1118b1fc3fd51d898122653a6",
+    "draft": true,
+    "target": "main",
+    "created": "2026-12-20T11:10:48Z",
+    "updated": "2026-12-21T16:12:18Z",
+    "mergeable": "MERGEABLE",
+    "commits": 7,
+    "comments": 0,
+    "reviews": 0,
+    "fork_point": "6515c4fb1ff9a105d3aaec0c0aec6fb7a806c4bd",
+    "contains_source": true,
+    "files": 5,
+    "product_files": [],
+    "failing_checks": [
+     "prepare"
+    ],
+    "dispatch": "blocked",
+    "status": "blocked",
+    "base": "6515c4fb1ff9a105d3aaec0c0aec6fb7a806c4bd",
+    "tested": "0440f553c1a7c187a88dfa6f57d94a95c8263cc2",
+    "owner": "Assembly bounds reviewer (repository agent)",
+    "next_owner": "Independent reviewer (distinct from the Assembly bounds reviewer) for [C2] on this head; then the delegated 11B.001 integrator for python3 -B \"$CONTROL/scripts/finish.py\" 136 --integrate REVIEWED_HEAD --watch (shared login: add --replay /absolute/path/review.json from the independent reviewer). Owner keeps PR #136 through review; never self-approve or merge.",
+    "remaining": "[C2] Independent reviewer (identity distinct from the owner) must repeat the analytical bounds on this head using replay.py and its plain-Python reference envelope; the owner's own fresh re-run and second-process repeat ([50,10,10] / [110,10,10], identical to committed evidence) are not the independent C2 replay. Not run: browser page-driven Playwright cases of new ui/tests/e2e/world-bounds.spec.ts (no Chromium executable in the sandbox: chromium_headless_shell-1234 missing, cdn.playwright.dev and storage.googleapis.com unreachable, no system libnss3/libnspr4; the request-only case passed against the live service). Not verified: exact OpenCascade B-Rep/STEP bounds (cadquery unavailable; manifold3d+trimesh mesh fallback only). Preview-only approved_product_sha 999b7a9db195b078de492828cf5419fbb72f895f remains upstream-only; plan context reports product_sha 6515c4fb1ff9a105d3aaec0c0aec6fb7a806c4bd. PR #136 stays draft while blocked.",
+    "results": {
+     "not-run": 2,
+     "pass": 7
+    },
+    "brief_rows": {
+     "[C1]": [
+      "pass"
+     ],
+     "[C2]": [
+      "not-run"
+     ],
+     "[C3]": [
+      "pass"
+     ],
+     "[negative]": [
+      "pass"
+     ]
+    },
+    "schema": null,
+    "coverage": "not ready",
+    "history": null,
+    "ownership": "not ready"
+   }
+  ],
+  "11.008": [
+   {
+    "number": 124,
+    "branch": "arena/1d7c0941-szm-forge",
+    "head": "ad55d5ce4879c4e8b447121504c78521207298f8",
+    "draft": true,
+    "target": "main",
+    "created": "2026-12-20T10:57:36Z",
+    "updated": "2026-12-21T15:39:46Z",
+    "mergeable": "MERGEABLE",
+    "commits": 1,
+    "comments": 1,
+    "reviews": 0,
+    "fork_point": "6515c4fb1ff9a105d3aaec0c0aec6fb7a806c4bd",
+    "contains_source": true,
+    "files": 2,
+    "product_files": [],
+    "failing_checks": [],
+    "dispatch": "blocked",
+    "status": "blocked",
+    "base": "6515c4fb1ff9a105d3aaec0c0aec6fb7a806c4bd",
+    "tested": "6515c4fb1ff9a105d3aaec0c0aec6fb7a806c4bd",
+    "owner": "Desktop inspector reviewer",
+    "next_owner": "10B.001 integrator to publish the tested batch-10 product and handoff.json, then Desktop inspector reviewer (11.008) with a separate independent reviewer on the issued SHA.",
+    "remaining": "Blocked on 10B.001 publishing docs/reports/10B.001/handoff.json and issuing a non-null product_sha for batch 11, plus a Linux replay host with Node 22 (new ui/node_modules), Playwright Chromium, and Python 3.12 with cad_service/requirements-test.txt (exact kernel). Unrun: Vitest inspection suite (offline and SZM_CAD_SERVICE_URL live probe), live Playwright trace of rotated second occurrence selection (ID/material/mass/world extents), real CAD service kill/move/restart/stale delivery replay, project save/reopen navigation check, and independent second-reviewer replay.",
+    "results": {
+     "fail": 2,
+     "not-run": 2,
+     "pass": 3
+    },
+    "brief_rows": {
+     "[C1]": [
+      "missing"
+     ],
+     "[C2]": [
+      "missing"
+     ],
+     "[C3]": [
+      "missing"
+     ],
+     "[negative]": [
+      "missing"
+     ]
+    },
+    "schema": null,
+    "coverage": "not ready",
+    "history": null,
+    "ownership": "not ready"
+   }
+  ],
+  "11.009": [
+   {
+    "number": 138,
+    "branch": "arena/71126157-szm-forge",
+    "head": "fa1fd7674c22b99311c21f42dea0142ee6351744",
+    "draft": true,
+    "target": "main",
+    "created": "2026-12-20T11:17:07Z",
+    "updated": "2026-12-20T11:17:07Z",
+    "mergeable": "MERGEABLE",
+    "commits": 1,
+    "comments": 0,
+    "reviews": 0,
+    "fork_point": "6515c4fb1ff9a105d3aaec0c0aec6fb7a806c4bd",
+    "contains_source": true,
+    "files": 7,
+    "product_files": [],
+    "failing_checks": [],
+    "dispatch": "blocked",
+    "status": "blocked",
+    "base": "6515c4fb1ff9a105d3aaec0c0aec6fb7a806c4bd",
+    "tested": "6515c4fb1ff9a105d3aaec0c0aec6fb7a806c4bd",
+    "owner": "Persistence recovery reviewer (repository agent, report-only)",
+    "next_owner": "Batch dispatcher or plan owner first (publish 10B product or supply --base so 11.009 can be re-stamped on the issued SHA), then an independent persistence reviewer who repeats the corruption and interruption cases.",
+    "remaining": "1) Product binding (blocking): batch 11 has no issued product SHA (plan --context 11.009 returns product_sha null; scripts/returns.py board reports published handoffs 0, next 10B). When 10B publishes its tested product or the owner supplies --base FULL_SHA, rerun every command in traces.md on that SHA and update base/tested here. 2) Independent acceptance check 1 not run by design: a separate reviewer must repeat the corruption and interruption cases (T1, T2 and replay_store.py cover them) on the exact tested revision and record the first failing assertion or measured output. 3) Independent acceptance check 2 is proven in replay.md (visible warnings, prior valid revision preserved) but still needs reviewer confirmation. 4) After product binding and independent repetition, this return flips to ready and the combined handoff 11B.001 can consume it; never self-approve.",
+    "results": {
+     "not-run": 1,
+     "pass": 8
+    },
+    "brief_rows": {
+     "[C1]": [
+      "missing"
+     ],
+     "[C2]": [
+      "missing"
+     ],
+     "[C3]": [
+      "missing"
+     ],
+     "[negative]": [
+      "missing"
+     ]
+    },
+    "schema": null,
+    "coverage": "not ready",
+    "history": null,
+    "ownership": "not ready"
+   }
+  ],
+  "11.010": [
+   {
+    "number": 126,
+    "branch": "arena/daa0fe82-szm-forge",
+    "head": "b8a568d2a937bb612bbe803cd208d284affb89e1",
+    "draft": true,
+    "target": "main",
+    "created": "2026-12-20T10:58:20Z",
+    "updated": "2026-12-21T16:08:32Z",
+    "mergeable": "MERGEABLE",
+    "commits": 1,
+    "comments": 1,
+    "reviews": 0,
+    "fork_point": "6515c4fb1ff9a105d3aaec0c0aec6fb7a806c4bd",
+    "contains_source": true,
+    "files": 1,
+    "product_files": [],
+    "failing_checks": [],
+    "dispatch": "blocked",
+    "status": "blocked",
+    "base": "6515c4fb1ff9a105d3aaec0c0aec6fb7a806c4bd",
+    "tested": "6515c4fb1ff9a105d3aaec0c0aec6fb7a806c4bd",
+    "owner": "STEP exchange reviewer",
+    "next_owner": "Set 11 owner / 10B integration lead to publish the tested product and resolve the missing 10.011 input; then a distinct STEP exchange reviewer",
+    "remaining": "All measurements and test results below are from current HEAD 6515c4fb1ff9a105d3aaec0c0aec6fb7a806c4bd, not a dispatched product revision. Independent exact-kernel check skipped because CadQuery is unavailable; FreeCADCmd/OCP are unavailable per the fixture manifest. No separate human reviewer or actual UI file-picker flow was exercised. Do not mark ready until the owner supplies the working 11.010 product SHA, the 10.011 handoff is published/verified, and another reviewer repeats the exact readback and malformed-then-valid check on that product.",
+    "results": {
+     "not-run": 1,
+     "pass": 5
+    },
+    "brief_rows": {
+     "[C1]": [
+      "missing"
+     ],
+     "[C2]": [
+      "missing"
+     ],
+     "[C3]": [
+      "missing"
+     ],
+     "[negative]": [
+      "missing"
+     ]
+    },
+    "schema": null,
+    "coverage": "not ready",
+    "history": null,
+    "ownership": "not ready"
+   },
+   {
+    "number": 148,
+    "branch": "arena/feb4a416-szm-forge",
+    "head": "4db778201d2fc92a15b27c9bf302d0347a6feb11",
+    "draft": false,
+    "target": "main",
+    "created": "2026-12-21T15:44:51Z",
+    "updated": "2026-12-21T16:08:31Z",
+    "mergeable": "MERGEABLE",
+    "commits": 4,
+    "comments": 1,
+    "reviews": 0,
+    "fork_point": "d460619d3b59452c34334a6e7846a3cb313b80fb",
+    "contains_source": true,
+    "files": 5,
+    "product_files": [],
+    "failing_checks": [
+     "tooling"
+    ],
+    "dispatch": "unowned",
+    "status": "ready",
+    "base": "6515c4fb1ff9a105d3aaec0c0aec6fb7a806c4bd",
+    "tested": "cbfb927d9c14b123b8200a8b365469906c99235f",
+    "owner": "STEP exchange reviewer",
+    "next_owner": "Independent STEP reviewer (distinct from this session) to replay on the PR head with: .venv/bin/python -B docs/reports/11.010/replay_step.py . ; .venv/bin/python -B -m pytest -q tests/test_step_two_pass.py ; (cd 'new ui' && node_modules/.bin/vitest run --maxWorkers=1 --no-file-parallelism src/offline/stepImport.test.ts). Then the delegated integrator via python3 -B scripts/finish.py NUMBER --integrate REVIEWED_HEAD --watch, including the Chromium file-picker check on a host with browsers.",
+    "remaining": "For the independent reviewer/integrator on the reviewed head: (1) distinct-reviewer GitHub replay/approval and delegated-integrator merge remain outstanding - this return does not self-approve; run finish.py for the new PR number after review. (2) Full Chromium app file-picker flow (truncated setInputFiles -> failure toast/state retained -> valid setInputFiles -> Imported STEP toast) was not runnable here because Playwright/Puppeteer browser downloads are blocked (TLS reset); the existing new ui/tests/e2e/cad-units-usd.spec.ts covers valid STEP import in-app and is the template to extend on a host with browsers. (3) CadQuery/OCP/FreeCAD exact-kernel readers unavailable in this sandbox (1 explicit pytest skip). (4) docs/reports/10.011/return.json is absent on main; the 10.011 input is satisfied in-tree by its committed fixture manifest/spec and tests/test_step_two_pass.py, per the resume instruction not to wait on a signoff file. (5) Apply docs/reports/11.010/proposed-test-set-cycle-fix.diff in the integration PR and rerun the tooling suite; until then PR #148 shows tooling=fail while its STEP evidence is green (finish.py will report REPAIR for tooling, owned by the integrator under this same ID).",
+    "results": {
+     "pass": 9
+    },
+    "brief_rows": {
+     "[C1]": [
+      "pass"
+     ],
+     "[C2]": [
+      "pass"
+     ],
+     "[C3]": [
+      "pass"
+     ],
+     "[negative]": [
+      "pass"
+     ]
+    },
+    "schema": null,
+    "coverage": null,
+    "history": null,
+    "ownership": "11.010 has no ownership evidence. Claim it, then run returns.py stamp 11.010 on the claimed branch. A blocked or working report needs none."
+   }
+  ],
+  "11.011": [
+   {
+    "number": 139,
+    "branch": "arena/4156d4ef-szm-forge",
+    "head": "252e5a0b590f1fdf9d07988227360100d4102096",
+    "draft": true,
+    "target": "main",
+    "created": "2026-12-20T11:30:26Z",
+    "updated": "2026-12-20T11:30:26Z",
+    "mergeable": "MERGEABLE",
+    "commits": 1,
+    "comments": 0,
+    "reviews": 0,
+    "fork_point": "6515c4fb1ff9a105d3aaec0c0aec6fb7a806c4bd",
+    "contains_source": true,
+    "files": 53,
+    "product_files": [],
+    "failing_checks": [],
+    "dispatch": "blocked",
+    "status": "blocked",
+    "base": "6515c4fb1ff9a105d3aaec0c0aec6fb7a806c4bd",
+    "tested": "6515c4fb1ff9a105d3aaec0c0aec6fb7a806c4bd",
+    "owner": "CAD fallback reviewer (repository agent)",
+    "next_owner": "10B integrator/plan owner to publish the tested product (or the owner to pass a working SHA via plan.py --base); afterwards the 11.011 CAD fallback reviewer - or a different independent reviewer for acceptance replay. Never self-approved.",
+    "remaining": "Not run: (1) the issued-product replay of all 18 cases - blocked until 10B publishes its tested product or the owner supplies a working SHA with --base; (2) independent second-reviewer replay from a clean state (acceptance check 1) comparing exact/fallback selection case-by-case - harness docs/reports/11.011/replay.sh is ready for them; (3) Playwright/Chromium Command Center row tracing using the brief's pinned playwright refs (browser CDN unreachable here, node_modules absent); (4) real libgl1 visualization and packaged-desktop acceptance (stub is headless-only by design); (5) Python 3.12 requalification. Unknowns: whether batch-10 integration changes any capability/port behavior - that is exactly what the issued re-run must answer.",
+    "results": {
+     "fail": 4,
+     "not-run": 2,
+     "pass": 11,
+     "skip": 1
+    },
+    "brief_rows": {
+     "[C1]": [
+      "missing"
+     ],
+     "[C2]": [
+      "missing"
+     ],
+     "[C3]": [
+      "missing"
+     ],
+     "[negative]": [
+      "missing"
+     ]
+    },
+    "schema": null,
+    "coverage": "not ready",
+    "history": null,
+    "ownership": "not ready"
+   }
+  ],
+  "11.012": [
+   {
+    "number": 130,
+    "branch": "arena/90c85e0a-szm-forge",
+    "head": "876b65004e71b6b808c8f7d423293d64cff655c0",
+    "draft": true,
+    "target": "main",
+    "created": "2026-12-20T10:59:34Z",
+    "updated": "2026-12-21T16:22:57Z",
+    "mergeable": "MERGEABLE",
+    "commits": 4,
+    "comments": 0,
+    "reviews": 0,
+    "fork_point": "6515c4fb1ff9a105d3aaec0c0aec6fb7a806c4bd",
+    "contains_source": true,
+    "files": 32,
+    "product_files": [],
+    "failing_checks": [
+     "prepare"
+    ],
+    "dispatch": "working",
+    "status": "working",
+    "base": "6515c4fb1ff9a105d3aaec0c0aec6fb7a806c4bd",
+    "tested": "8d610434a257ba033993b4f21de45e4cbd932f28",
+    "owner": "Assembly accounting reviewer (repository agent on branch arena/90c85e0a-szm-forge)",
+    "next_owner": "Independent assembly-accounting reviewer (separate reviewer identity on PR #130, not this replay agent) for C2 and independent review; then the delegated integrator (using finish.py 130 --integrate <REVIEWED_HEAD> --watch per docs/reports/README.md) once independent review/CI are green and return is ready. Assignment owner coordinates on existing branch arena/90c85e0a-szm-forge and draft PR #130.",
+    "remaining": "1) [C2] A separate reviewer independently adds line masses — result not-run. Needs a distinct reviewer (not this replay agent) on PR #130 head to independently compute/add line masses (and run replay/negative checks per docs/reports/README.md review flow), record the independent review record/approval (shared-login rule: independent reviewer JSON outside repo via --replay by delegated integrator; never generate our own), and only then can 11.012 move to ready/integration. 2) Prior Linux package from b820db30d80e690c9a2c93386ebfff835a00dc05 was not run or verified — distinct identity from measured Set 11 source 6515c4fb1ff9a105d3aaec0c0aec6fb7a806c4bd. 3) Environment limits: sandbox had no hardware GPU (browser WebGL2 used ANGLE SwiftShader software rendering — valid for DOM/BOM/evidence verification, not GPU frame-rate/visual qualification) and no physical device/AppImage packaging or CAD workstation install was exercised. Playwright tracing zip files remain only in local /tmp (not committed) — inspect locally only if sandbox still lives, otherwise re-run scripts to regenerate.",
+    "results": {
+     "not-run": 2,
+     "pass": 7
+    },
+    "brief_rows": {
+     "[C1]": [
+      "pass"
+     ],
+     "[C2]": [
+      "not-run"
+     ],
+     "[C3]": [
+      "pass"
+     ],
+     "[negative]": [
+      "pass"
+     ]
+    },
+    "schema": null,
+    "coverage": "not ready",
+    "history": null,
+    "ownership": "not ready"
+   }
+  ],
+  "11.013": [
+   {
+    "number": 132,
+    "branch": "arena/e20d8649-szm-forge",
+    "head": "888a11000c164a362a25ea1527000a3afb342658",
+    "draft": true,
+    "target": "main",
+    "created": "2026-12-20T10:59:55Z",
+    "updated": "2026-12-20T10:59:55Z",
+    "mergeable": "MERGEABLE",
+    "commits": 1,
+    "comments": 0,
+    "reviews": 0,
+    "fork_point": "6515c4fb1ff9a105d3aaec0c0aec6fb7a806c4bd",
+    "contains_source": true,
+    "files": 1,
+    "product_files": [],
+    "failing_checks": [],
+    "dispatch": "blocked",
+    "status": "blocked",
+    "base": "6515c4fb1ff9a105d3aaec0c0aec6fb7a806c4bd",
+    "tested": "6515c4fb1ff9a105d3aaec0c0aec6fb7a806c4bd",
+    "owner": "Gearbox acceptance reviewer",
+    "next_owner": "Gearbox acceptance reviewer / owner supplying the approved working product revision; then an independent reviewer for required duplicate checks.",
+    "remaining": "Must obtain the owner's working product SHA (the dispatcher currently has product_sha null; approved_product_sha is 999b7a9db195b078de492828cf5419fbb72f895f), then run the full browser protocol: baseline 1440 RPM input at 6:1 => 240 RPM; compare/edit G4=32, cancel and verify unchanged study; independently apply G4=32 => 360 RPM; save/reopen and compare stable study ID and revision. Capture browser trace and exact project bytes in this report folder, have an independent reviewer repeat arithmetic and save/reopen/cancel checks, then update and stamp the return. No local browser trace or project bytes exist.",
+    "results": {
+     "fail": 1,
+     "not-run": 2,
+     "pass": 2
+    },
+    "brief_rows": {
+     "[C1]": [
+      "missing"
+     ],
+     "[C2]": [
+      "missing"
+     ],
+     "[C3]": [
+      "missing"
+     ],
+     "[negative]": [
+      "missing"
+     ]
+    },
+    "schema": null,
+    "coverage": "not ready",
+    "history": null,
+    "ownership": "not ready"
+   }
+  ],
+  "11.014": [
+   {
+    "number": 135,
+    "branch": "arena/a8c61b9f-szm-forge",
+    "head": "4f5850942725f9b46e1d435e3ce3c92d2799277e",
+    "draft": true,
+    "target": "main",
+    "created": "2026-12-20T11:09:55Z",
+    "updated": "2026-12-20T11:09:55Z",
+    "mergeable": "MERGEABLE",
+    "commits": 1,
+    "comments": 0,
+    "reviews": 0,
+    "fork_point": "6515c4fb1ff9a105d3aaec0c0aec6fb7a806c4bd",
+    "contains_source": true,
+    "files": 1,
+    "product_files": [],
+    "failing_checks": [],
+    "dispatch": "refresh-evidence",
+    "status": "ready",
+    "base": "6515c4fb1ff9a105d3aaec0c0aec6fb7a806c4bd",
+    "tested": "6515c4fb1ff9a105d3aaec0c0aec6fb7a806c4bd",
+    "owner": "Provider access reviewer (repository agent)",
+    "next_owner": "An independent reviewer for the two acceptance checks (no provider payload committed; offline pass not converted into live access), then the 11B.001 integrator after all batch-11 returns. The plan owner / 10B integrator must publish the tested 10B product or issue an owner working SHA before any product-side replay under this origin.",
+    "remaining": "Not run, for the reasons stated: (a) a live Hugging Face request for the pinned nvidia/simready-assets manifest at revision 653d91e182011f357cf1644013cc94ddf194d349 from a network with HF egress — access state unknown and it must stay explicit until performed; (b) independent acceptance check 1 — a separate reviewer must confirm from the PR diff that no provider payload was committed (the PR changes only docs/reports/11.014/return.json); (c) independent acceptance check 2 — a separate reviewer must confirm the offline pass is not converted into a live-supplier success claim; (d) no batch-11 product build has been replayed because no working SHA was issued, so no product behavior is asserted; (e) the Playwright pinned files were inspected as reuse references only — no locator or tracing workflow was executed.",
+    "results": {
+     "pass": 9,
+     "skip": 1
+    },
+    "brief_rows": {
+     "[C1]": [
+      "missing"
+     ],
+     "[C2]": [
+      "missing"
+     ],
+     "[C3]": [
+      "missing"
+     ],
+     "[negative]": [
+      "missing"
+     ]
+    },
+    "schema": null,
+    "coverage": "Resolve skipped checks before ready. Describe optional exclusions in remaining.",
+    "history": null,
+    "ownership": "11.014 has no ownership evidence. Claim it, then run returns.py stamp 11.014 on the claimed branch. A blocked or working report needs none."
+   }
+  ],
+  "11.015": [
+   {
+    "number": 125,
+    "branch": "arena/6e3da943-szm-forge",
+    "head": "6dba3c247a71ba3e0b65b96d7f4da3f56eb8045d",
+    "draft": true,
+    "target": "main",
+    "created": "2026-12-20T10:58:08Z",
+    "updated": "2026-12-20T10:58:08Z",
+    "mergeable": "MERGEABLE",
+    "commits": 1,
+    "comments": 0,
+    "reviews": 0,
+    "fork_point": "6515c4fb1ff9a105d3aaec0c0aec6fb7a806c4bd",
+    "contains_source": true,
+    "files": 1,
+    "product_files": [],
+    "failing_checks": [],
+    "dispatch": "blocked",
+    "status": "blocked",
+    "base": "6515c4fb1ff9a105d3aaec0c0aec6fb7a806c4bd",
+    "tested": "6515c4fb1ff9a105d3aaec0c0aec6fb7a806c4bd",
+    "owner": "OpenUSD exchange reviewer",
+    "next_owner": "Independent OpenUSD reviewer / integrator",
+    "remaining": "The product-shaped FastAPI/TestClient acceptance test did not complete because the isolated temporary test environment lacks httpx2, required by the current Starlette TestClient. Initial system Python also lacked pytest and pxr; pytest and usd-core were installed only under /tmp/usd-replay for this replay. The requested independent second reviewer has not yet replayed these results.",
+    "results": {
+     "fail": 1,
+     "pass": 1,
+     "skip": 1
+    },
+    "brief_rows": {
+     "[C1]": [
+      "missing"
+     ],
+     "[C2]": [
+      "missing"
+     ],
+     "[C3]": [
+      "missing"
+     ],
+     "[negative]": [
+      "missing"
+     ]
+    },
+    "schema": null,
+    "coverage": "not ready",
+    "history": null,
+    "ownership": "not ready"
+   }
+  ],
+  "11.016": [],
+  "11.017": [
+   {
+    "number": 129,
+    "branch": "arena/1b21f171-szm-forge",
+    "head": "e681d18880ff6fb9199870666a0c3775b39a1c77",
+    "draft": true,
+    "target": "main",
+    "created": "2026-12-20T10:59:11Z",
+    "updated": "2026-12-20T10:59:24Z",
+    "mergeable": "MERGEABLE",
+    "commits": 2,
+    "comments": 0,
+    "reviews": 0,
+    "fork_point": "6515c4fb1ff9a105d3aaec0c0aec6fb7a806c4bd",
+    "contains_source": true,
+    "files": 2,
+    "product_files": [],
+    "failing_checks": [],
+    "dispatch": "blocked",
+    "status": "blocked",
+    "base": "6515c4fb1ff9a105d3aaec0c0aec6fb7a806c4bd",
+    "tested": "b8982aea5d85776a0caa0f0fb8c5d78b74e6d7e5",
+    "owner": "SDF exchange reviewer",
+    "next_owner": "10B.001 integrator to publish the tested product and handoff; then SDF exchange reviewer (11.017) to replay on the issued SHA and obtain an independent reviewer for transform and mass accounting.",
+    "remaining": "Blocked on 10B.001 publishing its reviewed handoff and the plan issuing a non-null product_sha for batch 11 (or owner supplying a working SHA with --base). Unrun: pytest tests/test_sdf_scene.py on issued product, direct independent calculation/replay against parser output, negative diagnostic verification, independent reviewer repetition of transform and mass accounting, and any live Gazebo execution. Preserve the distinction between parser-only tests and simulator evidence.",
+    "results": {
+     "fail": 1,
+     "not-run": 2,
+     "pass": 4
+    },
+    "brief_rows": {
+     "[C1]": [
+      "missing"
+     ],
+     "[C2]": [
+      "missing"
+     ],
+     "[C3]": [
+      "missing"
+     ],
+     "[negative]": [
+      "missing"
+     ]
+    },
+    "schema": null,
+    "coverage": "not ready",
+    "history": null,
+    "ownership": "not ready"
+   }
+  ],
+  "11.018": [],
+  "11.019": [
+   {
+    "number": 131,
+    "branch": "arena/5308c14a-szm-forge",
+    "head": "dcd4a3962bba8483516ec492a2023f64d39ba74c",
+    "draft": true,
+    "target": "main",
+    "created": "2026-12-20T10:59:51Z",
+    "updated": "2026-12-20T11:00:18Z",
+    "mergeable": "MERGEABLE",
+    "commits": 1,
+    "comments": 0,
+    "reviews": 0,
+    "fork_point": "6515c4fb1ff9a105d3aaec0c0aec6fb7a806c4bd",
+    "contains_source": true,
+    "files": 2,
+    "product_files": [],
+    "failing_checks": [],
+    "dispatch": "blocked",
+    "status": "blocked",
+    "base": "6515c4fb1ff9a105d3aaec0c0aec6fb7a806c4bd",
+    "tested": "6515c4fb1ff9a105d3aaec0c0aec6fb7a806c4bd",
+    "owner": "Asset rights reviewer",
+    "next_owner": "Batch 11 owner/integrator to publish the tested 10B product or issue the exact owner-authorized working SHA; then the independent asset-rights reviewer should repeat 11.019 on that product.",
+    "remaining": "No issued batch-11 product SHA is available: plan context reports product_sha=null and PREVIEW ONLY; approved_product_sha 999b7a9db195b078de492828cf5419fbb72f895f is not present in this checkout. Local HEAD is 6515c4fb1ff9a105d3aaec0c0aec6fb7a806c4bd and is only a preparation/replay base. The full test file remains unrun (pytest missing); actual nested payload bytes and recomputed dependency digests were unavailable; no clean independent reviewer replay, browser replay, or combined 11B integration was performed. Do not infer permission from unknown rights.",
+    "results": {
+     "fail": 2,
+     "not-run": 1,
+     "pass": 2
+    },
+    "brief_rows": {
+     "[C1]": [
+      "missing"
+     ],
+     "[C2]": [
+      "missing"
+     ],
+     "[C3]": [
+      "missing"
+     ],
+     "[negative]": [
+      "missing"
+     ]
+    },
+    "schema": null,
+    "coverage": "not ready",
+    "history": null,
+    "ownership": "not ready"
+   }
+  ],
+  "11.020": [
+   {
+    "number": 140,
+    "branch": "arena/5148c6de-szm-forge",
+    "head": "83b79673a92c0458195471cb1410e180e658617d",
+    "draft": true,
+    "target": "main",
+    "created": "2026-12-20T11:35:11Z",
+    "updated": "2026-12-20T11:35:11Z",
+    "mergeable": "MERGEABLE",
+    "commits": 2,
+    "comments": 0,
+    "reviews": 0,
+    "fork_point": "6515c4fb1ff9a105d3aaec0c0aec6fb7a806c4bd",
+    "contains_source": true,
+    "files": 9,
+    "product_files": [],
+    "failing_checks": [],
+    "dispatch": "refresh-evidence",
+    "status": "ready",
+    "base": "6515c4fb1ff9a105d3aaec0c0aec6fb7a806c4bd",
+    "tested": "dd18ced08cb0f3ec317adb5e71cb91d04a1849c7",
+    "owner": "Material appearance reviewer",
+    "next_owner": "11.020 independent reviewer, then the 11B integrator after batch 10B publishes; the integrator also owns the MaterialLibrary.tsx registration decision",
+    "remaining": "PREVIEW ONLY stands: batch 10B has no published product, so no batch-11 product SHA exists - the owner/integrator must finish 10B or supply --base before any product dispatch; this return does not unblock it. The local clone is shallow (depth 1, .git/shallow), so PR92-vs-main ancestry is not locally verifiable; PR #92 is OPEN at 539b05b6 per gh, API mergeable UNKNOWN. The provider texture payload remains unavailable (release-asset host outside the allowlist; 10.015 owns ingestion), so the NVIDIA sample stays eligible.preview=false with visible fallbacks. The registration into MaterialLibrary.tsx was replayed only inside the disposable worktree and is not committed anywhere in this PR; the integrator owns that shared file. Playwright trace.zip is session-local (archive policy) with its hash recorded.",
+    "results": {
+     "pass": 14
+    },
+    "brief_rows": {
+     "[C1]": [
+      "missing"
+     ],
+     "[C2]": [
+      "missing"
+     ],
+     "[C3]": [
+      "missing"
+     ],
+     "[negative]": [
+      "missing"
+     ]
+    },
+    "schema": null,
+    "coverage": "11.020 needs passing evidence for [C1] [C2] [C3] [negative]. Run returns.py criteria ID and fill the missing rows on this PR.",
+    "history": null,
+    "ownership": "11.020 has no ownership evidence. Claim it, then run returns.py stamp 11.020 on the claimed branch. A blocked or working report needs none."
+   }
+  ],
+  "11.021": [
+   {
+    "number": 127,
+    "branch": "arena/bfed34ec-szm-forge",
+    "head": "d1f9712d56d5e6e1ea583c3817f1cf3ef03e8514",
+    "draft": true,
+    "target": "main",
+    "created": "2026-12-20T10:58:50Z",
+    "updated": "2026-12-20T10:58:50Z",
+    "mergeable": "MERGEABLE",
+    "commits": 1,
+    "comments": 0,
+    "reviews": 0,
+    "fork_point": "6515c4fb1ff9a105d3aaec0c0aec6fb7a806c4bd",
+    "contains_source": true,
+    "files": 1,
+    "product_files": [],
+    "failing_checks": [],
+    "dispatch": "blocked",
+    "status": "blocked",
+    "base": "6515c4fb1ff9a105d3aaec0c0aec6fb7a806c4bd",
+    "tested": "6515c4fb1ff9a105d3aaec0c0aec6fb7a806c4bd",
+    "owner": "Supplier catalogue reviewer",
+    "next_owner": "Batch 10B integrator, then supplier catalogue reviewer and independent reviewer",
+    "remaining": "On an issued product revision, independently replay both owned fixtures; verify provider, package, immutable revision, rights, distinct IDs and failure cases; inspect pinned sources and terms; record live access separately only on an authorized host. Independent review remains outstanding.",
+    "results": {
+     "fail": 1,
+     "not-run": 1,
+     "pass": 1
+    },
+    "brief_rows": {
+     "[C1]": [
+      "missing"
+     ],
+     "[C2]": [
+      "missing"
+     ],
+     "[C3]": [
+      "missing"
+     ],
+     "[negative]": [
+      "missing"
+     ]
+    },
+    "schema": null,
+    "coverage": "not ready",
+    "history": null,
+    "ownership": "not ready"
+   }
+  ],
+  "11.022": [
+   {
+    "number": 133,
+    "branch": "arena/aed712ca-szm-forge",
+    "head": "e222e421933f0ba4a26d34acf543528fa349df90",
+    "draft": true,
+    "target": "main",
+    "created": "2026-12-20T11:02:31Z",
+    "updated": "2026-12-20T11:02:43Z",
+    "mergeable": "MERGEABLE",
+    "commits": 1,
+    "comments": 0,
+    "reviews": 0,
+    "fork_point": "6515c4fb1ff9a105d3aaec0c0aec6fb7a806c4bd",
+    "contains_source": true,
+    "files": 1,
+    "product_files": [],
+    "failing_checks": [],
+    "dispatch": "blocked",
+    "status": "blocked",
+    "base": "6515c4fb1ff9a105d3aaec0c0aec6fb7a806c4bd",
+    "tested": "6515c4fb1ff9a105d3aaec0c0aec6fb7a806c4bd",
+    "owner": "Artifact identity reviewer (Arena agent)",
+    "next_owner": "Release/integration owner for 10B.001, then the 11.022 artifact identity reviewer and a separate reviewer.",
+    "remaining": "Not run: download and validate exact issued archive; launch extracted/installed executable outside source with a clean profile; compare package SHA, embedded build ID, manifest and served UI digest; wrong-SHA, wrong-UI, mismatched archive and corrupted-byte negatives; stale server/cache exclusion; independent reviewer replay. The prior 10B artifact URL is a lead only and is not proof for the batch-11 candidate. No independent reviewer or tested package evidence is available in this checkpoint.",
+    "results": {
+     "fail": 3,
+     "not-run": 2,
+     "pass": 2
+    },
+    "brief_rows": {
+     "[C1]": [
+      "missing"
+     ],
+     "[C2]": [
+      "missing"
+     ],
+     "[C3]": [
+      "missing"
+     ],
+     "[negative]": [
+      "missing"
+     ]
+    },
+    "schema": null,
+    "coverage": "not ready",
+    "history": null,
+    "ownership": "not ready"
+   }
+  ],
+  "11.023": [
+   {
+    "number": 137,
+    "branch": "arena/a285603f-szm-forge",
+    "head": "ed7aa796084a7408f96cbfb7069fde9740d80b12",
+    "draft": true,
+    "target": "main",
+    "created": "2026-12-20T11:15:45Z",
+    "updated": "2026-12-20T11:15:45Z",
+    "mergeable": "MERGEABLE",
+    "commits": 2,
+    "comments": 0,
+    "reviews": 0,
+    "fork_point": "6515c4fb1ff9a105d3aaec0c0aec6fb7a806c4bd",
+    "contains_source": true,
+    "files": 9,
+    "product_files": [],
+    "failing_checks": [],
+    "dispatch": "blocked",
+    "status": "blocked",
+    "base": "6515c4fb1ff9a105d3aaec0c0aec6fb7a806c4bd",
+    "tested": "19fc7501b2b0943c023d806ed0b9987869116555",
+    "owner": "Performance acceptance reviewer (Arena agent; report-only replay checkpoint)",
+    "next_owner": "10B integrator to publish the reviewed handoff and package; then this assignment's laptop agent (reference Linux x86_64 laptop with Xvfb, Playwright Chromium, Node 22, Python 3.12) and a different independent acceptance reviewer",
+    "remaining": "Live offline measurements on the verified downloaded package: cold and warm startup, idle and project-open resident memory, idle/scene frame p50 and p95, cancellation latency, repeated runs with median and worst values, plus digest verification of the tar.gz and AppImage against the 10B pins; then a separate reviewer repeating on a clean profile. None of these can run in this sandbox (B1-B3) and no issued product exists yet (B4).",
+    "results": {
+     "fail": 4,
+     "not-run": 2,
+     "pass": 9
+    },
+    "brief_rows": {
+     "[C1]": [
+      "missing"
+     ],
+     "[C2]": [
+      "missing"
+     ],
+     "[C3]": [
+      "missing"
+     ],
+     "[negative]": [
+      "missing"
+     ]
+    },
+    "schema": null,
+    "coverage": "not ready",
+    "history": null,
+    "ownership": "not ready"
+   }
+  ],
+  "11.024": [
+   {
+    "number": 128,
+    "branch": "arena/e2fab5a9-szm-forge",
+    "head": "61e63fbd4b5e9845c06f9162230f0c10a608c230",
+    "draft": true,
+    "target": "main",
+    "created": "2026-12-20T10:59:02Z",
+    "updated": "2026-12-20T10:59:02Z",
+    "mergeable": "MERGEABLE",
+    "commits": 1,
+    "comments": 0,
+    "reviews": 0,
+    "fork_point": "6515c4fb1ff9a105d3aaec0c0aec6fb7a806c4bd",
+    "contains_source": true,
+    "files": 1,
+    "product_files": [],
+    "failing_checks": [],
+    "dispatch": "blocked",
+    "status": "blocked",
+    "base": "6515c4fb1ff9a105d3aaec0c0aec6fb7a806c4bd",
+    "tested": "6515c4fb1ff9a105d3aaec0c0aec6fb7a806c4bd",
+    "owner": "Independent defect acceptance reviewer (Arena agent; checkpoint only)",
+    "next_owner": "10B integrator to publish reviewed handoff; then independent 11.024 laptop reviewer and a different acceptance reviewer",
+    "remaining": "Await reviewed 10B handoff and issued batch 11 SHA, verified package and reference laptop with required dependencies. Replay corrupt/interrupted save and reopen in another process, compare prior revision and hashes; test migration and late completion; run offline benchmark and missing field, skipped restore, online and 1 ms cold budget negative controls. Record actual values, counts, first failures, commands and hardware. A different reviewer must repeat clean-state replay. Do not count unmeasured hardware or historical CI as passing.",
+    "results": {
+     "fail": 2,
+     "not-run": 3,
+     "pass": 1
+    },
+    "brief_rows": {
+     "[C1]": [
+      "missing"
+     ],
+     "[C2]": [
+      "missing"
+     ],
+     "[C3]": [
+      "missing"
+     ],
+     "[negative]": [
+      "missing"
+     ]
+    },
+    "schema": null,
+    "coverage": "not ready",
+    "history": null,
+    "ownership": "not ready"
+   }
+  ]
+ }
+}

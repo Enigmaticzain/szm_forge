@@ -1,0 +1,49 @@
+{
+  "arch": "x86_64",
+  "capability_note": "Runner context only. Per assignment rule these numbers are NOT treated as reference-host capability; no performance measurement on this machine is claimed.",
+  "cpu_cores": 2,
+  "cpu_model": "Intel(R) Xeon(R) Processor @ 2.60GHz",
+  "disk_path": "/home/user",
+  "display": {
+    "chromium": null,
+    "display_env": null,
+    "note": "No display server binary and no Chromium/Chrome binary found; desktop UI launch impossible here.",
+    "x_server": null,
+    "xvfb_run": null
+  },
+  "free_disk_bytes": 14393925632,
+  "gpu": {
+    "detected": false,
+    "device_nodes": [],
+    "driver": null,
+    "note": "No /dev/dri and no nvidia-smi/lspci tooling in this runner; no GPU or driver claimed.",
+    "vendor_tool": null
+  },
+  "kernel": "6.1.158+",
+  "network": {
+    "note": "Egress allowlist probe (curl, 6 s timeout). 000 = connection failed/blocked.",
+    "probes": {
+      "http://deb.debian.org": "000",
+      "https://api.github.com": "200",
+      "https://cdn.playwright.dev": "000",
+      "https://github.com": "200",
+      "https://objects.githubusercontent.com": "000",
+      "https://productionresultssa1.blob.core.windows.net": "000",
+      "https://pypi.org": "200",
+      "https://registry.npmjs.org": "200"
+    }
+  },
+  "os": "Debian GNU/Linux 12 (bookworm)",
+  "ram_available_bytes": 3735171072,
+  "ram_total_bytes": 4131278848,
+  "recorded_at": "2026-12-20T11:10:53+00:00",
+  "recorded_by": "11.023 report-only replay (Arena sandbox runner)",
+  "schema": "szm-forge.host-context/1",
+  "toolchain": {
+    "cmake": null,
+    "gcc": "/usr/bin/g++",
+    "node": "v22.22.3",
+    "pytest": "9.2.0",
+    "python": "3.11.2"
+  }
+}

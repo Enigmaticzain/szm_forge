@@ -1,0 +1,17 @@
+# 11.003 · the Set 7 measurement files cannot close the release verdict
+
+$ python3 -B scripts/verify_starter_package.py --connected-evidence docs/reports/7.003/evidence/service-on ...
+VERDICT: invalid (exit 2)
+build: set10B/linux-x86_64/tar.gz sha=b820db30d80e690c9a2c93386ebfff835a00dc05 package=b4e4c1a6b27f3aee1590c71d85a8c5e57729e683e6362904b38ebd4e322003bd ui=5319ecf66bc6d504b97442b4c7d81365aad42bc566fd0271fd902a15c002f1c0 build_id='b820db30d80e690c9a2c93386ebfff835a00dc05'
+FAIL starter evidence /home/user/szm_forge/docs/reports/7.003/evidence/service-on/starter-measurements-failure-case-cad-service-off-shows-clear-unavailable-states-and-keeps-editing-working.json is missing 'strict'
+decision record: agent_plans/record.json untouched=True
+limitation: static read-only inspection of an owned package; the package is never executed
+limitation: a receipt candidate is evidence for dispatch, not an acceptance
+limitation: supplied evidence files are hashed and bound to the resolved build digest
+limitation: resolved from job code 'set10B/linux-x86_64/tar.gz' before any starter result was read
+exit=2
+
+Why: the 7.003 files carry measurements only.  They have no ordered step ledger,
+no pass/fail/blocked tally, no SZM_STARTER_STRICT flag and no revision binding,
+so a verifier cannot tell a skipped step from a measured one, or this build from
+another.  10.010 added that ledger; only a replay on the resolved build can be gated.
