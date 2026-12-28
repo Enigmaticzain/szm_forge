@@ -2,14 +2,14 @@
   "task": "13B.001",
   "status": "blocked",
   "base": "0ce7052bbedc9631c40f22b3e83373360ef70af0",
-  "tested": "d343a0035d360ddc1b5a4c4caa56009c4f306897",
+  "tested": "ae9d821915beb27a7ae192248f096b8b2c72f7e2",
   "owner": "Integration agent (batch 13B)",
   "summary": "Product 2640a707 fixes all 14 mesh fixture failures while retaining OpenCascade metrology and exact defaults. The earlier receiving repair and failure history are in progress.md. Recovery remains blocked on authentic #190 and #193 returns, receiving controls and independent acceptance.",
   "skills": "Used szm-feature-reconstruction for baseline/live-caller/diff/proof reconciliation and review-changes/refactor-safely for the combined diff. The original worker evidence, proposed patches and fixtures are retained; the combined asset replay uses the real project codec without applying its registration twice.",
   "sources_and_rights": "Worker pinned FreeCAD, Pint, CoolProp, tools-python, SQLite and repository source decisions are preserved in their reports and source_verification.json. No third-party payload is added; owned/synthetic fixtures only. Exact CadQuery/OCP and OCCT dependency notices remain applicable; synthetic material data is not supplier qualification.",
   "decisions": "Keep the issued input and merge current main with original ancestry. Reuse the byte-identical checked STEP adapter and tests from #234. Keep the rest of #234 in a disposable combination. Restore the original #191, #190 and #193 return bytes and preserve the earlier integration evidence at 162ff3d96. Only a verified server receipt can grant transfer. See review-candidate.md.",
   "defects": "Earlier findings remain recorded in 49626091ad and progress.md. The pre-fix merge showed five transfer failures, two TS2322 errors and missing duplicate-reference validation. Additional checks exposed client-supplied permissions at staging, multiple receipts for repeated placements, and two autosave writes after an interruption. Added negative tests and verified repairs. Exploratory mesh showed 14 exact-plate setup failures. The receiving validator still rejects the published report-only #191 base. See review-candidate.md and evidence/receiver-retest.json.",
-  "remaining": "Full exact, browser and native replays in progress. Preserve #191, coordinate #190 then #193 with the gate released, require adopted controls, final green checks and fresh independent review including 13.003 C2.",
+  "remaining": "Owner designated separate workers for #190 then #193. Pause 13B for mutually exclusive claims. After worker submissions recover on #216, repeat checks, require adopted control changes and fresh independent review. See worker-recovery.md.",
   "next_owner": "Codex 1 for receiving controls, designated owners of #190 and #193 for authenticated recovery, and a different maintainer for independent review of #216. The authorized integrator owns landing and cleanup.",
   "resume": "From clean main run python3 -B scripts/plan.py --resume 13B.001 --live and reserve arena/491067c5-szm-forge before edits. Keep #216 draft, follow review-candidate.md, resolve the control handoff in issuecomment-8145539114, repeat the receiving checks and renew review on the final exact head.",
   "rollback": "Main ff73ca645 and prior PR head 49626091ad are both retained. Revert the scoped corrections through review if necessary. Keep worker evidence, approvals and immutable project recovery data. No branch reset, migration or deletion.",
@@ -65,7 +65,7 @@
     {
       "command": "Run tests/test_cad_plate_hole.py separately on mesh and exact, then the full CAD list in review-candidate.md on mesh.",
       "expected": "All 13 invalid edits preserve the prior document. Missing extrusion blocks the datum and hole. Only exact hosts produce a solid.",
-      "observed": "On 2640a707, mesh 17 passed and 9 exact skips, exact 40 passed, expanded mesh 312 passed and 31 skips with 331 subtests. No service change.",
+      "observed": "On 2640a707, mesh 17 passed and 9 exact skips, exact 40 passed, expanded mesh 312 passed and 31 skips with 331 subtests. No service change. Expanded exact 356 passed, one conditional skip and 336 subtests.",
       "result": "pass"
     }
   ]
