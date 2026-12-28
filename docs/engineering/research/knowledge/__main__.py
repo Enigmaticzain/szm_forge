@@ -5,7 +5,7 @@ from pathlib import Path
 import sqlite3
 import sys
 
-from . import ledger, operations, sources
+from . import acquire, ledger, operations, sources
 
 
 def parser():
@@ -23,6 +23,8 @@ def parser():
         add(name)
     add("distribution", "count")
     add("match", "case")
+    add("repository", "slug")
+    add("inspect", "slug", "revision").add_argument("files", nargs="+")
     add("template", "packet")
     add("next", "worker").add_argument("--case")
     add("batch").add_argument("workers", nargs="+")
@@ -50,6 +52,10 @@ def parser():
 
 
 def run(a):
+    if a.command == "repository":
+        return acquire.repository(a.slug)
+    if a.command == "inspect":
+        return acquire.inspect(a.slug, a.revision, a.files)
     if a.command == "map":
         return operations.mapping()
     if a.command == "check-plan":

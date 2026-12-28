@@ -6,6 +6,8 @@
 
 ## Current review
 
+- [Dispatch research](knowledge/README.md) to independent cloud workers. The [two rehearsals](knowledge/rehearsal/README.md) produced six new advisory comparisons. [Tool screens and provider limits](knowledge/tools.md) explain how to repeat acquisition.
+
 - [Product replay](trials/products/combined.md) covers 108 experiments on eleven input sets, including main at ff73ca645, PR 160 at 18867c4ae and the combined PR 234 at 20c50ff75. Use the exact product index and review the historical counterexamples.
 - [Twelve early proposals](trials/early/README.md) link revision integrity and fastener measurements to worked controls. The [remaining queue](planning-interface/remaining.csv) retains all 645 planner gaps and holds until independent review.
 - [Supplier dependencies](trials/assets/README.md#supplier-dependency-review--27-december-2026) separate declared Panda mesh roles and inertias from calibrated properties, and the NVIDIA materials release from supplier scene packages.

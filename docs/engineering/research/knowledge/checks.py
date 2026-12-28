@@ -246,3 +246,25 @@ class Discovery(unittest.TestCase):
         for item in (0.02, (24, "V"), (False, "m")):
             with self.assertRaises(ValueError):
                 benchmarks.quantity(dict(id="x", family="bearing", bore=item))
+
+    def test_pinned_discovery(self):
+        from . import acquire
+        with patch.object(acquire.verify_links, "fetch", return_value=b"def cooling(): pass") as call:
+            for value in ["../source.py", "LICENSE/../x", "weights.pt", "//proxy/x.py"]:
+                with self.assertRaises(ValueError):
+                    acquire.inspect("sample/tool", "b"*40, [value])
+            with self.assertRaises(ValueError):
+                acquire.inspect("sample/tool", "main", ["x.py"])
+            call.assert_not_called()
+            file = acquire.inspect("sample/tool", "b"*40, ["x.py"])["files"][0]
+            self.assertEqual(file["declarations"]["definitions"], {"cooling": 1})
+
+    def test_registered_returns(self):
+        for name, key in [("W21-03", "parallel_128"), ("W21-04", "UA_kW_K"), ("W21-05", "mixed_max")]:
+            bundle = reg.read("knowledge/rehearsal/" + name + ".json")
+            recorded = bundle["submission"]["evidence"]
+            self.assertEqual(ledger.digest(bundle["submission"]), bundle["report"]["version"])
+            self.assertTrue(bundle["report"]["independent_replay"] and bundle["report"]["negative_passed"])
+            self.assertNotEqual(bundle["worker"], bundle["reviewer"])
+            self.assertEqual(recorded["source"], "SRC-1242")
+            self.assertAlmostEqual(controls.controls()[key], recorded["benchmark"]["observed"], delta=1e-5)
