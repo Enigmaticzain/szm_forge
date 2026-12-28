@@ -32,26 +32,20 @@
   "annual_coverage": {
     "annual": "d396f27d51d3c5d6165ee61451f1bbeca435b36c",
     "architecture": "0b025df5bba1f5231579585f610ba5debab4b39b",
-    "cases": 1040,
-    "cases_with": {
-      "candidates": 0,
-      "experiments": 222,
-      "implementations": 320,
-      "missing_experiment": 818,
-      "missing_implementation": 720,
-      "missing_target_hardware": 1040,
-      "prototypes": 100,
-      "rights_review": 126,
-      "special_terms": 44,
-      "supplemental_comparison": 23
-    },
-    "comparison_sha256": "5ee7e397483a11e47e24878bc66743897c1bd91cca7c2d0e55731ef373ab127b",
-    "comparisons": "trials/discovery/science.json",
-    "criteria_sha256": "87cfad44bea742001e655ee105c5b6b46917ec2e35335c2c14f088109a82b756",
     "inputs": "planning-interface/annual-inputs.json",
     "matrix": "planning-interface/coverage.csv",
-    "overlap_scope": "Repository identity only. Check revision, file, method and rights independently.",
+    "comparisons": "trials/discovery/science.json",
+    "comparison_sha256": "5ee7e397483a11e47e24878bc66743897c1bd91cca7c2d0e55731ef373ab127b",
+    "criteria_sha256": "87cfad44bea742001e655ee105c5b6b46917ec2e35335c2c14f088109a82b756",
+    "selection_sha256": "47bf3d2b198e434ce24f7fdd1140035bc7cbbb07949857fd0aad5c9a15197f72",
+    "sha256": "c8e1187c08baf7c8a3dca7f4a0b05a861e6125072522d5b613d00756365a6747",
+    "cases": 1040,
     "phases_per_case": 10,
+    "rows": {
+      "worker": 10400,
+      "gate": 532,
+      "migration": 48
+    },
     "pins_used": 76,
     "repository_overlap": {
       "U003": "SRC-1068",
@@ -131,32 +125,38 @@
       "U108": "SRC-1104",
       "U109": "SRC-1105"
     },
-    "rows": {
-      "gate": 532,
-      "migration": 48,
-      "worker": 10400
-    },
-    "selection_sha256": "a8a40a29bdd7382febed33ebd8b5ded8928b0d2196e64a80589a543d8e2dcd14",
-    "sha256": "834465b874406bc018872e5ee36c441ba89e44b067e80d9bae3fec8cb0c72098",
+    "overlap_scope": "Repository identity only. Check revision, file, method and rights independently.",
     "status": {
       "full": 0,
-      "gap": 633,
-      "partial": 407
+      "partial": 413,
+      "gap": 627
+    },
+    "cases_with": {
+      "implementations": 326,
+      "missing_implementation": 714,
+      "candidates": 0,
+      "experiments": 222,
+      "missing_experiment": 818,
+      "supplemental_comparison": 23,
+      "rights_review": 132,
+      "special_terms": 44,
+      "missing_target_hardware": 1040,
+      "prototypes": 100
     }
   },
   "annual_review_changes": {
     "held_withdrawn": 10,
-    "new_proposals": 12,
+    "new_proposals": 18,
     "planner_open": 645,
-    "retained_gap": 623,
+    "retained_gap": 617,
     "retained_partial": 395
   },
-  "as_of": "2026-12-27",
+  "as_of": "2026-12-28",
   "assignments": {
     "current": 47,
     "preview": 22
   },
-  "base": "d460619d3b59452c34334a6e7846a3cb313b80fb",
+  "base": "ff73ca64526cb29b796ae9584efe8f7393f80638",
   "branch": "research/engineering-intelligence",
   "canonical": "docs/engineering/research/registry/README.md",
   "current_replays": {
@@ -224,7 +224,7 @@
       "sum_case_ns": 7554634488
     }
   },
-  "distinct_technical_reviews": 65,
+  "distinct_technical_reviews": 70,
   "earlier_repair": {
     "diagnostics": "docs/engineering/research/trials/products/diagnostics.json",
     "revision": "0b1521e7ce6740aeac45c9090207a5701f830957",
@@ -247,7 +247,7 @@
     "solver_suite_passed": 99
   },
   "independent_physical_validation": false,
-  "indexed_records": 523,
+  "indexed_records": 538,
   "input_inventory": {
     "combined_prior_repositories": 107,
     "pr120_model_leads": 8,
@@ -274,49 +274,49 @@
   "milestones": {
     "algorithms": {
       "observed": 91,
-      "remaining": 409,
-      "target": 500
+      "target": 500,
+      "remaining": 409
     },
     "dataset_records": {
-      "observed": 20,
-      "remaining": 280,
-      "target": 300
+      "observed": 22,
+      "target": 300,
+      "remaining": 278
     },
     "distinct_professional_applications": {
       "observed": 2,
-      "remaining": 98,
-      "target": 100
+      "target": 100,
+      "remaining": 98
     },
     "investigated_repositories": {
-      "observed": 65,
-      "remaining": 935,
-      "target": 1000
+      "observed": 70,
+      "target": 1000,
+      "remaining": 930
     },
     "isolated_prototypes": {
       "observed": 50,
-      "remaining": 0,
-      "target": 50
+      "target": 50,
+      "remaining": 0
     },
     "model_identities": {
-      "observed": 9,
-      "remaining": 191,
-      "target": 200
+      "observed": 10,
+      "target": 200,
+      "remaining": 190
     },
     "portable_specialist_skills": {
-      "observed": 21,
-      "remaining": 79,
-      "target": 100
+      "observed": 23,
+      "target": 100,
+      "remaining": 77
     },
     "registered_experiments": {
       "observed": 108,
-      "remaining": 0,
-      "target": 100
+      "target": 100,
+      "remaining": 0
     }
   },
-  "online_evidence": "41 pinned software file roles, five NIST files including two simulation tables and four NASA files verified as data. GitLab Eigen identity only. HTTP 403 on direct SimReady and catalog probes. No weights or supplier scene downloaded.",
+  "online_evidence": "GitHub and GitLab search, five software reviews with five file roles each, 15 supporting files for two dataset records and one model identity. Some file roles overlap. Separate NVIDIA materials and Panda metadata refresh. Cloud proxy denied Hugging Face, Zenodo, OpenAlex and Crossref. No model or supplier asset execution.",
   "pending": [
     "Independent review on the actually adopted revision, including the product-pinned geometry environment",
-    "623 planner gaps for investigation, ten rejected comparisons for replacement and twelve proposals for independent review",
+    "617 investigations, ten replacements and eighteen proposals awaiting planning review",
     "supplier permissions, dependency closure and calibration",
     "model rights and measured inference",
     "physical measurements, real histories, target hardware and commercial review",
@@ -329,21 +329,21 @@
     "kinds": {
       "ALG": 91,
       "CAP": 25,
-      "DAT": 20,
+      "DAT": 22,
       "EXP": 108,
       "FEA": 5,
-      "LIC": 65,
+      "LIC": 70,
       "MAT": 1,
-      "MOD": 9,
+      "MOD": 10,
       "PRT": 50,
       "REF": 3,
-      "SKL": 21,
-      "SRC": 125
+      "SKL": 23,
+      "SRC": 130
     },
     "repositories": {
       "R0": 0,
       "R1": 60,
-      "R2": 55,
+      "R2": 60,
       "R3": 8,
       "R4": 2,
       "R5": 0
@@ -351,8 +351,8 @@
   },
   "remaining_queue": {
     "actions": {
-      "independent review": 12,
-      "investigate": 623,
+      "independent review": 18,
+      "investigate": 617,
       "replace rejected comparison": 10
     },
     "path": "docs/engineering/research/planning-interface/remaining.csv",
@@ -387,7 +387,7 @@
     "156": {
       "branch": "planning/2027-audit",
       "draft": true,
-      "revision": "d396f27d51d3c5d6165ee61451f1bbeca435b36c",
+      "revision": "3d7129215ed6e8af57c7f523fdf0838138e2771f",
       "state": "OPEN"
     },
     "157": {
@@ -399,7 +399,7 @@
     "158": {
       "branch": "research/engineering-intelligence",
       "draft": true,
-      "revision": "0646889409dcd892bd4ad6f12a1673dbc0a1c80e",
+      "revision": "febc50c87879c2da950b908efec2d9b30ccaf668",
       "state": "OPEN"
     },
     "159": {
@@ -423,8 +423,8 @@
   },
   "screened_prior_leads": 75,
   "source_decisions": {
-    "conditional": 33,
-    "review": 32
+    "review": 37,
+    "conditional": 33
   },
   "supplemental_cad": {
     "exact_cad_passed": 129,
@@ -569,5 +569,42 @@
       "review": "CAD request guard and origin changes. All six refreshed observations match 5cc2c222d. Historical gear interference and missed duplicate remain counterexamples.",
       "v3_digest": "174433bf856d2f263ff8f1f9e24547b2ecd4c47ebcc97b6b112d6026d962226f"
     }
+  },
+  "previous_review": "694cb7d66c16deac635892aa600bacf23070368e",
+  "coordinator": {
+    "tested": "b647863577dbfd4ad7252cbcf1d482fa3d6958e5",
+    "guide": "docs/engineering/research/knowledge/README.md",
+    "rehearsal": "docs/engineering/research/knowledge/rehearsal/README.md",
+    "claims": [
+      20,
+      50
+    ],
+    "real_workers": 3,
+    "waves": 2,
+    "advisories": [
+      "W03-01",
+      "W03-10",
+      "W03-16",
+      "W21-03",
+      "W21-04",
+      "W21-05"
+    ],
+    "new_experiments": 0,
+    "new_prototypes": 0,
+    "full_replays": {
+      "0b1521e7ce6740aeac45c9090207a5701f830957": 108,
+      "18867c4aeb29e6c5cf91f1c3c017e1b2154c5723": 108,
+      "20c50ff7546f9a5c2827d0c0a9fadb0d7f0a2d98": 108,
+      "58975eff27ca11dc01a7a463d7f63740a73b70bb": 108,
+      "5cc2c222dbda18180f8c05571dd58a9a0303f378": 108,
+      "691965f599d3b6839b78db01a04bebcb4a583ca1": 108,
+      "87d74bdfa2f33cd3582ba32a1b3a93b7569efb97": 108,
+      "a32664bf323eac3d0cce969742111b00a366c751": 108,
+      "a65c9ab12fd599aa3c3e505e8011b11e25c0b1e8": 108,
+      "d460619d3b59452c34334a6e7846a3cb313b80fb": 108,
+      "ff73ca64526cb29b796ae9584efe8f7393f80638": 108
+    },
+    "environment_manifests": 46,
+    "checked_workers": 10400
   }
 }

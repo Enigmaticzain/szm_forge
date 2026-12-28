@@ -1,144 +1,78 @@
 {
   "task": "ops-engineering-intelligence",
   "status": "working",
-  "base": "d460619d3b59452c34334a6e7846a3cb313b80fb",
-  "tested": "2d0070ea7299a4cf946064ca154c8d40cd21afd2",
+  "base": "ff73ca64526cb29b796ae9584efe8f7393f80638",
+  "tested": "b647863577dbfd4ad7252cbcf1d482fa3d6958e5",
   "owner": "Engineering Intelligence Library research maintainer",
-  "summary": "Fourth checkpoint on draft PR 158. Eleven reviewed product input sets including ff73ca645, PR 160 at 18867c4ae and PR 234 at 20c50ff75. Each passed 108 experiments. See FINAL_REPORT.md, INVENTORY.json and CONTINUE.md. No production edits or merges.",
-  "skills": "Used repository replay and feature reconstruction procedures. Added SKL-0019 for project ancestry and reorder, SKL-0020 for fastener inspection and SKL-0021 for nested rigid frames.",
-  "sources_and_rights": "65 implementation reviews, 33 conditional and 32 requiring rights review. Eight new R2 records and two bounded NIST and NASA inspections. Access to SimReady metadata returned HTTP 403. No supplier scene, model weights or unreviewed code executed. No commercial approval. DAT-0004 now includes a directory check. DAT-0020 records one material release. Provider hashes are metadata. No mesh or archive was downloaded.",
-  "decisions": "Dispatch on unique reviewed source profiles before execution. Keep full-file invalidation and historical counterexamples. Retain frozen planner views. Use PR 156 at d396f27d5 and PR 157 at 0b025df5b for advisory mappings. Preserve all 645 planner decisions in the open queue.",
-  "defects": "Reproduced 99 of 100 on the original conflict tree at d5606278c. EXP-0231 selected the historical comparator. The reviewed repaired comparator and displaced-center control now pass. Historical gear and duplicate defects remain visible on main. Both owner candidates refused all three injected assembly contradictions on mesh and separate exact geometry. The repository guard on research commit 9ef2aec2c failed against the event base. The ten flagged paths were introduced on main. See FINAL_REPORT.md. Panda documentation describes a different contact exclusion from the explicit XML rule. Resolve before simulation.",
-  "remaining": "623 investigations, ten replacements and twelve proposals awaiting independent review. No fully qualified cases. 935 more source reviews, 98 applications, 280 datasets, 191 model identities, 409 algorithms and 79 skills remain against the record targets. Verify supplier rights, physical calibration, product dependencies and target hardware.",
-  "next_owner": "Codex 3 and the integrator to recheck the adopted product pin and resolve the inherited guard comparison. Planning owner to assess all twelve proposals. Research maintainer continues early-week cases and source review.",
-  "resume": "Follow CONTINUE.md and the Codex 3 handoff at docs/engineering/research/trials/products/combined.md. Recheck live revisions and the 645 stable case IDs before adoption.",
-  "rollback": "Keep the old research commit available to reproduce earlier receipts. Revert research-only changes if needed. No production installation, migration or data write is required.",
+  "summary": "Fifth checkpoint on PR 158. A local coordinator issues isolated research packets and checks immutable inputs, failures, replacement attempts and independent returns. Six advisory comparisons from three researchers. 538 records. All 108 experiments matched eleven product inputs.",
+  "skills": "Used feature reconstruction to compare declared source behavior with owned controls, resource sharing for separate worker and reviewer scopes, security guidance for public text and the replay skill for immutable evidence. Added SKL-0022 and SKL-0023.",
+  "sources_and_rights": "70 technical reviews, 33 conditional and 37 held for rights review. Five additional R2 records. Matbench terms conflict. Two new dataset entries and one model identity. Proxy rejected SimReady metadata. No weights, archives or third-party source executed.",
+  "decisions": "Merged main into the research branch at febc50c87. Security, CI, plans and production match main. One trusted SQLite coordinator outside source control. Frozen research IDs and selectors remain unchanged. Keep independent review separate from planning acceptance.",
+  "defects": "Cleared the inherited guard comparison by reconciling main. Added m^3 to the research unit list after a recorded refusal. Standardized assignment output order. Ignored only the timing and two traced memory fields during comparisons. Historical counterexamples remain visible. FastAPI emitted one deprecation warning.",
+  "remaining": "617 investigations, ten replacements, eighteen planner decisions on proposals. Remaining inventory obligations are 930 software studies, 98 applications, 278 dataset entries, 190 model identities, 409 algorithms and 77 skills. See FINAL_REPORT.md for access, rights and device limits.",
+  "next_owner": "Research coordinator to distribute early cases. Planner to assess all eighteen proposals. Architecture and product owners to confirm the adopted revision separately.",
+  "resume": "Follow CONTINUE.md and docs/engineering/research/knowledge/README.md on this branch. Use the same protected ledger across waves and a fresh scope per attempt. Verify drift before consolidation.",
+  "rollback": "Revert the scoped additions in a new commit if required. Preserve the coordinator backup, previous evidence and main security programme. No change to deployed product data.",
   "checks": [
     {
-      "command": "python3 -B docs/engineering/research/library.py check --annual --workers",
-      "expected": "Validate generated data, source graph, planner decision extraction and annual mapping.",
-      "observed": "523 records. R0 through R5 counts 0, 60, 55, 8, 2, 0. 10,400 workers, 532 gates, 48 migrations. 407 partial, 633 gaps, 645 open decisions.",
+      "command": "python3 -B scripts/repo_guard.py --base ff73ca64526cb29b796ae9584efe8f7393f80638 --head b647863577dbfd4ad7252cbcf1d482fa3d6958e5",
+      "expected": "Inspect the exact integrated tree without exceptions.",
+      "observed": "226 paths, zero findings. Fourteen guard tests passed. Hosted guard passed on reconciliation febc50c87.",
       "result": "pass"
     },
     {
-      "command": "python3 -B docs/engineering/research/catalog.py --architecture",
-      "expected": "Preserve frozen mappings to architecture.",
-      "observed": "Eight research records and seven mappings checked.",
+      "command": "python3 -B scripts/security/security_check.py scan --fail-on error && python3 -B scripts/security/security_check.py shai-hulud",
+      "expected": "No blocking errors.",
+      "observed": "Zero errors, 19 warnings and no matching evidence across seven active lockfiles.",
       "result": "pass"
     },
     {
-      "command": "python3 -B docs/engineering/research/library.py export && python3 -B docs/engineering/research/catalog.py --export",
-      "expected": "Parse both JSON exports.",
-      "observed": "Both parsed. Legacy manifests and earlier receipts retained.",
+      "command": "python3 -B docs/engineering/research/library.py check --annual --workers && python3 -Bm docs.engineering.research.knowledge check-plan",
+      "expected": "Verify canonical annual inputs and the current planner comparison.",
+      "observed": "10,400 packets, 1,040 cases, 532 gates, 48 migrations. Eight shared inputs unchanged. Twelve planner proposals and ten holds retained. Six further advisory proposals.",
       "result": "pass"
     },
     {
-      "command": "python3 -B docs/engineering/research/library.py --db ../check.sqlite build && python3 -B docs/engineering/research/library.py --db ../check.sqlite update && python3 -B docs/engineering/research/library.py --db ../check.sqlite search ancestry --kind SRC",
-      "expected": "Rebuild and query an external database.",
-      "observed": "523 rows after build and after update. Matched SRC-1231.",
+      "command": "python3 -B docs/engineering/research/catalog.py --architecture && python3 -Bm docs.engineering.research.trials.products.owner",
+      "expected": "Verify architecture and owner evidence.",
+      "observed": "Eight references, seven architecture mappings. Matched 112 source blobs, 83 shared input hashes and 100 original observations.",
       "result": "pass"
     },
     {
-      "command": "python3 -B -m unittest docs.engineering.research.library_checks docs.engineering.research.lab.checks docs.engineering.research.stage_checks docs.engineering.research.profile_checks docs.engineering.research.trials.early.checks docs.engineering.research.trials.assets.dependency_checks",
-      "expected": "Exercise implementation changes, unrelated additions, shifted dependencies, regression refusal, planner holds and supplier controls.",
-      "observed": "57 passed on each of d460619d3, ff73ca645, 18867c4ae and 20c50ff75 with the research overlay.",
-      "result": "pass"
-    },
-    {
-      "command": "python -B -m unittest docs.engineering.research.trials.lineage.checks docs.engineering.research.trials.assets.checks docs.engineering.research.trials.thermal.checks",
-      "expected": "Exercise isolated specialist controls.",
-      "observed": "19 passed.",
-      "result": "pass"
-    },
-    {
-      "command": "python3 -B docs/engineering/research/lab/run.py --check && python -B -m docs.engineering.research.trials.run --check && python -B -m docs.engineering.research.pilots",
-      "expected": "Preserve existing replay entry points.",
-      "observed": "19 machine receipts matched, 16 integration and analytical controls reproduced, pilot run succeeded.",
-      "result": "pass"
-    },
-    {
-      "command": "python -IB docs/engineering/research/trials/environment.py --check && python -B -m docs.engineering.research.trials.revalidate --check",
-      "expected": "Use the isolated reviewed environment on the four current overlays.",
-      "observed": "46 manifests matched. All 108 controls passed separately on d460619d3, ff73ca645, 18867c4ae and 20c50ff75.",
-      "result": "pass"
-    },
-    {
-      "command": "python -B -m docs.engineering.research.trials.revalidate --capture \"$PRODUCT\" --changed-from \"$PRIOR\"",
-      "expected": "Use the five product and prior pairs from trials/products/combined.md and compare with full runs.",
-      "observed": "Reran 6 on main, 89 on the local tree, 19 on PR 160 and 19 on each of two PR 234 revisions. All results and refusals agreed with independent full runs. All 100 original v3 outcomes retained.",
-      "result": "pass"
-    },
-    {
-      "command": "python -B -m docs.engineering.research.trials.products.assembly --backend mesh && \"$X\" -B -m docs.engineering.research.trials.products.assembly --backend exact",
-      "expected": "Compare clean inertia and reject each corrupt field on PR 160 and PR 234. X uses the separately matched 72-package CadQuery 2.7 comparison.",
-      "observed": "All six reports agreed on the tensor, 0.54 kg, 72000 cubic millimetres and origin. All 18 injected requests gave HTTP 422.",
-      "result": "pass"
-    },
-    {
-      "command": "python -B -m pytest -q -p no:cacheprovider -rs tests/test_measurement_integrity.py tests/test_gear_sketch_integrity.py tests/test_bom_integrity.py tests/test_part_contract.py tests/test_result_validity.py tests/test_cad_service_contract.py",
-      "expected": "Check the owner revisions on mesh and supplemental CadQuery 2.7 as documented in combined.md.",
-      "observed": "18867c4ae had 152 passes and one exact-only skip on mesh, 153 passes on 2.7. 58975eff2 had 157 passes and four exact-only skips on mesh, 161 passes on 2.7.",
-      "result": "pass"
-    },
-    {
-      "command": "PYTHONPATH=ai_service python -B -m pytest -q -p no:cacheprovider ai_service/tests/test_plan04_jobs.py ai_service/tests/test_plan04_integrity.py ai_service/tests/test_plan04_solvers.py",
-      "expected": "Repeat solver integrity on the PR 234 overlay.",
-      "observed": "99 passed at 20c50ff75.",
+      "command": "python -Bm unittest docs.engineering.research.library_checks docs.engineering.research.lab.checks docs.engineering.research.stage_checks docs.engineering.research.profile_checks docs.engineering.research.trials.early.checks docs.engineering.research.trials.assets.dependency_checks docs.engineering.research.knowledge.checks docs.engineering.research.trials.lineage.checks docs.engineering.research.trials.assets.checks docs.engineering.research.trials.thermal.checks",
+      "expected": "Replay coordinator, supplier and research regressions.",
+      "observed": "93 tests passed including 17 coordinator tests.",
       "result": "pass"
     },
     {
       "command": "python -B -m pytest -q -p no:cacheprovider docs/engineering/research/checks.py tests/test_simready_manifest.py tests/test_thread_section.py tests/test_cad_thread_contract.py tests/test_traceable_materials.py",
-      "expected": "Run project and research checks on the research branch.",
-      "observed": "97 passed.",
+      "expected": "Retain prior selected checks.",
+      "observed": "97 passed, one HTTPX deprecation warning.",
       "result": "pass"
     },
     {
-      "command": "python -B -m pytest -q -p no:cacheprovider tests/test_cad_drawing_9001.py && python -B -m docs.engineering.research.guides.drawing_check",
-      "expected": "Use guides/features.md drawing overlay, separate from both assembly environments.",
-      "observed": "Five passed using verified ezdxf 1.4.5, networkx 3.6.1 and rtree 1.4.1. Raw radii 4.5 then 5 mm and no circle after deletion. Three stale dimensions. The replay environment alone lacks ezdxf and the 2.7 comparison lacks networkx.",
+      "command": "python -IB docs/engineering/research/trials/environment.py --check && python -Bm docs.engineering.research.knowledge.reproduce",
+      "expected": "Fresh replays on eleven reviewed products including PR 234. See CONTINUE.md for prerequisite Git objects.",
+      "observed": "46 package manifests matched. 1,188 of 1,188 outcomes matched with negative controls.",
       "result": "pass"
     },
     {
-      "command": "python3 -B -m docs.engineering.research.trials.early.refresh",
-      "expected": "Check known IDs, revision drift, license flags and pinned provider content without executing provider code.",
-      "observed": "41 software file roles, five NIST files and four NASA files matched. Three NOASSERTION labels and one absent provider label require primary terms review. No automated promotion.",
+      "command": "python3 -Bm docs.engineering.research.knowledge.scale",
+      "expected": "Exercise independent local connections.",
+      "observed": "20 and 50 distinct write scopes with zero conflicts. See knowledge/rehearsal/scale.json.",
       "result": "pass"
     },
     {
-      "command": "ruff check --no-cache docs/engineering/research",
-      "expected": "Check research Python files.",
-      "observed": "All checks passed.",
+      "command": "python3 -Bm docs.engineering.research.knowledge.controls --refresh --verify-software ../forge-proofs",
+      "expected": "Check permitted text pins, analytical comparisons and failure controls.",
+      "observed": "15 supporting files, five software roles for each of SRC-1242 and SRC-1243. Steel ID partition verified. Repeated ID refused.",
       "result": "pass"
     },
     {
-      "command": "python3 -B -m docs.engineering.research.trials.products.owner",
-      "expected": "Read Codex 3 published records and check replay identity without applying a proposal patch.",
-      "observed": "112 source blobs, 83 owner input hashes and 100 original observations agreed at 20c50ff75.",
+      "command": "python3 -Bm docs.engineering.research.trials.assets.dependencies --refresh",
+      "expected": "Recheck permitted supplier metadata.",
+      "observed": "67 Panda references and 11 bodies. 16 release assets, 1,705 declared materials. Metadata only.",
       "result": "pass"
-    },
-    {
-      "command": "python -B -m pytest -q -p no:cacheprovider -rs tests/test_measurement_integrity.py tests/test_gear_sketch_integrity.py tests/test_bom_integrity.py tests/test_part_contract.py tests/test_result_validity.py tests/test_cad_service_contract.py tests/test_assembly_integration_integrity.py tests/test_mate_reference_preservation.py",
-      "expected": "Repeat selected assembly and integrity checks at 20c50ff75 on mesh and separate CadQuery 2.7.",
-      "observed": "170 passed and eight exact-only checks skipped on mesh. All 178 passed in the supplemental environment.",
-      "result": "pass"
-    },
-    {
-      "command": "python -B -m docs.engineering.research.trials.early.references",
-      "expected": "Check rigid placement, inheritance, opaque records and resource owners.",
-      "observed": "Reversed order missed by 14.1421 mm. The forward error was below 0.001 mm. Variant dimensions, optional bytes and quarantine controls passed. No upstream execution or EXP count added.",
-      "result": "pass"
-    },
-    {
-      "command": "python3 -B -m docs.engineering.research.trials.assets.dependencies --refresh",
-      "expected": "Recheck five fixed text objects and three GitHub API metadata documents against the stored inventory. Refuse drift, missing release parts and unknown qualification.",
-      "observed": "67 unique direct Panda meshes including one shared file and 11 physically plausible local tensors under the declared conventions. The 16 NVIDIA release parts map to 15 categories. No import or calibration result.",
-      "result": "pass"
-    },
-    {
-      "command": "python3 -B scripts/repo_guard.py --base d460619d3b59452c34334a6e7846a3cb313b80fb --head 78a0a064b6ba5501eab61e7c72af022b90542818",
-      "expected": "Reproduce GitHub event comparison with the guard from main and earlier test merge.",
-      "observed": "Ten paths in security added on main since the older event base. Comparing against actual first parent ff73ca645 produced zero findings. The two security trees match. No policy changes.",
-      "result": "fail"
     }
   ]
 }

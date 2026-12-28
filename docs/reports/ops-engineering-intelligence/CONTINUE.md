@@ -40,9 +40,32 @@ python3 -B -m unittest scripts.test_plan scripts.test_dispatch
 
 See [drawing controls](../../engineering/research/guides/features.md) for the separate overlay. Compare receipts without the duration and traced allocation fields. Investigate numerical changes before replacing results. For fresh GitHub evidence use the [bounded checker](../../engineering/research/registry/README.md). If a network call fails, preserve the old pin and receipt, record the failure and continue offline.
 
+## Operate the research queue
+
+Use the [coordinator guide](../../engineering/research/knowledge/README.md) for assignment, corrections and consolidation. Keep the single coordinator database outside the repository. Agents require only scoped packets and read access. The six new [reviewed returns](../../engineering/research/knowledge/rehearsal/README.md) stay advisory until the planner adopts them.
+
+~~~sh
+git fetch --no-tags origin 3d7129215ed6e8af57c7f523fdf0838138e2771f
+K=docs.engineering.research.knowledge
+python3 -Bm "$K" check-plan
+python3 -Bm "$K" distribution 20
+python3 -Bm "$K" map
+python3 -Bm "$K" match W01-12
+python3 -Bm docs.engineering.research.knowledge.controls
+python3 -Bm unittest docs.engineering.research.knowledge.checks
+python3 -Bm docs.engineering.research.knowledge.scale
+~~~
+
+For all eleven product comparisons fetch the pins below and in the third checkpoint history, including main and PR 234. Use a committed, clean research scope and the reviewed isolated interpreter. The first command recreates only the reviewed conflict tree in the object database.
+
+~~~sh
+python3 -Bm docs.engineering.research.trials.products.combine
+"$P" -Bm docs.engineering.research.knowledge.reproduce
+~~~
+
 ## Combined owner review
 
-Use the [Codex 3 procedure](../../engineering/research/trials/products/combined.md). Compare the latest public owner revision with 20c50ff75. Resolve the inherited guard comparison with the maintainer before adoption. Review any differences and repeat both the scoped and full captures. Keep the separate 2.7 comparison distinct from production pins. Cross-check the status of all 108 cases and the original mesh rejection before acceptance.
+Use the [Codex 3 procedure](../../engineering/research/trials/products/combined.md). Compare the latest public owner revision with 20c50ff75. Recheck the current guard against the live comparison base after any further merge. Review any differences and repeat both the scoped and full captures. Keep the separate 2.7 comparison distinct from production pins. Cross-check the status of all 108 cases and the original mesh rejection before acceptance.
 
 ```sh
 git fetch --no-tags origin ff73ca64526cb29b796ae9584efe8f7393f80638
@@ -58,7 +81,7 @@ python3 -B -m docs.engineering.research.trials.assets.dependencies --refresh
 
 Resolve the Panda contact rule with the model owner before any application. Keep the NVIDIA release inventory separate from the SimReady scene index. Inspect a permitted material sample only with its base and texture closure. Retain archive downloads as a separate authorization decision.
 
-Continue from the [645 cases](../../engineering/research/planning-interface/remaining.csv). Confirm W01-01, 03, 05, 06, 11, 14, 15 and 20 and W02-11, 14, 15 and 20 with the planner. Do not count them closed in advance. Run the four [independent checks](../../engineering/research/trials/early/README.md) for W01-05, 06, 14 and 15. W01-12 still needs persistent selection through suppression and restoration with a coincident replacement. W01-18 needs a scoped dimension provider and refusal of undeclared geometry changes. For W09-14 require a rated-life convention and independent revolution calculation. A static reaction split cannot substitute. Retain [rejected evidence and reasons](../../engineering/research/planning-interface/planner-review.json) as history. Use the [target counts and existing source IDs](../../engineering/research/planning-interface/targets.json) before assigning new identities.
+Continue from the [645 cases](../../engineering/research/planning-interface/remaining.csv). Confirm W01-01, 03, 05, 06, 11, 14, 15 and 20 and W02-11, 14, 15 and 20 plus W03-01, 10 and 16 and W21-03, 04 and 05 with the planner. Do not count them closed in advance. Run the four [independent checks](../../engineering/research/trials/early/README.md) for W01-05, 06, 14 and 15. W01-12 still needs persistent selection through suppression and restoration with a coincident replacement. W01-18 needs a scoped dimension provider and refusal of undeclared geometry changes. For W09-14 require a rated-life convention and independent revolution calculation. A static reaction split cannot substitute. Retain [rejected evidence and reasons](../../engineering/research/planning-interface/planner-review.json) as history. Use the [target counts and existing source IDs](../../engineering/research/planning-interface/targets.json) before assigning new identities.
 
 ## Third checkpoint history
 

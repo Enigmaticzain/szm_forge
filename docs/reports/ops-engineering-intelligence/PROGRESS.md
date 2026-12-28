@@ -1,6 +1,12 @@
-# Working record · 27 December 2026
+# Working record · 28 December 2026
 
 The [inventory](INVENTORY.json) records the shared starting point and observed PR heads. The [return](return.json) pins the last verified revision. Branch `research/engineering-intelligence` is the sole write target. Never repurpose the local or remote work branch. The earlier replay checkpoint at fb6b8b3a preserved eight IDs. The machine and pilot evidence checkpoint is b93c350df40bde2803f5f56134a2e27d6d59bd19. [Continue here](CONTINUE.md).
+
+## Fifth checkpoint
+
+Reconciled main at febc50c87 and cleared the official guard without changing security controls. Added the [coordinator](../../engineering/research/knowledge/README.md), [tool screens](../../engineering/research/knowledge/tools.md), two skills, five R2 reviews and six [independent returns](../../engineering/research/knowledge/rehearsal/README.md). The live planner comparison, lookup and coverage checks preserve 645 open decisions. Earlier counts below are historical.
+
+An expired reservation returned to a new worker with its original source identity. The first resume comparison showed only a different JSON field order. Sorted output now matches byte for byte with a regression in the coordinator suite. The machine lab used a separate allocation field in EXP-0108. The replay checks every engineering output and refusal while excluding only top-level timing and allocation data. See the [report](FINAL_REPORT.md).
 
 ## Combined replay and early-week proposals
 
