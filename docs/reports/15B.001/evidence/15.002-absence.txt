@@ -4,7 +4,7 @@ $ git branch -a --list '*15*' (and all remotes scanned)
 * integration/batch-15-product
   pr-15-003
 
-$ gh pr list --state all --limit 300 --search '15.002' 
+$ gh pr list --state all --limit 300 --search '15.002'
 (no PR mentions 15.002)
 
 $ 15.002 artifacts in any ref:

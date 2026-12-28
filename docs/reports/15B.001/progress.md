@@ -101,7 +101,7 @@ git fetch origin && git worktree add /tmp/wt-15b-r2 -b integration/batch-15-prod
 2. 15.002 execution and re-integration (D15B-01).
 3. 16.001's own blocked checkpoint (D15B-04).
 4. D15B-02 / D15B-03 cleanups.
-5. `scripts/finish.py NUMBER` + dispatch verification (`plan.py --check`, `--next` issues batch 16) from a control checkout where the Set 11 SOURCE gate is satisfiable. `docs/reports/15B.001/handoff.json` is written as an explicitly **unpublished draft** — per the brief it may only be published with a contiguous chain and a real reviewer.
+5. `scripts/finish.py NUMBER` + dispatch verification (`plan.py --check`, `--next` issues batch 16) from a control checkout where the Set 11 SOURCE gate is satisfiable. `docs/reports/15B.001/draft.json` is written as an explicitly **unpublished draft** — per the brief it may only be published with a contiguous chain and a real reviewer.
 
 ## 7. Rollback
 
