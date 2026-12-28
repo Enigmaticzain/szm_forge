@@ -26,6 +26,30 @@ class AnnualTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             a.check_graph(groups)
 
+    def test_implementation_and_command_substitutions(self):
+        group = self.groups[0]
+        row = group[0]
+        text = a.worker(row)
+        a.check_commands(row,group,text)
+        for wrong in (text.replace('pytest','fake_pytest'),text.replace('EXP-0311','EXP-6666'),
+                      text.replace('test_cad_document_persistence.py','test_missing.py')):
+            with self.assertRaises(ValueError):
+                a.check_commands(row,group,wrong)
+        for ref in ['cad_service/documents.py:DocumentSto','src/Assembly/KinematicSolver.cpp:Sol']:
+            with self.assertRaises(ValueError):
+                a.implementation(ref)
+
+    def test_units_and_incompatible_trials(self):
+        cases = {r['requirement']:r for g in self.groups for r in g[:-1] if r['phase']==1}
+        for key in ('W01-05','W02-02','W18-07','W34-10','W35-08','W37-11','W48-09'):
+            row = cases[key]
+            a.physical_control(row)
+            with self.assertRaisesRegex(ValueError,'quantity or units'):
+                a.physical_control(row | dict(target='9 m/s'))
+        rotor = cases['W37-11']
+        with self.assertRaisesRegex(ValueError,'rotor'):
+            a.physical_control(rotor | dict(selection={'text':'36 J EXP-0117'}))
+
     def test_semantic_controls(self):
         cases = a.read_cases()
         controls = a.traceability(cases)

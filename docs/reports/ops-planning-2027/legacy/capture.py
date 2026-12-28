@@ -53,8 +53,9 @@ def main():
     args = parser.parse_args()
     jobs, _ = audit.plan.load()
     if args.refresh:
-        snapshot = audit.remote_inventory()
-        snapshot.update(audit.control_evidence(jobs, snapshot['main'], remote=snapshot))
+        recorded = {}
+        snapshot = audit.remote_inventory(recorded=recorded)
+        snapshot.update(audit.control_evidence(jobs, snapshot['main'], remote=snapshot, recorded=recorded))
         snapshot.update(reports=reports(snapshot['pulls'], jobs), read_utc=datetime.now(timezone.utc).isoformat())
         print(json.dumps(snapshot, indent=2, ensure_ascii=False))
     else:

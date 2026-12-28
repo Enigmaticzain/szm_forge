@@ -1,0 +1,28 @@
+{
+  "kind": "Synthetic receiving rehearsal only. No product credit.",
+  "control": "ff73ca64526cb29b796ae9584efe8f7393f80638",
+  "proposed_returns_sha256": "4fb0d4679510130a01c39150d4f5cf8d9004351f177c501c7fd99179549a01c0",
+  "published_13_001": "3fdca93a7daca4e00628875fb28e945aebc03fb6",
+  "verified_refusals": [
+    "published worker with unchanged validator",
+    "known failed head",
+    "draft",
+    "active worker claim",
+    "revoked approval",
+    "moved review head",
+    "failed required-return",
+    "failed Build Full App (Linux x86_64)",
+    "missing dependency review",
+    "revoked receipt",
+    "worker C2 from earlier tree"
+  ],
+  "successor": [
+    "14.001",
+    "14.002",
+    "14.003",
+    "15.001"
+  ],
+  "handoffs": 0,
+  "production_eligible": [],
+  "configured_remotes": []
+}

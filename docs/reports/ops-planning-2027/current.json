@@ -1,0 +1,1691 @@
+{
+  "revisions": {
+    "baseline": "d460619d3b59452c34334a6e7846a3cb313b80fb",
+    "issued": "0ce7052bbedc9631c40f22b3e83373360ef70af0",
+    "main": "ff73ca64526cb29b796ae9584efe8f7393f80638",
+    "candidate": "20c50ff7546f9a5c2827d0c0a9fadb0d7f0a2d98"
+  },
+  "source_definitions": 46,
+  "regression_modules": 27,
+  "changed_hosts": [
+    "cad_service/documents.py",
+    "cad_service/main.py",
+    "cad_service/standard_parts.py",
+    "src/Assembly/AssemblyGraph.cpp"
+  ],
+  "weeks": {
+    "1": {
+      "domain": "A",
+      "scope": "Reopen a mixed-unit bolted plate and trace one dimension change through every affected view",
+      "entry": "cad_service/documents.py:DocumentStore",
+      "adapters": [
+        "cad_service/documents.py:DocumentStore"
+      ],
+      "regression": "tests/test_cad_document_persistence.py",
+      "boundary": "The store persists documents. Bind each derived value to one immutable input projection across both editors.",
+      "baseline_changed": true,
+      "current": "source changed, requalify",
+      "target": "M5 independent replay",
+      "example": "W01-01",
+      "expected": "Fork has distinct project key and resolves R7 read-only",
+      "adverse": "Refuse a parent pointing to the child"
+    },
+    "2": {
+      "domain": "C",
+      "scope": "Change an M8 fastener pitch, inspect the section, and recover compatibility with the mating nut",
+      "entry": "cad_service/thread_records.py:check_thread_compatibility",
+      "adapters": [
+        "ai_service/manufacturing_pipeline.py:ManufacturabilityValidator",
+        "cad_service/documents.py:DocumentStore",
+        "cad_service/plate.py:recompute_order",
+        "cad_service/result_validity.py:capture_result_request",
+        "src/Assembly/KinematicSolver.cpp:Solve"
+      ],
+      "regression": "tests/test_thread_section.py",
+      "boundary": "A nominal compatibility record cannot establish assembly strength. Propagate hand, lead, fit and engagement separately.",
+      "baseline_changed": false,
+      "current": "source identical, runtime unverified",
+      "target": "M5 independent replay",
+      "example": "W02-01",
+      "expected": "Recover 8 mm nominal, 1.25 mm pitch, left hand and exact class",
+      "adverse": "Reject contradictory RH field"
+    },
+    "3": {
+      "domain": "G",
+      "scope": "Trace a catalogue component and its material from supplier evidence to a unit-correct assembly mass",
+      "entry": "cad_service/material_trace.py:material_snapshot",
+      "adapters": [
+        "cad_service/documents.py:DocumentStore",
+        "cad_service/result_validity.py:capture_result_request",
+        "scripts/verify_workshop_identity.py:verify"
+      ],
+      "regression": "tests/test_traceable_materials.py",
+      "boundary": "Snapshot units, source conditions and uncertainty. Material name alone cannot qualify a design allowable.",
+      "baseline_changed": false,
+      "current": "source identical, runtime unverified",
+      "target": "M5 independent replay",
+      "example": "W03-01",
+      "expected": "Both families load with explicit required and optional properties",
+      "adverse": "Reject voltage supplied as bore"
+    },
+    "4": {
+      "domain": "O",
+      "scope": "Recover an interrupted team review and reinstall the exact approved application with project history intact",
+      "entry": "scripts/verify_workshop_identity.py:embedded_build_id",
+      "adapters": [
+        "cad_service/documents.py:DocumentStore",
+        "scripts/verify_workshop_identity.py:verify"
+      ],
+      "regression": "tests/test_install_desktop_linux.py",
+      "boundary": "A binary marker covers one executable. Resolve the actual launcher, resources, work history and receiving revision together.",
+      "baseline_changed": false,
+      "current": "source identical, runtime unverified",
+      "target": "M5 independent replay",
+      "example": "W04-01",
+      "expected": "Anchor follows to world (55,8) mm and retains author revision",
+      "adverse": "Flag missing face after deletion"
+    },
+    "5": {
+      "domain": "B",
+      "scope": "Constrain a mounting sketch, diagnose a contradiction and regenerate the plate profile",
+      "entry": "cad_service/main.py:sketch_solve_route",
+      "adapters": [
+        "cad_service/plate.py:recompute_order"
+      ],
+      "regression": "tests/test_sketch_plate_013.py",
+      "boundary": "Constrained coordinates need consistent scaling. Keep driving dimensions separate from measured geometry.",
+      "baseline_changed": true,
+      "current": "source changed, requalify",
+      "target": "M5 independent replay",
+      "example": "W05-01",
+      "expected": "Reconstructed endpoints recover z=7 and length 20 within 1 μm",
+      "adverse": "Refuse zero-length plane normal"
+    },
+    "6": {
+      "domain": "B",
+      "scope": "Build a hollow flanged housing from sketches and inspect exact feature volumes",
+      "entry": "cad_service/main.py:sketch_extrude_route",
+      "adapters": [
+        "cad_service/plate.py:recompute_order"
+      ],
+      "regression": "tests/test_plate_extrusion.py",
+      "boundary": "Reject open boundaries before generating a B-rep. Preserve profile references when recomputing cuts.",
+      "baseline_changed": true,
+      "current": "source changed, requalify",
+      "target": "M5 independent replay",
+      "example": "W06-01",
+      "expected": "Volume 7200±0.01 mm³ and bounds z=±6 mm",
+      "adverse": "Reject zero total extent"
+    },
+    "7": {
+      "domain": "B",
+      "scope": "Repair a changed housing without silently reconnecting dimensions to the wrong topology",
+      "entry": "cad_service/plate.py:recompute_order",
+      "adapters": [
+        "cad_service/plate.py:recompute_order"
+      ],
+      "regression": "tests/test_cad_plate_hole.py",
+      "boundary": "Ordered features alone cannot recover lost face references. Track orientation and ambiguity across topology changes.",
+      "baseline_changed": false,
+      "current": "source identical, runtime unverified",
+      "target": "M5 independent replay",
+      "example": "W07-01",
+      "expected": "Retain top semantic reference with one new inner wire",
+      "adverse": "Reject nearest face match after deleting parent"
+    },
+    "8": {
+      "domain": "B",
+      "scope": "Exchange a dimensioned plate and independently inspect units, mass properties and drawing tolerances",
+      "entry": "cad_service/main.py:export_route",
+      "adapters": [
+        "ai_service/manufacturing_pipeline.py:ManufacturabilityValidator",
+        "cad_service/documents.py:DocumentStore",
+        "cad_service/plate.py:recompute_order",
+        "cad_service/result_validity.py:capture_result_request",
+        "src/Workshop3D/WorkshopSceneSync.cpp:Sync"
+      ],
+      "regression": "tests/test_metrology_oracle.py",
+      "boundary": "Record reader lineage and representation loss. A tessellated preview cannot prove exact exchange.",
+      "baseline_changed": true,
+      "current": "source changed, requalify",
+      "target": "M5 independent replay",
+      "example": "W08-01",
+      "expected": "Single closed solid volume 2000±0.01 mm³ with millimetre units",
+      "adverse": "Reject tessellation-only return as exact"
+    },
+    "9": {
+      "domain": "C",
+      "scope": "Select supports and sealing for a rotating stepped shaft and inspect fit and alignment",
+      "entry": "cad_service/standard_parts.py:key_for_shaft",
+      "adapters": [
+        "cad_service/plate.py:recompute_order",
+        "cad_service/result_validity.py:capture_result_request",
+        "src/Assembly/KinematicSolver.cpp:Solve"
+      ],
+      "regression": "tests/test_part_contract.py",
+      "boundary": "Drive catalogue choice from shaft seat dimensions. Distinguish nominal fit from observed clearance.",
+      "baseline_changed": true,
+      "current": "source changed, requalify",
+      "target": "M5 independent replay",
+      "example": "W09-01",
+      "expected": "Length 90±0.001 mm and volume 14000π±0.01 mm³",
+      "adverse": "Reject axial interval overlap"
+    },
+    "10": {
+      "domain": "C",
+      "scope": "Design a two-stage reduction gearbox and correlate gear geometry with shaft speed and load",
+      "entry": "src/Assembly/AssemblyGraph.cpp:RegisterBasePart",
+      "adapters": [
+        "cad_service/plate.py:recompute_order",
+        "cad_service/result_validity.py:capture_result_request",
+        "src/Assembly/KinematicSolver.cpp:Solve"
+      ],
+      "regression": "ai_service/tests/test_plan04_solvers.py",
+      "boundary": "Separate geometry from power flow. Carry tooth count, reference axis and sign convention through instances.",
+      "baseline_changed": true,
+      "current": "source changed, requalify",
+      "target": "M5 independent replay",
+      "example": "W10-01",
+      "expected": "Pitch diameters 40 and 120 mm with center distance 80±0.001 mm",
+      "adverse": "Reject fractional tooth counts"
+    },
+    "11": {
+      "domain": "D",
+      "scope": "Constrain the gearbox assembly and locate interferences, redundant constraints and tolerance risks",
+      "entry": "src/Assembly/KinematicSolver.cpp:AddMate",
+      "adapters": [
+        "cad_service/documents.py:DocumentStore",
+        "cad_service/result_validity.py:capture_result_request",
+        "src/Assembly/KinematicSolver.cpp:Solve",
+        "src/Workshop3D/WorkshopSceneSync.cpp:Sync"
+      ],
+      "regression": "tests/test_contact_classification.py",
+      "boundary": "Mate registration alone does not certify a solution. Preserve free motion and diagnose inconsistent loops.",
+      "baseline_changed": false,
+      "current": "source identical, runtime unverified",
+      "target": "M5 independent replay",
+      "example": "W11-01",
+      "expected": "Six rigid freedoms removed and placement stable across reload",
+      "adverse": "Refuse conflicting second ground pose"
+    },
+    "12": {
+      "domain": "D",
+      "scope": "Animate a planar robot arm through a bounded pick trajectory and expose singularities and collisions",
+      "entry": "ai_service/robotics_engine.py:parse_urdf_detailed",
+      "adapters": [
+        "cad_service/result_validity.py:capture_result_request",
+        "src/Assembly/KinematicSolver.cpp:Solve",
+        "src/DigitalTwin/SensorTelemetry.cpp:Initialize"
+      ],
+      "regression": "tests/test_mjcf_scene.py",
+      "boundary": "Track joint frames through travel and reimport. Never treat simulated poses as actuator commands.",
+      "baseline_changed": false,
+      "current": "source identical, runtime unverified",
+      "target": "M5 independent replay",
+      "example": "W12-01",
+      "expected": "Tool at (200,300) mm within 1 μm",
+      "adverse": "Reject second transform expressed in wrong parent"
+    },
+    "13": {
+      "domain": "D",
+      "scope": "Rebuild and review a sealed two-stage gearbox from its released project, drawing pack and measured replay",
+      "entry": "cad_service/assembly_report.py:build_assembly_report",
+      "adapters": [
+        "ai_service/manufacturing_pipeline.py:ManufacturabilityValidator",
+        "cad_service/documents.py:DocumentStore",
+        "cad_service/result_validity.py:capture_result_request",
+        "scripts/verify_workshop_identity.py:verify",
+        "src/Assembly/KinematicSolver.cpp:Solve"
+      ],
+      "regression": "ai_service/tests/test_plan04_solvers.py",
+      "boundary": "Reconcile the two-stage gearbox against its occurrence tree. Rebuild BOM, motion and reports after one tooth edit.",
+      "baseline_changed": false,
+      "current": "source identical, runtime unverified",
+      "target": "M5 independent replay",
+      "example": "W13-01",
+      "expected": "20:60 and 18:72 satisfy speed with same output direction",
+      "adverse": "Flag 18:70 second stage outside band"
+    },
+    "14": {
+      "domain": "E",
+      "scope": "Discretize a bracket, diagnose poor elements and demonstrate numerical convergence independently",
+      "entry": "src/Simulation/SimulationEngine.cpp:SubmitTet4Mesh",
+      "adapters": [
+        "cad_service/result_validity.py:capture_result_request",
+        "scripts/verify_workshop_identity.py:verify"
+      ],
+      "regression": "ai_service/tests/test_plan04_solvers.py",
+      "boundary": "Tag connectivity, order and boundary sets. Node counts alone cannot identify a mesh.",
+      "baseline_changed": false,
+      "current": "source identical, runtime unverified",
+      "target": "M6 static benchmark only",
+      "example": "W14-01",
+      "expected": "x=2,y=1 within 1e−10 with normalized residual below 1e−12",
+      "adverse": "Reject inconsistent proportional rows"
+    },
+    "15": {
+      "domain": "F",
+      "scope": "Load a bracket and shaft, reconcile force balance and compare simulation with analytical limits",
+      "entry": "src/Simulation/SimulationEngine.cpp:SubmitTet4Mesh",
+      "adapters": [
+        "cad_service/result_validity.py:capture_result_request"
+      ],
+      "regression": "ai_service/tests/test_plan04_solvers.py",
+      "boundary": "Check dimensions, restraints and force balance before accepting displacement or stress.",
+      "baseline_changed": false,
+      "current": "source identical, runtime unverified",
+      "target": "M5 independent replay",
+      "example": "W15-01",
+      "expected": "Extension 0.1±0.001 mm and stress 20±0.01 MPa",
+      "adverse": "Diagnose unsupported transverse mechanism"
+    },
+    "16": {
+      "domain": "G",
+      "scope": "Compare processed materials for a loaded shaft while distinguishing coupon evidence from model predictions",
+      "entry": "cad_service/material_trace.py:material_snapshot",
+      "adapters": [
+        "cad_service/result_validity.py:capture_result_request"
+      ],
+      "regression": "tests/test_traceable_materials.py",
+      "boundary": "Separate coupon fit, processing history and service conditions. Forbid extrapolation into an unsupported phase.",
+      "baseline_changed": false,
+      "current": "source identical, runtime unverified",
+      "target": "M5 independent replay",
+      "example": "W16-01",
+      "expected": "G=80.769 and K=175 GPa within 0.001",
+      "adverse": "Reject ν=0.5 for finite bulk conversion"
+    },
+    "17": {
+      "domain": "F",
+      "scope": "Tune a vibration-isolated instrument mount using modal analysis and a calibrated response trace",
+      "entry": "src/Physics/PhysicsEngine.cpp:Tick",
+      "adapters": [
+        "cad_service/result_validity.py:capture_result_request"
+      ],
+      "regression": "ai_service/tests/test_plan04_solvers.py",
+      "boundary": "A rigid time step cannot validate a mode. Record support conditions, mode normalization and bandwidth.",
+      "baseline_changed": false,
+      "current": "source identical, runtime unverified",
+      "target": "M5 independent replay",
+      "example": "W17-01",
+      "expected": "Natural frequency 20±0.001 rad/s and 3.1831±0.0001 Hz",
+      "adverse": "Reject negative stiffness as stable mode"
+    },
+    "18": {
+      "domain": "F",
+      "scope": "Drive a hydraulic cylinder from a pump and inspect pressure losses across the piping",
+      "entry": "src/Fluids/FluidDynamicsEngine.cpp:calculateFlowRate",
+      "adapters": [
+        "cad_service/result_validity.py:capture_result_request"
+      ],
+      "regression": "ai_service/tests/test_plan04_solvers.py",
+      "boundary": "A section flow estimate cannot balance a network. Record signed fluxes, reference pressure and regime.",
+      "baseline_changed": false,
+      "current": "source identical, runtime unverified",
+      "target": "M5 independent replay",
+      "example": "W18-01",
+      "expected": "Junction imbalance below 1e-8 L/min",
+      "adverse": "Snap two incompatible bores without reducer"
+    },
+    "19": {
+      "domain": "F",
+      "scope": "Locate hot spots and compare cooling options in a layered thermal management assembly",
+      "entry": "src/Thermal/ThermalSolver.cpp:SolveSteadyState",
+      "adapters": [
+        "cad_service/documents.py:DocumentStore",
+        "cad_service/result_validity.py:capture_result_request"
+      ],
+      "regression": "ai_service/tests/test_plan04_solvers.py",
+      "boundary": "Tie every heat source to a control volume and account for losses at each boundary.",
+      "baseline_changed": false,
+      "current": "source identical, runtime unverified",
+      "target": "M5 independent replay",
+      "example": "W19-01",
+      "expected": "Flux 2000±1 W/m² and interface 310±0.01 K",
+      "adverse": "Swap interface normal on one side"
+    },
+    "20": {
+      "domain": "I",
+      "scope": "Change fan speed and inspect aerodynamic duct flow against analytic and mesh references",
+      "entry": "src/Fluids/BoundaryConditions.cpp:setContainerGeometry",
+      "adapters": [
+        "cad_service/plate.py:recompute_order",
+        "cad_service/result_validity.py:capture_result_request"
+      ],
+      "regression": "ai_service/tests/test_group05_cfd.py",
+      "boundary": "Distinguish prescribed fan curves from resolved flow. Track boundary zones, residuals and integral monitors.",
+      "baseline_changed": false,
+      "current": "source identical, runtime unverified",
+      "target": "M5 independent replay",
+      "example": "W20-01",
+      "expected": "Single 0.04±0.00001 m³ region and two labeled openings",
+      "adverse": "Leave side wall seam open"
+    },
+    "21": {
+      "domain": "F",
+      "scope": "Size a vehicle cooling loop and replay radiator degradation through a drive cycle",
+      "entry": "src/Thermal/ThermalSolver.cpp:SolveTransient",
+      "adapters": [
+        "cad_service/result_validity.py:capture_result_request"
+      ],
+      "regression": "ai_service/tests/test_plan04_solvers.py",
+      "boundary": "Preserve hot and cold stream identity. Resolve transient storage before comparing inlet and outlet heat rates.",
+      "baseline_changed": false,
+      "current": "source identical, runtime unverified",
+      "target": "M5 independent replay",
+      "example": "W21-01",
+      "expected": "39.152±0.01 kW with positive endpoint gaps",
+      "adverse": "Cross terminal temperatures"
+    },
+    "22": {
+      "domain": "F",
+      "scope": "Trace battery power through a motor and gearbox to a loaded axle",
+      "entry": "src/Electrical/MNASolver.cpp:AddComponent",
+      "adapters": [
+        "cad_service/result_validity.py:capture_result_request"
+      ],
+      "regression": "ai_service/tests/test_plan04_solvers.py",
+      "boundary": "Separate electrical sign convention, shaft direction and heat losses. Hold speed and voltage bases fixed across adapters.",
+      "baseline_changed": false,
+      "current": "source identical, runtime unverified",
+      "target": "M5 independent replay",
+      "example": "W22-01",
+      "expected": "Node 12 V and branch currents 2 and 4 A within 1e−6",
+      "adverse": "Leave floating return"
+    },
+    "23": {
+      "domain": "I",
+      "scope": "Couple electrical losses, mechanical motion and coolant temperature while preserving interface energy",
+      "entry": "src/Simulation/CouplingManager.cpp:RegisterComponent",
+      "adapters": [
+        "cad_service/documents.py:DocumentStore",
+        "cad_service/result_validity.py:capture_result_request"
+      ],
+      "regression": "ai_service/tests/test_plan04_contracts.py",
+      "boundary": "Specify producer and consumer clocks and interface residuals. Do not publish a half-converged exchange.",
+      "baseline_changed": false,
+      "current": "source identical, runtime unverified",
+      "target": "M5 independent replay",
+      "example": "W23-01",
+      "expected": "Signed transfers +1000 and −1000 W within 1e−6",
+      "adverse": "Connect hydraulic pressure directly to angular speed"
+    },
+    "24": {
+      "domain": "E",
+      "scope": "Replay a transient drive fault and compare adaptive solver accuracy and stability",
+      "entry": "src/Simulation/Scheduler.cpp:Initialize",
+      "adapters": [
+        "cad_service/result_validity.py:capture_result_request"
+      ],
+      "regression": "ai_service/tests/test_plan04_solvers.py",
+      "boundary": "Scheduler completion does not prove accuracy. Bound step size, interpolation drift and event ordering.",
+      "baseline_changed": false,
+      "current": "source identical, runtime unverified",
+      "target": "M5 independent replay",
+      "example": "W24-01",
+      "expected": "Final y within 2e−7 of exp(−1)/2 and exactly one discontinuity in saved trace",
+      "adverse": "Reject duplicate event application on resume"
+    },
+    "25": {
+      "domain": "I",
+      "scope": "Compare full and reduced experiments under the same saved boundary conditions",
+      "entry": "ai_service/batch_simulator.py:AutonomousBatchSimulator",
+      "adapters": [
+        "cad_service/result_validity.py:capture_result_request",
+        "scripts/verify_workshop_identity.py:verify"
+      ],
+      "regression": "ai_service/tests/test_plan04_jobs.py",
+      "boundary": "Keep the full model available and reserve untouched operating points before fitting the reduction.",
+      "baseline_changed": false,
+      "current": "source identical, runtime unverified",
+      "target": "M5 independent replay",
+      "example": "W25-01",
+      "expected": "24 runs, 12 treatment combinations and distinct replicate seeds",
+      "adverse": "Collapse duplicate labels across units"
+    },
+    "26": {
+      "domain": "I",
+      "scope": "Reopen a June EV subsystem release and reconcile battery, axle and cooling energy through a drive cycle",
+      "entry": "src/Simulation/CouplingManager.cpp:RegisterComponent",
+      "adapters": [
+        "cad_service/result_validity.py:capture_result_request",
+        "scripts/verify_workshop_identity.py:verify"
+      ],
+      "regression": "ai_service/tests/test_plan04_solvers.py",
+      "boundary": "Validate a complete duty cycle. One component residual cannot close an electrical and thermal balance.",
+      "baseline_changed": false,
+      "current": "source identical, runtime unverified",
+      "target": "M5 independent replay",
+      "example": "W26-01",
+      "expected": "360 V, 20 Ah and 0.5 Ω within 1e−6",
+      "adverse": "Mix cell states without balancing model"
+    },
+    "27": {
+      "domain": "H",
+      "scope": "Ask which project evidence supports a design change and inspect each cited revision",
+      "entry": "ai_service/knowledge_graph.py:KnowledgeGraph",
+      "adapters": [
+        "ai_service/tool_registry.py:ToolSpec"
+      ],
+      "regression": "ai_service/tests/test_group13_kg.py",
+      "boundary": "Require retrievable evidence scoped to project, access rights and revision. An empty retrieval must permit abstention.",
+      "baseline_changed": false,
+      "current": "source identical, runtime unverified",
+      "target": "M5 independent replay",
+      "example": "W27-01",
+      "expected": "Query r1 returns 80 mm with exact source anchor",
+      "adverse": "Combine snippets from both revisions"
+    },
+    "28": {
+      "domain": "H",
+      "scope": "Preview a typed engineering action and verify that only approved mutations reach the saved project",
+      "entry": "ai_service/tool_registry.py:ToolSpec",
+      "adapters": [
+        "ai_service/tool_registry.py:ToolSpec"
+      ],
+      "regression": "ai_service/tests/test_design_workflow.py",
+      "boundary": "Parsing alone cannot authorize edits. Enforce typed dimensions, allowed effects and confirmation before commit.",
+      "baseline_changed": false,
+      "current": "source identical, runtime unverified",
+      "target": "M5 independent replay",
+      "example": "W28-01",
+      "expected": "One canonical typed request with no inferred options",
+      "adverse": "Add unknown action field"
+    },
+    "29": {
+      "domain": "H",
+      "scope": "Describe a bolted mounting plate in words and inspect a dimensioned editable CAD preview",
+      "entry": "ai_service/design_workflow.py:run_design_workflow",
+      "adapters": [
+        "ai_service/tool_registry.py:ToolSpec"
+      ],
+      "regression": "ai_service/tests/test_design_workflow.py",
+      "boundary": "Map generated geometry to editable features. A STEP path alone cannot establish editability.",
+      "baseline_changed": false,
+      "current": "source identical, runtime unverified",
+      "target": "M5 independent replay",
+      "example": "W29-01",
+      "expected": "Three dimensions, count four and unresolved diameter and positions",
+      "adverse": "Generate assumed fastener size"
+    },
+    "30": {
+      "domain": "H",
+      "scope": "Compare engineering assistants on held-out machine families with traceable dataset rights",
+      "entry": "ai_service/benchmarking.py:AIBenchmarker",
+      "adapters": [
+        "ai_service/tool_registry.py:ToolSpec",
+        "cad_service/documents.py:DocumentStore"
+      ],
+      "regression": "ai_service/tests/test_quality_gate.py",
+      "boundary": "Keep family-level holdouts immutable and score actual last answers against solver outputs.",
+      "baseline_changed": false,
+      "current": "source identical, runtime unverified",
+      "target": "M5 independent replay",
+      "example": "W30-01",
+      "expected": "All five descendants resolve one licensed root",
+      "adverse": "Detach parent of derived rendering"
+    },
+    "31": {
+      "domain": "H",
+      "scope": "Run a compact local assistant and resume a bounded training pilot without losing evidence",
+      "entry": "ai_service/training_loop.py:TrainingEpisode",
+      "adapters": [
+        "ai_service/tool_registry.py:ToolSpec",
+        "scripts/verify_workshop_identity.py:verify"
+      ],
+      "regression": "ai_service/tests/test_colab_finetune_config.py",
+      "boundary": "Verify tokenizer and base identities and measure cold inference before accepting any adapter.",
+      "baseline_changed": false,
+      "current": "source identical, runtime unverified",
+      "target": "M5 independent replay",
+      "example": "W31-01",
+      "expected": "0.75 and 3 decimal GB before overhead and reject larger model",
+      "adverse": "Ignore runtime buffers in fit decision"
+    },
+    "32": {
+      "domain": "E",
+      "scope": "Compare feasible design alternatives on performance, cost and manufacturing constraints",
+      "entry": "ai_service/batch_simulator.py:AutonomousBatchSimulator",
+      "adapters": [
+        "cad_service/documents.py:DocumentStore",
+        "cad_service/result_validity.py:capture_result_request"
+      ],
+      "regression": "ai_service/tests/test_group07_optimization.py",
+      "boundary": "Compare feasible alternatives against an unchanged reference design and rerun the selected candidate independently.",
+      "baseline_changed": false,
+      "current": "source identical, runtime unverified",
+      "target": "M5 independent replay",
+      "example": "W32-01",
+      "expected": "Normalized losses 0.25 and 0.5 within 1e−6",
+      "adverse": "Normalize using zero-width reference interval"
+    },
+    "33": {
+      "domain": "E",
+      "scope": "Propagate uncertainty through design margins and identify dominant contributors",
+      "entry": "ai_service/physics_ml_engine.py:SurrogateModel",
+      "adapters": [
+        "cad_service/result_validity.py:capture_result_request"
+      ],
+      "regression": "ai_service/tests/test_plan04_contracts.py",
+      "boundary": "Separate numerical variation, model bias and input variability. Preserve random seed and sampling plan.",
+      "baseline_changed": false,
+      "current": "source identical, runtime unverified",
+      "target": "M5 independent replay",
+      "example": "W33-01",
+      "expected": "Clearance range [−0.01,0.06] mm within 1e−6 indicating possible interference",
+      "adverse": "Use nominal clearance as guaranteed"
+    },
+    "34": {
+      "domain": "H",
+      "scope": "Compare learned predictions to a reference solver and fall back beyond demonstrated limits",
+      "entry": "ai_service/physics_ml_engine.py:PhysicsMLEngine",
+      "adapters": [
+        "ai_service/tool_registry.py:ToolSpec"
+      ],
+      "regression": "ai_service/tests/test_plan04_contracts.py",
+      "boundary": "Hold out complete geometry families and validate against the original solver. Unknown domains require fallback.",
+      "baseline_changed": false,
+      "current": "source identical, runtime unverified",
+      "target": "M5 independent replay",
+      "example": "W34-01",
+      "expected": "Mean 4 and held-out score 3.67423±0.001",
+      "adverse": "Refit on validation input"
+    },
+    "35": {
+      "domain": "D",
+      "scope": "Compare motorsport suspension corner variants and replay the selected geometry under held-out road input",
+      "entry": "src/Assembly/KinematicSolver.cpp:Solve",
+      "adapters": [
+        "cad_service/result_validity.py:capture_result_request",
+        "src/Assembly/KinematicSolver.cpp:Solve"
+      ],
+      "regression": "ai_service/tests/test_plan04_solvers.py",
+      "boundary": "Fix chassis datum, suspension hard points and travel direction before comparing predicted camber.",
+      "baseline_changed": false,
+      "current": "source identical, runtime unverified",
+      "target": "M5 independent replay",
+      "example": "W35-01",
+      "expected": "Point (100,−200,300) mm within 0.001 with side labels updated",
+      "adverse": "Treat reflected frame as proper rotation"
+    },
+    "36": {
+      "domain": "L",
+      "scope": "Bind a rotating shaft to synthetic sensor streams and replay a dropped packet against the saved machine",
+      "entry": "src/DigitalTwin/SensorTelemetry.cpp:CreateStreamUnlocked",
+      "adapters": [
+        "cad_service/documents.py:DocumentStore",
+        "src/DigitalTwin/SensorTelemetry.cpp:Initialize",
+        "src/Workshop3D/WorkshopSceneSync.cpp:Sync"
+      ],
+      "regression": "ai_service/tests/test_group09_iot.py",
+      "boundary": "Map sensor ID to a physical asset revision. Preserve acquisition time separately from receipt time.",
+      "baseline_changed": false,
+      "current": "source identical, runtime unverified",
+      "target": "M5 independent replay",
+      "example": "W36-01",
+      "expected": "World Y reads +2 within 1e-6 with sensor ID intact",
+      "adverse": "Reject reflected mounting basis"
+    },
+    "37": {
+      "domain": "L",
+      "scope": "Calibrate the saved sensor-equipped rotor twin and compare predictions with a withheld synthetic run",
+      "entry": "src/DigitalTwin/DigitalTwinManager.cpp:RegisterAsset",
+      "adapters": [
+        "cad_service/documents.py:DocumentStore",
+        "src/DigitalTwin/SensorTelemetry.cpp:Initialize"
+      ],
+      "regression": "ai_service/tests/test_plan04_solvers.py",
+      "boundary": "Separate calibration and validation windows. Record traceable reference uncertainty before applying bias correction.",
+      "baseline_changed": false,
+      "current": "source identical, runtime unverified",
+      "target": "M5 independent replay",
+      "example": "W37-01",
+      "expected": "Boundary sample uses second certificate only with traceable ID",
+      "adverse": "Reject overlapping validity periods"
+    },
+    "38": {
+      "domain": "K",
+      "scope": "Compare shaft fatigue, bearing duty and wear projections with uncertainty and applicability warnings",
+      "entry": "src/DigitalTwin/SensorTelemetry.cpp:Initialize",
+      "adapters": [
+        "cad_service/documents.py:DocumentStore",
+        "cad_service/result_validity.py:capture_result_request",
+        "src/DigitalTwin/SensorTelemetry.cpp:Initialize"
+      ],
+      "regression": "tests/test_result_validity.py",
+      "boundary": "Distinguish censored observations from failures and accumulate damage only inside calibrated conditions.",
+      "baseline_changed": false,
+      "current": "source identical, runtime unverified",
+      "target": "M5 independent replay",
+      "example": "W38-01",
+      "expected": "Exactly one start and stop without chatter",
+      "adverse": "Split interval on unknown speed"
+    },
+    "39": {
+      "domain": "K",
+      "scope": "Diagnose a rotating machine fault, schedule inspection and replay a quarterly release snapshot",
+      "entry": "src/DigitalTwin/DigitalTwinManager.cpp:RegisterAsset",
+      "adapters": [
+        "cad_service/documents.py:DocumentStore",
+        "cad_service/result_validity.py:capture_result_request",
+        "scripts/verify_workshop_identity.py:verify",
+        "src/DigitalTwin/SensorTelemetry.cpp:Initialize"
+      ],
+      "regression": "tests/test_result_validity.py",
+      "boundary": "Attach maintenance decisions to evidence windows and replaced components. Never treat a warning as a control output.",
+      "baseline_changed": false,
+      "current": "source identical, runtime unverified",
+      "target": "M5 independent replay",
+      "example": "W39-01",
+      "expected": "Synthetic 60 Hz tone peaks at order 2 within 0.05",
+      "adverse": "Suppress order output without tach reference"
+    },
+    "40": {
+      "domain": "J",
+      "scope": "Generate a dimensioned gearbox fabrication drawing and inspect revisions after a bore edit",
+      "entry": "cad_service/main.py:drawing_export_route",
+      "adapters": [
+        "ai_service/manufacturing_pipeline.py:ManufacturabilityValidator",
+        "cad_service/documents.py:DocumentStore",
+        "src/Workshop3D/WorkshopSceneSync.cpp:Sync"
+      ],
+      "regression": "tests/test_cad_drawing_9001.py",
+      "boundary": "Preserve datum references, scale and tolerances through drawing regeneration and DXF exchange.",
+      "baseline_changed": true,
+      "current": "source changed, requalify",
+      "target": "M5 independent replay",
+      "example": "W40-01",
+      "expected": "Front 80×20, top 80×40 and right 40×20 mm within 0.01",
+      "adverse": "Reject collinear up and view axes"
+    },
+    "41": {
+      "domain": "J",
+      "scope": "Evaluate a bearing fit, inspect measured parts and record a guarded conformity decision",
+      "entry": "src/DigitalTwin/ToleranceAnalysis.cpp:ApplyManufacturingDeviation",
+      "adapters": [
+        "ai_service/manufacturing_pipeline.py:ManufacturabilityValidator",
+        "cad_service/result_validity.py:capture_result_request"
+      ],
+      "regression": "tests/test_metrology_oracle.py",
+      "boundary": "Keep nominal, as-built and measurement uncertainty distinct. Flag ambiguous inspection decisions.",
+      "baseline_changed": false,
+      "current": "source identical, runtime unverified",
+      "target": "M5 independent replay",
+      "example": "W41-01",
+      "expected": "Limits 19.988 and 20.008 within 1 µm",
+      "adverse": "Reject lower above upper"
+    },
+    "42": {
+      "domain": "J",
+      "scope": "Compare machining, forming and additive routes for a motor bracket before releasing a process sheet",
+      "entry": "ai_service/manufacturing_pipeline.py:ManufacturabilityValidator",
+      "adapters": [
+        "ai_service/manufacturing_pipeline.py:ManufacturabilityValidator",
+        "cad_service/result_validity.py:capture_result_request"
+      ],
+      "regression": "ai_service/tests/test_group11_manufacturing.py",
+      "boundary": "Treat process constraints as setup-specific and preserve stock and tool provenance. No physical machine commands.",
+      "baseline_changed": false,
+      "current": "source identical, runtime unverified",
+      "target": "M5 independent replay",
+      "example": "W42-01",
+      "expected": "Minimum rectangular stock 84×44×24 mm within 0.01",
+      "adverse": "Reject negative allowance"
+    },
+    "43": {
+      "domain": "J",
+      "scope": "Simulate production flow and resolve an accumulation jam on the industrial conveyor",
+      "entry": "ai_service/manufacturing_pipeline.py:CNCToolpathGenerator",
+      "adapters": [
+        "ai_service/manufacturing_pipeline.py:ManufacturabilityValidator",
+        "cad_service/documents.py:DocumentStore",
+        "cad_service/result_validity.py:capture_result_request"
+      ],
+      "regression": "ai_service/tests/test_plan04_jobs.py",
+      "boundary": "Connect virtual operations to revision-controlled parts, stations and capacity. All sequences are offline previews.",
+      "baseline_changed": false,
+      "current": "source identical, runtime unverified",
+      "target": "M5 independent replay",
+      "example": "W43-01",
+      "expected": "3.2 m within 1 mm with matching scene pose",
+      "adverse": "Refuse unidentified segment direction"
+    },
+    "44": {
+      "domain": "M",
+      "scope": "Navigate a high-instance-count production cell and inspect a hidden bearing without losing its identity",
+      "entry": "src/Workshop3D/WorkshopSceneSync.cpp:Sync",
+      "adapters": [
+        "scripts/verify_workshop_identity.py:verify",
+        "src/Workshop3D/WorkshopSceneSync.cpp:Sync"
+      ],
+      "regression": "tests/test_usd_scene.py",
+      "boundary": "Resolve instance transforms before culling and preserve identity when a mesh is replaced in place.",
+      "baseline_changed": false,
+      "current": "source identical, runtime unverified",
+      "target": "M5 independent replay",
+      "example": "W44-01",
+      "expected": "One resident geometry allocation and 10000 selectable occurrence IDs",
+      "adverse": "Separate edited geometry from original batch"
+    },
+    "45": {
+      "domain": "N",
+      "scope": "Place a scaled conveyor in an immersive workspace and inspect clearances with tracked controls",
+      "entry": "src/Workshop3D/WorkshopManager.cpp:Init",
+      "adapters": [
+        "cad_service/documents.py:DocumentStore",
+        "cad_service/result_validity.py:capture_result_request",
+        "scripts/verify_workshop_identity.py:verify",
+        "src/Workshop3D/WorkshopSceneSync.cpp:Sync"
+      ],
+      "regression": "tests/test_usd_scene.py",
+      "boundary": "Separate simulation from device tracking and verify physical scale after reference space loss.",
+      "baseline_changed": false,
+      "current": "source identical, runtime unverified",
+      "target": "M5 independent replay",
+      "example": "W45-01",
+      "expected": "Desktop project stays editable with one explicit unavailable reason",
+      "adverse": "Handle permission denial without repeated prompts"
+    },
+    "46": {
+      "domain": "D",
+      "scope": "Command a virtual precision linear stage and inspect repeatability, thermal drift and settling error",
+      "entry": "src/Assembly/KinematicSolver.cpp:Solve",
+      "adapters": [
+        "cad_service/documents.py:DocumentStore",
+        "cad_service/result_validity.py:capture_result_request",
+        "src/Assembly/KinematicSolver.cpp:Solve"
+      ],
+      "regression": "ai_service/tests/test_plan04_solvers.py",
+      "boundary": "Separate stage command resolution from measured accuracy. Report frame, travel direction and reversal error.",
+      "baseline_changed": false,
+      "current": "source identical, runtime unverified",
+      "target": "M5 independent replay",
+      "example": "W46-01",
+      "expected": "Center travel spans 50–350 mm within 0.01",
+      "adverse": "Reject negative usable stroke"
+    },
+    "47": {
+      "domain": "F",
+      "scope": "Evaluate a vibration-isolated scientific instrument on a civil aerospace mount under explicit review limits",
+      "entry": "src/Simulation/SimulationEngine.cpp:SubmitTet4Mesh",
+      "adapters": [
+        "cad_service/documents.py:DocumentStore",
+        "cad_service/result_validity.py:capture_result_request",
+        "scripts/verify_workshop_identity.py:verify"
+      ],
+      "regression": "ai_service/tests/test_plan04_solvers.py",
+      "boundary": "Use a civil instrument fixture with declared attachments and excitation. No airworthiness or flight qualification.",
+      "baseline_changed": false,
+      "current": "source identical, runtime unverified",
+      "target": "M5 independent replay",
+      "example": "W47-01",
+      "expected": "Center X=30 mm within 0.01 with total mass 3 kg",
+      "adverse": "Reject omitted mounted hardware mass"
+    },
+    "48": {
+      "domain": "I",
+      "scope": "Run a motorized inspection cell coupling conveyor, precision stage, cooling and instrument models",
+      "entry": "src/Workshop3D/WorkshopSceneSync.cpp:EntityFor",
+      "adapters": [
+        "cad_service/documents.py:DocumentStore",
+        "cad_service/result_validity.py:capture_result_request",
+        "scripts/verify_workshop_identity.py:verify",
+        "src/Assembly/KinematicSolver.cpp:Solve"
+      ],
+      "regression": "ai_service/tests/test_plan04_jobs.py",
+      "boundary": "Overlay fields only on matching geometry and time. Display stale or unsupported channels independently.",
+      "baseline_changed": false,
+      "current": "source identical, runtime unverified",
+      "target": "M5 independent replay",
+      "example": "W48-01",
+      "expected": "Stage datum X=1150 mm within 0.01 after unit conversion",
+      "adverse": "Reject competing parent frames"
+    },
+    "49": {
+      "domain": "O",
+      "scope": "Replay engineering regressions from analytic controls through saved projects and classify evidence gaps",
+      "entry": "cad_service/result_validity.py:result_is_current",
+      "adapters": [
+        "scripts/verify_workshop_identity.py:verify"
+      ],
+      "regression": "tests/test_result_validity.py",
+      "boundary": "Bind every regression to a current product request. Refuse success when required evidence was skipped.",
+      "baseline_changed": false,
+      "current": "source identical, runtime unverified",
+      "target": "M5 independent replay",
+      "example": "W49-01",
+      "expected": "Stable hole IDs, 50 mm spacing within 1 µm and untouched originals",
+      "adverse": "Block unsupported future schema"
+    },
+    "50": {
+      "domain": "O",
+      "scope": "Install a versioned desktop candidate on a clean profile, measure performance and rehearse rollback",
+      "entry": "scripts/verify_workshop_identity.py:verify",
+      "adapters": [
+        "scripts/verify_workshop_identity.py:verify"
+      ],
+      "regression": "tests/test_install_desktop_linux.py",
+      "boundary": "Compare installed paths and loaded bytes to independently declared build outputs after each change of version.",
+      "baseline_changed": false,
+      "current": "source identical, runtime unverified",
+      "target": "M5 independent replay",
+      "example": "W50-01",
+      "expected": "About view, CLI and service return identical three-field provenance",
+      "adverse": "Fail candidate with mixed service revision"
+    },
+    "51": {
+      "domain": "O",
+      "scope": "Review third-party rights and move a complete engineering project safely between installations",
+      "entry": "scripts/package_runtime_manifest.py:include",
+      "adapters": [
+        "scripts/verify_workshop_identity.py:verify"
+      ],
+      "regression": "tests/test_package_runtime_manifest.py",
+      "boundary": "A runtime file list cannot prove distribution rights. Trace data, code and weights through packaging and migration.",
+      "baseline_changed": false,
+      "current": "source identical, runtime unverified",
+      "target": "M5 independent replay",
+      "example": "W51-01",
+      "expected": "Four unique components, four dependency edges and exact versions",
+      "adverse": "Flag component without provenance"
+    },
+    "52": {
+      "domain": "O",
+      "scope": "Qualify the year-end engineering release and transfer verified projects, defects and decisions to the next team",
+      "entry": "scripts/verify_workshop_identity.py:tree_digest",
+      "adapters": [
+        "scripts/verify_workshop_identity.py:verify"
+      ],
+      "regression": "tests/test_install_desktop_linux.py",
+      "boundary": "Only qualify a named installed envelope. Compare recovered projects and accepted limitations after rollback.",
+      "baseline_changed": false,
+      "current": "source identical, runtime unverified",
+      "target": "M5 independent replay",
+      "example": "W52-01",
+      "expected": "Twenty distinct rows with verified, partial or missing evidence per workflow",
+      "adverse": "Reject duplicate project satisfying unrelated identities"
+    }
+  },
+  "findings": {
+    "F01": {
+      "assignee": "148.003",
+      "gate": "148B.001",
+      "case": "W08-03",
+      "test": "Preserve imported unit scale across export and remeasurement.",
+      "disposition": "retain and replay, no repair credit",
+      "main_title": "· DXF import changes a drawing’s physical dimensions",
+      "main_section_sha256": "c92f31826a3e169348b5cd8073f09eaebe3a76b11de511a1654e68f1494f4e2f"
+    },
+    "F02": {
+      "assignee": "148.005",
+      "gate": "148B.001",
+      "case": "W08-05",
+      "test": "Read back 0.1 m for the 100 mm reference.",
+      "disposition": "retain and replay, no repair credit",
+      "main_title": "· A 100 mm block exports to USD at 100 m",
+      "main_section_sha256": "f77bf83d6710e1258fc3f2074dd14a713ba2d82bd981b33d93468fc935133f27"
+    },
+    "F03": {
+      "assignee": "179.013",
+      "gate": "179B.001",
+      "case": "W11-13",
+      "test": "Reject dangling joints without losing the last valid assembly.",
+      "disposition": "retain and replay, no repair credit",
+      "main_title": "· Project restore accepts a joint between missing parts",
+      "main_section_sha256": "3ad407636f614d2d550fdeb7c45bed577f46a2ce906337290909d32535e5c6d2"
+    },
+    "Kinematic solver · high": {
+      "assignee": "179.013",
+      "gate": "179B.001",
+      "case": "W11-13",
+      "test": "Missing bodies skip constraint rows. Delete one joint endpoint and distinguish unresolved from legitimately unconstrained before reporting success.",
+      "disposition": "retain and replay, no repair credit"
+    },
+    "F04": {
+      "assignee": "87.003",
+      "gate": "87B.001",
+      "case": "W02-03",
+      "test": "Measure negative signed advance for the left-hand variant.",
+      "disposition": "retain and replay, no repair credit",
+      "main_title": "· Left-hand threaded rod loses its thread",
+      "main_section_sha256": "5a8b73da8d41214405512f0c349df4044abb92d82a0cbe87e4bd153a8a920807"
+    },
+    "F05": {
+      "assignee": "148.009",
+      "gate": "148B.001",
+      "case": "W08-09",
+      "test": "Compare transformed extrema with independent corner coordinates.",
+      "disposition": "retain and replay, no repair credit",
+      "main_title": "· Assembly bounds ignore part placement",
+      "main_section_sha256": "834b232deca59edaf095a9d982ad28f7e2ef80252b09c31de3127907194c34b5"
+    },
+    "F06": {
+      "assignee": "179.018",
+      "gate": "179B.001",
+      "case": "W11-18",
+      "test": "Permute insertion order and reconcile occurrence quantities.",
+      "disposition": "retain and replay, no repair credit",
+      "main_title": "· The bill of materials depends on insertion order",
+      "main_section_sha256": "70981be5f8c7209da68add329e142b25c09d2f9290d025d8bd191f90598bfee1"
+    },
+    "F07": {
+      "assignee": "220.014",
+      "gate": "220B.001",
+      "case": "W15-14",
+      "test": "Sum mapped nodal forces and compare with applied resultant.",
+      "disposition": "retain and replay, no repair credit",
+      "main_title": "· The structural estimator fails to distribute the full applied load",
+      "main_section_sha256": "81f9191b5470f91ced604a5f2e6676017fcd0c13594d2784c4ee3f18a777e80f"
+    },
+    "F08": {
+      "assignee": "87.001",
+      "gate": "87B.001",
+      "case": "W02-01",
+      "test": "Build every advertised hex size and surface unsupported options.",
+      "disposition": "retain and replay, no repair credit",
+      "main_title": "· The hex-bolt menu offers a size the builder rejects",
+      "main_section_sha256": "4f80284645bff4dbc85bb3115c21d29dd2d95a6048eae088d81eaf3dccd12473"
+    },
+    "F09": {
+      "assignee": "373.007",
+      "gate": "373B.001",
+      "case": "W30-07",
+      "test": "Reject a final 2 m answer quoting the correct 0.1 m earlier.",
+      "disposition": "retain and replay, no repair credit",
+      "main_title": "· The AI evaluator credits an explicitly incorrect final answer",
+      "main_section_sha256": "dee70cb6dacda738861347387743367f3aaffcc753be6ebc1ca855a5bfed7ff5"
+    },
+    "F10": {
+      "assignee": "107.007",
+      "gate": "107B.001",
+      "case": "W04-07",
+      "test": "Recover from a malformed snapshot and retain diagnostic bytes.",
+      "disposition": "retain and replay, no repair credit",
+      "main_title": "· A malformed local snapshot blocked startup on the former main branch",
+      "main_section_sha256": "071fba45f9166547d5285ace8d8b6e7497d42ec74af736c93ee2a51bfb005607"
+    },
+    "F11": {
+      "assignee": "118.001",
+      "gate": "118B.001",
+      "case": "W05-01",
+      "test": "Check identical world lengths after sketch save and reopen.",
+      "disposition": "retain and replay, no repair credit",
+      "main_title": "· Sketch coordinates silently change scale",
+      "main_section_sha256": "f5873d1bfd0d057ad342f490a601aa85f5fb37aa05f94f10276a059014fbad77"
+    },
+    "F12": {
+      "assignee": "118.016",
+      "gate": "118B.001",
+      "case": "W05-16",
+      "test": "Refuse an open contour before extrusion.",
+      "disposition": "retain and replay, no repair credit",
+      "main_title": "· Incomplete profiles produce solids",
+      "main_section_sha256": "2483158b9156cd738df53191b25b1fc67683c3c594257b3706875e0ee8c62450"
+    },
+    "F13": {
+      "assignee": "107.020",
+      "gate": "107B.001",
+      "case": "W04-20",
+      "test": "Require the repaired tree's own build and replay evidence.",
+      "disposition": "retain and replay, no repair credit",
+      "main_title": "· Missing release evidence on the repaired revision",
+      "main_section_sha256": "0ac3c39b29d9112da87846ac8ce5315479cb27809718c011b6df06e613350799"
+    },
+    "F31": {
+      "assignee": "107.020",
+      "gate": "107B.001",
+      "case": "W04-20",
+      "test": "Separate deferred reviewer evidence at submission from mandatory independent merge replay.",
+      "disposition": "retain and replay, no repair credit",
+      "main_title": "· The reviewer's row blocks `ready`",
+      "main_section_sha256": "dde59c9df4ede65a7d8ab81cd70ec639f3025186b04f966d5758739e11c94031"
+    },
+    "F14": {
+      "assignee": "568.015",
+      "gate": "568B.001",
+      "case": "W49-15",
+      "test": "Apply distinct solid and mesh volume tolerances to the drilled plate.",
+      "disposition": "retain and replay, no repair credit",
+      "main_title": "· Exact result rejected by the metrology test",
+      "main_section_sha256": "029fb161d817b3e76800898d2d3932cc26146b4bf8dfc659cb17abe29cb50661"
+    },
+    "F15": {
+      "assignee": "128.001",
+      "gate": "128B.001",
+      "case": "W06-01",
+      "test": "Refuse open wires through the measurement entry point too.",
+      "disposition": "retain and replay, no repair credit",
+      "main_title": "· Open sketch profiles still produce solids through the measurement route",
+      "main_section_sha256": "dd760d4556ff10cdc16ef9df16f8f19dfd0d77719ce6e72c11a1d0d2e8fde4a3"
+    },
+    "F16": {
+      "assignee": "77.003",
+      "gate": "77B.001",
+      "case": "W01-03",
+      "test": "Compare occurrence history before edit, after undo and after reload.",
+      "disposition": "retain and replay, no repair credit",
+      "main_title": "· Inspector edits lose occurrence revision history",
+      "main_section_sha256": "0f6e3f964ff6bf5b80f85b922ff38e37d5357620e8c24a7d56dd6aebbb4c3310"
+    },
+    "F17": {
+      "assignee": "128.003",
+      "gate": "128B.001",
+      "case": "W06-03",
+      "test": "Check off-axis bore center and unchanged outer world bounds.",
+      "disposition": "retain and replay, no repair credit",
+      "main_title": "· Off-origin cut moves the part",
+      "main_section_sha256": "74ae9182a0cc25d093ab23a27766a449bb265d94199555c78eb7a40abbb1ff39"
+    },
+    "F18": {
+      "assignee": "148.001",
+      "gate": "148B.001",
+      "case": "W08-01",
+      "test": "Keep reader alive after malformed input and reopen a valid control.",
+      "disposition": "retain and replay, no repair credit",
+      "main_title": "· Malformed STEP inputs can terminate the JavaScript reader",
+      "main_section_sha256": "5f24ed8ccf9c7b207ecb267c5360f3eb74f15a3aa3b5b930689fd12428be0b3f"
+    },
+    "F24": {
+      "assignee": "148.001",
+      "gate": "148B.001",
+      "case": "W08-01",
+      "test": "Require two exact exports and independent reader measurements.",
+      "disposition": "retain and replay, no repair credit",
+      "main_title": "· Exact STEP exchange lacks a traceable return",
+      "main_section_sha256": "cd7559de97e17bdcc49f6bce93c692e451e4dc2c09e23616a5653576e0d3f595"
+    },
+    "F19": {
+      "assignee": "107.012",
+      "gate": "107B.001",
+      "case": "W04-12",
+      "test": "Retrieve published bytes and match independent artifact identity.",
+      "disposition": "retain and replay, no repair credit",
+      "main_title": "· Set 2 package retrieval failed after upload",
+      "main_section_sha256": "0ad98bf84c36fd801a1d4e6257d2bef5b32709e85906885f9620b941f2ca836b"
+    },
+    "F37": {
+      "assignee": "107.012",
+      "gate": "107B.001",
+      "case": "W04-12",
+      "test": "Reject post-test product changes and preserve valid report-only edits.",
+      "disposition": "retain and replay, no repair credit",
+      "main_title": "· A change after testing starts the integration",
+      "main_section_sha256": "5cbfb31783c620ae88c588d0156ca80c1779be318d46788c48c487b1216c2da2"
+    },
+    "F20": {
+      "assignee": "363.003",
+      "gate": "363B.001",
+      "case": "W29-03",
+      "test": "Resolve authored frame and physical unit before proposing coordinates.",
+      "disposition": "retain and replay, no repair credit",
+      "main_title": "· Assistant uses raw coordinates as millimetres",
+      "main_section_sha256": "3009d791e746b7d66233f4d131449b64010eec509a8357ba16ba6fb85b680c77"
+    },
+    "F21": {
+      "assignee": "363.019",
+      "gate": "363B.001",
+      "case": "W29-19",
+      "test": "Verify preview hole against actual CAD topology and removed volume.",
+      "disposition": "retain and replay, no repair credit",
+      "main_title": "· Two-plate preview creates a hole independently of CAD",
+      "main_section_sha256": "1df0e77ed6e3e10483e88fdd0b6ce80d1306fd2b474245322184e5552fa9488e"
+    },
+    "F22": {
+      "assignee": "77.005",
+      "gate": "77B.001",
+      "case": "W01-05",
+      "test": "Reject nonfinite placement and discard prior world bounds on edit.",
+      "disposition": "retain and replay, no repair credit",
+      "main_title": "· Invalid placement and stale world-bounds display",
+      "main_section_sha256": "2ecd37e60557c9cb709666f2083a9e46993ad5b28f5230a0357772ef8d1946c9"
+    },
+    "F23": {
+      "assignee": "77.004",
+      "gate": "77B.001",
+      "case": "W01-04",
+      "test": "Start 200 mm apart and reopen the edited cube at +0.150 m.",
+      "disposition": "retain and replay, no repair credit",
+      "main_title": "· Mixed-unit example loses its coordinate frame",
+      "main_section_sha256": "90f3c03db1ceff20584369ccc5bebe0f8844ecb24f04f3674162f0da4eb09722"
+    },
+    "Geometry units · release blocker": {
+      "assignee": "77.004",
+      "gate": "77B.001",
+      "case": "W01-04",
+      "test": "The verifier accepted values relabeled as metres without conversion. Compare 100 mm, 0.1 m and the erroneous 100 m. The first pair must agree and the last must fail.",
+      "disposition": "retain and replay, no repair credit"
+    },
+    "F25": {
+      "assignee": "568.019",
+      "gate": "568B.001",
+      "case": "W49-19",
+      "test": "Compare live mass, contact and extents against labeled local estimates.",
+      "disposition": "retain and replay, no repair credit",
+      "main_title": "· Inspector can show a local estimate without live agreement",
+      "main_section_sha256": "80d0ef4f020a26a5cfc74c5709a677dcabfcab3c742e1c2d1705f3ff31aa51ef"
+    },
+    "F26": {
+      "assignee": "77.013",
+      "gate": "77B.001",
+      "case": "W01-13",
+      "test": "Restore across both historical document variants and reject stale results.",
+      "disposition": "retain and replay, no repair credit",
+      "main_title": "· Document contract diverges across the invalidation and recovery branches",
+      "main_section_sha256": "2a2fb424494506c7c437e7c1f911580475ce113e264ef7a3f1024c7c9094901a"
+    },
+    "F27": {
+      "assignee": "568.001",
+      "gate": "568B.001",
+      "case": "W49-01",
+      "test": "Fail the full workflow if the File action or any required step is skipped.",
+      "disposition": "retain and replay, no repair credit",
+      "main_title": "· A passing check can skip the first complete engineering workflow",
+      "main_section_sha256": "92b7c6c98cc5e64129b360016f0b3c22fc9e4ce91862e445e3c7f6d254394af8"
+    },
+    "F28": {
+      "assignee": "107.018",
+      "gate": "107B.001",
+      "case": "W04-18",
+      "test": "Repeat worker checks against one combined build and report every conflict.",
+      "disposition": "retain and replay, no repair credit",
+      "main_title": "· Integrated product differs from the worker checkouts",
+      "main_section_sha256": "58d667f42700d5f47a380b185aa08c4fe1c8f946b3b12bfb74d196ccb0fcf1d6"
+    },
+    "F29": {
+      "assignee": "568.020",
+      "gate": "568B.001",
+      "case": "W49-20",
+      "test": "Seed published Sets 11 and 12 in isolation and repeat tooling tests.",
+      "disposition": "retain and replay, no repair credit",
+      "main_title": "· Tooling tests read live reports",
+      "main_section_sha256": "91f54016ec80d140212989a7202f1f5d73dc9e120d03145f2aea8106b94ae85d"
+    },
+    "F30": {
+      "assignee": "588.006",
+      "gate": "588B.001",
+      "case": "W51-06",
+      "test": "Invalidate approval for any dependency or rights change.",
+      "disposition": "retain and replay, no repair credit",
+      "main_title": "· Cached asset approval ignores dependency changes",
+      "main_section_sha256": "f3849e46879902444c0759e7ee57b0a85d598bff6e8833f16bac4ac988ffbd9e"
+    },
+    "F32": {
+      "assignee": "578.016",
+      "gate": "578B.001",
+      "case": "W50-16",
+      "test": "Count dispatch processes on the historical benchmark and reject missing returns.",
+      "disposition": "retain and replay, no repair credit",
+      "main_title": "· Dispatch starts one Git process per published return",
+      "main_section_sha256": "df6682705f67cda1de5248c34e431790c015ca59e321f37e3eec6ecb0007582b"
+    },
+    "F33": {
+      "assignee": "588.001",
+      "gate": "588B.001",
+      "case": "W51-01",
+      "test": "Keep unreadable dependencies visible and prevent permission through omission.",
+      "disposition": "retain and replay, no repair credit",
+      "main_title": "· Malformed dependencies are dropped and the asset is allowed",
+      "main_section_sha256": "4e8191ec09595d83e90b3d880ae8c0faa89c5f8d1783d09a1aebe89e16aabfd6"
+    },
+    "F34": {
+      "assignee": "578.010",
+      "gate": "578B.001",
+      "case": "W50-10",
+      "test": "Stop only the owned development server and verify a decoy survives.",
+      "disposition": "retain and replay, no repair credit",
+      "main_title": "· Closing dev mode kills unrelated processes",
+      "main_section_sha256": "1ea0af6fe1fa513828b07f2a5254f41881dea93169dd8738b25738652c0eaa9a"
+    },
+    "F35": {
+      "assignee": "107.003",
+      "gate": "107B.001",
+      "case": "W04-03",
+      "test": "Refuse duplicate or absent live claims and replay transfer and expiry.",
+      "disposition": "retain and replay, no repair credit",
+      "main_title": "· A ready assignment passes without a claim",
+      "main_section_sha256": "1adcc6e55ffdee5182a5880de38ac2f66e8168f037ad4dae88cc9135624527e1"
+    },
+    "F36": {
+      "assignee": "107.019",
+      "gate": "107B.001",
+      "case": "W04-19",
+      "test": "Reject a copied receipt on another branch across all three eligibility paths.",
+      "disposition": "retain and replay, no repair credit",
+      "main_title": "· A copied submission starts the integration",
+      "main_section_sha256": "0e16088ef98f44f169f3144f2c7cd58e77455e49323b5c1104895f6588311d5f"
+    },
+    "F38": {
+      "assignee": "598.012",
+      "gate": "598B.001",
+      "case": "W52-12",
+      "test": "Repeat all eight audit groups including unreadable inputs and wrong ancestry.",
+      "disposition": "retain and replay, no repair credit",
+      "main_title": "· Other gaps between the PR check, dispatch and completion",
+      "main_section_sha256": "f0533676fcecfe536677b94d51199d74c2a85eaef96a95575b0e66a91d3909c0"
+    },
+    "CouplingManager · high": {
+      "assignee": "302.019",
+      "gate": "302B.001",
+      "case": "W23-19",
+      "test": "Fixed relaxation to 293.15 K can mask interface imbalance. Vary sink temperature and require equal and opposite integrated transfer or explicit approximation status.",
+      "disposition": "retain and replay, no repair credit"
+    },
+    "Batch simulator · high": {
+      "assignee": "322.001",
+      "gate": "322B.001",
+      "case": "W25-01",
+      "test": "Global randomness and empty geometry path undermine replay. Freeze seed, geometry revision and load units. Reject unresolved paths and reproduce treatment order.",
+      "disposition": "retain and replay, no repair credit"
+    },
+    "Physics ML · high": {
+      "assignee": "414.020",
+      "gate": "414B.001",
+      "case": "W34-20",
+      "test": "Constant losses and 3x/4x responses cannot establish learning. Fit two incompatible slopes on separate families, trace actual weights and force fallback beyond support.",
+      "disposition": "retain and replay, no repair credit"
+    },
+    "Tolerance analysis · high": {
+      "assignee": "486.008",
+      "gate": "486B.001",
+      "case": "W41-08",
+      "test": "Random perturbations cannot stand in for measurements. Keep original vertices unchanged and mark simulated deviations distinctly from traceable probes.",
+      "disposition": "retain and replay, no repair credit"
+    },
+    "CNC validation · release blocker": {
+      "assignee": "496.003",
+      "gate": "496B.001",
+      "case": "W42-03",
+      "test": "The 50 mm undercut probe returned valid with a fixed no-undercut message. Run the baseline probe and a real inaccessible pocket. Require geometric evidence or explicit unknown.",
+      "disposition": "retain and replay, no repair credit"
+    },
+    "Manufacturing fallback · release blocker": {
+      "assignee": "496.014",
+      "gate": "496B.001",
+      "case": "W42-14",
+      "test": "Unknown units can default to metres. Refuse ambiguous tool coordinates and compare physical swept dimensions for explicit equivalent units. No machine actuation.",
+      "disposition": "retain and replay, no repair credit"
+    },
+    "PR #120 follow-up · high": {
+      "assignee": "384.019",
+      "gate": "384B.001",
+      "case": "W31-19",
+      "test": "SmolLM2 training and Qwen provider defaults differ. Reject mismatched base, tokenizer, modules, quantization and format before cache use. Verify deterministic token IDs after matching offline reload.",
+      "disposition": "retain and replay, no repair credit"
+    },
+    "Material invalidation · release blocker": {
+      "assignee": "77.009",
+      "gate": "77B.001",
+      "case": "W01-09",
+      "test": "Density-only edits projected shape/material revisions (2,1) in production versus (1,2) in the prototype. Keep shape identity and update material and dependent mass without editing a sibling.",
+      "disposition": "retain and replay, no repair credit"
+    }
+  },
+  "files": {
+    "ai_service/batch_simulator.py": {
+      "baseline": "6ed5a3097942fd96f12cfbcb5a631cb8fd7b90407daa902c08b19db7bed79bc0",
+      "issued": "6ed5a3097942fd96f12cfbcb5a631cb8fd7b90407daa902c08b19db7bed79bc0",
+      "main": "6ed5a3097942fd96f12cfbcb5a631cb8fd7b90407daa902c08b19db7bed79bc0",
+      "candidate": "6ed5a3097942fd96f12cfbcb5a631cb8fd7b90407daa902c08b19db7bed79bc0"
+    },
+    "ai_service/benchmarking.py": {
+      "baseline": "1b2b2319a5187247d718e7307b6381df9e577b8c837691fcf7ace6a86abf6329",
+      "issued": "1b2b2319a5187247d718e7307b6381df9e577b8c837691fcf7ace6a86abf6329",
+      "main": "1b2b2319a5187247d718e7307b6381df9e577b8c837691fcf7ace6a86abf6329",
+      "candidate": "1b2b2319a5187247d718e7307b6381df9e577b8c837691fcf7ace6a86abf6329"
+    },
+    "ai_service/design_workflow.py": {
+      "baseline": "068ab3d99a1b835cffff43b0738fed1073059d7b35b603179a7b6190c3a36e37",
+      "issued": "068ab3d99a1b835cffff43b0738fed1073059d7b35b603179a7b6190c3a36e37",
+      "main": "068ab3d99a1b835cffff43b0738fed1073059d7b35b603179a7b6190c3a36e37",
+      "candidate": "068ab3d99a1b835cffff43b0738fed1073059d7b35b603179a7b6190c3a36e37"
+    },
+    "ai_service/knowledge_graph.py": {
+      "baseline": "ddd4ea8b01334556a2f0462a6aa880b69f4d444b19f0bacd1a42eed5d21e5db4",
+      "issued": "ddd4ea8b01334556a2f0462a6aa880b69f4d444b19f0bacd1a42eed5d21e5db4",
+      "main": "ddd4ea8b01334556a2f0462a6aa880b69f4d444b19f0bacd1a42eed5d21e5db4",
+      "candidate": "ddd4ea8b01334556a2f0462a6aa880b69f4d444b19f0bacd1a42eed5d21e5db4"
+    },
+    "ai_service/manufacturing_pipeline.py": {
+      "baseline": "a428c167b02aa12d4fe6fbeaf1def4d7631718f8cf6f8eddb7da4542afe4be27",
+      "issued": "a428c167b02aa12d4fe6fbeaf1def4d7631718f8cf6f8eddb7da4542afe4be27",
+      "main": "a428c167b02aa12d4fe6fbeaf1def4d7631718f8cf6f8eddb7da4542afe4be27",
+      "candidate": "a428c167b02aa12d4fe6fbeaf1def4d7631718f8cf6f8eddb7da4542afe4be27"
+    },
+    "ai_service/physics_ml_engine.py": {
+      "baseline": "6b74c56dbca21544198dae671c2ca33bb812673fa02bbed59d7f3c156abbed29",
+      "issued": "6b74c56dbca21544198dae671c2ca33bb812673fa02bbed59d7f3c156abbed29",
+      "main": "6b74c56dbca21544198dae671c2ca33bb812673fa02bbed59d7f3c156abbed29",
+      "candidate": "6b74c56dbca21544198dae671c2ca33bb812673fa02bbed59d7f3c156abbed29"
+    },
+    "ai_service/robotics_engine.py": {
+      "baseline": "da6ef9d89718859f5e3d654bf800b5f468fadda59f34d0a7f007dace418f8fb2",
+      "issued": "da6ef9d89718859f5e3d654bf800b5f468fadda59f34d0a7f007dace418f8fb2",
+      "main": "da6ef9d89718859f5e3d654bf800b5f468fadda59f34d0a7f007dace418f8fb2",
+      "candidate": "da6ef9d89718859f5e3d654bf800b5f468fadda59f34d0a7f007dace418f8fb2"
+    },
+    "ai_service/tests/test_colab_finetune_config.py": {
+      "baseline": "a3b1fe4ee4691a1360b388b5f13b8aa6ae13788ca2326706230c278c43e881ec",
+      "issued": "a3b1fe4ee4691a1360b388b5f13b8aa6ae13788ca2326706230c278c43e881ec",
+      "main": "a3b1fe4ee4691a1360b388b5f13b8aa6ae13788ca2326706230c278c43e881ec",
+      "candidate": "a3b1fe4ee4691a1360b388b5f13b8aa6ae13788ca2326706230c278c43e881ec"
+    },
+    "ai_service/tests/test_design_workflow.py": {
+      "baseline": "b7d9e7eb3af9b311262c7eeb2becbf7ba98b675714e8fd0bd3bde477c461248d",
+      "issued": "b7d9e7eb3af9b311262c7eeb2becbf7ba98b675714e8fd0bd3bde477c461248d",
+      "main": "b7d9e7eb3af9b311262c7eeb2becbf7ba98b675714e8fd0bd3bde477c461248d",
+      "candidate": "b7d9e7eb3af9b311262c7eeb2becbf7ba98b675714e8fd0bd3bde477c461248d"
+    },
+    "ai_service/tests/test_group05_cfd.py": {
+      "baseline": "071ffdaf344fbdb432c293bd1d5a2642e5bcee776eb49782d4a5bc26be832c2a",
+      "issued": "071ffdaf344fbdb432c293bd1d5a2642e5bcee776eb49782d4a5bc26be832c2a",
+      "main": "071ffdaf344fbdb432c293bd1d5a2642e5bcee776eb49782d4a5bc26be832c2a",
+      "candidate": "071ffdaf344fbdb432c293bd1d5a2642e5bcee776eb49782d4a5bc26be832c2a"
+    },
+    "ai_service/tests/test_group07_optimization.py": {
+      "baseline": "6992972cf1fce5d9dd143ca3ce1afe4a0a9459f524e10e2cfd18e4f0667deda0",
+      "issued": "6992972cf1fce5d9dd143ca3ce1afe4a0a9459f524e10e2cfd18e4f0667deda0",
+      "main": "6992972cf1fce5d9dd143ca3ce1afe4a0a9459f524e10e2cfd18e4f0667deda0",
+      "candidate": "6992972cf1fce5d9dd143ca3ce1afe4a0a9459f524e10e2cfd18e4f0667deda0"
+    },
+    "ai_service/tests/test_group09_iot.py": {
+      "baseline": "bd717f61b08ddf1277d1965c6ca88dc7d295716615a047447262650475bb78db",
+      "issued": "bd717f61b08ddf1277d1965c6ca88dc7d295716615a047447262650475bb78db",
+      "main": "bd717f61b08ddf1277d1965c6ca88dc7d295716615a047447262650475bb78db",
+      "candidate": "bd717f61b08ddf1277d1965c6ca88dc7d295716615a047447262650475bb78db"
+    },
+    "ai_service/tests/test_group11_manufacturing.py": {
+      "baseline": "403846ab22da57ff76452cf55f2ffe18678e3de05cb943b13fed09f0cfefb247",
+      "issued": "403846ab22da57ff76452cf55f2ffe18678e3de05cb943b13fed09f0cfefb247",
+      "main": "403846ab22da57ff76452cf55f2ffe18678e3de05cb943b13fed09f0cfefb247",
+      "candidate": "403846ab22da57ff76452cf55f2ffe18678e3de05cb943b13fed09f0cfefb247"
+    },
+    "ai_service/tests/test_group13_kg.py": {
+      "baseline": "baf9b18a425f4227e322b89777bd75d5b0e66fa7d79c888133b47fc0afc6e574",
+      "issued": "baf9b18a425f4227e322b89777bd75d5b0e66fa7d79c888133b47fc0afc6e574",
+      "main": "baf9b18a425f4227e322b89777bd75d5b0e66fa7d79c888133b47fc0afc6e574",
+      "candidate": "baf9b18a425f4227e322b89777bd75d5b0e66fa7d79c888133b47fc0afc6e574"
+    },
+    "ai_service/tests/test_plan04_contracts.py": {
+      "baseline": "095c86b2314571307c8cabc8c631f712d0d644ea5866e2234cac3922aad4bf82",
+      "issued": "095c86b2314571307c8cabc8c631f712d0d644ea5866e2234cac3922aad4bf82",
+      "main": "095c86b2314571307c8cabc8c631f712d0d644ea5866e2234cac3922aad4bf82",
+      "candidate": "095c86b2314571307c8cabc8c631f712d0d644ea5866e2234cac3922aad4bf82"
+    },
+    "ai_service/tests/test_plan04_jobs.py": {
+      "baseline": "e640c9d6ccdad23cd82af40b41dd7f4ce600475c3c78edfe32cfa95adca7e0e5",
+      "issued": "e640c9d6ccdad23cd82af40b41dd7f4ce600475c3c78edfe32cfa95adca7e0e5",
+      "main": "e640c9d6ccdad23cd82af40b41dd7f4ce600475c3c78edfe32cfa95adca7e0e5",
+      "candidate": "2ffb61a49e84f07039e7b1b76e129a2975356db6da27332266396ccf487ab064"
+    },
+    "ai_service/tests/test_plan04_solvers.py": {
+      "baseline": "d34cdabbd93cc51b4181dff5bd64e1af89c9f456e327ae146e3fd9633b534a8c",
+      "issued": "d34cdabbd93cc51b4181dff5bd64e1af89c9f456e327ae146e3fd9633b534a8c",
+      "main": "d34cdabbd93cc51b4181dff5bd64e1af89c9f456e327ae146e3fd9633b534a8c",
+      "candidate": "d34cdabbd93cc51b4181dff5bd64e1af89c9f456e327ae146e3fd9633b534a8c"
+    },
+    "ai_service/tests/test_quality_gate.py": {
+      "baseline": "af64d4072a6391abd39845ea5f8b3fb0e8f7543ce6715fdd2638fea0528d7684",
+      "issued": "af64d4072a6391abd39845ea5f8b3fb0e8f7543ce6715fdd2638fea0528d7684",
+      "main": "af64d4072a6391abd39845ea5f8b3fb0e8f7543ce6715fdd2638fea0528d7684",
+      "candidate": "af64d4072a6391abd39845ea5f8b3fb0e8f7543ce6715fdd2638fea0528d7684"
+    },
+    "ai_service/tool_registry.py": {
+      "baseline": "c2ab9efb033dc2524414a2913681f2a672a6034a305b17c1565ac8be6abac73c",
+      "issued": "c2ab9efb033dc2524414a2913681f2a672a6034a305b17c1565ac8be6abac73c",
+      "main": "c2ab9efb033dc2524414a2913681f2a672a6034a305b17c1565ac8be6abac73c",
+      "candidate": "c2ab9efb033dc2524414a2913681f2a672a6034a305b17c1565ac8be6abac73c"
+    },
+    "ai_service/training_loop.py": {
+      "baseline": "65621752f7b09a88d28164196b5d1b9023d4f9659edb2e7203c9c0d769c453c2",
+      "issued": "65621752f7b09a88d28164196b5d1b9023d4f9659edb2e7203c9c0d769c453c2",
+      "main": "65621752f7b09a88d28164196b5d1b9023d4f9659edb2e7203c9c0d769c453c2",
+      "candidate": "65621752f7b09a88d28164196b5d1b9023d4f9659edb2e7203c9c0d769c453c2"
+    },
+    "cad_service/assembly_report.py": {
+      "baseline": "8752f5e2f3e71d5da5b1c22234a400c9ccbe6523e5e8a742c5c3ef77ccbddb2d",
+      "issued": "8752f5e2f3e71d5da5b1c22234a400c9ccbe6523e5e8a742c5c3ef77ccbddb2d",
+      "main": "8752f5e2f3e71d5da5b1c22234a400c9ccbe6523e5e8a742c5c3ef77ccbddb2d",
+      "candidate": "5b17057b990fc5cfab022cbe217c95c61270927547a1e6ed616c262597017f1b"
+    },
+    "cad_service/documents.py": {
+      "baseline": "ac64a95cec3994634021972dc74f989dcd538fc70cbc72cf0189a75fe71b9297",
+      "issued": "ac64a95cec3994634021972dc74f989dcd538fc70cbc72cf0189a75fe71b9297",
+      "main": "c1d3bc6ec5f14109aabeb9b1b29fba138f1ee5f534fdfac077b2d7c1bb7c5c1b",
+      "candidate": "b5fa541cedd280a7f732042bdb135270db6d35b40c570c168301c26e8c34b7b4"
+    },
+    "cad_service/main.py": {
+      "baseline": "2e83a77906c8a206979345e8e8ab93999d38404ed1334683c340b85b7291dc0d",
+      "issued": "045fa25b8f568c35af9140e96c92a433f5cd2bcad8c6882d1df7d7b43da73f39",
+      "main": "af2b2828be515d5cf791d279480ef3adbacd0ebb8b87086ba42885c604b8d85b",
+      "candidate": "21ec23e2d87a383d79b0582c1bdb2853ebb0112ff66f9a4fee95cf34daf181e9"
+    },
+    "cad_service/material_trace.py": {
+      "baseline": "f0d1402f5f3e2bdcad58f88b57394e0ae0cc4cf6aba1e36c00c6cbec52c34f11",
+      "issued": "f0d1402f5f3e2bdcad58f88b57394e0ae0cc4cf6aba1e36c00c6cbec52c34f11",
+      "main": "f0d1402f5f3e2bdcad58f88b57394e0ae0cc4cf6aba1e36c00c6cbec52c34f11",
+      "candidate": "f0d1402f5f3e2bdcad58f88b57394e0ae0cc4cf6aba1e36c00c6cbec52c34f11"
+    },
+    "cad_service/plate.py": {
+      "baseline": "590b6ac11409e9023931159a522fab8e96f0e293dc26df20c7be207cb05892f4",
+      "issued": "590b6ac11409e9023931159a522fab8e96f0e293dc26df20c7be207cb05892f4",
+      "main": "590b6ac11409e9023931159a522fab8e96f0e293dc26df20c7be207cb05892f4",
+      "candidate": "590b6ac11409e9023931159a522fab8e96f0e293dc26df20c7be207cb05892f4"
+    },
+    "cad_service/result_validity.py": {
+      "baseline": "1e3ed1d806e4b688f0860936f2bee5caa9040e5c87c7134015091821c2ea123f",
+      "issued": "1e3ed1d806e4b688f0860936f2bee5caa9040e5c87c7134015091821c2ea123f",
+      "main": "1e3ed1d806e4b688f0860936f2bee5caa9040e5c87c7134015091821c2ea123f",
+      "candidate": "d2628985857562270fc0c3a32cfba7aeecdd31de9c08a0ec47317a54b44fb6db"
+    },
+    "cad_service/standard_parts.py": {
+      "baseline": "ed51522bfb99341d488d54bbd79af4c71231edc0c63231f63f94d955c0a169f4",
+      "issued": "fd777ede8c6404e0f9c2e6525b8a524832a98e6ff21b24c8e2bba841c21f8039",
+      "main": "11c3b62feffed4fcc6d1bcf70db671ee81173c63d9d8c46a15aa1d028aa55caa",
+      "candidate": "795d033938f648d08342a86cd7cf22d2cd045f09e95abf6c5df601cd47617b17"
+    },
+    "cad_service/thread_records.py": {
+      "baseline": "84e87de75eb827762645986eb047d071243f2d5d97edbad98b708ff6bfc2990e",
+      "issued": "84e87de75eb827762645986eb047d071243f2d5d97edbad98b708ff6bfc2990e",
+      "main": "84e87de75eb827762645986eb047d071243f2d5d97edbad98b708ff6bfc2990e",
+      "candidate": "84e87de75eb827762645986eb047d071243f2d5d97edbad98b708ff6bfc2990e"
+    },
+    "scripts/package_runtime_manifest.py": {
+      "baseline": "7b7615613013e34e442f14381640780671b96a2b62c3e1dffed07fe1c4bd8a61",
+      "issued": "7b7615613013e34e442f14381640780671b96a2b62c3e1dffed07fe1c4bd8a61",
+      "main": "7b7615613013e34e442f14381640780671b96a2b62c3e1dffed07fe1c4bd8a61",
+      "candidate": "7b7615613013e34e442f14381640780671b96a2b62c3e1dffed07fe1c4bd8a61"
+    },
+    "scripts/test_workshop_identity.py": {
+      "baseline": "b28e9a5c0f509d9edaa0e163edd6e11808c74712268ba376d66836c898ab2ec4",
+      "issued": "5fc5b0c4ef5dc37cd3d9a09c20ef4b9c2d4f0fc70afd3a34845832d3f4924adc",
+      "main": "5fc5b0c4ef5dc37cd3d9a09c20ef4b9c2d4f0fc70afd3a34845832d3f4924adc",
+      "candidate": "5fc5b0c4ef5dc37cd3d9a09c20ef4b9c2d4f0fc70afd3a34845832d3f4924adc"
+    },
+    "scripts/verify_workshop_identity.py": {
+      "baseline": "035a0dd0be5cc99c704468ca5d1d747c65be00feb11e52471f1acdcd8a848afa",
+      "issued": "035a0dd0be5cc99c704468ca5d1d747c65be00feb11e52471f1acdcd8a848afa",
+      "main": "035a0dd0be5cc99c704468ca5d1d747c65be00feb11e52471f1acdcd8a848afa",
+      "candidate": "035a0dd0be5cc99c704468ca5d1d747c65be00feb11e52471f1acdcd8a848afa"
+    },
+    "src/Assembly/AssemblyGraph.cpp": {
+      "baseline": "5c15d2dc2af88a9873baced0c2952cc3d9785a2f64a8a043dc2b80747477c608",
+      "issued": "5c15d2dc2af88a9873baced0c2952cc3d9785a2f64a8a043dc2b80747477c608",
+      "main": "4c94b1c294f29d85701a476720f917f4812d8e46776a3c2e1b1d94ace9fb16dd",
+      "candidate": "4c94b1c294f29d85701a476720f917f4812d8e46776a3c2e1b1d94ace9fb16dd"
+    },
+    "src/Assembly/KinematicSolver.cpp": {
+      "baseline": "6281fd0ad739a2e49f14212b9cb77209cc95108ed230bba6db3145dc166bed90",
+      "issued": "6281fd0ad739a2e49f14212b9cb77209cc95108ed230bba6db3145dc166bed90",
+      "main": "6281fd0ad739a2e49f14212b9cb77209cc95108ed230bba6db3145dc166bed90",
+      "candidate": "6281fd0ad739a2e49f14212b9cb77209cc95108ed230bba6db3145dc166bed90"
+    },
+    "src/DigitalTwin/DigitalTwinManager.cpp": {
+      "baseline": "dff70080e7bcc6e774c1633945d4f1f7b3f2342997be52e1038c037884480829",
+      "issued": "dff70080e7bcc6e774c1633945d4f1f7b3f2342997be52e1038c037884480829",
+      "main": "dff70080e7bcc6e774c1633945d4f1f7b3f2342997be52e1038c037884480829",
+      "candidate": "dff70080e7bcc6e774c1633945d4f1f7b3f2342997be52e1038c037884480829"
+    },
+    "src/DigitalTwin/SensorTelemetry.cpp": {
+      "baseline": "5eaaad27bfc0972f2f84f549f22464952ecc33a049ea2b22190ca4f56276f106",
+      "issued": "5eaaad27bfc0972f2f84f549f22464952ecc33a049ea2b22190ca4f56276f106",
+      "main": "5eaaad27bfc0972f2f84f549f22464952ecc33a049ea2b22190ca4f56276f106",
+      "candidate": "63e0ca9c593b21e5e2cc5a6deee28b36adb5621af9c97259d2569c1bbe990cf4"
+    },
+    "src/DigitalTwin/ToleranceAnalysis.cpp": {
+      "baseline": "da18aef258aabf2b27ee3bebfea427dd4e9b0b7d283b7be4537a579bab18a7ea",
+      "issued": "da18aef258aabf2b27ee3bebfea427dd4e9b0b7d283b7be4537a579bab18a7ea",
+      "main": "da18aef258aabf2b27ee3bebfea427dd4e9b0b7d283b7be4537a579bab18a7ea",
+      "candidate": "da18aef258aabf2b27ee3bebfea427dd4e9b0b7d283b7be4537a579bab18a7ea"
+    },
+    "src/Electrical/MNASolver.cpp": {
+      "baseline": "9dbc36be8d2b800861bce3a0ab0a6bb8963e644c0950c218f43ee04f78c19127",
+      "issued": "9dbc36be8d2b800861bce3a0ab0a6bb8963e644c0950c218f43ee04f78c19127",
+      "main": "9dbc36be8d2b800861bce3a0ab0a6bb8963e644c0950c218f43ee04f78c19127",
+      "candidate": "9dbc36be8d2b800861bce3a0ab0a6bb8963e644c0950c218f43ee04f78c19127"
+    },
+    "src/Fluids/BoundaryConditions.cpp": {
+      "baseline": "475263e828404123b74420f56f7909d0379223498f23f54d4817cfcc3e5d683c",
+      "issued": "475263e828404123b74420f56f7909d0379223498f23f54d4817cfcc3e5d683c",
+      "main": "475263e828404123b74420f56f7909d0379223498f23f54d4817cfcc3e5d683c",
+      "candidate": "475263e828404123b74420f56f7909d0379223498f23f54d4817cfcc3e5d683c"
+    },
+    "src/Fluids/FluidDynamicsEngine.cpp": {
+      "baseline": "12b32d017c92555de538ecddf3500a74dbdc6c7a28418a86e14cc1d4efe6a960",
+      "issued": "12b32d017c92555de538ecddf3500a74dbdc6c7a28418a86e14cc1d4efe6a960",
+      "main": "12b32d017c92555de538ecddf3500a74dbdc6c7a28418a86e14cc1d4efe6a960",
+      "candidate": "12b32d017c92555de538ecddf3500a74dbdc6c7a28418a86e14cc1d4efe6a960"
+    },
+    "src/Physics/PhysicsEngine.cpp": {
+      "baseline": "b41b17bafb55c7b7dd9833183e97438fb2cdcd55f91022a3330bac3930723ea3",
+      "issued": "b41b17bafb55c7b7dd9833183e97438fb2cdcd55f91022a3330bac3930723ea3",
+      "main": "b41b17bafb55c7b7dd9833183e97438fb2cdcd55f91022a3330bac3930723ea3",
+      "candidate": "b41b17bafb55c7b7dd9833183e97438fb2cdcd55f91022a3330bac3930723ea3"
+    },
+    "src/Simulation/CouplingManager.cpp": {
+      "baseline": "3d8c80921ab998e72b9d11858be98720d7a4c8fc66c19c9efceded6f4825211d",
+      "issued": "3d8c80921ab998e72b9d11858be98720d7a4c8fc66c19c9efceded6f4825211d",
+      "main": "3d8c80921ab998e72b9d11858be98720d7a4c8fc66c19c9efceded6f4825211d",
+      "candidate": "3d8c80921ab998e72b9d11858be98720d7a4c8fc66c19c9efceded6f4825211d"
+    },
+    "src/Simulation/Scheduler.cpp": {
+      "baseline": "f7397e6b2c6644a74a3ca737497087da5c998ea69def6a6960a5084c5acf4b65",
+      "issued": "f7397e6b2c6644a74a3ca737497087da5c998ea69def6a6960a5084c5acf4b65",
+      "main": "f7397e6b2c6644a74a3ca737497087da5c998ea69def6a6960a5084c5acf4b65",
+      "candidate": "f7397e6b2c6644a74a3ca737497087da5c998ea69def6a6960a5084c5acf4b65"
+    },
+    "src/Simulation/SimulationEngine.cpp": {
+      "baseline": "3fb95fc336eaa013de22a50b24aa20af8de762ce1a0b7f94d3fea3ab1e8fa1f6",
+      "issued": "3fb95fc336eaa013de22a50b24aa20af8de762ce1a0b7f94d3fea3ab1e8fa1f6",
+      "main": "3fb95fc336eaa013de22a50b24aa20af8de762ce1a0b7f94d3fea3ab1e8fa1f6",
+      "candidate": "11b17b51fcd54ac2d141e5829b56a20fe4806bb3b4f1f33e450996e5701488bc"
+    },
+    "src/Thermal/ThermalSolver.cpp": {
+      "baseline": "177dd29a0815f4cd68fd9aded16cf995091fec2fffec7739a6f82f68918e3db5",
+      "issued": "177dd29a0815f4cd68fd9aded16cf995091fec2fffec7739a6f82f68918e3db5",
+      "main": "177dd29a0815f4cd68fd9aded16cf995091fec2fffec7739a6f82f68918e3db5",
+      "candidate": "177dd29a0815f4cd68fd9aded16cf995091fec2fffec7739a6f82f68918e3db5"
+    },
+    "src/Workshop3D/WorkshopManager.cpp": {
+      "baseline": "7a9d2ea6b97f838d4a1875bba8f13d8bb4040f6215d6f314be472e1579db1aa9",
+      "issued": "7a9d2ea6b97f838d4a1875bba8f13d8bb4040f6215d6f314be472e1579db1aa9",
+      "main": "7a9d2ea6b97f838d4a1875bba8f13d8bb4040f6215d6f314be472e1579db1aa9",
+      "candidate": "85cd929161dda4d6a42a41956a604de655fed5cde0184aef30e187bc3a3b6bb3"
+    },
+    "src/Workshop3D/WorkshopSceneSync.cpp": {
+      "baseline": "20d2eeeb300611c524fc33cde21798143f0d45e781c1a5cad86ad8178ff44a3e",
+      "issued": "20d2eeeb300611c524fc33cde21798143f0d45e781c1a5cad86ad8178ff44a3e",
+      "main": "20d2eeeb300611c524fc33cde21798143f0d45e781c1a5cad86ad8178ff44a3e",
+      "candidate": "c8acc2021ffc984ccf0cb16ba80ca6f24f229a7e6aaa4f67bd645878cee8066e"
+    },
+    "tests/test_cad_document_persistence.py": {
+      "baseline": "bafd2da2e751c18b9de43aca432229bd3dd76f224b073c1c5f8c2a49e6a1cdbf",
+      "issued": "bafd2da2e751c18b9de43aca432229bd3dd76f224b073c1c5f8c2a49e6a1cdbf",
+      "main": "bafd2da2e751c18b9de43aca432229bd3dd76f224b073c1c5f8c2a49e6a1cdbf",
+      "candidate": "bafd2da2e751c18b9de43aca432229bd3dd76f224b073c1c5f8c2a49e6a1cdbf"
+    },
+    "tests/test_cad_drawing_9001.py": {
+      "baseline": "2ea41ca94be5c52431d455df443d808cbaa7a652c80af149820d244e4838933f",
+      "issued": "2ea41ca94be5c52431d455df443d808cbaa7a652c80af149820d244e4838933f",
+      "main": "2ea41ca94be5c52431d455df443d808cbaa7a652c80af149820d244e4838933f",
+      "candidate": "2ea41ca94be5c52431d455df443d808cbaa7a652c80af149820d244e4838933f"
+    },
+    "tests/test_cad_plate_hole.py": {
+      "baseline": "354a76476d590bb065a035a65908d09dafc652117894e0c96b4b51094726a322",
+      "issued": "354a76476d590bb065a035a65908d09dafc652117894e0c96b4b51094726a322",
+      "main": "354a76476d590bb065a035a65908d09dafc652117894e0c96b4b51094726a322",
+      "candidate": "354a76476d590bb065a035a65908d09dafc652117894e0c96b4b51094726a322"
+    },
+    "tests/test_contact_classification.py": {
+      "baseline": "8570a8642f9d4228bb7d435f79e543f317258ab6ad8dd4c867f826d6513cfc34",
+      "issued": "8570a8642f9d4228bb7d435f79e543f317258ab6ad8dd4c867f826d6513cfc34",
+      "main": "8570a8642f9d4228bb7d435f79e543f317258ab6ad8dd4c867f826d6513cfc34",
+      "candidate": "8570a8642f9d4228bb7d435f79e543f317258ab6ad8dd4c867f826d6513cfc34"
+    },
+    "tests/test_install_desktop_linux.py": {
+      "baseline": "e161b14f5f7c62f0f9f7d08068cfe90e0c6ef3b26b747d2bf50102f3cbf8658d",
+      "issued": "e161b14f5f7c62f0f9f7d08068cfe90e0c6ef3b26b747d2bf50102f3cbf8658d",
+      "main": "e161b14f5f7c62f0f9f7d08068cfe90e0c6ef3b26b747d2bf50102f3cbf8658d",
+      "candidate": "e161b14f5f7c62f0f9f7d08068cfe90e0c6ef3b26b747d2bf50102f3cbf8658d"
+    },
+    "tests/test_metrology_oracle.py": {
+      "baseline": "3ccefdc7f6393c449aa869dfc0857c6e768d8429d34b43c726afb067bb746f67",
+      "issued": "3ccefdc7f6393c449aa869dfc0857c6e768d8429d34b43c726afb067bb746f67",
+      "main": "3ccefdc7f6393c449aa869dfc0857c6e768d8429d34b43c726afb067bb746f67",
+      "candidate": "3ccefdc7f6393c449aa869dfc0857c6e768d8429d34b43c726afb067bb746f67"
+    },
+    "tests/test_mjcf_scene.py": {
+      "baseline": "f9c7acb214d2ce06b1cf854854cc4519e04a4139b7a04f3c9e7f8fc2f7db502c",
+      "issued": "f9c7acb214d2ce06b1cf854854cc4519e04a4139b7a04f3c9e7f8fc2f7db502c",
+      "main": "f9c7acb214d2ce06b1cf854854cc4519e04a4139b7a04f3c9e7f8fc2f7db502c",
+      "candidate": "f9c7acb214d2ce06b1cf854854cc4519e04a4139b7a04f3c9e7f8fc2f7db502c"
+    },
+    "tests/test_package_runtime_manifest.py": {
+      "baseline": "0d21dd97c04bd8c3bce003a91f04267acf8b5e2ae59d6cbad2b25f4898597f22",
+      "issued": "0d21dd97c04bd8c3bce003a91f04267acf8b5e2ae59d6cbad2b25f4898597f22",
+      "main": "0d21dd97c04bd8c3bce003a91f04267acf8b5e2ae59d6cbad2b25f4898597f22",
+      "candidate": "0d21dd97c04bd8c3bce003a91f04267acf8b5e2ae59d6cbad2b25f4898597f22"
+    },
+    "tests/test_part_contract.py": {
+      "baseline": "7931163cea05e6f84b6b55fed0c9bec99b2e52c57dbf289141edb01f682a08f9",
+      "issued": "7931163cea05e6f84b6b55fed0c9bec99b2e52c57dbf289141edb01f682a08f9",
+      "main": "7931163cea05e6f84b6b55fed0c9bec99b2e52c57dbf289141edb01f682a08f9",
+      "candidate": "7931163cea05e6f84b6b55fed0c9bec99b2e52c57dbf289141edb01f682a08f9"
+    },
+    "tests/test_plate_extrusion.py": {
+      "baseline": "5f1d4d5e58f67796bf9440ad377ae824cc5c1421899cd195fde53d0f3bb8dcd4",
+      "issued": "5f1d4d5e58f67796bf9440ad377ae824cc5c1421899cd195fde53d0f3bb8dcd4",
+      "main": "5f1d4d5e58f67796bf9440ad377ae824cc5c1421899cd195fde53d0f3bb8dcd4",
+      "candidate": "5f1d4d5e58f67796bf9440ad377ae824cc5c1421899cd195fde53d0f3bb8dcd4"
+    },
+    "tests/test_result_validity.py": {
+      "baseline": "2ef72480692fc730d3413d2a6561dcfcd960247b4fa93f6104dfa381b9dfd2be",
+      "issued": "2ef72480692fc730d3413d2a6561dcfcd960247b4fa93f6104dfa381b9dfd2be",
+      "main": "2ef72480692fc730d3413d2a6561dcfcd960247b4fa93f6104dfa381b9dfd2be",
+      "candidate": "ca1626c7566b0609449d2a3d124b0513c61305edf33ca3739eaab2996be53bf7"
+    },
+    "tests/test_sketch_plate_013.py": {
+      "baseline": "b508478918dfdcc9d3bc1d781645e1f8e2ec7437b339983ecec2c49ec2fdd931",
+      "issued": "b508478918dfdcc9d3bc1d781645e1f8e2ec7437b339983ecec2c49ec2fdd931",
+      "main": "b508478918dfdcc9d3bc1d781645e1f8e2ec7437b339983ecec2c49ec2fdd931",
+      "candidate": "b508478918dfdcc9d3bc1d781645e1f8e2ec7437b339983ecec2c49ec2fdd931"
+    },
+    "tests/test_thread_section.py": {
+      "baseline": "8a65e0d3b41474f67e58f20a75fd9454ee38624e7c3c4b012db2d0e8c0ccc968",
+      "issued": "8a65e0d3b41474f67e58f20a75fd9454ee38624e7c3c4b012db2d0e8c0ccc968",
+      "main": "8a65e0d3b41474f67e58f20a75fd9454ee38624e7c3c4b012db2d0e8c0ccc968",
+      "candidate": "8a65e0d3b41474f67e58f20a75fd9454ee38624e7c3c4b012db2d0e8c0ccc968"
+    },
+    "tests/test_traceable_materials.py": {
+      "baseline": "82951457144b2553eada71b97ad7c8bd75edb1a9c54de5e3e0d40c9e2e3f9302",
+      "issued": "82951457144b2553eada71b97ad7c8bd75edb1a9c54de5e3e0d40c9e2e3f9302",
+      "main": "82951457144b2553eada71b97ad7c8bd75edb1a9c54de5e3e0d40c9e2e3f9302",
+      "candidate": "82951457144b2553eada71b97ad7c8bd75edb1a9c54de5e3e0d40c9e2e3f9302"
+    },
+    "tests/test_usd_scene.py": {
+      "baseline": "7bcf0fbec825385b71b99c4cb3c0c8fcf8dc1babfc84cb3686b874cae5e46826",
+      "issued": "7bcf0fbec825385b71b99c4cb3c0c8fcf8dc1babfc84cb3686b874cae5e46826",
+      "main": "7bcf0fbec825385b71b99c4cb3c0c8fcf8dc1babfc84cb3686b874cae5e46826",
+      "candidate": "7bcf0fbec825385b71b99c4cb3c0c8fcf8dc1babfc84cb3686b874cae5e46826"
+    }
+  }
+}

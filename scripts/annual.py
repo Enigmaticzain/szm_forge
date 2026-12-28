@@ -1,5 +1,7 @@
 """Compile the 2027 extension of plan.py. Only the existing dispatcher can issue work."""
 import argparse
+import ast
+import math
 import calendar
 from collections import Counter, defaultdict
 from datetime import date, timedelta
@@ -348,6 +350,72 @@ def source_text(file):
     return (ROOT/file).read_text()
 
 
+@lru_cache
+def definitions(path):
+    """Require an actual definition, not just a similarly named call or a comment."""
+    text = source_text(path)
+    if path.endswith('.py'):
+        return {node.name for node in ast.walk(ast.parse(text,filename=path))
+                if isinstance(node,(ast.FunctionDef,ast.AsyncFunctionDef,ast.ClassDef))}
+    require(path.endswith('.cpp'),'Review unsupported reference '+path)
+    stripped = re.sub(r'//[^\n]*|/\*.*?\*/','',text,flags=re.S)
+    return set(re.findall(r'\b\w+::(\w+)\s*\([^;{}]*\)\s*(?:const\s*)?\{',stripped))
+
+
+@lru_cache
+def implementation(ref):
+    path,symbol = ref.split(':')
+    require((ROOT/path).resolve().is_relative_to(ROOT) and (ROOT/path).is_file()
+            and symbol in definitions(path),'Unresolved definition '+ref)
+
+
+def check_commands(row,group,prompt):
+    """Compare the rendered Python commands with each assigned regression and research trial."""
+    path = semantics.regression(row)
+    require(any(name.startswith('test_') for name in definitions(path)),'No regression in '+path)
+    if row['phase']==11:
+        local = 'python3 -B -m unittest scripts.test_workshop_identity'
+    else:
+        env = 'PYTHONPATH=ai_service ' if path.startswith('ai_service/') else ''
+        local = env+'python3 -B -m pytest -q '+path
+    selected = group[:-1] if row is group[-1] else [row]
+    trials = [match for item in selected for match in re.findall(
+        r'python3 -B -m docs\.engineering\.research\.trials\.revalidate EXP-\d{4}',
+        item.get('selection',{}).get('text',''))]
+    commands = [token for token in re.findall(r'`([^`\n]+)`',prompt)
+                if 'python' in token or 'pytest' in token]
+    require(Counter(commands)==Counter([local,*trials]),'Command or prerequisite changed '+row['id'])
+
+
+def physical_control(row):
+    """Recompute selected scale, dimension and sign controls from independent fixed inputs."""
+    case = row['requirement']
+    if case=='W01-05':
+        x,y = round(10*math.cos(math.pi/2)),round(10*math.sin(math.pi/2))
+        expected = f'({x},{y},0) mm within 1 μm'
+    elif case=='W02-02':
+        expected = f'{3*2*1.5:g} mm within 1 μm with starts offset {360//2} degrees'
+    elif case=='W18-07':
+        q = math.sqrt((30-3)/(2+1))
+        expected = f'{q:g}±0.001 L/s at {3+q*q:g}±0.01 m'
+    elif case=='W34-10':
+        expected = f'{100*(40-35)/40:g}% imbalance forces deterministic fallback'
+    elif case=='W35-08':
+        expected = f'{.8+2*.001*20:g}±0.0001 distinguished from average {.8+.001*20:g}'
+    elif case=='W37-11':
+        alpha = 2/.5
+        expected = f'{alpha*3:g} rad/s and {alpha*3**2/2:g} rad within 1e-5'
+        text = row['selection']['text']
+        require(f'{.5*.5*(alpha*3)**2:g} J' in text and 'EXP-0251' in text
+                and 'EXP-0117' not in text and 'Reject zero inertia' in row['negative'],
+                'Incompatible rotor control')
+    elif case=='W48-09':
+        expected = f'{math.sqrt((30-3)/(2+2)):.5f} L/s within 0.001'
+    else:
+        return
+    require(expected in row['target'],'Inconsistent quantity or units '+case)
+
+
 def check_graph(groups):
     check_similarity(read_cases())
     canonical = generate()
@@ -366,9 +434,10 @@ def check_graph(groups):
             require(k == (f'{n}B.001' if is_gate else f'{n}.{i:03}') and k not in known, k)
             require((r['week'], r['phase'], r['set'], r['dates']) == (w, phase, n, dates(w,k)), k)
             require(r['environment'] == (LAPTOP if (phase==11 and i==4) or (is_gate and n==599) else CLOUD), k)
+            implementation(r['anchor'])
             if not is_gate:
-                file, symbol = r['adapter'].split(':')
-                require(symbol in source_text(file), r['adapter'])
+                implementation(r['adapter'])
+                physical_control(r)
             require(r['pins'] and all(p in sources() for p in r['pins']), k)
             require((ROOT/f".agents/skills/forge-{r['track']}/SKILL.md").is_file(), k)
             if not is_gate:
@@ -493,7 +562,7 @@ def worker(r):
 
 1. {r['witness']}
 2. On the candidate for {r['set']}B.001 compare {r['title']} through {r['anchor']} with the stage output. Record input digest, before and after values, units or exact state differences, reference and residual.
-3. Negative control · {r['negative']}. Require an explicit diagnostic or the specified degraded behavior and preserve the last valid state.
+3. Negative control · {r['negative']}. Treat this as an adverse test input or unsafe behavior to detect. Require an explicit diagnostic or the specified degraded behavior and preserve the last valid state.
 4. {semantics.SAFETY[r['track']]} Recheck {r['defect']} after reopening or document its exact applicability boundary.
 """ + operating(r)
 
@@ -604,6 +673,7 @@ def validate_prompts(groups):
             gate = r is group[-1]
             brief = integrate(group) if gate else worker(r)
             k = r['id']
+            check_commands(r,group,brief)
             checks = returns.requirements(k, brief)
             require(len(checks)==(len(group)+1 if gate else 6), k)
             require(brief.startswith('# '+k+' · ') and r['environment'] in brief

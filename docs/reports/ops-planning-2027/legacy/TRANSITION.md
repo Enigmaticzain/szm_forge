@@ -1,6 +1,32 @@
 # Legacy development and the 2027 preview
 
-## December 27 control replay
+## December 27 continuation check at 22:36 UTC
+
+**Hold 13B.001 on #216.** Main remains `ff73ca64526cb29b796ae9584efe8f7393f80638`. The [delta](dec27-ops.json) extends the [08:37 capture](dec27.json) to 231 PRs, 83 open, 81 merged, 67 closed without merge and 93 heads. #156 was `d396f27d5`, #157 remained `0b025df5b`, #158 moved to `694cb7d66`, #160 to `18867c4ae` and draft #234 appeared at `20c50ff75`. Main still has no enforced protection. No ledger movement, active claims, new worker reports, signed handoffs or release eligibility were observed. Re-read GitHub and the ledger before relying on this capture.
+
+[Independent review of #216](https://github.com/Enigmaticzain/szm_forge/pull/216#issuecomment-8117475346) failed on `49626091ad992ff7d7ea64bb15790cba5416b7ab`. Preserve that checkpoint. The combined replay found five asset permission test failures, a duplicate identity accepted with HTTP 200 and a TypeScript failure in `mixedUnitBaseline.test.ts` also seen on main. Leave repairs and fresh review with the assigned owner and reviewer. The verifier rejects this exact failed revision even if someone subsequently merges it.
+
+### Control mismatch and independent rehearsal
+
+The dispatcher accepts 13.001 and 13.003's report-only base after #233. The receiving validator still requires literal equality in both `carried` and `require_batch`. The latter would reject **already published** 13.001 on the next development advance. Keep 13.001's blob `3fdca93a7daca4e00628875fb28e945aebc03fb6` and independent review unchanged.
+
+Run these commands with the full main history available. The first prints an unapplied proposal for the control owner. The second uses a temporary repository with no remote, an in-memory claims store and synthetic hosted responses. It reads historical objects from this checkout and writes its synthetic objects only to that temporary repository.
+
+```sh
+python3 -B scripts/annual_transition.py --control-patch
+python3 -B docs/reports/ops-planning-2027/legacy/receiving.py
+```
+
+The proposed correction permits the exact 12B return-only descendant `7eba4da4d17e317cf725381fb25022b128dc5ca4` of `0ce7052bbedc9631c40f22b3e83373360ef70af0` for workers 13.001 and 13.003 only. It checks ancestry on main and the complete changed path list. The gate and 13.002 retain strict inputs. The [rehearsal](receiving.json) exercises the unchanged failure, correction, bad reviews, missing evidence, changed ownership and receipt rejection. Synthetic outcomes confer no product or review credit. No main code is changed here.
+
+### Automatic read-only continuation
+
+1. After the correction is independently reviewed and adopted on main and #216 receives a genuine merge, refresh full `origin/main`. Run `python3 -B scripts/annual_transition.py --live` or `python3 -B scripts/plan.py --annual operate --live`. Offline output remains a dated snapshot.
+2. The reader requires the reviewed control bytes on both the first parent and current main. It allows #190, #193 and #216 to advance on their existing branches, preserves earlier submissions, permits additional merged ops PRs and rechecks the full inventory. A changed specialist branch, unrelated PR, policy change, absent history or unsupported merge shape stops automatic continuation. Reconcile and review the changed inputs, then replay from the trusted capture.
+3. Verify the exact second parent, identical receiving tree, merge ancestry, successful PR and push checks including security, independent approval and `finish.follow` reaching DONE. Only report additions or changes may follow the merge in the automatic path. Require live submission receipts for 13.002, 13.003 and 13B, their immutable input and tested history, published 13.001 and its existing replay, plus structured independent 13.003 C2 evidence on the combined tested revision or gate head in `docs/reports/13.003/review.json` on main. A linked evidence-only ops PR can publish this review.
+4. The reader runs the actual dispatcher against committed main reports, checks open PR identities and compares a second remote inventory. At most the immediate successor appears. In the fixture, batch 14 contains 14.001, 14.002, 14.003 and 15.001. Preserve earlier work and use the verified gate's **tested** revision in each recovery packet. This result grants no claim, assignment, annual activation or historical qualification. Every one of the 48 signed handoffs remains independently required.
+
+## December 27 control replay at 08:37 UTC
 
 **Resume 13B.001 on #216. Annual issuance remains disabled.** At 08:37 UTC main was `ff73ca64526cb29b796ae9584efe8f7393f80638`. The [capture](dec27.json) records 230 PRs with heads, targets, draft flags and closure or merge times. It covers 82 open, 81 merged and 67 closed without merge. Each of the 91 branch heads other than main matched a PR at the same ref and SHA. Keep the earlier Set 11 alternates as historical evidence. Main's branch API reported no protection, enforcement off and no applicable rules. #227 added defensive policies. Neither that merge nor a successful check proves branch protection.
 
@@ -36,9 +62,9 @@ python3 -B docs/reports/ops-planning-2027/legacy/capture.py
 python3 -B scripts/annual_transition.py --live
 ```
 
-Expect 13B with one published and two blocked workers. The integration lead also reports blocked. The live replay compares GitHub identities, branches, rules and the ownership ref, checks the ancestry of #154, #155, #227, #232, #233 and all 31 merged task PRs from 10B onward, and reads main's return and handoff blobs into an isolated temporary directory. Forge's development and qualification functions run on those exact bytes even if the planning checkout predates main. It checks the 35 published reports separately from the 71 PRs identified from 10B and subsequent assignments. Only #156 may advance on its recorded branch. A new control revision needs review before changing the pinned modules. Rerun `capture.py --refresh` to print a new proposal for review. Keep the previous capture and reconcile changed evidence before trusting a new snapshot. Never issue work based on cached status.
+Expect 13B with one published and two blocked workers. The integration lead also reports blocked. The live replay compares GitHub identities, branches, rules and the ownership ref, checks the ancestry of #154, #155, #227, #232, #233 and all 31 merged task PRs from 10B onward, and reads main's return and handoff blobs into an isolated temporary directory. Forge's development and qualification functions run on those exact bytes even if the planning checkout predates main. It checks the 35 published reports separately from the 71 PRs identified from 10B and subsequent assignments. Before the receiving transition, only #156 may advance on its recorded branch. A new control revision needs review before changing the pinned modules. Rerun `capture.py --refresh` to print a new proposal for review. Keep the previous capture and reconcile changed evidence before trusting a new snapshot. Never issue work based on cached status.
 
-The feature reconstruction and code exploration steps traced `plan.py`, `dispatch.working`, `returns.require_batch` and `set_cycle.history` through direct Git source inspection. The earlier live code stopped at #180. Seven tests now include a locally missing worker whose published bytes still verify, a changed main, missing worker or integration evidence, duplicates, ledger drift and a fabricated annual brief. The [December 25 checkpoint](set11.json) and its [44-return classifier replay](replay.py) remain independent of the current control. The following historical directions apply only to the earlier revision.
+The feature reconstruction and code exploration steps traced `plan.py`, `dispatch.working`, `returns.require_batch` and `set_cycle.history` through direct Git source inspection. The earlier live code stopped at #180. The original seven tests include a locally missing worker whose published bytes still verify, a changed main, missing worker or integration evidence, duplicates, ledger drift and a fabricated annual brief. The [December 25 checkpoint](set11.json) and its [44-return classifier replay](replay.py) remain independent of the current control. The following historical directions apply only to the earlier revision.
 
 ## December 24 record at d460619d3
 
