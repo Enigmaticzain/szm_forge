@@ -126,7 +126,9 @@ test('search, preview and insert a bearing twice; undo one; save and reopen offl
 
   await page.getByRole('button', { name: 'Insert into project' }).click();
   await expect(page.getByText('1 library occurrence placed')).toBeVisible();
+  const restage = page.waitForRequest(req => new URL(req.url()).pathname.endsWith('/assets/stage'));
   await page.getByRole('button', { name: 'Insert into project' }).click();
+  expect((await restage).postDataJSON().reuse_receipt_id).toBe('c'.repeat(32));
   await expect(page.getByText('2 library occurrences placed')).toBeVisible();
 
   await page.getByRole('button', { name: 'Preview project transfer' }).click();

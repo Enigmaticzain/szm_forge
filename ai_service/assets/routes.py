@@ -93,6 +93,7 @@ class AssetRequest(BaseModel):
     approved_root: Optional[str] = None
     package_id: Optional[str] = None
     expected_package_id: Optional[str] = None
+    reuse_receipt_id: Optional[str] = Field(default=None, pattern=r"^[a-f0-9]{32}$")
     rights: Optional[Dict[str, str]] = None
     permitted_dependencies: List[str] = Field(default_factory=list)
     revision: str = Field(default="local", min_length=1)
@@ -173,7 +174,30 @@ def stage_asset(body: AssetRequest, request: Request) -> Dict[str, Any]:
     """
     target, approved = _resolve_target(body, must_exist=True)
     try:
-        receipt = _registry_for(request).stage(
+        registry = _registry_for(request)
+        if body.reuse_receipt_id is not None:
+            # A placement of an existing definition keeps its immutable receipt.
+            # Reinspect the selected source. Never follow a stored source path.
+            prior = registry.receipt(body.reuse_receipt_id)
+            if (not isinstance(prior, dict) or prior.get("receipt_id") != body.reuse_receipt_id
+                    or prior.get("store_root") != str(registry.store.root)):
+                raise ValueError("unavailable or mismatched placement receipt")
+            record = receipt_asset_record(prior)
+            current = registry.inspect(
+                target, approved_root=approved, package_id=body.package_id,
+                permitted_dependencies=body.permitted_dependencies, revision=body.revision,
+            )
+            fields = ("provider", "package_id", "revision", "sha256", "path", "restrictions")
+            if (not current["stageable"] or any(current[k] != prior.get(k) for k in fields)
+                    or body.expected_package_id not in (None, record["package_id"])):
+                raise ValueError("staged source or permissions changed")
+            def identities(files):
+                return sorted((f["path"], f["sha256"], f["role"]) for f in files)
+
+            if identities(current["required_bytes"]["files"]) != identities(prior["required_bytes"]):
+                raise ValueError("staged dependencies changed")
+            return {**prior, "asset_record": record}
+        receipt = registry.stage(
             target,
             approved_root=approved,
             package_id=body.package_id,

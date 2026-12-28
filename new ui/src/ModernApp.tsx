@@ -803,6 +803,7 @@ const ModernApp: React.FC = () => {
           onUndoInsert={handleLibraryUndo}
           canUndo={libraryInsertions.length > 0}
           existingOccurrenceIds={knownOccurrenceIds}
+          existingAssets={assetRefs?.assets}
         />
       ) : null}
 

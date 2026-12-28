@@ -265,6 +265,16 @@ def test_real_staged_sdf_route_exposes_record_and_preview_without_payloads(tmp_p
         })
 
     before = registry.stats()
+    again = dict(path=str(model), approved_root=str(approved), reuse_receipt_id=receipt["receipt_id"])
+    repeated = client.post("/api/assets/stage", json=again)
+    assert repeated.status_code == 200, repeated.text
+    assert repeated.json() == receipt
+    assert client.post("/api/assets/stage", json=dict(again, reuse_receipt_id="f" * 32)).status_code == 422
+    plate = model_dir / "meshes" / "plate.stl"
+    original = plate.read_bytes()
+    plate.write_bytes(original + b"\n")
+    assert client.post("/api/assets/stage", json=again).status_code == 422
+    plate.write_bytes(original)
     for conflict in (ref, dict(ref, id="alias", occurrences=[]),
                      dict(ref, id="other", receiptId="f" * 32, packageId="other")):
         assert submit([ref, conflict]).status_code == 422

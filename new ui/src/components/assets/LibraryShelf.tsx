@@ -24,7 +24,7 @@
  * never duplicate payloads.
  */
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { decodeAssetRecord, validateReceiptId, type AssetRecord } from '../../offline/assetRefs';
+import { decodeAssetRecord, validateReceiptId, type AssetRecord, type AssetRef } from '../../offline/assetRefs';
 
 export interface LibraryEntry {
   provider: string;
@@ -97,11 +97,12 @@ interface Props {
   canUndo?: boolean;
   /** IDs restored from a project must never be issued again. */
   existingOccurrenceIds?: string[];
+  existingAssets?: readonly AssetRef[];
   fetcher?: Fetcher;
   testIdPrefix?: string;
 }
 
-export const LibraryShelf: React.FC<Props> = ({ onInsert, onUndoInsert, canUndo = false, existingOccurrenceIds = [], fetcher = defaultFetcher }) => {
+export const LibraryShelf: React.FC<Props> = ({ onInsert, onUndoInsert, canUndo = false, existingOccurrenceIds = [], existingAssets = [], fetcher = defaultFetcher }) => {
   const [text, setText] = useState('');
   const [root, setRoot] = useState('.');
   const [provider, setProvider] = useState('');
@@ -179,13 +180,20 @@ export const LibraryShelf: React.FC<Props> = ({ onInsert, onUndoInsert, canUndo 
     setBusy(true);
     setError(null);
     try {
-      const receipt = (await fetcher('/api/assets/stage', { path: selected.path })) as Record<string, unknown>;
+      const existing = existingAssets.find(asset => asset.packageId === selected.package_id
+        && asset.provider === selected.provider && asset.revision === selected.revision
+        && asset.sha256 === selected.sha256);
+      const receipt = (await fetcher('/api/assets/stage', {
+        path: selected.path,
+        ...(existing?.receiptId ? { reuse_receipt_id: existing.receiptId } : {}),
+      })) as Record<string, unknown>;
       if (receipt.status !== 'complete' || !receipt.receipt_id || !receipt.asset_record) {
         throw new Error('The service returned an incomplete staged receipt; insertion refused.');
       }
       const receiptId = validateReceiptId(receipt.receipt_id);
       const assetRecord = decodeAssetRecord(receipt.asset_record);
       if ((receipt.contractVersion !== undefined && receipt.contractVersion !== 1)
+        || (existing?.receiptId !== undefined && existing.receiptId !== receiptId)
         || receipt.package_id !== assetRecord.package_id || receipt.provider !== assetRecord.provider
         || receipt.revision !== assetRecord.revision || receipt.sha256 !== assetRecord.sha256
         || selected.package_id !== assetRecord.package_id || selected.provider !== assetRecord.provider
