@@ -1,5 +1,11 @@
 # 13B.001 integration progress
 
+## Authorized sequential recovery · 2026-12-28
+
+The repository owner designated Forge-Materials-13.002 on #190 followed by Forge-Assets-13.003 on #193. The integrator must release before either claims. See [original branch instructions](worker-recovery.md). Check the live ledger, prior head and issued product at every transition. Authorization alone is not a receipt. Neither worker may be stamped by the lead.
+
+Product 2640a707 passed the identical full selection on exact (356 passed, one mesh-only skip, 336 subtests) and mesh (312 passed, 31 exact skips, 331 subtests). Browser replay on Chromium 156 with the mesh sidecar passed 22 with three packaged-dashboard skips. Those three passed separately against the production dashboard on mesh. AI with optional Gmsh and datasets passed 201. The complete service application, two frontend builds, type checks, 553 Workshop passes with two expected failures and one skip, nine dashboard cases and thirteen backend tests were exercised. The original asset failure reproduced 5 failures and 4 passes at 2e6c9e3a. The repair passed all 19. The a580ee2b autosave implementation wrote twice under interruption with the regression test from 2640a707. All 17 persistence tests passed after the repair. Revalidate after authenticated worker histories are combined.
+
 ## Plate fixture repair · 2026-12-28 · PR #216
 
 Product `2640a7074234a2143b89106f2df12637a23f9a79` is a test-only change over `c89d4d75`. Main `ff73ca645` is an ancestor. The live dispatcher returned #216 and the integrator reserved the original branch. No active plate reservation was present. #37 is the historical source already adapted in 3.001 (`e18eb523`). No files on #37 or #234 were changed.

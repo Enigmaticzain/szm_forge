@@ -10,18 +10,20 @@ The [independent review](https://github.com/Enigmaticzain/szm_forge/pull/216#iss
 | Receiving main | `ff73ca64526cb29b796ae9584efe8f7393f80638` | Includes #227 and subsequent controls |
 | Earlier #216 | `49626091ad992ff7d7ea64bb15790cba5416b7ab` | Preserved parent of the main merge |
 | Failing tree | `c72d95a23408d1a5a88a657786d5130a939644f1` | Main plus the earlier #216 |
-| Repaired product | `f0cb4272b4c2e10eeb9d3a1442282790afc8f034` | Tree `f63b364b43281ee1b315b04a0af09f58fcf57a9b` |
+| Earlier permission and recovery repair | `f0cb4272b4c2e10eeb9d3a1442282790afc8f034` | Tree `f63b364b43281ee1b315b04a0af09f58fcf57a9b` |
+| Plate fixture product | `2640a7074234a2143b89106f2df12637a23f9a79` | Tree `718d4458690aa38c6d4ad1cfc0f2a7b6b36669df` |
 | #234 | `20c50ff7546f9a5c2827d0c0a9fadb0d7f0a2d98` | Disposable combination only |
-| Repaired product plus #234 | `b8faa2b78096217c36764ab9aba6a8c8facde891` | Reproducible Git tree, no manual resolution |
+| Earlier repair plus #234 | `b8faa2b78096217c36764ab9aba6a8c8facde891` | Reproducible Git tree, no manual resolution |
+| Plate fixture product plus #234 | `91cc3a6cc1ca880b9d4f7b3817cf519068044dcd` | Merge-tree check only |
 | #158 | `801bf36b86515243906c2b69841bfa2b20013f2d` | Unmodified research files, disposable export only |
-| #156 and #235 | `3d7129215ed6e8af57c7f523fdf0838138e2771f` and `7e08cd0c855d67b1e683a99923334b4b0b10ecdc` | Planning and ownership context only |
+| #156 and #235 | `b624142bc6eb05c150ae5959508129865453cd45` and `7e08cd0c855d67b1e683a99923334b4b0b10ecdc` | Planning and ownership context only |
 
 From a clean full-history checkout, fetch the current main and PR head. Use a detached checkout of the latter. Record the actual remote head and compare it again before recording a decision. Stop if the tested product changed.
 
 ```bash
 set -eu
 git fetch origin main arena/491067c5-szm-forge fix/core-integration-2027 research/engineering-intelligence
-product=f0cb4272b4c2e10eeb9d3a1442282790afc8f034
+product=2640a7074234a2143b89106f2df12637a23f9a79
 arch=20c50ff7546f9a5c2827d0c0a9fadb0d7f0a2d98
 lib=801bf36b86515243906c2b69841bfa2b20013f2d
 head=$(git rev-parse origin/arena/491067c5-szm-forge)
@@ -31,11 +33,19 @@ git merge-base --is-ancestor "$tested" "$head"
 git diff --exit-code "$product" "$tested" -- . ':(exclude)docs/reports/13B.001/**'
 git diff --exit-code "$tested" "$head" -- . ':(exclude)docs/reports/13B.001/return.json'
 git diff --check origin/main..."$head"
+git diff --exit-code origin/main "$head" -- docs/reports/13.001/{return,review}.json
+test "$(git rev-parse "$head:docs/reports/13.001/return.json")" = 3fdca93a7daca4e00628875fb28e945aebc03fb6
 git merge-tree --write-tree "$product" "$arch"
 git merge-tree --write-tree origin/main "$head"
 ```
 
 Inspect the receiving tree. If main has moved, rebuild and replay the receiving revision. Preserve tested ancestry. Do not reuse a review after any product change.
+
+## Plate history and receipt checks
+
+Use the actual head in a clean worktree. Compare the full selection on both runtimes. From the same repository, replay the baseline in a separate worktree at `c89d4d75de0dfed71af9950aab5ab4522a39ad76`. Its mesh plate file must first fail at HTTP 422 instead of 201. Confirm that the same input still refuses geometry validation on mesh after the fixture repair. Inspect all thirteen patches, the unchanged GET after each rejection and the missing extrusion chain. On exact, check STEP solids, both circular edges and independently fitted STL rims.
+
+Verify the published #191 bytes and review, not just the parsed status. Recheck #190 and #193 by SHA and ownership receipt using the [worker handover](worker-recovery.md). The current main control replay reproduces the publication discrepancy. With #236 applied separately, the replay checks real worker bases, Git history and negative controls. Run `python3 -B -m unittest scripts.test_returns.ReceivingInputTests` there too. Neither a local trial nor an author replay supplies 13.003 C2. A different reviewer must replay the combined product from clean state, record actual values and units, the denial/substitution trace and reopening proof, and identify the exact reviewed head. A changed head needs another review.
 
 ## Defects and retest
 
@@ -66,8 +76,12 @@ python3 -B "$r/replay_receiver.py"
 "$MESH" -B "$r/replay_mesh_history.py"
 "$MESH" -B docs/reports/13.002/replay.py "$scratch/cube.json"
 node docs/reports/13.002/replay.mjs "$scratch/cube.json"
-SZM_REQUIRE_EXACT=1 "$EXACT" -B -m pytest -q -rs tests/test_{cad_*,plate_extrusion,sketch_plate_013,exact_primitive_exports,open_sketch_mass,family_occurrence,part_contract,mate_reference_preservation,contact_classification}.py
-"$MESH" -B -m pytest -q -rs tests/test_{plate_extrusion,sketch_plate_013,cad_document_persistence,cad_document_schema_migration,cad_service_contract,cad_thread_contract,cad_catalog_contract,exact_primitive_exports,cad_mass_properties}.py tests/test_cad_plate_hole.py::test_kernel_absence_does_not_fabricate_a_plate
+unset SZM_REQUIRE_EXACT
+"$MESH" -B -m pytest -q -rs tests/test_cad_plate_hole.py
+SZM_REQUIRE_EXACT=1 "$EXACT" -B -m pytest -q -rs tests/test_cad_plate_hole.py
+cad_files=(tests/test_{cad_*,plate_extrusion,sketch_plate_013,exact_primitive_exports,open_sketch_mass,family_occurrence,part_contract,mate_reference_preservation,contact_classification}.py)
+SZM_CAD_DOCUMENT_DIR="$scratch/exact-docs" SZM_REQUIRE_EXACT=1 "$EXACT" -B -m pytest -q -rs "${cad_files[@]}"
+SZM_CAD_DOCUMENT_DIR="$scratch/mesh-docs" "$MESH" -B -m pytest -q -rs "${cad_files[@]}"
 (cd webui && npm run test:catalog && npx tsc --noEmit && npm run build -- --outDir "$scratch/dashboard")
 (cd webui/backend && npm test -- --runInBand)
 (cd 'new ui' && npx tsc --noEmit && npm test && npm run build -- --outDir "$scratch/workshop")
@@ -82,7 +96,7 @@ Use another clean disposable directory for the combined tree. Use the separate 4
 
 ```bash
 tree=$(git merge-tree --write-tree "$product" "$arch")
-test "$tree" = b8faa2b78096217c36764ab9aba6a8c8facde891
+test "$tree" = 91cc3a6cc1ca880b9d4f7b3817cf519068044dcd
 git worktree add --detach "$scratch/combined" "$product"
 cd "$scratch/combined"
 git merge --no-commit --no-ff "$arch"
