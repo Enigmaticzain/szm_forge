@@ -1,0 +1,175 @@
+{
+  "case": "W03-16",
+  "version": "3720b65db8c64d9f942de6ad01589f9248259012816a5028ec003ba08729ed03",
+  "worker": "sigma",
+  "attempt": 2,
+  "reviewer": "axes",
+  "report": {
+    "case": "W03-16",
+    "comparison": "Used decimal arithmetic on four paired sign choices for the perturbations in cm³ and g/cm³. Half the difference of opposite mass products cancels the quadratic term. Weight each squared difference after halving by (1 + r i j)/4. This gives 800 g and variance 356 g² at r = 0, hence u = 18.8679622641132076 g within 0.01 g. Endpoint variances 36 and 676 g² yield 6 and 26 g.",
+    "decision": "accept",
+    "limits": "R2 technical reference only. The independent scalar fixture sampled r = −1, 0 and +1. No upstream execution, measured covariance, material calibration or persistent integration was verified. The uncertainty is first order and excludes second-order product effects.",
+    "negative": "The independent fixture required explicit correlation and rejected None, unknown text, ±2, a Boolean, NaN and infinity. Validate the correlation matrix before using the upstream routine because clipping negative eigenvalues can conceal bad inputs.",
+    "observed": 18.86796226411321,
+    "provenance": "Independently rehashed five pinned files for lmfit/uncertainties at 75dae123f2151433024b10019b276f36899b7f9a. All Git blobs, SHA-256 values, byte lengths and paths matched. core.py line 136 diagonalizes the correlation matrix and clips negative eigenvalues. The covariance reconstruction and exact cancellation checks at test_uncertainties.py line 1267 support the method.",
+    "rights": "Inspected the three conditions and disclaimer in LICENSE.txt. Retain Eric O. Lebigot attribution and terms and avoid endorsement. The manifest declares NumPy in arrays, required by this code path. Build, wheel and linked numerical library clearances remain unresolved.",
+    "unit": "g",
+    "version": "3720b65db8c64d9f942de6ad01589f9248259012816a5028ec003ba08729ed03"
+  },
+  "submission": {
+    "evidence": {
+      "assignment": "d0ca8d5c52ac077638fd413feb494307c838370f44a92a2f2ee17b6d016bae29",
+      "benchmark": {
+        "control": "unknown correlation rejected",
+        "method": "Convert 100 ± 2 cm³ to 0.000100 ± 0.000002 m³ and 8 ± 0.1 g/cm³ to 8000 ± 100 kg/m³. Project the two first-order contributions onto common and orthogonal axes with hypot(16 + 10r, 10√(1−r²)) g. Check against central differences in original units. Nominal 800 g. At r = −1, 0, +1 obtain 6, 18.8679622641 and 26 g. Refuse missing, nonnumeric, nonfinite and out-of-range coefficients.",
+        "observed": 18.86796226411321,
+        "unit": "g"
+      },
+      "case": "W03-16",
+      "cost": {
+        "bytes": 125787,
+        "failures": 0,
+        "requests": 7
+      },
+      "source": {
+        "alternatives": "For one density and one volume use an independent two-term analytic calculation with explicit correlation, requiring only the standard library.",
+        "benefit": "Makes common measurement errors visible when displaying calculated mass uncertainty.",
+        "blob": "da704443fdd6620df68ba35fc75b8d151dcfaba7",
+        "capabilities": [
+          "Preserve a declared correlation when propagating volume and density uncertainty to mass."
+        ],
+        "check": "test_correlated_values_correlation_mat constructs z = −3x + y, reconstructs correlated inputs and verifies the full covariance and cancellation of z + 3x − y. Inspected as text. Independently check 800 g with u = 18.87 ± 0.01 g, endpoint correlations and refusal of unknown correlation.",
+        "commercial": "review",
+        "dependencies": "Python >=3.8, no mandatory base dependencies. This correlated path requires the arrays extra with NumPy and its linear algebra backend. The manifest lists setuptools >=64 and setuptools-scm >=8 for builds, pytest, pytest_codspeed, pytest_cov and SciPy for tests. Resolve exact versions, native libraries and notices before execution.",
+        "dependency_manifest": "https://github.com/lmfit/uncertainties/blob/75dae123f2151433024b10019b276f36899b7f9a/pyproject.toml",
+        "dependency_manifest_blob": "8f5f18c5530ce4f3961b5071a77bc0e1576a3692",
+        "docs": "https://github.com/lmfit/uncertainties/blob/75dae123f2151433024b10019b276f36899b7f9a/doc/tech_guide.rst",
+        "docs_blob": "f931fd4f43d8859d14d0fcbe148390ff7103d01a",
+        "domain": "E",
+        "forge": [
+          "cad_service/material_trace.py",
+          "cad_service/documents.py"
+        ],
+        "github_repository_id": 716303,
+        "hardware": "CPU. Dense n-input eigendecomposition needs O(n²) memory and O(n³) time. The independent two-input fixture uses constant space and peaked at 1,824 traced Python bytes for all checks on x86_64 with Python 3.12.14. Native workspace and target device unmeasured.",
+        "install": "Source review only. No upstream installation or execution. Isolate and verify the complete wheel set before differential comparison.",
+        "integration": "For ARC-MATERIAL-001 suggest an independent SI calculation beside material_snapshot. Bind nominal density, grade, treatment, direction, provenance, rights and uncertainty basis to the same revision as volume. Preserve unknowns and recompute after material edits. The current snapshot supplies no standard uncertainty or correlation.",
+        "license": "BSD-3-Clause",
+        "limits": "First-order approximation excludes the product of perturbations. A standard uncertainty is neither a tolerance bound nor a confidence interval. No physical calibration or product persistence checked.",
+        "maintenance": "2026-12-17T03:36:41Z",
+        "maturity": "R2",
+        "method": "The upstream function diagonalizes the correlation matrix and scales independent perturbations by the inputs’ standard deviations. For m = ρV, use the first-order variance (ρuV)² + (Vuρ)² + 2r(ρuV)(Vuρ). Assume positive nominal inputs and small standard uncertainties about one material condition. Set r = 0 only with evidence for the assumption.",
+        "name": "Uncertainties correlation-aware mass estimate",
+        "next": "Require reference measurements and input covariance provenance. Test reloading a density edit, invalidation of the result and refusal of an indefinite correlation matrix before adoption.",
+        "obligations": "The file names Eric O. LEBIGOT (EOL), 2010–2020. Preserve copyright, conditions and disclaimer in source and in accompanying materials for binary distribution. No contributor endorsement without written permission. GitHub reports NOASSERTION. Verify third-party dependencies and notices separately.",
+        "outputs": {
+          "mass": {
+            "type": "nominal mass and first-order standard uncertainty",
+            "unit": "kg"
+          }
+        },
+        "provider_license": "NOASSERTION",
+        "required_inputs": {
+          "correlation": {
+            "type": "declared Pearson coefficient in [−1,1]",
+            "unit": "1"
+          },
+          "density": {
+            "type": "nominal density and standard uncertainty",
+            "unit": "kg/m^3"
+          },
+          "volume": {
+            "type": "nominal volume and standard uncertainty",
+            "unit": "m^3"
+          }
+        },
+        "risks": "The upstream routine clips negative eigenvalues to zero. Validate symmetry, diagonal, coefficient bounds and positive semidefiniteness independently before use. Never infer independence from missing metadata.",
+        "source": "https://github.com/lmfit/uncertainties/blob/75dae123f2151433024b10019b276f36899b7f9a/uncertainties/core.py#L136",
+        "symbol": "correlated_values_norm",
+        "terms": "https://github.com/lmfit/uncertainties/blob/75dae123f2151433024b10019b276f36899b7f9a/LICENSE.txt",
+        "terms_blob": "a5ed3c135bb01c19f3ed3699b69ec903f01200df",
+        "test_blob": "b9ddcd398e39aae9349ef751566dc3a8cf7fd9c7",
+        "tests": "https://github.com/lmfit/uncertainties/blob/75dae123f2151433024b10019b276f36899b7f9a/tests/test_uncertainties.py#L1267",
+        "tree": "a5504a7e76c71f215d6769a6ecf53906b7065e7a",
+        "verified": "2026-12-28",
+        "version": "75dae123f2151433024b10019b276f36899b7f9a",
+        "week": 3
+      }
+    },
+    "points": {
+      "analytical_replay": 20,
+      "bound_case": 15,
+      "five_roles": 20,
+      "observed_control": 10,
+      "traceable_reference": 15
+    },
+    "quality": 80,
+    "result": {
+      "automatic_agreement": true,
+      "control": "unknown correlation rejected",
+      "mode": "analytical",
+      "observed": 18.86796226411321,
+      "reference": 18.867962264113206,
+      "tolerance": 0.01,
+      "unit": "g"
+    },
+    "rules": {
+      "benchmarks.py": "cf1af78267bdf90380bebfb9d4c5314a39c32274ce5f1d32381ee80960e448ad",
+      "ledger.py": "d104f88e5675630b4b13b0c8b420b86ca445b217de9cc93ca25ede06966d5b2e",
+      "review.py": "efdd942ac7209ec9c14c4c5d163eecba4e476562ea12623b664b99667506a5a3",
+      "sources.py": "88c85b4bd4034b86582ce015c160eabb36b2083d1abe58773cd256ca4d8d3844"
+    },
+    "verification": {
+      "declaration_scope": "direct only, no installation or transitive approval",
+      "files": {
+        "dependency_manifest": {
+          "bytes": 2838,
+          "declared": {
+            "build": [
+              "setuptools>=64",
+              "setuptools-scm>=8"
+            ],
+            "dynamic": [
+              "version"
+            ],
+            "license": {
+              "text": "Revised BSD License"
+            },
+            "optional": [
+              "all",
+              "arrays",
+              "doc",
+              "test"
+            ],
+            "runtime": []
+          },
+          "path": "pyproject.toml",
+          "sha256": "bc256b7a371274954c37045755ab4c2ec903d0abeea1b5263c84d35ca85c981c"
+        },
+        "docs": {
+          "bytes": 15288,
+          "path": "doc/tech_guide.rst",
+          "sha256": "d97b7b41d31fc59a0801de0287064fd5e5f11db507f76541db05a272cfc1c25e"
+        },
+        "source": {
+          "bytes": 38985,
+          "path": "uncertainties/core.py",
+          "sha256": "467f7cd0fb65a24d2c5374d38b09ae0d88051a351a95ab630023b2291add3112"
+        },
+        "terms": {
+          "bytes": 1464,
+          "path": "LICENSE.txt",
+          "sha256": "607252657d1d0a066e035c00902555a211dc8d34b785b1f4774e926034b747c9"
+        },
+        "tests": {
+          "bytes": 43475,
+          "path": "tests/test_uncertainties.py",
+          "sha256": "3bb90bed0beb758a5976dde6789dab11084db56b582edeebefa00d8257b7d388"
+        }
+      },
+      "license_action": "check attribution, notices and transitive terms"
+    }
+  },
+  "quality": 100,
+  "scope": "advisory research only"
+}
