@@ -83,6 +83,7 @@ test.beforeEach(async ({ page }) => {
       await fulfill(route, post.path === RESTRICTED.path ? RESTRICTED : BEARING);
     } else if (url.pathname.endsWith('/stage')) {
       await fulfill(route, {
+        ...BEARING,
         receipt_id: 'c'.repeat(32),
         status: 'complete',
         package_id: 'BRG-6204',

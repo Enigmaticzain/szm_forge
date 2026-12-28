@@ -376,7 +376,10 @@ it('does not rewrite an empty recovery snapshot on startup (empty contract is no
 it('preserves family and asset sections through open/export and resets them for new projects and presets', async () => {
   const families = JSON.parse(JSON.stringify(familyFixture));
   const record = decodeAssetRecord(ownedAssetFixture);
-  const assetRefs = createAssetRefsProject([{ id: record.package_id, record }]);
+  const assetRefs = createAssetRefsProject(
+    [{ id: record.package_id, record, receiptId: 'a'.repeat(32) }],
+    [{ solveId: 'stress-1', assetId: record.package_id }],
+  );
   const raw = encodeProjectFile({
     project: null, members: [], bodyParts: [], bodyJoints: [], parts: [], customMaterials: [],
     families, assetRefs,
@@ -392,6 +395,22 @@ it('preserves family and asset sections through open/export and resets them for 
   const invalid = JSON.parse(raw);
   invalid.assetRefs.contractVersion += 1;
   expect(() => result.current.openProjectFile(JSON.stringify(invalid))).toThrow(/unsupported/i);
+  const snapshot = localStorage.getItem('szm_forge_project_v1');
+  expect(snapshot).toBeTruthy();
+  for (const broken of ['duplicate', 'alias', 'occurrence', 'receipt']) {
+    const brokenFile = JSON.parse(raw);
+    const assets = brokenFile.assetRefs.assets;
+    const ref = assets[0];
+    if (broken === 'duplicate') assets.push(ref);
+    if (broken === 'alias') assets.push({ ...ref, id: 'alias', occurrences: [] });
+    if (broken === 'occurrence') ref.occurrences.push({ ...ref.occurrences[0], path: '/another' });
+    if (broken === 'receipt') ref.receiptId = '../forged';
+    expect(() => result.current.openProjectFile(JSON.stringify(brokenFile))).toThrow(/duplicate|conflicting|receiptId/i);
+    const after = decodeProjectFile(result.current.exportProjectFile());
+    expect(after.assetRefs).toEqual(assetRefs);
+    expect(after.families).toEqual(families);
+    expect(localStorage.getItem('szm_forge_project_v1')).toBe(snapshot);
+  }
   const retained = decodeProjectFile(result.current.exportProjectFile());
   expect(retained.families).toEqual(families);
   expect(retained.assetRefs).toEqual(assetRefs);

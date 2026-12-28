@@ -16,6 +16,15 @@ const solid = { closed: true, volumeMm3: 1000 };
 const emptyProject = { project: null, members: [], bodyParts: [], bodyJoints: [], parts: [], customMaterials: [] };
 
 describe('provenance-aware occurrence bindings', () => {
+  it('rejects a material edit at the revision ceiling without changing the shared part', () => {
+    const base = decodePartContract(fixture);
+    const [first] = base.occurrences;
+    first.revision = Number.MAX_SAFE_INTEGER;
+    const before = structuredClone(base);
+    expect(() => updateOccurrenceMaterial(base, first.instanceId, selection)).toThrow(/revision/);
+    expect(base).toEqual(before);
+  });
+
   it('reopens sibling overrides with one shared recipe, retaining source and placement', () => {
     const base = decodePartContract(fixture);
     base.definitions[0].material = { materialId: selection.materialId, revision: 2, selection };

@@ -24,7 +24,7 @@
  * never duplicate payloads.
  */
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import type { AssetRecord } from '../../offline/assetRefs';
+import { decodeAssetRecord, validateReceiptId, type AssetRecord } from '../../offline/assetRefs';
 
 export interface LibraryEntry {
   provider: string;
@@ -180,10 +180,17 @@ export const LibraryShelf: React.FC<Props> = ({ onInsert, onUndoInsert, canUndo 
     setError(null);
     try {
       const receipt = (await fetcher('/api/assets/stage', { path: selected.path })) as Record<string, unknown>;
-      const receiptId = typeof receipt.receipt_id === 'string' ? receipt.receipt_id : undefined;
-      const assetRecord = receipt.asset_record;
-      if (receipt.status === 'complete' && (!receiptId || !assetRecord || typeof assetRecord !== 'object')) {
+      if (receipt.status !== 'complete' || !receipt.receipt_id || !receipt.asset_record) {
         throw new Error('The service returned an incomplete staged receipt; insertion refused.');
+      }
+      const receiptId = validateReceiptId(receipt.receipt_id);
+      const assetRecord = decodeAssetRecord(receipt.asset_record);
+      if ((receipt.contractVersion !== undefined && receipt.contractVersion !== 1)
+        || receipt.package_id !== assetRecord.package_id || receipt.provider !== assetRecord.provider
+        || receipt.revision !== assetRecord.revision || receipt.sha256 !== assetRecord.sha256
+        || selected.package_id !== assetRecord.package_id || selected.provider !== assetRecord.provider
+        || selected.revision !== assetRecord.revision || selected.sha256 !== assetRecord.sha256) {
+        throw new Error('The staged receipt does not match the selected asset.');
       }
       const sourceId = sourceIdentityOf(selected);
       let n = counters.current[sourceId] ?? 0;
@@ -197,10 +204,8 @@ export const LibraryShelf: React.FC<Props> = ({ onInsert, onUndoInsert, canUndo 
         occurrenceId,
         preview: selected,
         receipt,
-        ...(receiptId ? { receiptId } : {}),
-        ...(assetRecord && typeof assetRecord === 'object'
-          ? { assetRecord: assetRecord as AssetRecord }
-          : {}),
+        receiptId,
+        assetRecord,
         position: { x: (n - 1) * 0.1, y: 0, z: 0 },
       });
       // Advance only after the normal app action accepted the occurrence.  A

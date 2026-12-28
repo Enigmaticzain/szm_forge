@@ -1,3 +1,5 @@
+import { isPartMaterialSelection, type PartMaterialSelection } from './materials';
+
 /**
  * Canonical part and revision contract — assignment 005.
  *
@@ -24,8 +26,6 @@
  * Framework-free on purpose: the project codec, the React store and the tests
  * all import these pure functions (same pattern as workshop/virtualWorkshop).
  */
-
-import { isPartMaterialSelection, type PartMaterialSelection } from './materials';
 
 export const PART_CONTRACT_VERSION = 1;
 
@@ -391,7 +391,7 @@ export function updateOccurrencePlacement(
   const occurrences = contract.occurrences.map(occurrence => {
     if (occurrence.instanceId !== instanceId) return occurrence; // sibling: same reference
     found = true;
-    return { ...occurrence, revision: occurrence.revision + 1, placement: validated };
+    return { ...occurrence, revision: requireRevision(occurrence.revision + 1, 'occurrence.revision'), placement: validated };
   });
   if (!found) throw new Error(`Unknown part occurrence "${instanceId}".`);
   return { ...contract, occurrences };
@@ -414,7 +414,7 @@ export function updateOccurrenceMaterial(
   if (!occurrence) fail(`unknown part occurrence ${instanceId}.`);
   const { materialOverride: previous, ...original } = occurrence;
   if (JSON.stringify(previous) === JSON.stringify(override)) return contract;
-  const next = { ...original, revision: original.revision + 1,
+  const next = { ...original, revision: requireRevision(original.revision + 1, 'occurrence.revision'),
     ...(override === undefined ? {} : { materialOverride: structuredClone(override) }),
   };
   return { ...contract, occurrences: contract.occurrences.map(row => row === occurrence ? next : row) };
@@ -603,9 +603,10 @@ export function reconcileContractWithBodyShapes(
     definitions.push({
       ...definition,
       unit,
-      shapeRevision: definition.shapeRevision + (geometryChanged ? 1 : 0),
+      shapeRevision: geometryChanged
+        ? requireRevision(definition.shapeRevision + 1, 'shapeRevision') : definition.shapeRevision,
       material: materialChanged
-        ? { materialId, revision: definition.material.revision + 1 }
+        ? { materialId, revision: requireRevision(definition.material.revision + 1, 'material.revision') }
         : definition.material,
       source: geometryChanged
         ? { ...definition.source, fingerprint }
@@ -649,7 +650,7 @@ export function reconcileContractWithBodyShapes(
       changed = true;
       occurrences.push({
         ...occurrence,
-        revision: occurrence.revision + 1,
+        revision: requireRevision(occurrence.revision + 1, 'occurrence.revision'),
         placement: { frame: contract.worldFrame, unit: definition.unit, translation },
       });
     } else {

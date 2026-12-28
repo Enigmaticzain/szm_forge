@@ -252,6 +252,13 @@ function optionalString(value: unknown, field: string): string | undefined {
   return requiredString(value, field);
 }
 
+export function validateReceiptId(value: unknown): string {
+  if (typeof value !== 'string' || !/^[0-9a-f]{32}$/.test(value)) {
+    fail('receiptId must be 32 lowercase hexadecimal characters.');
+  }
+  return value;
+}
+
 function sha256(value: unknown, field: string): string {
   if (typeof value !== 'string' || !/^[0-9a-f]{64}$/.test(value)) {
     fail(`${field} must be 64 lowercase hexadecimal SHA-256 characters.`);
@@ -578,7 +585,8 @@ function decodeAssetRef(value: unknown): AssetRef {
     eligible: value.eligible,
     diagnostics: value.diagnostics,
   });
-  const receiptId = optionalString(value.receiptId, 'receiptId');
+  if ('receipt_id' in value || 'package_id' in value) fail('Use receiptId and packageId in a project.');
+  const receiptId = value.receiptId === undefined ? undefined : validateReceiptId(value.receiptId);
   const occurrenceIds = new Set<string>();
   const occurrences = record.occurrences.map((item, index) => {
     const occurrenceId = requiredString(item.id, `occurrences[${index}].id`);
@@ -839,7 +847,7 @@ export function decodeAssetRefsProject(value: unknown): AssetRefsProject {
   for (const [index, asset] of assets.entries()) {
     if (assetIds.has(asset.id)) fail(`duplicate asset ID "${asset.id}".`);
     assetIds.add(asset.id);
-    const identity = `${asset.packageId}\0${asset.path}`;
+    const identity = JSON.stringify([asset.packageId, asset.path]);
     if (identities.has(identity)) fail(`conflicting package/path identity at assets[${index}].`);
     identities.add(identity);
     for (const item of asset.occurrences) {
@@ -884,7 +892,7 @@ export function addAssetOccurrence(
   occurrenceValue: unknown,
 ): AssetRefsProject {
   const record = decodeAssetRecord(recordValue);
-  const receiptId = requiredString(receiptIdValue, 'receiptId');
+  const receiptId = validateReceiptId(receiptIdValue);
   const placed = occurrence(occurrenceValue, 'occurrence');
   const placedId = placed.id;
   if (placedId === undefined) fail('occurrence.id must be a stable project ID.');

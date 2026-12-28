@@ -78,8 +78,8 @@ function makeFetcher(stageErrorFor?: string, incompleteStage = false) {
       const p = (body as { path: string }).path;
       if (p === stageErrorFor) throw new Error('stage refused: hash mismatch');
       return incompleteStage
-        ? { receipt_id: 'rcpt-1', status: 'complete', package_id: 'BRG-6204' }
-        : { receipt_id: 'rcpt-1', status: 'complete', package_id: 'BRG-6204', asset_record: ASSET_RECORD };
+        ? { receipt_id: 'a'.repeat(32), status: 'complete', package_id: 'BRG-6204' }
+        : { ...BEARING, receipt_id: 'a'.repeat(32), asset_record: ASSET_RECORD };
     }
     throw new Error(`unexpected fetch ${path}`);
   });
@@ -121,7 +121,7 @@ describe('LibraryShelf (12.004)', () => {
     expect(inserts[1].sourceId).toBe(inserts[0].sourceId);
     expect(inserts[0].occurrenceId).not.toBe(inserts[1].occurrenceId);
     expect(inserts[0].position.x).not.toBe(inserts[1].position.x);
-    expect(inserts[0].receiptId).toBe('rcpt-1');
+    expect(inserts[0].receiptId).toBe('a'.repeat(32));
     expect(inserts[0].assetRecord).toEqual(ASSET_RECORD);
 
     fireEvent.click(screen.getByRole('button', { name: 'Undo last insertion' }));
