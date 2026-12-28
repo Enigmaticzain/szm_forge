@@ -19,7 +19,7 @@ def parser():
             p.add_argument(f, type=int if f in ("count", "attempt") else str)
         return p
 
-    for name in ("init", "status", "check-plan"):
+    for name in ("init", "status", "check-plan", "map"):
         add(name)
     add("distribution", "count")
     add("match", "case")
@@ -31,6 +31,8 @@ def parser():
     lease = ("case", "worker", "attempt")
     add("resume", *lease)
     add("reserve", *lease, "metadata")
+    add("abandon", *lease, "slug", "reason")
+    add("sync")
     add("release", *lease, "reason")
     add("history", "case")
     add("submit", *lease, "folder", "cache")
@@ -48,6 +50,8 @@ def parser():
 
 
 def run(a):
+    if a.command == "map":
+        return operations.mapping()
     if a.command == "check-plan":
         return operations.plan_check()
     if a.command == "distribution":
@@ -66,6 +70,8 @@ def run(a):
         ledger.check(not cache.is_relative_to(ledger.reg.ROOT), "use external cache")
         return sources.proof(doc["source"], cache, a.online)
     ledger.check(a.db, "--db PATH is required for coordinator commands")
+    if a.command == "sync":
+        return operations.sync(a.db)
     if a.command == "init":
         return ledger.init(a.db)
     with ledger.transaction(a.db) as db:

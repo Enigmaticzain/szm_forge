@@ -9,6 +9,9 @@ def admit(bundle, binding):
         if not condition:
             raise ValueError("invalid advisory binding " + str(binding["id"]))
 
+    full = json.dumps(bundle, sort_keys=True, separators=(",", ":"), ensure_ascii=False,
+                      allow_nan=False).encode()
+    require(sha256(full).hexdigest() == binding["return_sha256"])
     proposal = bundle["submission"]
     encoded = json.dumps(proposal, sort_keys=True, separators=(",", ":"), ensure_ascii=False,
                          allow_nan=False).encode()

@@ -76,11 +76,13 @@ def card(data):
 
 def leads(provider, data, records):
     if provider == "github":
-        for item in discover.classify(records, data["items"]):
+        values = data["items"] if "items" in data else [data]
+        check(len(values) <= 30, "metadata list")
+        for item in discover.classify(records, values):
             yield dict(item, provider=provider, key="github:" + str(item["github_repository_id"]),
                        maturity="metadata only")
         return
-    rows = data
+    rows = [data] if isinstance(data, dict) else data
     if provider == "zenodo":
         rows = data["hits"]["hits"]
     if provider == "openalex":
@@ -152,6 +154,7 @@ def describe(path, raw):
 
 def identity(src):
     rev = src["version"]
+    check(src["source"].startswith("https://github.com/"), "canonical GitHub URL")
     check(reg.SHA.fullmatch(rev) and reg.SHA.fullmatch(src["tree"]), "pinned commit and tree")
     slug = discover.normalize(src["source"].split("/blob/")[0].removeprefix("https://github.com/"))
     prefix = f"https://github.com/{slug}/blob/{rev}/"
@@ -203,6 +206,9 @@ def proof(src, folder, online=False):
             check(any(re.search(r"\b" + symbol + r"\b", s) for s in candidates), "missing symbol at line")
             if path.endswith(".py"):
                 check(symbol in describe(path, raw)["definitions"], "implementation definition")
+        if role == "tests" and "#L" in src[role]:
+            line = int(src[role].partition("#L")[2])
+            check(line <= len(raw.splitlines()) and raw.splitlines()[line-1].strip(), "test line")
         if role == "dependency_manifest":
             files[role]["declared"] = describe(path, raw)
     binding = dict(repository=slug, id=src["github_repository_id"], commit=src["version"],

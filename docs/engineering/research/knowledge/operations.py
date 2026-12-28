@@ -110,6 +110,8 @@ def process(db, args):
     if cmd == "batch":
         reg.check(1 <= len(args.workers) <= 50, "batch size")
         return [ledger.claim(db, worker, seconds=args.seconds) for worker in sorted(args.workers)]
+    if cmd == "abandon":
+        return abandon(db, args.case, args.worker, args.attempt, args.slug, args.reason)
     if cmd == "reserve":
         return ledger.reserve(db, args.case, args.worker, args.attempt, ledger.load(args.metadata))
     if cmd == "release":
@@ -130,3 +132,87 @@ def process(db, args):
     if cmd == "reopen":
         review.reopen(db, args.case, args.version, args.reason)
     return status(db)
+
+
+def sync(path):
+    """Reconcile the same planner decision set. Keep history, quarantine changed inputs."""
+    records = reg.register()
+    specs = {spec["case"]: ledger.encode(spec) for spec in ledger.jobs(records)}
+    fresh = ledger.inputs()
+    with ledger.transaction(path, sync=True) as db:
+        old = dict(db.execute("SELECT * FROM inputs"))
+        prior = {r["id"]: r for r in db.execute("SELECT * FROM jobs")}
+        reg.check(specs.keys() == prior.keys(), "different planner decision set, start a fresh campaign")
+        changed = {k for k, r in prior.items() if r["spec"] != specs[k]}
+        for slug, (key, rid) in ledger.repositories(records).items():
+            present = db.execute("SELECT * FROM sources WHERE slug=?", (slug,)).fetchone()
+            if present:
+                reg.check(present["record"] in (None, key) and
+                          (rid is None or present["rid"] in (None, rid)), "repository identity changed")
+                if present["owner"] and records[key]["maturity"] >= "R2":
+                    changed.add(present["owner"])
+                    db.execute("UPDATE sources SET owner=NULL WHERE slug=?", (slug,))
+                db.execute("UPDATE sources SET record=? WHERE slug=?", (key, slug))
+            else:
+                db.execute("INSERT INTO sources(slug,rid,record) VALUES (?,?,?)", (slug, rid, key))
+        for k, row in prior.items():
+            if row["state"] in ("approved", "review", "consolidated"):
+                item = review.versioned(db, row)
+                ref = item["evidence"]["source"]
+                if item["rules"] != review.rules() or (
+                    isinstance(ref, str) and item["verification"]["fingerprint"] != ledger.digest(records.get(ref))
+                ):
+                    changed.add(k)
+        for key in sorted(changed):
+            ledger.event(db, prior[key], "coordinator", "invalidated",
+                         {"old": ledger.digest(json.loads(prior[key]["spec"])),
+                          "new": ledger.digest(json.loads(specs[key])), "version": prior[key]["version"]})
+            db.execute("DELETE FROM accepted WHERE job=?", (key,))
+            db.execute("UPDATE jobs SET state='open',spec=?,worker=NULL,claim=NULL,until=NULL WHERE id=?",
+                       (specs[key], key))
+        reg.check(fresh == ledger.inputs(), "unstable input snapshot")
+        db.execute("DELETE FROM inputs")
+        db.executemany("INSERT INTO inputs VALUES (?,?)", fresh.items())
+        return dict(prior=ledger.digest(old), current=ledger.digest(fresh), invalidated=sorted(changed))
+
+
+def abandon(db, key, worker, attempt, slug, reason):
+    """Release a mistaken reservation before submitting any work on it."""
+    row = ledger.leased(db, key, worker, attempt)
+    reg.check(reason.strip(), "reason")
+    src = db.execute("SELECT * FROM sources WHERE owner=? AND slug=?", (key, slug)).fetchone()
+    reg.check(src and not src["origin"], "source not reserved here or already consolidated")
+    if src["record"]:
+        db.execute("UPDATE sources SET owner=NULL WHERE slug=?", (slug,))
+    else:
+        db.execute("DELETE FROM sources WHERE slug=?", (slug,))
+    ledger.event(db, row, "coordinator", "unreserved", dict(slug=slug, reason=reason))
+    ledger.release(db, row, "coordinator", reason)
+    return {"status": "open"}
+
+
+def mapping():
+    """Use direct feature links and experiment edges, never a transitive capability claim."""
+    from .sources import classify
+    records = reg.register()
+    targets = reg.read(backlog.TARGETS)
+    cases = {k: [] for k in records}
+    for wk, value in reg.read("registry/annual.json").items():
+        for index, refs in value["cases"].items():
+            for ref in refs:
+                cases[ref].append(wk + "-" + index)
+    algorithms = {}
+    for k, row in records.items():
+        if k.startswith("ALG-"):
+            exp = row["experiment"]
+            algorithms[k] = dict(name=row["name"], domain=row["domain"], units=row["units"],
+                                 topics=classify(row["name"] + " " + row["formula"]),
+                                 experiment=exp, cases=cases[exp])
+    apps = {}
+    for k, name in targets["studies"].items():
+        features = {f: item["name"] for f, item in records.items()
+                    if f.startswith("FEA-") and k in item["links"]}
+        apps[k] = dict(name=name, features=features, cases=cases[k],
+                       capabilities=records[k]["capabilities"])
+    return dict(algorithms=algorithms, applications=apps,
+                scope="Direct advisory edges. Topics are search hints. No acceptance implied.")

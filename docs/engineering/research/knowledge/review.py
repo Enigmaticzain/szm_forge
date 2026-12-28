@@ -33,11 +33,16 @@ def validate(db, row, doc, cache):
           and all(type(x) is int and x >= 0 for x in cost.values())
           and cost["failures"] <= cost["requests"], "consumption counters")
     result = benchmarks.compare(key, doc["benchmark"])
+    if result["mode"] == "manual":
+        check(len(doc["benchmark"]["method"].strip()) >= 32 and
+              len(doc["benchmark"]["control"].strip()) >= 12, "manual method and refusal record")
     src = doc["source"]
     if isinstance(src, str):
         records = reg.register()
         check(src in records and src.startswith(("SRC-", "EXP-", "DAT-", "MOD-", "ALG-", "FEA-")),
               "registered evidence")
+        if src.startswith("SRC-"):
+            check(records[src]["maturity"] >= "R2", "metadata alone is not an investigation")
         check(src not in sum(spec["withdrawn"].values(), []), "withdrawn reference")
         if spec["action"] == "independent review":
             check(src in spec["implementations"] + spec["experiments"], "review original recommendation")
@@ -51,6 +56,9 @@ def validate(db, row, doc, cache):
             "week", "check", "tree", "provider_license", "github_repository_id",
             "required_inputs", "outputs", "dependency_manifest"}
         check(src.keys() <= allowed, "unknown candidate fields")
+        check(isinstance(src["capabilities"], list) and isinstance(src["forge"], list)
+              and src["domain"] in tuple("ABCDEFGHIJKLM")
+              and reg.date.fromisoformat(src["verified"]) <= reg.date.today(), "candidate metadata")
         check(src["maturity"] == "R2" and src["commercial"] == "review" and "id" not in src
               and "links" not in src and src["week"] == int(key[1:3]), "review scope")
         slug, _ = sources.identity(src)
@@ -71,8 +79,9 @@ def validate(db, row, doc, cache):
 
 def submit(db, key, worker, attempt, folder, cache):
     row = leased(db, key, worker, attempt)
-    doc = read_scope(folder, key, worker, attempt)
+    doc = None
     try:
+        doc = read_scope(folder, key, worker, attempt)
         item = validate(db, row, doc, cache)
     except (KeyError, ValueError, TypeError, AttributeError, OSError, SyntaxError, OverflowError) as e:
         failure = dict(reason=str(e)[:220], evidence=digest(doc), benchmark=doc.get("benchmark") if isinstance(doc, dict) else None)
@@ -104,6 +113,9 @@ def verdict(db, reviewer, report):
     item = versioned(db, row)
     accept = report["decision"] == "accept"
     if accept:
+        if item["result"]["mode"] == "manual":
+            check(report.get("independent_replay") is True and report.get("negative_passed") is True,
+                  "manual independent replay and control required")
         check(item["rules"] == rules(), "revalidate after checker change")
         check(encode(report["observed"]) == encode(item["evidence"]["benchmark"]["observed"])
               and report["unit"] == item["evidence"]["benchmark"]["unit"], "reviewed observation")
@@ -126,6 +138,9 @@ def consolidate(db, key, cache):
     if isinstance(src, dict):
         slug, _ = sources.identity(src)
         blob = src["blob"]
+        for k, rec in reg.register().items():
+            if k.startswith("SRC-") and rec.get("maturity", "R0") >= "R2":
+                check(rec.get("blob") != blob, "registered module, inspect mirror")
         conflict = db.execute("SELECT slug FROM sources WHERE origin=? AND slug<>?", (blob, slug)).fetchone()
         check(not conflict, "identical module, inspect potential mirror")
         db.execute("UPDATE sources SET origin=? WHERE slug=?", (blob, slug))

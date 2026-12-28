@@ -8,7 +8,7 @@ import time
 from contextlib import contextmanager
 from pathlib import Path
 
-from .. import annual, backlog, discover, library, register as reg
+from .. import annual, backlog, discover, register as reg
 
 check = reg.check
 HERE = Path(__file__).parent
@@ -75,7 +75,10 @@ def jobs(records):
                                ("pipe|flow", "0014"), ("asset|mesh", "0011")]:
             if re.search(pattern, row["title"] + " " + case["topic"], re.I):
                 skills.add("SKL-" + skill)
+        related = case["implementations"] + case["experiments"]
         yield dict(
+            reference_digests={k: digest(records[k]) for k in related},
+            skill_digests={k: reg.fingerprint(reg.ROOT / records[k]["path"]) for k in skills},
             **{k: row[k] for k in FIELDS}, planner=PLAN,
             **{k: case[k] for k in ("annual_revision", "architecture_revision", "architecture",
                "boundary", "planning_references", "implementations", "experiments", "check")},
@@ -93,12 +96,14 @@ def jobs(records):
 def inputs():
     paths = [reg.HERE / p for p in (backlog.QUEUE, backlog.PLANNER, annual.SNAPSHOT,
                                     "registry/annual.json", annual.MATRIX)]
-    paths.append(HERE / "ledger.py")
+    paths.extend([HERE / "ledger.py", reg.HERE / "planning-interface/EXPANDED_RESEARCH_MANIFEST.json",
+                  reg.HERE / backlog.TARGETS])
+    paths.extend(sorted((reg.HERE / "skills").glob("*/SKILL.md")))
     return {str(p.relative_to(reg.ROOT)): reg.fingerprint(p) for p in paths}
 
 
 @contextmanager
-def transaction(path, new=False):
+def transaction(path, new=False, sync=False):
     path = Path(path).resolve()
     check(not path.is_relative_to(reg.ROOT), "keep ledger outside checkout")
     if new:
@@ -109,7 +114,7 @@ def transaction(path, new=False):
         with db:
             db.execute("PRAGMA trusted_schema=OFF")
             db.execute("BEGIN IMMEDIATE")
-            if not new:
+            if not new and not sync:
                 check(dict(db.execute("SELECT * FROM inputs")) == inputs(),
                       "coordinator or plan changed. Preserve ledger and reconcile against a fresh queue")
             yield db
@@ -117,9 +122,7 @@ def transaction(path, new=False):
         db.close()
 
 
-def init(path):
-    records = reg.register()
-    specs = list(jobs(records))
+def repositories(records):
     known = {}
     for key, item in records.items():
         if key.startswith("SRC-"):
@@ -128,6 +131,13 @@ def init(path):
                     slug = discover.normalize(value["repository"].removeprefix("https://github.com/"))
                     rid = value.get("github_repository_id") or item.get("github_repository_id")
                     known[slug] = (key, rid or known.get(slug, (None, None))[1])
+    return known
+
+
+def init(path):
+    records = reg.register()
+    specs = list(jobs(records))
+    known = repositories(records)
     with transaction(path, new=True) as db:
         for statement in SCHEMA:
             db.execute(statement)
@@ -180,7 +190,10 @@ def claim(db, worker, key=None, seconds=3600):
                (worker, now + seconds, key))
     row = get(db, key)
     spec = json.loads(row["spec"])
-    packet = dict(spec, worker=worker, attempt=row["attempt"], expires=row["until"],
+    counters = db.execute("SELECT actor,body FROM events WHERE job=? AND action='correct' "
+                          "ORDER BY seq DESC LIMIT 1", (key,)).fetchone()
+    packet = dict(spec, correction=json.loads(counters["body"]) if counters else None,
+                  worker=worker, attempt=row["attempt"], expires=row["until"],
                   scope=f"{key}/v{row['attempt']:04d}/{worker}/evidence.json",
                   reserved=[s[0] for s in db.execute("SELECT slug FROM sources WHERE owner=?", (key,))],
                   prior=row["version"])
@@ -193,10 +206,16 @@ def claim(db, worker, key=None, seconds=3600):
 def reserve(db, key, worker, attempt, metadata):
     row = leased(db, key, worker, attempt)
     result = next(discover.classify({}, [metadata]))
+    check(metadata.get("visibility", "public") == "public", "public repository")
     check(result["decision"] == "unreviewed lead", "inactive, fork or mirror")
     slug, rid = result["repository"], result["github_repository_id"]
     previous = db.execute("SELECT * FROM sources WHERE slug=? OR rid=?", (slug, rid)).fetchall()
-    if previous:
+    if len(previous) == 1 and previous[0]["record"] and not previous[0]["owner"]:
+        record = reg.register()[previous[0]["record"]]
+        check(record["maturity"] == "R1" and previous[0]["slug"] == slug
+              and previous[0]["rid"] in (None, rid), "already investigated or renamed")
+        db.execute("UPDATE sources SET owner=?,rid=? WHERE slug=?", (key, rid, slug))
+    elif previous:
         check(len(previous) == 1 and previous[0]["owner"] == key and previous[0]["slug"] == slug
               and previous[0]["rid"] == rid, "reserved, registered or renamed repository")
     else:

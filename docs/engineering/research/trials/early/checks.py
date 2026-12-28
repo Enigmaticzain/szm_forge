@@ -29,10 +29,17 @@ class EarlyReview(unittest.TestCase):
             Counter(row["action"] for row in rows),
             {
                 "replace rejected comparison": 10,
-                "investigate": 623,
-                "independent review": 12,
+                "investigate": 617,
+                "independent review": 18,
             },
         )
+        proposals = {row["case"] for row in rows if row["action"] == "independent review"}
+        original = {self.records[key]["annual_case"] for key in run.CASES}
+        original.update({"W01-05", "W01-06", "W01-14", "W01-15"})
+        self.assertEqual(len(original), 12)
+        self.assertEqual(proposals, original | {
+            "W03-01", "W03-10", "W03-16", "W21-03", "W21-04", "W21-05"
+        })
         for k, reason in review["held"].items():
             packet = library.packet(self.records, self.plan, k)
             self.assertFalse(packet["evidence"])

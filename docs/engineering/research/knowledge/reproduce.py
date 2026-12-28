@@ -1,0 +1,66 @@
+"""Replay reviewed v4 product inputs from local Git without altering a checkout."""
+from io import BytesIO
+import os
+from pathlib import Path
+import subprocess
+import sys
+import tarfile
+from tempfile import TemporaryDirectory
+
+from .. import evidence, register as reg
+
+RUNNER = """
+import sys
+sys.path.insert(0, '.')
+from docs.engineering.research import register as r, evidence as ev
+from docs.engineering.research.trials.revalidate import replay
+saved = ev.select()
+r.check(saved['product'] == sys.argv[1], 'wrong baseline')
+actual = replay(ev.definitions())
+r.check(not actual['carried'] and actual['inputs'] == saved['inputs'], 'fresh replay')
+def stable(value):
+    if isinstance(value, dict):
+        return {k: stable(v) for k,v in value.items() if k not in ('duration_ns','python_peak_bytes')}
+    if isinstance(value, list):
+        return [stable(v) for v in value]
+    return value
+for k, row in actual['results'].items():
+    r.check(row['status']=='pass' and stable(row)==stable(saved['results'][k]), k + ' outcome changed')
+print(saved['product'], len(actual['results']), 'matched', flush=True)
+"""
+
+
+def unpack(base, root, paths):
+    raw = subprocess.check_output(["git", "archive", "--format=tar", base, "--", *sorted(paths)],
+                                  cwd=reg.ROOT)
+    with tarfile.open(fileobj=BytesIO(raw)) as archive:
+        reg.check(all(entry.isfile() or entry.isdir() for entry in archive), "archive file type")
+        archive.extractall(root, filter="data")
+
+
+def main():
+    from ..trials.environment import snapshot
+    reg.check(snapshot() == reg.read("trials/environment.json"), "reviewed environment")
+    base = reg.catalog.git("rev-parse", "HEAD").strip()
+    reg.check(not reg.catalog.git("status", "--porcelain", "--", reg.PREFIX), "commit research first")
+    files = sorted((reg.HERE / "trials/products/v4").glob("*.json"))
+    for path in files:
+        pin = path.stem
+        receipt = evidence.approved(pin)
+        reg.check(receipt["product"] == pin and reg.SHA.fullmatch(pin), "unreviewed product")
+        roots = {"cad_service", "cad_kernel", "ai_service", "tests/fixtures"}
+        rest = {name for name in receipt["hashes"] if not name.startswith(reg.PREFIX + "/")
+                and not any(name.startswith(root + "/") for root in roots)}
+        with TemporaryDirectory() as folder:
+            root = Path(folder)
+            unpack(pin, root, roots | rest)
+            unpack(base, root, {reg.PREFIX})
+            env = dict(os.environ, SZM_CAD_DOCUMENT_DIR=str(root / "scratch-documents"),
+                       OPENBLAS_NUM_THREADS="1", OMP_NUM_THREADS="1")
+            subprocess.run([sys.executable, "-IB", "-c", RUNNER, pin], cwd=root,
+                           env=env, check=True, timeout=180)
+    reg.check(len(files) == 11, "review v4 product count")
+
+
+if __name__ == "__main__":
+    main()
