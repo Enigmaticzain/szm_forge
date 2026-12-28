@@ -2,15 +2,15 @@
   "task": "ops-planning-2027",
   "status": "working",
   "base": "d460619d3b59452c34334a6e7846a3cb313b80fb",
-  "tested": "5dd4a7b0d19d5a88193c472c6ed99285175b9506",
+  "tested": "72c0712ef9400143c13208897ce028ada4ad4db1",
   "owner": "Codex planning coordinator",
-  "summary": "Ready for planning review. Partially complete. Continued d396f27d5 on PR #156. Preserved 10,980 IDs, 10,400 core workers, 48 monthly reviews, 532 gates and 38,586 edges. Added revision-aware verification, bounded API batching, rebuild and audit, operational recovery, four load tests and a reproducible 63-row disposition. No production work issued or approved.",
+  "summary": "Continued PR #156 from 3d7129215. Preserved all 10,980 assignments and 38,586 dependencies without regenerating the collection. Tested the submitted #236 correction against the current blocked #216 checkpoint with and without #235. Added three-page history verification, recovery from interrupted verification, cost comparisons and external evidence checks. Ready for independent planning review. Annual production remains disabled.",
   "skills": "Nine annual Forge guides and ten additional portable workflows were exercised offline by a fresh replacement. Independent recovery covered every linked brief, corruption and deterministic rebuild. See replacement/independent.md for the boundary of the synthetic checks.",
-  "sources_and_rights": "Reviewed #157, #158, #160 and the #234 combined candidate at the pins in progress.json. The register covers 127 distinct GitHub repository URLs across overlapping discovery, annual file and specialist inventories, 20 dataset records and eight model leads. 3,067 action holds and three commercial incompatibilities. No code import, training or distribution rights granted.",
+  "sources_and_rights": "Reviewed #157, #158, #160 and the #234 combined candidate at the pins in progress.json. The register covers 127 distinct GitHub repository URLs across overlapping discovery, annual file and specialist inventories, 20 dataset records and eight model leads. 3,067 action holds and three commercial incompatibilities. No code import, training or distribution rights granted. Six additional comparisons at #158 801bf36b8 remain advisory. See combined/SUPPLEMENT.md.",
   "decisions": "Reuse authenticated immutable replays only after fresh branch, ownership, review, permission, CI and dependency checks. Preserve one active set, independent approval and all 48 historical handoffs. Gate activation on protected main, qualified 57B and a separate migration. No launch, dispatch, review decision, merge or ownership change here.",
-  "defects": "Hold failed #216 on 13B.001. Preserve 13.001 and its published report, #190 and #193. The isolated control correction is unadopted. Direct #160 conflicts with main. The architecture owner's #234 and latest #158 resolved the tested CAD and EXP-0231 comparison in scratch. Keep 48 assigned regressions. Main remains unprotected. Security scan reported 19 warnings. No installed product verified.",
-  "remaining": "48 documented planning outcomes, 12 partial and three blocked. See ACCEPTANCE.md for IDs and progress.json scale_checkpoint for exact next work. Require independent specialist reviews, actual products and receiving evidence, device tests, supplier facts, protected control and measured throughput. Model at 42 hours and 4,000 weekly calls projects 1,260 to 1,320 core outcomes at original service durations with sampled history latency. No production commitment.",
-  "next_owner": "Independent planning maintainer for #156. Existing 13B integrator and Codex 4 for #216. Owner for protection and any future activation.",
+  "defects": "The old dispatcher recognized the published 12B report where the receiver did not. Maintenance PR #236 is unadopted. The repaired #216 checkpoint c89d4d75d remains blocked. Preserve #191, #190 and #193. Require authentic worker receipts, C2 replay and independent review of the next combined revision. Direct #160 conflicts with main. Use the separate #234 comparison. Main was unprotected and the scan retained 19 warnings.",
+  "remaining": "48 documented planning outcomes, 12 partial and three blocked. Use progress.json receiving_checkpoint and closure/README.md. Independent review, engineering results, device and supplier evidence, witnessed installation, owner administration, historical handoffs and accepted weekly output remain outstanding. Best forecast at the original service times and stated limits is 1,360 core completions per year. No production performance is certified.",
+  "next_owner": "Independent maintainers for #156 and #236. Existing integrator and independent reviewer for #216. Designated worker owners for #190 and #193 only after a controlled release. Owner for protection and any later activation.",
   "resume": "python3 -B scripts/plan.py --annual operate",
   "rollback": "Stop admission. Preserve original branches, receipts, failed head and private journal. Recheck the verified lineage and approvals from a new trusted checkout per OPERATIONS.md. Keep annual dispatch disabled.",
   "checks": [
@@ -101,169 +101,235 @@
     {
       "command": "python3 -B scripts/plan.py --annual verify",
       "expected": "Reproduce annual IDs, generated files and briefs",
-      "observed": "Prior d396f27d5 report. 10,980 records with 532 gates, no output drift. Original 252 workers and 48 handoffs also validated structurally.",
+      "observed": "Earlier evidence through 3d7129215. Prior d396f27d5 report. 10,980 records with 532 gates, no output drift. Original 252 workers and 48 handoffs also validated structurally.",
       "result": "pass"
     },
     {
       "command": "python3 -B scripts/plan.py --annual operate --task 13B.001 --live",
       "expected": "Read protected dependencies and withhold annual work",
-      "observed": "Prior d396f27d5 report. At ff73ca645, 13.001 published, 13.002, 13.003 and 13B blocked. No active claims. 24.001 expired with a receipt. 230 PRs, 92 branch heads, 71 task PRs, 35 published returns, zero signed handoffs.",
+      "observed": "Earlier evidence through 3d7129215. Prior d396f27d5 report. At ff73ca645, 13.001 published, 13.002, 13.003 and 13B blocked. No active claims. 24.001 expired with a receipt. 230 PRs, 92 branch heads, 71 task PRs, 35 published returns, zero signed handoffs.",
       "result": "pass"
     },
     {
       "command": "python3 -B scripts/plan.py --annual handoff-live",
       "expected": "Current PR 157, 158 and 160 coordination and owner slots",
-      "observed": "Prior d396f27d5 report. 0b025df5b, d5606278c and a32664bf3 matched. Four conditional reservations. No activation.",
+      "observed": "Earlier evidence through 3d7129215. Prior d396f27d5 report. 0b025df5b, d5606278c and a32664bf3 matched. Four conditional reservations. No activation.",
       "result": "pass"
     },
     {
       "command": "python3 -B scripts/plan.py --annual audit",
       "expected": "All cases and engineering distinctions checked",
-      "observed": "Prior d396f27d5 report. 1,040 cases. 73 additional comparisons. Currently 395 advisory cases, ten held and 635 unsupported. No hardware qualification.",
+      "observed": "Earlier evidence through 3d7129215. Prior d396f27d5 report. 1,040 cases. 73 additional comparisons. Currently 395 advisory cases, ten held and 635 unsupported. No hardware qualification.",
       "result": "pass"
     },
     {
       "command": "python3 -B -m unittest scripts.test_dispatch scripts.test_finish scripts.test_returns scripts.test_plan scripts.test_set_cycle scripts.test_forge_dev scripts.test_agent_handoff scripts.test_repo_guard scripts.test_annual scripts.test_simulate_annual scripts.test_annual_handoff scripts.test_annual_transition scripts.test_annual_semantics scripts.test_annual_schedule scripts.test_annual_runtime",
       "expected": "Planning controls and existing tools pass",
-      "observed": "Prior d396f27d5 report. 138 tests passed. The separate ownership export and adapter in OPERATIONS.md passed 187 tests. These suites overlap.",
+      "observed": "Earlier evidence through 3d7129215. Prior d396f27d5 report. 138 tests passed. The separate ownership export and adapter in OPERATIONS.md passed 187 tests. These suites overlap.",
       "result": "pass"
     },
     {
       "command": "python3 -B docs/reports/ops-planning-2027/test_acceptance.py",
       "expected": "Complete original requirements and negative controls",
-      "observed": "Prior d396f27d5 report. Eight tests passed. All 63 original requirements reconciled. Nine reconstruction tests passed separately.",
+      "observed": "Earlier evidence through 3d7129215. Prior d396f27d5 report. Eight tests passed. All 63 original requirements reconciled. Nine reconstruction tests passed separately.",
       "result": "pass"
     },
     {
       "command": "python3 -B docs/reports/ops-planning-2027/scheduling/model.py --check",
       "expected": "Reproduce the four resource scenarios including repeated inspections",
-      "observed": "Prior d396f27d5 report. At 42 hours, 1380, 1480, 1560 and 1600 at original service durations excluding history. With the assumed whole-group inspection allowance all teams stop at 160. Estimates only.",
+      "observed": "Earlier evidence through 3d7129215. Prior d396f27d5 report. At 42 hours, 1380, 1480, 1560 and 1600 at original service durations excluding history. With the assumed whole-group inspection allowance all teams stop at 160. Estimates only.",
       "result": "pass"
     },
     {
       "command": "python3 -B -m scripts.simulate_annual",
       "expected": "Preserve the full modeled chain",
-      "observed": "Prior d396f27d5 report. All 532 synthetic events reached 599B. No real approvals.",
+      "observed": "Earlier evidence through 3d7129215. Prior d396f27d5 report. All 532 synthetic events reached 599B. No real approvals.",
       "result": "pass"
     },
     {
       "command": "python3 -B docs/reports/ops-planning-2027/exercise.py \"$src\"",
       "expected": "Recover two isolated sets using the proposed ownership adapter",
-      "observed": "Prior d396f27d5 report. In the isolated export, passed 68 and 69 with four real controls and synthetic transport. Verified 70.001 eligibility only inside the fixture.",
+      "observed": "Earlier evidence through 3d7129215. Prior d396f27d5 report. In the isolated export, passed 68 and 69 with four real controls and synthetic transport. Verified 70.001 eligibility only inside the fixture.",
       "result": "pass"
     },
     {
       "command": "python3 -B -m docs.engineering.research.trials.revalidate",
       "expected": "Run every comparison in each isolated export using the reviewed environment",
-      "observed": "Prior d396f27d5 report. At d5606278c, 100 passed on ff73ca645 and 100 passed on a32664bf3. Five lineage controls passed. See OPERATIONS.md.",
+      "observed": "Earlier evidence through 3d7129215. Prior d396f27d5 report. At d5606278c, 100 passed on ff73ca645 and 100 passed on a32664bf3. Five lineage controls passed. See OPERATIONS.md.",
       "result": "pass"
     },
     {
       "command": "bash tests/core_engineering/run.sh",
       "expected": "Recheck PR 160 at a32664bf3 using the owner environment",
-      "observed": "Prior d396f27d5 report. 382 Python tests and 77 subtests, five Node checks, type checks and restarts passed.",
+      "observed": "Earlier evidence through 3d7129215. Prior d396f27d5 report. 382 Python tests and 77 subtests, five Node checks, type checks and restarts passed.",
       "result": "pass"
     },
     {
       "command": "PYTHONPATH=\"$scratch/cad-extras\" bash tests/core_engineering/run_integrity.sh",
       "expected": "Reproduce integrity checks at a32664bf3 with networkx 3.2",
-      "observed": "Prior d396f27d5 report. 367 CAD tests and 358 subtests, 163 worker tests passed. One conditional skip passed separately in the fallback process.",
+      "observed": "Earlier evidence through 3d7129215. Prior d396f27d5 report. 367 CAD tests and 358 subtests, 163 worker tests passed. One conditional skip passed separately in the fallback process.",
       "result": "pass"
     },
     {
       "command": "python3 -B scripts/security/security_check.py scan --fail-on error",
       "expected": "Combined export of planning and current main has no scan errors",
-      "observed": "Prior d396f27d5 report. Zero errors and 19 warnings. 94 security tests passed. No change to enforcement or repository settings.",
+      "observed": "Earlier evidence through 3d7129215. Prior d396f27d5 report. Zero errors and 19 warnings. 94 security tests passed. No change to enforcement or repository settings.",
       "result": "pass"
     },
     {
       "command": "python3 -B docs/reports/ops-planning-2027/acceptance.py",
       "expected": "Reproduce every evidence lookup at the tested revision in a separate checkout",
-      "observed": "Prior d396f27d5 report. All 46 distinct validated commands across all 63 requirements exited successfully after including the regression files omitted from the initial sparse checkout. Evidence lookups do not resolve open requirements.",
+      "observed": "Earlier evidence through 3d7129215. Prior d396f27d5 report. All 46 distinct validated commands across all 63 requirements exited successfully after including the regression files omitted from the initial sparse checkout. Evidence lookups do not resolve open requirements.",
       "result": "pass"
     },
     {
       "command": "python3 -B scripts/repo_guard.py --base ff73ca64526cb29b796ae9584efe8f7393f80638 --head f2b5d02f89553837a3aa9d1e7762999194e264d2",
       "expected": "Inspect all changed paths and required policy entries on the candidate for c5f266751 with its actual first parent",
-      "observed": "Prior d396f27d5 report. 661 changed paths, zero findings. Run 52083318202 used the earlier d460619d3 PR base. Against that base the ten security paths on main also fail without any planning changes. Refreshed the existing main target on #156 without changing branch history or any checks. Verify hosted CI again on the final head.",
+      "observed": "Earlier evidence through 3d7129215. Prior d396f27d5 report. 661 changed paths, zero findings. Run 52083318202 used the earlier d460619d3 PR base. Against that base the ten security paths on main also fail without any planning changes. Refreshed the existing main target on #156 without changing branch history or any checks. Verify hosted CI again on the final head.",
       "result": "pass"
     },
     {
       "command": "python3 -B scripts/plan.py --check-plan && python3 -B scripts/plan.py --check && python3 -B scripts/plan.py --annual verify && python3 -B scripts/plan.py --annual audit",
       "expected": "Preserve the original plan and every annual ID with no output drift",
-      "observed": "252 historical workers, 10,980 annual records, 38,586 dependencies, 10,400 distinct normalized worker actions, 19,424,869 generated bytes and zero file changes.",
+      "observed": "Earlier evidence through 3d7129215. 252 historical workers, 10,980 annual records, 38,586 dependencies, 10,400 distinct normalized worker actions, 19,424,869 generated bytes and zero file changes.",
       "result": "pass"
     },
     {
       "command": "python3 -B -m scripts.simulate_annual",
       "expected": "Reach 599B.001 in simulation only",
-      "observed": "10,980 synthetic approvals and 532 simulated integrations. No engineering acceptance.",
+      "observed": "Earlier evidence through 3d7129215. 10,980 synthetic approvals and 532 simulated integrations. No engineering acceptance.",
       "result": "pass"
     },
     {
       "command": "python3 -B -m unittest scripts.test_dispatch scripts.test_finish scripts.test_returns scripts.test_plan scripts.test_set_cycle scripts.test_forge_dev scripts.test_agent_handoff scripts.test_repo_guard scripts.test_annual scripts.test_simulate_annual scripts.test_annual_handoff scripts.test_annual_transition scripts.test_annual_semantics scripts.test_annual_schedule scripts.test_annual_runtime scripts.test_annual_index",
       "expected": "Pass the planning and repository regressions",
-      "observed": "158 passed. Adapter exported separately from ff73ca645 passed 207 overlapping tests with the command in OPERATIONS.md.",
+      "observed": "Earlier evidence through 3d7129215. 158 passed. Adapter exported separately from ff73ca645 passed 207 overlapping tests with the command in OPERATIONS.md.",
       "result": "pass"
     },
     {
       "command": "python3 -B scripts/plan.py --annual operate --stage \"$work/staged\"",
       "expected": "Export a disabled issue pack outside the repository",
-      "observed": "532 sets, enabled false. Rebuild and launch refusal controls passed.",
+      "observed": "Earlier evidence through 3d7129215. 532 sets, enabled false. Rebuild and launch refusal controls passed.",
       "result": "pass"
     },
     {
       "command": "python3 -B scripts/plan.py --annual handoff-live && python3 -B scripts/annual_transition.py --live && python3 -B docs/reports/ops-planning-2027/legacy/capture.py",
       "expected": "Reconcile live PRs and current main",
-      "observed": "Owner heads matched. Read 71 task PRs. 35 published returns, blocked 13B and zero of 48 qualified handoffs. No current authority for group 68.",
+      "observed": "Earlier evidence through 3d7129215. Owner heads matched. Read 71 task PRs. 35 published returns, blocked 13B and zero of 48 qualified handoffs. No current authority for group 68.",
       "result": "pass"
     },
     {
       "command": "python3 -B docs/reports/ops-planning-2027/legacy/receiving.py",
       "expected": "Hold invalid #216 transitions and expose only the qualified next input in isolation",
-      "observed": "11 refusals. Fixture alone exposed 14.001, 14.002, 14.003 and 15.001 with zero annual eligibility. No remotes or live claims.",
+      "observed": "Earlier evidence through 3d7129215. 11 refusals. Fixture alone exposed 14.001, 14.002, 14.003 and 15.001 with zero annual eligibility. No remotes or live claims.",
       "result": "pass"
     },
     {
       "command": "python3 -B docs/reports/ops-planning-2027/scaling/compare.py --check && python3 -B docs/reports/ops-planning-2027/scaling/test_compare.py",
       "expected": "Verify four full local workloads and reprice exhaustive and indexed dispatch",
-      "observed": "20, 24, 30 and 50 clients. Three regression tests. Estimated HTTP reductions 94.63 to 94.86 percent before retries with fresh mutable evidence. Timings, permission assumptions and CI estimates in scaling/README.md.",
+      "observed": "Earlier evidence through 3d7129215. 20, 24, 30 and 50 clients. Three regression tests. Estimated HTTP reductions 94.63 to 94.86 percent before retries with fresh mutable evidence. Timings, permission assumptions and CI estimates in scaling/README.md.",
       "result": "pass"
     },
     {
       "command": "cd \"$work/combined\" && \"$CAD_PYTHON\" -B docs/reports/ops-planning-2027/exercise.py \"$src\"",
       "expected": "Replay groups 68 and 69 with the isolated adapter and refuse stale rights and submissions",
-      "observed": "Both groups rejected stale former-owner stamps, moved branches, changed receipts and stale or failed CI. Rebuild and indexed cursor agreed through 70.001. Hosted checks and approvals were fixtures.",
+      "observed": "Earlier evidence through 3d7129215. Both groups rejected stale former-owner stamps, moved branches, changed receipts and stale or failed CI. Rebuild and indexed cursor agreed through 70.001. Hosted checks and approvals were fixtures.",
       "result": "pass"
     },
     {
       "command": "python3 -B docs/reports/ops-planning-2027/current.py --check && python3 -B docs/reports/ops-planning-2027/reconstruction/resolve.py --check",
       "expected": "Verify current source routes and assigned historical controls",
-      "observed": "Four source trees, 46 definitions, 27 regression modules and 48 controls. 348 specialist source links on 320 cases, 720 have no specialist source. Nine index, five register and three resolver tests passed.",
+      "observed": "Earlier evidence through 3d7129215. Four source trees, 46 definitions, 27 regression modules and 48 controls. 348 specialist source links on 320 cases, 720 have no specialist source. Nine index, five register and three resolver tests passed.",
       "result": "pass"
     },
     {
       "command": "python3 -B docs/reports/ops-planning-2027/replacement/cold.py --check && python3 -B docs/reports/ops-planning-2027/replacement/briefs.py --check && python3 -B docs/reports/ops-planning-2027/replacement/skills.py --check",
       "expected": "Recover the library and decision without chat, reject omissions and corruptions",
-      "observed": "All 534 outputs reproduced exactly, two deliberate corruptions refused. 10,980 briefs, 66,944 rejected omissions and 19 offline skill exercises. No native or physical qualification.",
+      "observed": "Earlier evidence through 3d7129215. All 534 outputs reproduced exactly, two deliberate corruptions refused. 10,980 briefs, 66,944 rejected omissions and 19 offline skill exercises. No native or physical qualification.",
       "result": "pass"
     },
     {
       "command": "python3 -B docs/reports/ops-planning-2027/acceptance.py && python3 -B docs/reports/ops-planning-2027/test_acceptance.py",
       "expected": "Match original 43 plus 20, cite reproducible evidence",
-      "observed": "Nine matrix tests passed. All 47 reviewed reproduction commands covering 63 requirements exited zero in an independent clean checkout. This verifies the available evidence only.",
+      "observed": "Earlier evidence through 3d7129215. Nine matrix tests passed. All 47 reviewed reproduction commands covering 63 requirements exited zero in an independent clean checkout. This verifies the available evidence only.",
       "result": "pass"
     },
     {
       "command": "python3 -B docs/reports/ops-planning-2027/combined/replay.py --live --check --planning 5dd4a7b0d19d5a88193c472c6ed99285175b9506 --research-python \"$D/research/bin/python\" --mesh-python \"$D/mesh/bin/python\" --cad-python \"$D/exact/bin/python\"",
       "expected": "Compare the latest owner pins, reproduce direct conflict and verify owner resolution in scratch",
-      "observed": "Four CAD conflict sections with #160. #234 plus #158 and the tested planning revision matched the recorded observations on tree 29465d6a5f027552c499c3144046e46c59052462. 108 controlled trials including EXP-0231. Mesh 575 passed and 12 skipped. Exact 586 passed and one skipped. No real merge.",
+      "observed": "Earlier evidence through 3d7129215. Four CAD conflict sections with #160. #234 plus #158 and the tested planning revision matched the recorded observations on tree 29465d6a5f027552c499c3144046e46c59052462. 108 controlled trials including EXP-0231. Mesh 575 passed and 12 skipped. Exact 586 passed and one skipped. No real merge.",
       "result": "pass"
     },
     {
       "command": "python3 -B scripts/security/security_check.py scan --fail-on error && python3 -B -m unittest discover -s tests/security",
       "expected": "Verify current security rules on the virtual main combination",
-      "observed": "Merged tree d90deddacbcf92b2ed4d3aaebc65fd8601177a88 with vendor codes excluded from the scratch archive. Zero errors, 19 warnings, 94 security tests passed. Scope guard found zero issues across 698 paths.",
+      "observed": "Earlier evidence through 3d7129215. Merged tree d90deddacbcf92b2ed4d3aaebc65fd8601177a88 with vendor codes excluded from the scratch archive. Zero errors, 19 warnings, 94 security tests passed. Scope guard found zero issues across 698 paths.",
+      "result": "pass"
+    },
+    {
+      "command": "python3 -B scripts/plan.py --check && python3 -B scripts/plan.py --annual verify && python3 -B scripts/plan.py --annual audit && python3 -B -m scripts.simulate_annual",
+      "expected": "Preserve the original collection, graph and safeguards",
+      "observed": "10,980 records, 10,400 core, 48 monthly, 532 integration gates. All 532 simulated merge events reached 599B.001. Zero files changed. The registry, calendar and entire library match 3d7129215. No acceptance credit.",
+      "result": "pass"
+    },
+    {
+      "command": "python3 -B -m unittest scripts.test_annual scripts.test_annual_transition scripts.test_annual_semantics scripts.test_annual_handoff scripts.test_annual_schedule scripts.test_annual_runtime scripts.test_annual_index scripts.test_simulate_annual",
+      "expected": "Reject wrong inputs, stale evidence, collisions and broken controls",
+      "observed": "92 tests passed including 12 index tests and 11 handoff tests.",
+      "result": "pass"
+    },
+    {
+      "command": "python3 -B scripts/annual_transition.py --live && python3 -B scripts/plan.py --annual operate --task 13B.001 --live",
+      "expected": "Preserve historical and current work while identifying the current lease and submission",
+      "observed": "Checked main ff73ca645, 233 PRs, 70 heads, 71 task returns, 35 published reports and ledger. #216 c89d4d75d was held and blocked. No unoccupied gate or production eligibility. Zero signed handoffs verified.",
+      "result": "pass"
+    },
+    {
+      "command": "python3 -B docs/reports/ops-planning-2027/legacy/receiving.py",
+      "expected": "Rehearse the actual blocked checkpoint, both maintenance combinations, original credentials policy and single successor",
+      "observed": "Both comparisons refused 22 adverse cases each. Real scope exclusions and stamping commands used three isolated keyrings. No remotes, live reservation or acceptance. Preserved published #191 and required actual receipts in the receiving path.",
+      "result": "pass"
+    },
+    {
+      "command": "python3 -B docs/reports/ops-planning-2027/adopt.py --combined --maintenance \"$work/tree\"",
+      "expected": "Reproduce both isolated annual adapters and transport checks as in OPERATIONS.md",
+      "observed": "212 tests on original main adapter. The initial maintenance run caught the generic fixture using a fictitious 12B base. After modeling tested worker bytes and asserting rejection with the real pins, 235 tests passed. Both disposable transports preserved 42 records across two groups with the same four scoped controls. See scaling/receiving-adapters.json.",
+      "result": "pass"
+    },
+    {
+      "command": "python3 -B docs/reports/ops-planning-2027/scaling/history.py --check && python3 -B docs/reports/ops-planning-2027/scaling/pages.py --check && python3 -B docs/reports/ops-planning-2027/scaling/test_compare.py",
+      "expected": "Validate real historical inputs and all four full-year fixtures with no production credit",
+      "observed": "Six historical merges rechecked. Three substituted witnesses refused. All four client loads exercised the full registry and revoked review controls. Final-page drift refused, 10,954 prefix records reused after fresh verification and 26 deep checks repeated. Four comparison tests passed.",
+      "result": "pass"
+    },
+    {
+      "command": "python3 -B docs/reports/ops-planning-2027/scaling/optimize.py --check && python3 -B docs/reports/ops-planning-2027/scaling/test_optimize.py",
+      "expected": "Reproduce budget, scheduling and recovery sensitivities",
+      "observed": "Six tests passed. At 20, 24, 30 and 50 available agents projected 1,300, 1,320, 1,360 and 1,320 core IDs in 52 weeks at original service times with separate B budgeting. Forecast only.",
+      "result": "pass"
+    },
+    {
+      "command": "python3 -B docs/reports/ops-planning-2027/acceptance.py && python3 -B docs/reports/ops-planning-2027/test_acceptance.py && python3 -B docs/reports/ops-planning-2027/closure/check.py --check && python3 -B docs/reports/ops-planning-2027/closure/test_check.py",
+      "expected": "Check original 63 rows and outstanding evidence procedures",
+      "observed": "Nine matrix and eleven closure tests passed. 48 documented, 12 partial, three blocked. No independent evidence granted by these checks.",
+      "result": "pass"
+    },
+    {
+      "command": "python3 -B docs/reports/ops-planning-2027/replacement/cold.py --board-only && python3 -B docs/reports/ops-planning-2027/replacement/briefs.py --check && python3 -B docs/reports/ops-planning-2027/replacement/skills.py --check",
+      "expected": "Locate the correct input from a fresh archive and recover the existing briefs without rewriting them",
+      "observed": "Isolated board captured the 12B input, occupied 13B slot and zero qualified or annual work. Read-only briefing and skill checks passed.",
+      "result": "pass"
+    },
+    {
+      "command": "python3 -B scripts/plan.py --annual handoff-live && python3 -B docs/reports/ops-planning-2027/combined/test_replay.py",
+      "expected": "Confirm specialist identities and reproduce the owner comparison with the procedure in combined/README.md",
+      "observed": "Verified #158 801bf36b8 and #234 20c50ff75 with the original plan and 9d34147fc. Direct #160 still conflicts. 108 controlled results matched. Mesh 575 passed, 12 skipped. Exact 586 passed, one skipped. EXP-0231 and its stale-input rejection matched. #216 was assessed separately.",
+      "result": "pass"
+    },
+    {
+      "command": "python3 -B scripts/security/security_check.py scan --fail-on error && python3 -B -m unittest discover -s tests/security",
+      "expected": "Recheck the virtual main combination per OPERATIONS.md",
+      "observed": "Isolated tree 7d5642d594bea971b900daf01c244ec86bd4aa5e excluding vendored codes. Zero errors, 19 warnings, 94 tests passed. Scope guard returned no findings for 717 changed paths.",
       "result": "pass"
     }
   ]
