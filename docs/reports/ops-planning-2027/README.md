@@ -6,8 +6,10 @@ From the repository root run the next command in progress.json. Refresh GitHub u
 
 ## Current review on 28 December 2026
 
-**Hold 13B.001 on #216. Production is disabled.** Start at the [founder guide](../../../agent_plans/annual/guide.md). Use `scale_checkpoint` in [progress.json](progress.json) and [the operating manual](OPERATIONS.md) for the latest evidence and commands. The [63 original requirements](ACCEPTANCE.md) now have 48 documented outcomes, 12 partial and three blocked.
+**Hold 13B.001 on #216. Production is disabled.** Start at the [founder guide](../../../agent_plans/annual/guide.md). Use `receiving_checkpoint` in [progress.json](progress.json) and [the operating manual](OPERATIONS.md) for the latest evidence and commands. The [63 original requirements](ACCEPTANCE.md) now have 48 documented outcomes, 12 partial and three blocked.
 
+* [Submitted receiver correction #236](https://github.com/Enigmaticzain/szm_forge/pull/236) requires independent review. Keep the occupied slot on #216 with the existing integrator. Check live before any action.
+* [Evidence procedures](closure/README.md) cover all outstanding rows. [Operating costs](scaling/COSTS.md) and [historical replay](scaling/HISTORY.md) separate measurements from forecasts.
 * [Independent recovery](replacement/independent.md) verifies the control decision and byte-for-byte reconstruction.
 * [Incremental verification and resource study](scaling/README.md) covers all four loads, a revoked opinion, changed ownership, a superseded submission and independent replay.
 * [Legacy recovery](legacy/TRANSITION.md) and [combined owner replay](combined/README.md) are distinct. A passing CAD trial cannot clear #216.

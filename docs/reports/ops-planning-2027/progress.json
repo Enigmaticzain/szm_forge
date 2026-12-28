@@ -427,11 +427,14 @@
     "status": "13B.001 held by the existing owner at capture. #216 remains blocked. No annual authority or owner changes.",
     "done": [
       "Read live inventory and preserved superseded reports, retired branch tips and all stable assignment IDs.",
-      "Published maintenance correction separately on draft #236. Both synthetic receiving paths refuse 12 adverse cases each.",
-      "Reviewed six new advisory research matches. No change to issued packets."
+      "Published maintenance correction on draft #236. Both synthetic receiving paths refuse 13 adverse cases including an unmerged correction.",
+      "Reviewed six new advisory research matches. No change to issued packets.",
+      "Independent #234 + #158 + 3d7129215 replay matched all 108 research results. Mesh 575 passed, exact 586 passed. See combined/observed.json.",
+      "Checked the 63-row matrix and 15 outstanding procedures. No external qualification inferred.",
+      "Verified six actual merge histories. Compared serial and three-page reads on 10,980 synthetic PRs. See scaling/HISTORY.md and scaling/pages.json."
     ],
     "next": [
-      "Recheck current inventory and resource evidence. Run combined adapter, specialist replay and full validation.",
+      "Finish the four concurrent full-year workloads, adapter and annual tests. Repeat combined replay on the updated submission.",
       "Keep #236 and #156 for independent review. Require the actual #216 receiving evidence before batch 14."
     ],
     "disposition": {
@@ -504,6 +507,7 @@
         "42.N",
         "42.R"
       ]
-    }
+    },
+    "procedure": "python3 -B docs/reports/ops-planning-2027/closure/check.py --check"
   }
 }

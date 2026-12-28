@@ -91,6 +91,7 @@ def check_command(command, evidence, ids):
         return lookup is not None and lookup[1] in ids
     scripts = {
         'docs/reports/ops-planning-2027/scaling/compare.py --check',
+        'docs/reports/ops-planning-2027/scaling/optimize.py --check',
         'docs/reports/ops-planning-2027/replacement/skills.py --check',
         'docs/reports/ops-planning-2027/replacement/cold.py --check',
         'docs/reports/ops-planning-2027/replacement/briefs.py --check',

@@ -85,8 +85,11 @@ def replay(tree):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--check', required=True, action='store_true')
-    parser.parse_args()
+    mode = parser.add_mutually_exclusive_group(required=True)
+    mode.add_argument('--check', action='store_true')
+    mode.add_argument('--board-only', action='store_true',
+                      help='Inspect the committed board without regenerating any files')
+    args = parser.parse_args()
     head = subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=ROOT, text=True).strip()
     with tempfile.TemporaryDirectory(prefix='forge-cold-') as tree:
         with tempfile.TemporaryFile() as buf:
@@ -95,7 +98,12 @@ def main():
             buf.seek(0)
             with tarfile.open(fileobj=buf) as archive:
                 archive.extractall(tree, filter='data')
-        print(json.dumps(dict(head=head, **replay(Path(tree))), indent=2))
+        if args.board_only:
+            current = board(Path(tree))
+            print(json.dumps(dict(head=head, **{k:current[k] for k in (
+                'mode','current','product_sha','active_ids','held_ids','eligible','handoffs')}), indent=2))
+        else:
+            print(json.dumps(dict(head=head, **replay(Path(tree))), indent=2))
 
 
 if __name__ == '__main__':

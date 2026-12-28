@@ -13,7 +13,7 @@ import resource
 import sqlite3
 import sys
 import tempfile
-from threading import Barrier
+from threading import Barrier, Lock
 from time import monotonic
 
 HERE = Path(__file__).resolve().parent
@@ -86,7 +86,7 @@ def contention(groups, n, claims):
     return dict(count, peak_writers=peak, distinct_ids=len(ids), seconds=clock(start))
 
 
-def simulate(groups, folder, n):
+def simulate(groups, folder, n, workers=1):
     """Run the same full fixture through individual reads and the batched historical index."""
     from scripts import annual_index as idx
     from scripts.test_annual_index import fixture
@@ -97,12 +97,14 @@ def simulate(groups, folder, n):
     _, reviewers = schedule.pools(n)
     altered, revoked = None, None
     calls = Counter()
+    lock = Lock()
 
     def api(*args):
         if args[0] != 'graphql':
             calls.update(rights=1)
             return {'permission':'write'}
-        calls.update(graphql=1)
+        with lock:
+            calls.update(graphql=1)
         repo = dict(ref={'target':{'oid':'tip'}})
         for number in map(int, re.findall(r'pullRequest\(number:(\d+)\)', args[2])):
             pr = fixture(number)
@@ -120,7 +122,7 @@ def simulate(groups, folder, n):
                 raise ValueError('Revoked')
 
     def observe(stats):
-        stream = idx.fresh('org/fixture', 'tip', numbers[:end], api, stats)
+        stream = idx.fresh('org/fixture', 'tip', numbers[:end], api, stats, workers=workers)
         cursor = 0
         for i,(rows,gate) in enumerate(groups):
             if cursor >= end:
@@ -174,12 +176,12 @@ def simulate(groups, folder, n):
     return results
 
 
-def bench(n):
+def bench(n, workers=1):
     began = monotonic()
     groups = list(model.old.chain())
     with tempfile.TemporaryDirectory() as tmp:
         module = ledger(Path(tmp)/'approved')
-        load = simulate(groups, Path(tmp)/'db', n)
+        load = simulate(groups, Path(tmp)/'db', n, workers)
         data = contention(groups, n, module)
     service = replace(dict(model.old.variants(n))['combined'], reviewers=schedule.pools(n)[1])
     demand = sum((cost for _,cost in model.old.demand(groups,service)), Counter())
@@ -192,7 +194,11 @@ def bench(n):
 if __name__=='__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('clients', type=int, choices=model.old.TEAMS)
+    parser.add_argument('--pages', type=int, choices=(1, 2, 3), default=1)
     args = parser.parse_args()
     if not __debug__:
         parser.error('Assertions required')
-    print(json.dumps(bench(args.clients), indent=2))
+    result = bench(args.clients, args.pages)
+    if args.pages > 1:
+        result['pages_in_flight'] = args.pages
+    print(json.dumps(result, indent=2))

@@ -211,6 +211,11 @@ def fixture(root, with_reuse):
             with patch.object(audit, 'read_review', side_effect=lambda v,k,r:
                               review | {'head':first} if k=='13.003' else read(v,k,r)):
                 denied('worker C2 from earlier tree', 'on the combined input', verify)
+            maintenance = remote['pulls']['236']
+            with patch.dict(maintenance,state='open',draft=True,closed_at=None,merged_at=None), \
+                    patch.dict(remote['heads'], {maintenance['branch']:audit.SUBMISSION}):
+                denied('unmerged receiving correction', 'merged maintenance', lambda:
+                       audit.check_remote(snap, jobs))
             result = audit.check_remote(snap, jobs)
     assert result['current'] == '14' and result['current_ids'] == audit.cycle.execution_batches(jobs)[14]
     assert result['prior']['13B.001'][-1]['head'] == snap['pulls']['216']['head']

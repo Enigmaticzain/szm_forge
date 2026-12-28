@@ -2,14 +2,14 @@
 
 [Single plan](../README.md) · [Calendar and sets](calendar.md) · [Registry](registry.jsonl) · [Progress](../../docs/reports/ops-planning-2027/progress.json) · [Evidence](../../docs/reports/ops-planning-2027/README.md)
 
-**Recover blocked 13B on #216. Annual issue is disabled.** Start from the repository root on the planning branch.
+**Keep 13B with the assigned integrator on #216. Annual issue is disabled.** Start from the repository root on the planning branch.
 
 ```sh
 python3 -B scripts/plan.py --annual operate
 python3 -B scripts/plan.py --annual operate --task 13B.001 --live
 ```
 
-The first command reads a dated snapshot. The second verifies the remote inputs with authenticated read access. Stop on drift. Use [the operating procedure](../../docs/reports/ops-planning-2027/OPERATIONS.md) for replay, review and recovery. The annual eligibility list is empty. The three historical workers use 12B product `0ce7052bbedc9631c40f22b3e83373360ef70af0`. The 11B and 12B development returns do not establish independent qualification. **Zero of 48** signed historical handoffs were verified. The oldest open owner decision remains 3.002.
+The first command reads a dated snapshot. At 09:18 UTC on December 28, `held_ids` contained 13B.001, `active_ids` was empty and the existing submission was blocked. A held assignment must stay with its owner. Check [the separate maintenance PR](https://github.com/Enigmaticzain/szm_forge/pull/236) before receiving Set 13. The second verifies the remote inputs with authenticated read access. Stop on drift. Use [the operating procedure](../../docs/reports/ops-planning-2027/OPERATIONS.md) for replay, review and recovery. The annual eligibility list is empty. The three historical workers use 12B product `0ce7052bbedc9631c40f22b3e83373360ef70af0`. The 11B and 12B development returns do not establish independent qualification. **Zero of 48** signed historical handoffs were verified. The oldest open owner decision remains 3.002.
 
 The [failed #216 review](https://github.com/Enigmaticzain/szm_forge/pull/216#issuecomment-8117475346) covered the existing branch. Preserve it. The assigned integrator and Codex 4 must address and independently verify the asset and TypeScript findings. The [legacy receiving rehearsal](../../docs/reports/ops-planning-2027/legacy/TRANSITION.md) shows the precise control correction and how a genuine receiving result can expose group 14. There is no issued annual product.
 
@@ -23,6 +23,8 @@ Keep all 10,400 core assignments. These [conditional projections](../../docs/rep
 | 24 | 1,280 | 1,400 |
 | 30 | 1,320 | 1,420 |
 | 50 | 1,300 | 1,380 |
+
+The [updated operating model](../../docs/reports/ops-planning-2027/scaling/COSTS.md) keeps the original service times, reads up to three history pages concurrently and reserves the gate separately. The respective estimates are 1,300, 1,320, 1,360 and 1,320. For an authorized pilot start with 30 available, 20 writer slots and ten independent reviewers, capped at 24 simultaneous participants. The projected 26.15 core assignments per week falls short of 200. Use [the closure checklist](../../docs/reports/ops-planning-2027/closure/README.md) before crediting hardware, review, product or scale claims.
 
 At most 20 workers are independent at once. Keep reviews and integration separate. Recheck capacity after four accepted weeks. Even the fastest projection fits about seven weeks of the planned 200-worker output. Prioritize verified editing, persistence and exchange of the first reference assemblies. Reforecast later demonstrations from actual accepted gates and carry the rest forward. No annual release date is certified.
 

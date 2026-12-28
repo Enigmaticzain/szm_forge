@@ -101,7 +101,7 @@
       "remaining_gap": "Distinct value and feasibility of every expanded stage on its incoming product still require specialist review.",
       "gap_class": "engineering uncertainty",
       "responsible_role": "Domain review leads",
-      "corrective_action": "Trace each stage to a distinct change or counterexample. Preserve the ID and qualify existing work if a change is redundant.",
+      "corrective_action": "Trace each stage to a distinct change or counterexample. Preserve the ID and qualify existing work if a change is redundant. Inspect the required evidence with python3 -B docs/reports/ops-planning-2027/closure/check.py --show 41.6",
       "acceptance_test": "Reconcile all 10,400 IDs, withhold credit for repeated outcomes and reproduce every critical oracle independently.",
       "current_status": "partial"
     },
@@ -271,7 +271,7 @@
       "remaining_gap": "The register is executable. Outstanding defects still need regression replay on genuinely received products and independent closure evidence.",
       "gap_class": "historical execution",
       "responsible_role": "Defect triage lead",
-      "corrective_action": "Reproduce each unresolved trigger and retain first failure, repair, receiving revision and reviewer under the original ID.",
+      "corrective_action": "Reproduce each unresolved trigger and retain first failure, repair, receiving revision and reviewer under the original ID. Inspect the required evidence with python3 -B docs/reports/ops-planning-2027/closure/check.py --show 41.16",
       "acceptance_test": "Check each finding has a disposition or repair owner, replay the regression and prevent a report alone from closing it.",
       "current_status": "partial"
     },
@@ -288,7 +288,7 @@
       "remaining_gap": "The primary evidence lacks dependency facts in 204 records and hardware facts in 213. Keep unknowns and every associated hold until verified by research and supplier owners.",
       "gap_class": "engineering uncertainty",
       "responsible_role": "Research librarian",
-      "corrective_action": "Fill the missing section 14 fields from immutable primary sources and retain restricted leads separately.",
+      "corrective_action": "Fill the missing section 14 fields from immutable primary sources and retain restricted leads separately. Inspect the required evidence with python3 -B docs/reports/ops-planning-2027/closure/check.py --show 41.17",
       "acceptance_test": "Resolve each retained implementation to its revision, API, alternatives, tests, installation cost, rights and named consumer.",
       "current_status": "partial"
     },
@@ -424,7 +424,7 @@
       "remaining_gap": "The twenty integrated, editable projects and their reopened outputs remain future product deliverables.",
       "gap_class": "future product work",
       "responsible_role": "Demonstration owners",
-      "corrective_action": "Build each machine through the supported application and archive the project, exports, exact candidate and limitations.",
+      "corrective_action": "Build each machine through the supported application and archive the project, exports, exact candidate and limitations. Inspect the required evidence with python3 -B docs/reports/ops-planning-2027/closure/check.py --show 41.25",
       "acceptance_test": "A second operator edits and reopens each saved project, reproduces its oracle and observes the specified failure.",
       "current_status": "partial"
     },
@@ -475,7 +475,7 @@
       "remaining_gap": "Actual host capacity, device availability and representative cold and warm performance remain unmeasured.",
       "gap_class": "hardware",
       "responsible_role": "Device coordinator",
-      "corrective_action": "Inventory the actual laptop and relevant XR devices, then record five bounded trials per supported profile.",
+      "corrective_action": "Inventory the actual laptop and relevant XR devices, then record five bounded trials per supported profile. Inspect the required evidence with python3 -B docs/reports/ops-planning-2027/closure/check.py --show 41.28",
       "acceptance_test": "Attach host, drivers, memory, disk, timings and cancellation results. Exclude any untested device claim.",
       "current_status": "partial"
     },
@@ -509,7 +509,7 @@
       "remaining_gap": "Product-side launcher, visible version and all dependency identities still require end-to-end verification.",
       "gap_class": "future product work",
       "responsible_role": "Build engineer",
-      "corrective_action": "Exercise stale service and duplicate installation cases and compare loaded resources with the trusted build manifest.",
+      "corrective_action": "Exercise stale service and duplicate installation cases and compare loaded resources with the trusted build manifest. Inspect the required evidence with python3 -B docs/reports/ops-planning-2027/closure/check.py --show 41.30",
       "acceptance_test": "A known candidate passes. Swapping a bundle or changing a byte fails, and the actual launcher and displayed version resolve to that candidate.",
       "current_status": "partial"
     },
@@ -577,7 +577,7 @@
       "remaining_gap": "Reviews of compact inputs and selected prompts leave the full specialist assessment of expanded assignments outstanding.",
       "gap_class": "engineering uncertainty",
       "responsible_role": "Independent engineering reviewers",
-      "corrective_action": "Record per-ID findings on applicability, feasibility, reuse and controls with a different reviewer for critical work.",
+      "corrective_action": "Record per-ID findings on applicability, feasibility, reuse and controls with a different reviewer for critical work. Inspect the required evidence with python3 -B docs/reports/ops-planning-2027/closure/check.py --show 41.34",
       "acceptance_test": "Reproduce each critical calculation and adverse case on the specified inputs. Reject self-review and distinguish sampling from full coverage.",
       "current_status": "partial"
     },
@@ -605,7 +605,7 @@
       "actual_evidence": {
         "path": "docs/reports/ops-planning-2027/progress.json",
         "excerpt": "Full Linux workflow passed. No installed build verification.",
-        "observation": "The historical board separates recorded and live ownership, build and installed status, active IDs, work environments, monthly gate and weekly counts. The dated read showed blocked 13B, unprotected main and no current claims."
+        "observation": "The 28 December 09:18 UTC inventory shows an occupied 13B.001 slot with a blocked #216 report on unprotected main. The board keeps the owner, submitted status, live check, build, installation and actual accepted counts separate."
       },
       "reproduction_command": "python3 -B -m unittest scripts.test_annual_runtime",
       "remaining_gap": null,
@@ -679,7 +679,7 @@
       "remaining_gap": "The submitted planning head still requires independent maintainer review and corresponding CI evidence.",
       "gap_class": "external authorization",
       "responsible_role": "Independent maintainer",
-      "corrective_action": "Replay the exact submitted revision, verify its checks and compare the remaining obligations with this matrix.",
+      "corrective_action": "Replay the exact submitted revision, verify its checks and compare the remaining obligations with this matrix. Inspect the required evidence with python3 -B docs/reports/ops-planning-2027/closure/check.py --show 41.40",
       "acceptance_test": "A clean independent checkout reproduces the registry, refusal cases and scoped reports. Record any failed or unavailable proof against its ID.",
       "current_status": "partial"
     },
@@ -775,7 +775,7 @@
       "actual_evidence": {
         "path": "docs/reports/ops-planning-2027/legacy/receiving.json",
         "excerpt": "\"worker C2 from earlier tree\"",
-        "observation": "The replacement distinguished control ff73ca645, 12B input 0ce7052bb and earlier package. A disposable receiver held stale evidence and delivered only the tested 13B revision to the immediate successor with no annual eligibility."
+        "observation": "Both #236 alone and the #235 combination preserved published 13.001 and exposed only the verified tested input to the immediate successor in isolation. Each refused thirteen adverse cases. No live acceptance."
       },
       "reproduction_command": "python3 -B docs/reports/ops-planning-2027/legacy/receiving.py",
       "remaining_gap": null,
@@ -832,7 +832,7 @@
       "remaining_gap": "A fresh specialist has yet to confirm that all expanded instructions convey adequate assumptions and limits.",
       "gap_class": "engineering uncertainty",
       "responsible_role": "Engineering review lead",
-      "corrective_action": "Have specialists derive expected outcomes from the briefs alone and feed ambiguities back to the same case.",
+      "corrective_action": "Have specialists derive expected outcomes from the briefs alone and feed ambiguities back to the same case. Inspect the required evidence with python3 -B docs/reports/ops-planning-2027/closure/check.py --show 42.F",
       "acceptance_test": "A replacement derives both rotor results and rejects zero inertia. Repeat a blind derivation for every critical case.",
       "current_status": "partial"
     },
@@ -866,7 +866,7 @@
       "remaining_gap": "An approved annual product handoff has yet to pass the full protected path.",
       "gap_class": "external authorization",
       "responsible_role": "Assignment owner",
-      "corrective_action": "When authorized, retain the first failure, fix it under the same ID and request independent replay of the exact head.",
+      "corrective_action": "When authorized, retain the first failure, fix it under the same ID and request independent replay of the exact head. Inspect the required evidence with python3 -B docs/reports/ops-planning-2027/closure/check.py --show 42.H",
       "acceptance_test": "Restore the interrupted branch, repeat the adverse test, recheck the committed fix and reject the report if product bytes change.",
       "current_status": "partial"
     },
@@ -883,7 +883,7 @@
       "remaining_gap": "Isolated numerical replay leaves full engineering and installed evidence unverified on the receiving product.",
       "gap_class": "engineering uncertainty",
       "responsible_role": "Independent reviewer",
-      "corrective_action": "Repeat controls on the exact candidate with a held-out change and publish the actual measurements and environment.",
+      "corrective_action": "Repeat controls on the exact candidate with a held-out change and publish the actual measurements and environment. Inspect the required evidence with python3 -B docs/reports/ops-planning-2027/closure/check.py --show 42.I",
       "acceptance_test": "Reproduce EXP-0241 independently. Require relative error below 0.001 for the fine mesh and above 0.001 for the coarse mesh, then repeat each applicable control on the delivered product.",
       "current_status": "partial"
     },
@@ -900,7 +900,7 @@
       "remaining_gap": "An actual protected integration requires separate maintainer review and an authorized integrator.",
       "gap_class": "external authorization",
       "responsible_role": "Authorized integrator",
-      "corrective_action": "Verify every worker head and applicable test on one candidate, then use the existing protected completion process.",
+      "corrective_action": "Verify every worker head and applicable test on one candidate, then use the existing protected completion process. Inspect the required evidence with python3 -B docs/reports/ops-planning-2027/closure/check.py --show 42.J",
       "acceptance_test": "A missing worker, altered return or failed review prevents integration. Verify the receiving tree and CI before credit.",
       "current_status": "blocked"
     },
@@ -968,7 +968,7 @@
       "remaining_gap": "The target laptop and a witnessed clean installation are required for the actual launcher and runtime claim.",
       "gap_class": "hardware",
       "responsible_role": "Laptop acceptance operator",
-      "corrective_action": "Record the package hash, resolved launcher, executable, UI, displayed version and project restoration on the named device.",
+      "corrective_action": "Record the package hash, resolved launcher, executable, UI, displayed version and project restoration on the named device. Inspect the required evidence with python3 -B docs/reports/ops-planning-2027/closure/check.py --show 42.N",
       "acceptance_test": "Install, upgrade, reinstall and roll back on the host. A stale executable or second conflicting installation must fail.",
       "current_status": "blocked"
     },
@@ -1019,24 +1019,24 @@
       "remaining_gap": "Delivered functionality and receiving evidence are still required to close the research-to-product chain.",
       "gap_class": "future product work",
       "responsible_role": "Engineering integration owner",
-      "corrective_action": "Follow each case through its independent control and receiving result. Challenge 71B publication and legacy read with inconsistent volume and mass separately.",
+      "corrective_action": "Follow each case through its independent control and receiving result. Challenge 71B publication and legacy read with inconsistent volume and mass separately. Inspect the required evidence with python3 -B docs/reports/ops-planning-2027/closure/check.py --show 42.Q",
       "acceptance_test": "Reject either inconsistent total and preserve unknown density. A missing research restriction, required outcome or worker row must stop acceptance.",
       "current_status": "partial"
     },
     {
       "id": "42.R",
       "original_requirement": "R. The planning system continues functioning at the intended annual scale.",
-      "current_implementation": "Compiler stress measurements, ownership contention and queue models distinguish local costs from sustained execution.",
+      "current_implementation": "Compiler stress measurements, ownership contention and queue models distinguish local costs from sustained execution. Three-page verification and separate B budgeting retain one active set, all reviewer and CI obligations and all 10,980 records.",
       "actual_evidence": {
-        "path": "docs/reports/ops-planning-2027/scaling/comparison.json",
-        "excerpt": "\"serialized_page_hours\": 3998.02",
-        "observation": "Four local full-year contention runs completed. At the observed page latency and original service durations the projection is 1,260 to 1,320 core completions. One 20-PR live sample cannot certify sustained rates."
+        "path": "docs/reports/ops-planning-2027/scaling/operating.json",
+        "excerpt": "\"separate_gate\": 1360",
+        "observation": "Read-only GitHub observations on six real merges and full disposable replays exercise recovery. At 20, 24, 30 and 50 agents the original service model with three-page reads and separate B budgeting projects 1,300, 1,320, 1,360 and 1,320 core completions. Measured production throughput remains unknown."
       },
-      "reproduction_command": "python3 -B docs/reports/ops-planning-2027/scaling/compare.py --check",
+      "reproduction_command": "python3 -B docs/reports/ops-planning-2027/scaling/optimize.py --check",
       "remaining_gap": "One active group, review, CI and a 4,000-call weekly allowance do not support 200 accepted core IDs per week. No authorized sustained service trial exists.",
       "gap_class": "engineering uncertainty",
       "responsible_role": "Operations analyst",
-      "corrective_action": "Measure actual staffing, CI and provider queues, integration, independent reviews, failures and rework across consecutive authorized sets.",
+      "corrective_action": "Measure actual staffing, CI and provider queues, integration, independent reviews, failures and rework across consecutive authorized sets. Inspect the required evidence with python3 -B docs/reports/ops-planning-2027/closure/check.py --show 42.R",
       "acceptance_test": "Repeat growth and contention tests, then compare observed accepted IDs per staffed week with the target of 200 including all mandatory gates.",
       "current_status": "blocked"
     },

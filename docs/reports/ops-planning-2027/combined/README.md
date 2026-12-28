@@ -2,9 +2,11 @@
 
 The [recorded run](observed.json) reproduced four conflicts in `cad_service/main.py` when combining main `ff73ca645` directly with [#160](https://github.com/Enigmaticzain/szm_forge/pull/160) `18867c4ae`. [#157](https://github.com/Enigmaticzain/szm_forge/pull/157) `0b025df5b` applied cleanly. The architecture owner already reconciled both changes in [#234 at 20c50ff75](https://github.com/Enigmaticzain/szm_forge/blob/20c50ff7546f9a5c2827d0c0a9fadb0d7f0a2d98/docs/reports/ops-core-integration-2027/README.md). Use this candidate once. Reapplying #157 or #160 would duplicate work.
 
-The owner resolution combines imports, resolved mate references, allowed classification pairs and diagnostic and publication handling. We checked its source inventory, 38 dispositions, 100 archived research observations and migration hold with the owner's verifier. [Research #158 at 694cb7d66](https://github.com/Enigmaticzain/szm_forge/tree/694cb7d66c16deac635892aa600bacf23070368e/docs/engineering/research) and the independently reviewed planning basis `d396f27d5` applied cleanly over #234. The resulting Git tree was `8326bf082ba50585f1a667203be801982ccb3fd3`. Full hashes and intermediate tree IDs are in the record.
+The owner resolution combines imports, resolved mate references, allowed classification pairs and diagnostic and publication handling. We checked its source inventory, 38 dispositions, 100 archived research observations and migration hold with the owner's verifier. [Research #158 at 801bf36b8](https://github.com/Enigmaticzain/szm_forge/tree/801bf36b86515243906c2b69841bfa2b20013f2d/docs/engineering/research) and the independently reviewed planning basis `3d7129215` applied cleanly over #234. The resulting Git tree was `79e3cf5faf8ce8ce3b4d33909f5c84ba5302bc34`. Full hashes and intermediate tree IDs are in the record.
 
 This is an isolated compatibility result. The planning branch keeps its existing IDs, historical reviews and approval rules. This test cannot accept any PR, qualify a physical machine, authorize a migration, dispatch work or substitute for a real 13B.001 receiving revision. [#216](https://github.com/Enigmaticzain/szm_forge/pull/216) remains a separate operational review and was excluded from this candidate.
+
+See [six new working comparisons](SUPPLEMENT.md) for their input assumptions, expected values and remaining permission checks. They carry no assignment or implementation credit.
 
 ## Observations
 
@@ -20,7 +22,7 @@ This is an isolated compatibility result. The planning branch keeps its existing
 
 Both backends calculated 72,000 mm³, 0.54 kg, zero center and diagonal inertia (0.00016362, 0.00239562, 0.002556) kg m² for two 100 × 60 × 6 mm plates at ±60 mm and 7,500 kg/m³. Each injected bad local observation (center x = 1,100 mm, volume = 1 mm³ or mass = 80 kg) returned HTTP 422 before reuse. See the recorded per-field reasons. No UI, native installer or hardware qualification is inferred from these runs.
 
-For W10-01, W10-05, W10-09, W10-16 and W11-09, use this comparison with the owner's [coverage file](https://github.com/Enigmaticzain/szm_forge/blob/694cb7d66c16deac635892aa600bacf23070368e/docs/engineering/research/planning-interface/coverage.csv). [SRC-0102](https://github.com/meadiode/cq_gears/blob/e73874cf17a25447a99b1e7c22a4d5af38560e9c/cq_gears/spur_gear.py#L53) is an advisory equation reference. We exercised Forge's implementation. Reusing the external code requires its Apache-2.0 license, copyright and applicable notices, attribution of modifications and separate review of dependencies and examples.
+For W10-01, W10-05, W10-09, W10-16 and W11-09, use this comparison with the owner's [coverage file](https://github.com/Enigmaticzain/szm_forge/blob/801bf36b86515243906c2b69841bfa2b20013f2d/docs/engineering/research/planning-interface/coverage.csv). [SRC-0102](https://github.com/meadiode/cq_gears/blob/e73874cf17a25447a99b1e7c22a4d5af38560e9c/cq_gears/spur_gear.py#L53) is an advisory equation reference. We exercised Forge's implementation. Reusing the external code requires its Apache-2.0 license, copyright and applicable notices, attribution of modifications and separate review of dependencies and examples.
 
 ## Reproduce from a full clone
 
@@ -35,7 +37,7 @@ D=$(mktemp -d)
 git fetch --no-tags origin refs/heads/main refs/pull/156/head refs/pull/157/head \
   refs/pull/158/head refs/pull/160/head refs/pull/234/head
 product=20c50ff7546f9a5c2827d0c0a9fadb0d7f0a2d98
-research=694cb7d66c16deac635892aa600bacf23070368e
+research=801bf36b86515243906c2b69841bfa2b20013f2d
 git archive "$product" cad_service/requirements{,-mesh,-test,-mesh-test}.txt | tar -x -C "$D"
 git show "$research":docs/engineering/research/trials/environment.json | \
   python3 -c 'import json,sys

@@ -3,6 +3,7 @@ import argparse
 from hashlib import sha256
 from pathlib import Path
 import subprocess
+import sys
 import shutil
 import tarfile
 import tempfile
@@ -81,16 +82,16 @@ def adapter(name, src):
     return src
 
 
-def combine(out, pin):
+def combine(out, pin, repository=ROOT):
     """Assemble only source files needed by the offline tests. Keep both input branches intact."""
     baseline = 'd460619d3b59452c34334a6e7846a3cb313b80fb'
     dirs = ['scripts','agent_plans','docs','.github','.agents/skills','.claude/skills','.gemini/skills',
             'src','cad_service','ai_service','tests','new ui/src','AGENTS.md','SECURITY.md']
-    if pin == PIN:
+    if pin != EARLIER:
         dirs.extend(['security', '.agent-skills.md'])
     with tempfile.TemporaryDirectory() as tmp:
         archive = Path(tmp)/'ownership.tar'
-        subprocess.run(['git','archive','--output',str(archive),pin,*dirs],cwd=ROOT,check=True)
+        subprocess.run(['git','archive','--output',str(archive),pin,*dirs],cwd=repository,check=True)
         with tarfile.open(archive) as source:
             source.extractall(out,filter='data')
         for name in ('scripts/plan.py','agent_plans/README.md','.github/workflows/developer-tooling.yml'):
@@ -110,31 +111,56 @@ def combine(out, pin):
             shutil.copyfile(file,target)
 
 
-def export(out, combined=False, pin=PIN):
+def private_repository(out):
+    subprocess.run(['git','init','-q',str(out)],check=True)
+    objects = subprocess.check_output(['git', 'rev-parse', '--path-format=absolute',
+                                       '--git-path', 'objects'], cwd=ROOT)
+    (out/'.git/objects/info/alternates').write_bytes(objects)
+
+
+def maintenance_commit(out):
+    """Merge submitted maintenance heads exclusively in the disposable store."""
+    sys.path.insert(0,str(ROOT))
+    from scripts import annual_transition as bridge
+    def run(*args):
+        return subprocess.check_output(['git','--no-replace-objects','--no-lazy-fetch',
+            '-c','user.name=Rehearsal','-c','user.email=replay@localhost',*args],
+            cwd=out,text=True).strip()
+    tree = run('merge-tree','--write-tree',bridge.SUBMISSION,bridge.REUSE)
+    if tree != bridge.COMBINED:
+        raise ValueError('Reconcile the proposed maintenance tree')
+    return run('commit-tree',tree,'-p',bridge.SUBMISSION,'-p',bridge.REUSE,'-m','Isolated maintenance trial')
+
+
+def export(out, combined=False, pin=PIN, *, maintenance=False):
     if out.exists() or out.is_relative_to(ROOT):
         raise ValueError('Specify a new external directory')
+    if maintenance and (pin != PIN or not combined):
+        raise ValueError('Use --maintenance with --combined only')
+    if combined:
+        private_repository(out)
+    repository = out if combined else ROOT
+    if maintenance:
+        pin = maintenance_commit(out)
     files = {}
     for name, digest in HASHES.items():
         if pin == PIN:
             digest = {'finish':'b7a526f9608c259d98aaa5c00dab3a3ed5d68950d37177bf21f2123c621ff1e9',
                       'returns':'a22848a4b7e5f232ae3f1ec93aaff018bc7650daddcec2cfc8c2c8fa9cb64c03'}.get(name,digest)
-        raw = subprocess.check_output(['git','show',f'{pin}:scripts/{name}.py'], cwd=ROOT)
+        if maintenance:
+            digest = {'finish':'ec6da3190f677f4a8d98cfbb0c6655a8678e8363dcb43b2434e855bceb842508',
+                      'returns':'d0c093fbbacec44c0b215ebd78d5347efc4fa486c3802a24a2a9b83a28431a72'}.get(name,digest)
+        raw = subprocess.check_output(['git','--no-replace-objects','show',f'{pin}:scripts/{name}.py'], cwd=repository)
         if sha256(raw).hexdigest() != digest:
             raise ValueError('Recheck trusted ownership source')
         files[name] = adapter(name, raw.decode())
     if combined:
-        combine(out, pin)
+        combine(out, pin, repository)
     else:
         (out/'scripts').mkdir(parents=True)
     for name, source in files.items():
         (out/'scripts'/f'{name}.py').write_text(source)
     if combined:
-        subprocess.run(['git','init','-q'],cwd=out,check=True)
-        # Preserve the read-only ancestry needed by dispatch.anchor and the 11B/12B checks.
-        # This sparse export has no remote, shared refs, working branch or merge authority.
-        objects = subprocess.check_output(['git', 'rev-parse', '--path-format=absolute',
-                                           '--git-path', 'objects'], cwd=ROOT, text=True).strip()
-        (out/'.git/objects/info/alternates').write_text(objects + chr(10))
         for ref in ('HEAD', 'refs/remotes/origin/main'):
             subprocess.run(['git','update-ref','--no-deref',ref,pin],cwd=out,check=True)
         subprocess.run(['git','read-tree',pin],cwd=out,check=True)
@@ -146,5 +172,6 @@ if __name__ == '__main__':
     parser.add_argument('directory',type=Path)
     parser.add_argument('--combined',action='store_true')
     parser.add_argument('--baseline',action='store_true')
+    parser.add_argument('--maintenance',action='store_true')
     args=parser.parse_args()
-    export(args.directory.resolve(),args.combined,EARLIER if args.baseline else PIN)
+    export(args.directory.resolve(),args.combined,EARLIER if args.baseline else PIN, maintenance=args.maintenance)

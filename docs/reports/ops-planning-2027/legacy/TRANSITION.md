@@ -1,6 +1,34 @@
 # Legacy development and the 2027 preview
 
-## December 27 continuation check at 22:36 UTC
+## December 28 receiving check at 09:18 UTC
+
+**Leave 13B.001 with the existing integrator.** The [December 28 delta](dec28-ops.json) over the previous two captures records 233 PRs, 69 open, 81 merged, 83 closed without merge and 70 branch heads. Main remained at `ff73ca645`, unprotected. On the captured ledger #216 held the only lease. Its last submitted report was blocked. The dispatcher therefore returned no available IDs. A lease heartbeat, expiry or release changes occupancy only. The two live reads must agree. No session ID or claim credential is exported.
+
+* The published 12B product is still `0ce7052bbedc9631c40f22b3e83373360ef70af0`. The failed #216 revision `49626091a` cannot be received. Preserve the active branch, fix history and independent review with the assigned team. Read the [failure evidence](https://github.com/Enigmaticzain/szm_forge/pull/216#issuecomment-8117475346).
+* Preserve 25 retired branch tips and all previous PR heads. The 24 merged Set 11 worker reports have 21 closed alternatives and no open PRs. #141 now has a working return. #218 and #228 have blocked checkpoints. Their previous incomplete evidence is retained under `prior`. None of these advances a gate. The #231 receipt remains distinct from a lease.
+* [#235](https://github.com/Enigmaticzain/szm_forge/pull/235) at `7e08cd0c8` changes branch reuse, finish guidance and the Dependabot return scope. [#236](https://github.com/Enigmaticzain/szm_forge/pull/236) at `364353a95` supplies the focused control fix in maintenance scope. Both require independent review. The [research supplement](../combined/SUPPLEMENT.md) accounts for #158 at `801bf36b8`. Check [the other owner inputs](../combined/README.md) separately.
+
+### Verify the submitted correction
+
+Run from the planning checkout with complete history. The first command below adds objects to the local clone. No checkout of a product PR or live reservation is needed.
+
+```sh
+set -eu
+git fetch --no-tags origin main refs/pull/235/head refs/pull/236/head
+python3 -B scripts/annual_transition.py --control-patch | git patch-id --stable
+git diff ff73ca64526cb29b796ae9584efe8f7393f80638 364353a95621fe79927d197e252227661a716b80 -- scripts | git patch-id --stable
+r=docs/reports/ops-planning-2027
+work=$(mktemp -d)
+python3 -B "$r/legacy/receiving.py" > "$work/proof.json"
+cmp "$r/legacy/receiving.json" "$work/proof.json"
+python3 -B scripts/annual_transition.py --live
+```
+
+Both patch IDs must match. The command now exports the tested maintenance diff, including its tests. There is no independent patch generator. Dispatch and receiving share `returns.worker_input`. The only alternate input is the exact #187 report publication, on full original history, for 13.001 and 13.003. Its complete delta is the pinned regular 12B report. 13.002 and 13B.001 still require the issued base. The receiver checks each carried row against the tested history and preserves the published 13.001 bytes and review.
+
+The [isolated proofs](receiving.json) use the submitted #236 and the independently reconstructed #236 plus #235 tree `81db83b51`. Each rejects 13 adverse cases including an unmerged correction, unreviewed policy changes, the historical failure and missing or stale authority. Synthetic successes have no standing. The live reader recognizes only the pinned policy profiles. Before #216, a maintenance merge must match the exact expected tree and contain the original PR head. Once #216 arrives, the receiving first parent must contain the adopted correction. Reviewed policy and protected paths must agree through the receiving history. Any changed control bytes or unsupported merge shape require a new independent comparison. Follow the automatic continuation procedure below.
+
+## December 27 continuation check at 22:36 UTC · historical
 
 **Hold 13B.001 on #216.** Main remains `ff73ca64526cb29b796ae9584efe8f7393f80638`. The [delta](dec27-ops.json) extends the [08:37 capture](dec27.json) to 231 PRs, 83 open, 81 merged, 67 closed without merge and 93 heads. #156 was `d396f27d5`, #157 remained `0b025df5b`, #158 moved to `694cb7d66`, #160 to `18867c4ae` and draft #234 appeared at `20c50ff75`. Main still has no enforced protection. No ledger movement, active claims, new worker reports, signed handoffs or release eligibility were observed. Re-read GitHub and the ledger before relying on this capture.
 
@@ -22,7 +50,7 @@ The proposed correction permits the exact 12B return-only descendant `7eba4da4d1
 ### Automatic read-only continuation
 
 1. After the correction is independently reviewed and adopted on main and #216 receives a genuine merge, refresh full `origin/main`. Run `python3 -B scripts/annual_transition.py --live` or `python3 -B scripts/plan.py --annual operate --live`. Offline output remains a dated snapshot.
-2. The reader requires the reviewed control bytes on both the first parent and current main. It allows #190, #193 and #216 to advance on their existing branches, preserves earlier submissions, permits additional merged ops PRs and rechecks the full inventory. A changed specialist branch, unrelated PR, policy change, absent history or unsupported merge shape stops automatic continuation. Reconcile and review the changed inputs, then replay from the trusted capture.
+2. The reader requires the reviewed control bytes on both the first parent and current main. It allows #190, #193 and #216 to advance on their existing branches, preserves earlier submissions, permits additional merged ops PRs with verified ancestry and rechecks the full inventory. A changed specialist branch, unrelated PR, policy change, absent history or unsupported merge shape stops automatic continuation. Reconcile and review the changed inputs, then replay from the trusted capture.
 3. Verify the exact second parent, identical receiving tree, merge ancestry, successful PR and push checks including security, independent approval and `finish.follow` reaching DONE. Only report additions or changes may follow the merge in the automatic path. Require live submission receipts for 13.002, 13.003 and 13B, their immutable input and tested history, published 13.001 and its existing replay, plus structured independent 13.003 C2 evidence on the combined tested revision or gate head in `docs/reports/13.003/review.json` on main. A linked evidence-only ops PR can publish this review.
 4. The reader runs the actual dispatcher against committed main reports, checks open PR identities and compares a second remote inventory. At most the immediate successor appears. In the fixture, batch 14 contains 14.001, 14.002, 14.003 and 15.001. Preserve earlier work and use the verified gate's **tested** revision in each recovery packet. This result grants no claim, assignment, annual activation or historical qualification. Every one of the 48 signed handoffs remains independently required.
 

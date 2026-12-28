@@ -19,7 +19,8 @@
       "failed Build Full App (Linux x86_64)",
       "missing dependency review",
       "revoked receipt",
-      "worker C2 from earlier tree"
+      "worker C2 from earlier tree",
+      "unmerged receiving correction"
     ],
     "successor": [
       "14.001",
@@ -51,7 +52,8 @@
       "failed Build Full App (Linux x86_64)",
       "missing dependency review",
       "revoked receipt",
-      "worker C2 from earlier tree"
+      "worker C2 from earlier tree",
+      "unmerged receiving correction"
     ],
     "successor": [
       "14.001",

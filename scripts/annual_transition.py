@@ -625,6 +625,9 @@ def receiving_evidence(snapshot, remote, jobs, recorded):
                 'Require the #216 receiving commit on main')
         parents = validator.git('show', '-s', '--format=%P', commit, cwd=plan.ROOT).split()
         require(len(parents) == 2 and parents[1] == head and reviewed_control(parents[0])
+                and profile(parents[0]) == profile(main)
+                and plan.git_ok('merge-base', '--is-ancestor', SUBMISSION, parents[0])
+                and (profile(main) != COMBINED or plan.git_ok('merge-base', '--is-ancestor', REUSE, parents[0]))
                 and plan.git_ok('diff', '--quiet', head, commit, '--')
                 and plan.git_ok('diff', '--quiet', commit, main, '--', '.', ':!docs/reports'),
                 'Reconcile receiving tree, control or subsequent product changes')
@@ -718,10 +721,14 @@ def received(snapshot, remote, jobs, recorded):
         new = pulls[num]
         fields = ('task', 'branch', 'target') if num in allowed else old.keys()
         require(all(old[k] == new[k] for k in fields), f'Reconcile PR #{num}')
+    require('236' in adopted and profile(remote['main']) == (COMBINED if '235' in adopted else CORRECTION),
+            'Reconcile receiving policy with merged maintenance PRs')
     for num in pulls.keys() - snapshot['pulls'].keys():
         pr = pulls[num]
         require((pr['task'] or '').startswith('ops-') and pr['target'] == 'main'
-                and pr['merged_at'], f'Reconcile additional PR #{num}')
+                and pr['merged_at'] and not pr['draft']
+                and plan.git_ok('merge-base', '--is-ancestor', pr['head'], remote['main']),
+                f'Reconcile additional PR #{num}')
     for branch, sha in snapshot['heads'].items():
         if branch != 'main' and not any(snapshot['pulls'][i]['branch'] == branch for i in allowed | adopted):
             require(heads.get(branch) == sha, f'Reconcile moved branch {branch}')

@@ -133,6 +133,9 @@ jobs:
       - run: python -B docs/reports/ops-planning-2027/scheduling/model.py --check
       - run: python -B docs/reports/ops-planning-2027/scaling/compare.py --check
       - run: python -B docs/reports/ops-planning-2027/scaling/test_compare.py
+      - run: python -B docs/reports/ops-planning-2027/scaling/optimize.py --check
+      - run: python -B docs/reports/ops-planning-2027/scaling/test_optimize.py
+      - run: python -B docs/reports/ops-planning-2027/scaling/pages.py --check
       - run: python -B docs/reports/ops-planning-2027/combined/test_replay.py
       - run: python -B docs/reports/ops-planning-2027/reconstruction/index.py --check
       - run: python -B docs/reports/ops-planning-2027/reconstruction/test_index.py

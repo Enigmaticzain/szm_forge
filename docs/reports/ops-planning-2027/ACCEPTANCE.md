@@ -8,7 +8,7 @@ Run `python3 -B docs/reports/ops-planning-2027/acceptance.py` for the [63 origin
 
 ## Decision on 28 December 2026
 
-**Ready for planning review. Partially complete.** The three blocked requirements concern protected integration, a witnessed installation and sustained throughput. No production activation, live claim, merge, review approval or engineering credit follows from the planning checks. The [machine record](progress.json) lists every ID under `scale_checkpoint.disposition`. The matrix tests compare those lists to the directive and evidence.
+**Ready for planning review. Partially complete.** The three blocked requirements concern protected integration, a witnessed installation and sustained throughput. No production activation, live claim, merge, review approval or engineering credit follows from the planning checks. The [machine record](progress.json) lists every ID under `receiving_checkpoint.disposition`. The matrix tests compare those lists to the directive and evidence.
 
 | Planning disposition | §41 deliverables | §42 acceptance |
 |---|---|---|
@@ -29,6 +29,12 @@ A documented system has a reproducible planning artifact or bounded demonstratio
 | 42.R | Establish 200 actual core accepts per staffed week with all gates and limits. Even the [improved projection](scaling/README.md) falls well short. | Operations analyst and owner |
 
 The original planning implementation gaps now have working tools for [register intake](reconstruction/REGISTER.md), [offline skill replay](replacement/independent.md) and [definition, command and dimensional checks](../../../scripts/test_annual.py). Missing source evidence keeps 41.17 partial. The seven calculation checks are targeted and cannot substitute for the remaining specialist reviews. No owner decision alone can close those reviews.
+
+### Executable closure for all 15 open requirements
+
+Use [the closure manual](closure/README.md). For each open ID, `--show` gives its existing command, owner, outstanding condition and required observations. `--keys` enumerates the exact review population. `--verify` checks a separately pinned evidence export offline. These checks preserve the original requirement, independent review and receiving obligations. No real external export was available for the open rows.
+
+The [maintenance and receiving proofs](legacy/TRANSITION.md) exercise both code combinations without assigning the product or changing its history. The [revised queue costs](scaling/COSTS.md) include owner time, CI, permission refresh and recovery. The [six additional research comparisons](combined/SUPPLEMENT.md) are advisory. None establishes a sustained operating rate or an installed engineering result.
 
 ## Earlier evidence
 

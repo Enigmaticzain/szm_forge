@@ -30,7 +30,7 @@ class AcceptanceTests(unittest.TestCase):
                          (a.GAPS - {'planning implementation'}) | {None})
 
     def test_published_decision_matches_rows(self):
-        checkpoint = json.loads((a.HERE/'progress.json').read_text())['scale_checkpoint']
+        checkpoint = json.loads((a.HERE/'progress.json').read_text())['receiving_checkpoint']
         statuses = ('documented', 'partial', 'blocked')
         decision = {s:[key for key,row in self.matrix.items() if row['current_status']==s] for s in statuses}
         self.assertEqual(checkpoint['disposition'], decision)
