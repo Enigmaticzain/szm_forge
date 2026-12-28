@@ -13,6 +13,7 @@ import unittest
 from unittest.mock import patch
 
 from scripts import plan
+from scripts.test_returns import setUpModule, tearDownModule  # noqa: F401
 
 
 class PlanTests(unittest.TestCase):

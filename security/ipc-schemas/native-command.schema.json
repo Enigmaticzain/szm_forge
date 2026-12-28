@@ -1,0 +1,31 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://szm.example/schemas/native-command.schema.json",
+  "title": "SZM renderer-to-native command envelope",
+  "description": "Bounded message shape accepted by the SZM desktop/webview bridge. Additional properties are rejected so an injected field can never be forwarded to a native handler. Validate with: python3 scripts/security/security_check.py validate-ipc security/ipc-schemas/native-command.schema.json <message.json>",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["type", "id"],
+  "properties": {
+    "type": {
+      "type": "string",
+      "enum": [
+        "project.open",
+        "project.save",
+        "project.export",
+        "cad.import",
+        "cad.mass_properties",
+        "viewer.reset"
+      ]
+    },
+    "id": {
+      "type": "string",
+      "maxLength": 64,
+      "pattern": "^[A-Za-z0-9_-]{1,64}$"
+    },
+    "payload": {
+      "type": "object",
+      "maxProperties": 24
+    }
+  }
+}

@@ -1,0 +1,21 @@
+{
+  "$comment": "Copy to security/models/<asset-name>.json, fill every field from the upstream source page, download the asset into an isolated staging directory, then run: python3 scripts/security/model_registry.py seal security/models/<asset-name>.json <staging-dir> --write",
+  "id": "publisher/model-name",
+  "source": "huggingface",
+  "source_url": "https://huggingface.co/publisher/model-name",
+  "revision": "0000000000000000000000000000000000000000",
+  "license": "apache-2.0",
+  "format": "safetensors",
+  "architecture": ["transformer-encoder"],
+  "permission_class": "read-only-inference",
+  "trust_remote_code": false,
+  "allow_pickle": false,
+  "resource_limits": {"max_ram_gb": 4, "max_file_gb": 2},
+  "files": [],
+  "review": {
+    "status": "pending",
+    "owner": "@Enigmaticzain",
+    "reviewed_on": "",
+    "notes": ""
+  }
+}

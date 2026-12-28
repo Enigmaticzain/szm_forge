@@ -1,5 +1,6 @@
 #include "AssemblyGraph.hpp"
 #include <algorithm>
+#include <cmath>
 #include <iomanip>
 #include <iostream>
 #include <sstream>
@@ -83,6 +84,179 @@ std::string OccurrencePreviewKey(const std::string& familyKey,
     std::string text = "occ|" + familyKey + "|" + occurrence.OccurrenceID + "|" +
                        CanonicalParameters(effective) + "|" + materialID;
     return "fp1-" + Hash64(text);
+}
+
+// --- stable mate reference helpers (17.001) ---------------------------------
+double VectorNorm3(const std::array<double, 3>& value) {
+    return std::sqrt(value[0] * value[0] + value[1] * value[1] + value[2] * value[2]);
+}
+
+bool VectorFinite3(const std::array<double, 3>& value) {
+    return std::isfinite(value[0]) && std::isfinite(value[1]) && std::isfinite(value[2]);
+}
+
+double Dot3(const std::array<double, 3>& a, const std::array<double, 3>& b) {
+    return a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+}
+
+std::array<double, 3> Normalized3(const std::array<double, 3>& value) {
+    const double norm = VectorNorm3(value);
+    if (!std::isfinite(norm) || norm <= 1e-12) return {0.0, 0.0, 0.0};
+    return {value[0] / norm, value[1] / norm, value[2] / norm};
+}
+
+// SZM::Transform stores a column-major 4x4 (translation in [12..14]).
+std::array<double, 3> TransformPoint(const SZM::Transform& transform,
+                                     const std::array<double, 3>& point) {
+    const float* m = transform.matrix;
+    return {
+        m[0] * point[0] + m[4] * point[1] + m[8] * point[2] + m[12],
+        m[1] * point[0] + m[5] * point[1] + m[9] * point[2] + m[13],
+        m[2] * point[0] + m[6] * point[1] + m[10] * point[2] + m[14],
+    };
+}
+
+std::array<double, 3> TransformDirection(const SZM::Transform& transform,
+                                         const std::array<double, 3>& direction) {
+    const float* m = transform.matrix;
+    const std::array<double, 3> rotated = {
+        m[0] * direction[0] + m[4] * direction[1] + m[8] * direction[2],
+        m[1] * direction[0] + m[5] * direction[1] + m[9] * direction[2],
+        m[2] * direction[0] + m[6] * direction[1] + m[10] * direction[2],
+    };
+    const std::array<double, 3> normalized = Normalized3(rotated);
+    return VectorNorm3(normalized) > 0.0 ? normalized : Normalized3(direction);
+}
+
+ResolvedMateSide ResolveMateSide(
+        const FamilyOccurrenceRecord* occurrence,
+        const std::vector<RegeneratedPortCandidate>& candidates,
+        bool hasReference,
+        const MatePortReferenceRecord& reference,
+        const std::string& sideOccurrenceID) {
+    ResolvedMateSide out;
+    const auto unresolved = [&](const std::string& reason, const std::string& message,
+                                std::size_t count = 0) {
+        out.Status = "ambiguous_evidence" == reason ? MateReferenceStatus::Ambiguous
+                                                    : MateReferenceStatus::Unresolved;
+        out.Reason = reason;
+        out.Message = message;
+        out.CandidateCount = count;
+        out.HasCandidate = false;
+        return out;
+    };
+    if (!occurrence) {
+        return unresolved("missing_occurrence",
+                          "mate references unknown occurrence \"" + sideOccurrenceID +
+                          "\"; restore the occurrence or explicitly repoint the mate");
+    }
+    if (!hasReference) {
+        out.Status = MateReferenceStatus::Resolved;
+        out.Reason = "occurrence_only";
+        out.Message = "occurrence-pair mate without an authored feature reference";
+        return out;
+    }
+
+    const auto finishResolved = [&](const RegeneratedPortCandidate& candidate,
+                                    bool diameterChanged) {
+        out.Status = MateReferenceStatus::Resolved;
+        out.Reason = "";
+        out.Message = "authored feature/port reference resolved uniquely";
+        out.HasCandidate = true;
+        out.Candidate = candidate;
+        out.DiameterChanged = diameterChanged;
+        out.CandidateCount = 1;
+        out.WorldOrigin = TransformPoint(occurrence->Transform, candidate.Origin);
+        out.WorldAxis = TransformDirection(occurrence->Transform, candidate.Axis);
+        return out;
+    };
+
+    if (!reference.FeatureID.empty()) {
+        // Semantic resolution first: the authored feature+port must exist in
+        // the regenerated candidates. Geometry is never searched for a
+        // "close enough" substitute.
+        std::vector<const RegeneratedPortCandidate*> matches;
+        bool featurePortSeen = false;
+        for (const auto& candidate : candidates) {
+            if (candidate.FeatureID != reference.FeatureID) continue;
+            if (!reference.PortID.empty() && candidate.PortID != reference.PortID) continue;
+            featurePortSeen = true;
+            if (!reference.DatumID.empty() && candidate.DatumID != reference.DatumID) continue;
+            matches.push_back(&candidate);
+        }
+        if (matches.empty()) {
+            if (featurePortSeen) {
+                return unresolved("datum_mismatch",
+                                  "supporting datum \"" + reference.DatumID +
+                                  "\" does not match regenerated feature \"" +
+                                  reference.FeatureID +
+                                  "\"; restore the datum or repoint the reference");
+            }
+            return unresolved("feature_deleted",
+                              "feature \"" + reference.FeatureID + "\" (port \"" +
+                              reference.PortID + "\") is not present on occurrence \"" +
+                              sideOccurrenceID +
+                              "\" after regeneration; restore it or explicitly "
+                              "repoint the mate — the original selection is preserved");
+        }
+        if (matches.size() > 1) {
+            return unresolved("ambiguous_evidence",
+                              std::to_string(matches.size()) +
+                              " regenerated candidates match feature \"" +
+                              reference.FeatureID + "\" on occurrence \"" +
+                              sideOccurrenceID +
+                              "\"; the mate needs explicit repair — no nearest candidate was selected",
+                              matches.size());
+        }
+        const RegeneratedPortCandidate& candidate = *matches[0];
+        if (reference.HasExpectedAxis &&
+            Dot3(Normalized3(candidate.Axis), Normalized3(reference.ExpectedAxis)) < 1.0 - 1e-9) {
+            return unresolved("evidence_mismatch",
+                              "regenerated axis for feature \"" + reference.FeatureID +
+                              "\" does not match the authored expected axis; "
+                              "restore the feature orientation or repoint the mate");
+        }
+        bool diameterChanged = false;
+        if (reference.HasExpectedDiameter && candidate.HasDiameter) {
+            diameterChanged = std::abs(candidate.Diameter - reference.ExpectedDiameter) > 1e-9;
+        }
+        return finishResolved(candidate, diameterChanged);
+    }
+
+    // Legacy evidence-only reference: exact port/datum/axis/diameter filters.
+    // Several survivors are ambiguous; zero survivors are unresolved. No
+    // distance ranking is ever applied.
+    std::vector<const RegeneratedPortCandidate*> matches;
+    for (const auto& candidate : candidates) {
+        if (!reference.PortID.empty() && candidate.PortID != reference.PortID) continue;
+        if (!reference.DatumID.empty() && candidate.DatumID != reference.DatumID) continue;
+        if (reference.HasExpectedAxis &&
+            Dot3(Normalized3(candidate.Axis), Normalized3(reference.ExpectedAxis)) < 1.0 - 1e-9) {
+            continue;
+        }
+        if (reference.HasExpectedDiameter &&
+            (!candidate.HasDiameter ||
+             std::abs(candidate.Diameter - reference.ExpectedDiameter) > 1e-9)) {
+            continue;
+        }
+        matches.push_back(&candidate);
+    }
+    if (matches.empty()) {
+        return unresolved("evidence_not_found",
+                          "no regenerated port on occurrence \"" + sideOccurrenceID +
+                          "\" matches the authored evidence; restore the feature "
+                          "or explicitly repoint the reference");
+    }
+    if (matches.size() > 1) {
+        return unresolved("ambiguous_evidence",
+                          std::to_string(matches.size()) +
+                          " regenerated candidates match the authored evidence on occurrence \"" +
+                          sideOccurrenceID +
+                          "\"; add a stable feature ID or expected diameter/axis — "
+                          "no nearest candidate was selected",
+                          matches.size());
+    }
+    return finishResolved(*matches[0], false);
 }
 
 } // namespace
@@ -528,6 +702,192 @@ std::size_t AssemblyGraphManager::OccurrenceCount(const std::string& familyID) c
         if (occurrence.FamilyID == familyID) ++count;
     }
     return count;
+}
+
+// ============================ stable mate references (17.001) =================
+
+namespace {
+
+void NormaliseMateReference(MatePortReferenceRecord& reference,
+                            const std::string& sideOccurrenceID,
+                            const std::string& sideName) {
+    if (reference.OccurrenceID.empty()) {
+        reference.OccurrenceID = sideOccurrenceID;
+    }
+    if (reference.OccurrenceID != sideOccurrenceID) {
+        throw std::invalid_argument("[SZM Assembly] RegisterMateReference: reference_" +
+                                    sideName + ".OccurrenceID \"" + reference.OccurrenceID +
+                                    "\" disagrees with its side occurrence \"" +
+                                    sideOccurrenceID + "\".");
+    }
+    if (reference.PortID.empty()) {
+        reference.PortID = "wall";
+    }
+    if (!reference.FaceRef.empty()) {
+        const std::size_t slash = reference.FaceRef.find('/');
+        const std::string faceFeature = reference.FaceRef.substr(0, slash);
+        const std::string facePort = slash == std::string::npos
+                                         ? std::string{}
+                                         : reference.FaceRef.substr(slash + 1);
+        if (faceFeature.empty() || facePort.find('/') != std::string::npos) {
+            throw std::invalid_argument("[SZM Assembly] RegisterMateReference: faceRef \"" +
+                                        reference.FaceRef +
+                                        "\" must be \"<feature>/<port>\".");
+        }
+        if (!reference.FeatureID.empty() && reference.FeatureID != faceFeature) {
+            throw std::invalid_argument("[SZM Assembly] RegisterMateReference: faceRef feature \"" +
+                                        faceFeature + "\" disagrees with featureID \"" +
+                                        reference.FeatureID + "\".");
+        }
+        reference.FeatureID = faceFeature;
+        if (!facePort.empty()) {
+            reference.PortID = facePort;
+        }
+    }
+    if (reference.HasExpectedAxis) {
+        const double norm = VectorNorm3(reference.ExpectedAxis);
+        if (!VectorFinite3(reference.ExpectedAxis) || !std::isfinite(norm) || norm <= 1e-12) {
+            throw std::invalid_argument("[SZM Assembly] RegisterMateReference: expected axis "
+                                        "must be a finite non-zero direction.");
+        }
+    }
+    if (reference.HasExpectedDiameter &&
+        (!std::isfinite(reference.ExpectedDiameter) || reference.ExpectedDiameter <= 0.0)) {
+        throw std::invalid_argument("[SZM Assembly] RegisterMateReference: expected diameter "
+                                    "must be finite and positive.");
+    }
+}
+
+} // namespace
+
+void AssemblyGraphManager::RegisterMateReference(MateReferenceRecord record) {
+    if (record.MateID.empty()) {
+        throw std::invalid_argument("[SZM Assembly] RegisterMateReference: mate ID must not be empty.");
+    }
+    if (m_MateReferences.find(record.MateID) != m_MateReferences.end()) {
+        throw std::runtime_error("[SZM Assembly] RegisterMateReference: duplicate persisted mate ID.");
+    }
+    if (record.OccurrenceA.empty() || record.OccurrenceB.empty()) {
+        throw std::invalid_argument("[SZM Assembly] RegisterMateReference: both occurrence IDs "
+                                    "must not be empty.");
+    }
+    if (record.OccurrenceA == record.OccurrenceB) {
+        throw std::invalid_argument("[SZM Assembly] RegisterMateReference: a mate needs two "
+                                    "different occurrences.");
+    }
+    if (record.HasReferenceA) {
+        NormaliseMateReference(record.ReferenceA, record.OccurrenceA, "a");
+    }
+    if (record.HasReferenceB) {
+        NormaliseMateReference(record.ReferenceB, record.OccurrenceB, "b");
+    }
+    m_MateReferences[record.MateID] = std::move(record);
+}
+
+const MateReferenceRecord* AssemblyGraphManager::FindMateReference(const std::string& mateID) const {
+    const auto it = m_MateReferences.find(mateID);
+    return it == m_MateReferences.end() ? nullptr : &it->second;
+}
+
+void AssemblyGraphManager::SetRegeneratedPortCandidates(
+        const std::string& occurrenceID,
+        std::vector<RegeneratedPortCandidate> candidates) {
+    if (m_Occurrences.find(occurrenceID) == m_Occurrences.end()) {
+        throw std::runtime_error("[SZM Assembly] SetRegeneratedPortCandidates: unknown "
+                                 "persisted occurrence ID \"" + occurrenceID + "\".");
+    }
+    for (auto& candidate : candidates) {
+        if (candidate.OccurrenceID.empty()) {
+            candidate.OccurrenceID = occurrenceID;
+        }
+        if (candidate.OccurrenceID != occurrenceID) {
+            throw std::invalid_argument("[SZM Assembly] SetRegeneratedPortCandidates: candidate "
+                                        "occurrence \"" + candidate.OccurrenceID +
+                                        "\" disagrees with target \"" + occurrenceID + "\".");
+        }
+        if (!VectorFinite3(candidate.Origin) || !VectorFinite3(candidate.Axis) ||
+            VectorNorm3(candidate.Axis) <= 1e-12) {
+            throw std::invalid_argument("[SZM Assembly] SetRegeneratedPortCandidates: candidate "
+                                        "origin/axis must be finite with a non-zero axis.");
+        }
+    }
+    m_RegeneratedPorts[occurrenceID] = std::move(candidates);
+}
+
+ResolvedMate AssemblyGraphManager::ResolveMateReference(const std::string& mateID) const {
+    const auto it = m_MateReferences.find(mateID);
+    if (it == m_MateReferences.end()) {
+        throw std::runtime_error("[SZM Assembly] ResolveMateReference: unknown persisted mate ID \"" +
+                                 mateID + "\".");
+    }
+    const MateReferenceRecord& record = it->second;
+    const auto findOccurrence = [&](const std::string& occurrenceID) {
+        const auto found = m_Occurrences.find(occurrenceID);
+        return found == m_Occurrences.end() ? nullptr : &found->second;
+    };
+    const auto findCandidates = [&](const std::string& occurrenceID) ->
+            const std::vector<RegeneratedPortCandidate>& {
+        static const std::vector<RegeneratedPortCandidate> kEmpty;
+        const auto found = m_RegeneratedPorts.find(occurrenceID);
+        return found == m_RegeneratedPorts.end() ? kEmpty : found->second;
+    };
+
+    ResolvedMate resolved;
+    resolved.MateID = record.MateID;
+    resolved.SideA = ResolveMateSide(findOccurrence(record.OccurrenceA),
+                                     findCandidates(record.OccurrenceA),
+                                     record.HasReferenceA, record.ReferenceA,
+                                     record.OccurrenceA);
+    resolved.SideB = ResolveMateSide(findOccurrence(record.OccurrenceB),
+                                     findCandidates(record.OccurrenceB),
+                                     record.HasReferenceB, record.ReferenceB,
+                                     record.OccurrenceB);
+
+    const ResolvedMateSide* firstProblem = nullptr;
+    bool anyAmbiguous = false;
+    for (const ResolvedMateSide* side : {&resolved.SideA, &resolved.SideB}) {
+        if (side->Status == MateReferenceStatus::Ambiguous) anyAmbiguous = true;
+        if (!firstProblem && side->Status != MateReferenceStatus::Resolved) {
+            firstProblem = side;
+        }
+    }
+    if (firstProblem && firstProblem->Status == MateReferenceStatus::Unresolved) {
+        resolved.Status = MateReferenceStatus::Unresolved;
+    } else if (anyAmbiguous) {
+        resolved.Status = MateReferenceStatus::Ambiguous;
+        if (!firstProblem) firstProblem = &resolved.SideA;
+    } else if (record.HasReferenceA || record.HasReferenceB) {
+        resolved.Status = MateReferenceStatus::Resolved;
+    } else {
+        resolved.Status = MateReferenceStatus::LegacyValid;
+    }
+    if (resolved.Status == MateReferenceStatus::Unresolved ||
+        resolved.Status == MateReferenceStatus::Ambiguous) {
+        const ResolvedMateSide* problem = firstProblem;
+        if (!problem || problem->Status == MateReferenceStatus::Resolved) {
+            problem = resolved.SideA.Status != MateReferenceStatus::Resolved
+                          ? &resolved.SideA : &resolved.SideB;
+        }
+        resolved.Reason = problem->Reason;
+        resolved.Message = problem->Message;
+    }
+    return resolved;
+}
+
+std::vector<ResolvedMate> AssemblyGraphManager::ResolveAllMateReferences() const {
+    std::vector<std::string> ids;
+    ids.reserve(m_MateReferences.size());
+    for (const auto& [mateID, record] : m_MateReferences) {
+        (void)record;
+        ids.push_back(mateID);
+    }
+    std::sort(ids.begin(), ids.end());
+    std::vector<ResolvedMate> resolved;
+    resolved.reserve(ids.size());
+    for (const auto& mateID : ids) {
+        resolved.push_back(ResolveMateReference(mateID));
+    }
+    return resolved;
 }
 
 } // namespace SZM::Assembly

@@ -1,0 +1,27 @@
+{
+  "$comment": "Proposed classic branch protection for main. NOT APPLIED by this branch: applying it is an owner-only action (see docs/security/ADMIN_SETUP_CHECKLIST.md). Validate with: gh api --method PUT repos/{owner}/{repo}/branches/main/protection --input security/branch-protection/main-branch-protection.json",
+  "required_status_checks": {
+    "strict": true,
+    "contexts": [
+      "Repository security policy",
+      "Security regression tests",
+      "Dependency review (pull requests)"
+    ]
+  },
+  "enforce_admins": false,
+  "required_pull_request_reviews": {
+    "dismissal_restrictions": {},
+    "dismiss_stale_reviews": true,
+    "require_code_owner_reviews": false,
+    "required_approving_review_count": 0,
+    "require_last_push_approval": false
+  },
+  "restrictions": null,
+  "required_linear_history": false,
+  "allow_force_pushes": false,
+  "allow_deletions": false,
+  "block_creations": false,
+  "required_conversation_resolution": true,
+  "lock_branch": false,
+  "allow_fork_syncing": true
+}

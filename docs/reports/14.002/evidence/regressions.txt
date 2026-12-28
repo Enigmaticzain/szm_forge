@@ -1,0 +1,22 @@
+$ g++ -std=c++20 -I src tests/test_assembly_world_bounds.cpp -o /tmp/t_wb && /tmp/t_wb
+[018] world-frame assembly bounds
+[018] all world-frame bounds checks passed
+
+$ g++ -std=c++20 -I src -I "codes/code 7/src/3rdParty/json/single_include" src/Mechanical/{Ports,Compatibility,Json,Library}.cpp tests/test_mechanical_library.cpp -o /tmp/t_mech && /tmp/t_mech
+[11] library integrity and traceability
+=== 425 checks, 0 failures ===
+
+$ g++ -std=c++20 -Wall -Wextra -I src src/Assembly/AssemblyGraph.cpp src/Data/SceneGraph.cpp src/Mechanical/Library.cpp src/Mechanical/Ports.cpp src/Mechanical/Compatibility.cpp tests/test_assembly_family_occurrence.cpp -o /tmp/t_fam && /tmp/t_fam
+41 checks, 0 failures
+
+$ g++ -std=c++20 -Wall -Wextra -I src -I "codes/code 4/examples/ThirdPartyLibs" src/Assembly/KinematicSolver.cpp tests/test_kinematic_solver_phase02.cpp -o /tmp/t_kin && /tmp/t_kin
+Converged: YES
+Active DOF: 3
+=== Phase 02 Verification Complete ===
+
+$ for f in tests/assembly/5.002/probes/*.cpp; do g++ -std=c++20 -I src -I "codes/code 4/examples/ThirdPartyLibs" -fsyntax-only "$f"; done
+ok tests/assembly/5.002/probes/assembly_graph_atomicity_probe.cpp
+ok tests/assembly/5.002/probes/attachment_manager_probe.cpp
+ok tests/assembly/5.002/probes/concentric_rank_probe.cpp
+ok tests/assembly/5.002/probes/two_plate_mate_probe.cpp
+ok tests/assembly/5.002/probes/two_plate_port_frame_probe.cpp

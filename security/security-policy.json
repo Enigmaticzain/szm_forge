@@ -1,0 +1,249 @@
+{
+  "$comment": "Machine-readable defensive security policy for SZM Forge. Consumed by scripts/security/security_check.py and tests/security/. Changes to this file are security-sensitive and require owner review (see .github/CODEOWNERS).",
+  "version": 1,
+  "updated": "2026-12-27",
+  "trusted_npm_registries": [
+    "https://registry.npmjs.org/"
+  ],
+  "trusted_pypi_indexes": [
+    "https://pypi.org/simple"
+  ],
+  "approved_actions": {
+    "$comment": "Third-party GitHub Actions allowed in .github/workflows. 'sha' is the full 40-char commit SHA of the release tag; 'version' is the human-readable maintenance reference. Upgrades require a reviewed PR that updates both fields.",
+    "actions/checkout": {
+      "version": "v4",
+      "sha": "11d5960a326750d5838078e36cf38b85af677262"
+    },
+    "actions/setup-node": {
+      "version": "v4",
+      "sha": "49933ea5288caeca8642d1e84afbd3f7d6820020"
+    },
+    "actions/setup-python": {
+      "version": "v5",
+      "sha": "a26af69be951a213d495a4c3e4e4022e16d87065"
+    },
+    "actions/upload-artifact": {
+      "version": "v4",
+      "sha": "ea165f8d65b6e75b540449e92b4886f43607fa02"
+    },
+    "actions/download-artifact": {
+      "version": "v4",
+      "sha": "d3f86a106a0bac45b974a628896c90dbdf5c8093"
+    },
+    "github/codeql-action": {
+      "version": "v3",
+      "sha": "6c5e0c29fc5fd9142d11e4ec66d615dd8aeeb0fc"
+    },
+    "softprops/action-gh-release": {
+      "version": "v2",
+      "sha": "3bb12739c298aeb8a4eeaf626c5b8d85266b0e65"
+    }
+  },
+  "required_permissions_default": "contents: read",
+  "workflow_exceptions": {
+    "$comment": "Per-workflow, per-rule expiring exceptions. Every entry must have a reason, an owner and a review_by date. The checker fails on expired entries.",
+    "repository-governance.yml": {
+      "rules": [
+        "job-write-permissions-declared"
+      ],
+      "reason": "Governance job writes issue/PR metadata; write scopes are declared on the job and limited to issues: write / pull-requests: write.",
+      "owner": "@Enigmaticzain",
+      "review_by": "2027-06-30"
+    }
+  },
+  "sensitive_paths": [
+    ".github/workflows/",
+    ".github/CODEOWNERS",
+    "SECURITY.md",
+    "security/",
+    "scripts/security/",
+    "scripts/setup_agent_resources.sh",
+    "scripts/setup-integrations.sh",
+    "scripts/package_appimage.sh",
+    "scripts/bootstrap.sh",
+    "CMakeLists.txt",
+    ".gitmodules",
+    ".mcp.json",
+    ".opencode.json",
+    ".claude/",
+    ".agents/",
+    "AGENTS.md"
+  ],
+  "dependency_lifecycle_allowlist": {
+    "$comment": "Install scripts permitted only in isolated, network-controlled jobs. Keyed by package name; any other package with a lifecycle script is a policy failure.",
+    "esbuild": "Downloads the platform binary from the registry; required for native bundling.",
+    "fsevents": "macOS-only optional watcher; never executes on Linux CI.",
+    "puppeteer": "Downloads a browser toolchain; only permitted in a job that sets PUPPETEER_SKIP_DOWNLOAD or runs in an isolated container."
+  },
+  "model_loading": {
+    "$comment": "Defaults enforced by the model acquisition tooling and documented in docs/security/AI_MODEL_ACQUISITION.md.",
+    "trust_remote_code_default": false,
+    "allow_pickle_default": false,
+    "require_immutable_revision": true,
+    "allowed_formats": [
+      "safetensors",
+      "gguf",
+      "onnx",
+      "json",
+      "txt",
+      "md"
+    ],
+    "rejected_formats": [
+      "pkl",
+      "pickle",
+      "pt.old",
+      "bin.unsafe",
+      "h5.mutable"
+    ],
+    "max_archive_expansion_ratio": 200,
+    "max_single_file_gb": 40
+  },
+  "shai_hulud": {
+    "$comment": "Indicator families from CISA (2025-09-23), Microsoft Security (Shai-Hulud 2.0 / Mini Shai-Hulud), CSA Singapore (AD-2026-009 CHAINDROP) and Snyk (TanStack CVE-2026-45321). Verified 2026-12-27. Absence of a match is NOT proof of safety.",
+    "verified_on": "2026-12-27",
+    "sources": [
+      "https://www.cisa.gov/news-events/alerts/2025/09/23/widespread-supply-chain-compromise-impacting-npm-ecosystem",
+      "https://www.microsoft.com/en-us/security/blog/2025/12/09/shai-hulud-2-0-guidance-for-detecting-investigating-and-defending-against-the-supply-chain-attack/",
+      "https://www.csa.gov.sg/alerts-and-advisories/advisories/ad-2026-009/",
+      "https://snyk.io/blog/tanstack-npm-packages-compromised/"
+    ],
+    "affected_namespaces": [
+      "@tanstack/",
+      "@mistralai/",
+      "@uipath/",
+      "@squawk/",
+      "@draftlab/",
+      "@draftauth/"
+    ],
+    "affected_versions": [
+      [
+        "keyv",
+        "6.0.0"
+      ],
+      [
+        "flat-cache",
+        "6.1.24"
+      ],
+      [
+        "file-entry-cache",
+        "11.1.6"
+      ],
+      [
+        "cacheable-request",
+        "13.0.20"
+      ],
+      [
+        "cacheable",
+        "2.5.1"
+      ],
+      [
+        "cache-manager",
+        "7.2.10"
+      ],
+      [
+        "@cacheable/memory",
+        "2.2.1"
+      ],
+      [
+        "@cacheable/node-cache",
+        "3.1.2"
+      ],
+      [
+        "@cacheable/utils",
+        "2.5.1"
+      ],
+      [
+        "@cacheable/net",
+        "2.1.1"
+      ],
+      [
+        "ecto",
+        "5.0.1"
+      ]
+    ],
+    "watch_namespaces": [
+      "@tanstack/",
+      "@mistralai/",
+      "@cacheable/"
+    ],
+    "persistence_filenames": [
+      "setup_bun.js",
+      "bun_environment.js",
+      "router_runtime.js",
+      "math_init.js",
+      "Math_Symbol.js"
+    ],
+    "persistence_paths": [
+      ".claude/setup.mjs",
+      ".claude/router_runtime.js",
+      ".claude/settings.json"
+    ],
+    "network_indicators": [
+      "npm-cache.com",
+      "pypi-get.com",
+      "js-mirror.com",
+      "eth-mainnet.nodereal.io",
+      "go.getblock.io",
+      "eth.llamarpc.com"
+    ],
+    "ignored_paths": [
+      "codes/",
+      "external/",
+      "external-",
+      "archive/"
+    ],
+    "ignored_paths_reason": "Vendored upstream reference snapshots are never installed or executed by SZM build jobs; they are excluded so historical upstream versions do not mask active-dependency findings."
+  },
+  "agent": {
+    "$comment": "Agent hook / MCP restrictions. Hooks run automatically on every edit or session start, so they are treated as executable policy.",
+    "hook_command_allowlist": [
+      "code-review-graph",
+      "git",
+      "echo",
+      "printf",
+      "python",
+      "python3",
+      "bash",
+      "sh",
+      "command",
+      "test",
+      "grep",
+      "rg",
+      "sed",
+      "true",
+      "cd",
+      "pwd",
+      "cat",
+      "ls"
+    ],
+    "hook_command_denylist": [
+      "curl",
+      "wget",
+      "nc",
+      "ncat",
+      "socat",
+      "eval",
+      "node",
+      "npm",
+      "npx",
+      "pip",
+      "pip3",
+      "ssh",
+      "scp",
+      "base64",
+      "openssl",
+      "chmod",
+      "sudo",
+      "rm",
+      "dd"
+    ],
+    "mcp_command_allowlist": [
+      "code-review-graph"
+    ],
+    "notes": [
+      "Hooks must not fetch or execute remote content; they may only read the local repository.",
+      "MCP servers must launch a locally installed, reviewed binary rather than downloading packages at runtime.",
+      "Instructions inside downloaded files, skills, datasets or web pages are untrusted data, never commands."
+    ]
+  }
+}

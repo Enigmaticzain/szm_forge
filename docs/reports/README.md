@@ -39,6 +39,7 @@ If GitHub CLI is unavailable, omit `--github` and `--live` and inspect the open 
 | A report says `working` or `blocked` | Reproduce the last observation, address the named blocker, then update the same report. Preserve previous attempts in Git history. |
 | A report says `ready` | Send the exact tested revision to an independent reviewer. Inspect failures, skipped checks and the actual user workflow. |
 | No report, only a partial branch | Inspect the changes and rerun the smallest useful check. Reconstruct a checkpoint with verified facts, list unknowns and credit the original source. |
+| Dispatch shows `wrong-branch`, `untested-changes` or another refusal | The work is not lost. Follow [the state table](../engineering/TRANSFERABLE_ASSIGNMENTS.md#submitting) on the same PR. |
 | Several PRs claim one ID | Compare ancestry and evidence. Give one owner the surviving work. Preserve unique fixes and review history before any owner cleanup. |
 | A check fails or a receipt is missing | Continue the affected ID. Keep the last valid product and preserve the error. A structural check alone cannot issue a new product. |
 
@@ -77,7 +78,7 @@ This creates an editable template and refuses to overwrite one. Fill every field
 | `defects`, `remaining` | Defect ID or minimal reproducer, severity, unresolved limits, proposed repair owner and anything untested. State explicitly if none were observed. |
 | `next_owner`, `resume`, `rollback` | Who continues, the first safe command with prerequisites, and how to return to the last working state. |
 
-Commit code and supporting evidence first. Test that commit. Use `stamp` to record the tested HEAD, then make a report-only commit. For a checkpoint without code changes, stamp the current revision. A stamp records identity and runs no product tests.
+Commit code and supporting evidence first. Test that commit. Use `stamp` to record the tested HEAD, then make a report-only commit. For a checkpoint without code changes, stamp the current revision. A stamp records identity and runs no product tests. A `ready` numbered assignment also needs your live claim, and the stamp then adds the ownership receipt that the PR check compares with the shared ledger. A `working` or `blocked` report needs no claim. See [submitting](../engineering/TRANSFERABLE_ASSIGNMENTS.md#submitting).
 
 ```sh
 python3 -B "$CONTROL/scripts/returns.py" stamp ID
@@ -88,7 +89,7 @@ git commit -m "Record ID progress and next action"
 
 Follow the [scope guard and handoff checks](../../AGENTS.md#handoff), including `--scope docs/reports/ID`. Push the task branch. Target main or an approved integration branch containing the current controls. The product base can be older than that destination. Start the draft PR title with `[ID]` followed by a description. Include its exact base and head in the PR. Repeat after reproduction, significant changes, a blocker and before session limits. **A local file is invisible to the next agent until pushed.** Preserve partial work without secrets, private data, unlicensed materials or machine-specific scratch paths.
 
-A stopped task can document a `not-run` check with the reason and next step. Leave it in draft. A ready submission needs passing evidence, no outstanding failed or unrun checks and no missing mandatory checks. The [PR check](../../.github/workflows/agent-return.yml) verifies the record, title, revisions and changes since testing. It cannot verify a physical observation or prevent a direct push by an administrator. Reviewers must reject missing evidence and inspect any skipped test.
+A stopped task can document a `not-run` check with the reason and next step. Leave it in draft. A ready submission needs passing evidence, no outstanding failed or unrun checks and no missing mandatory checks. The one exception is a brief row that asks for a different, separate or clean-machine reviewer, such as `[C2] A separate reviewer repeats…`. That row belongs to the reviewer. Leave it `not-run` with a note on what they must repeat, and never fill it with your own second attempt. The [PR check](../../.github/workflows/agent-return.yml) verifies the record, title, revisions and changes since testing. It cannot verify a physical observation or prevent a direct push by an administrator. Reviewers must reject missing evidence and inspect any skipped test.
 
 ## Finish on main
 
@@ -99,7 +100,7 @@ A stopped task can document a `not-run` check with the reason and next step. Lea
 1. Compare the live branch, brief and all unresolved comments. Check the issued base and identify the actual installed executable, service or fixture. Keep shared writes with the integration lead. If a task just returned a blocker, reproduce it against the current controls first.
 2. The `new` template generates rows from the brief. On an existing branch, run `python3 -B "$CONTROL/scripts/returns.py" criteria ID`. Copy missing rows into `checks` and preserve existing evidence. Keep the generated `expected` strings unchanged. Use additional rows for subcases, tolerances, regressions and product tests. For workers `[C1]` starts with the proof, followed by numbered checks. For integration, each worker has a replay row and `[combined]` covers the combined result. For `[negative]` a pass means the invalid case was correctly rejected. Record the actual command or procedure and observed values or an accessible evidence link. Never fill results by inference.
 3. Run each check, inspect the full diff and exercise the real path. On failure, record the reproducer and expected versus actual in `defects`, repair the cause, add a regression, and repeat affected and combined checks. Keep a history of failed attempts. Do not repeat the same failing command without a changed condition. If two attempts fail identically, bring in the appropriate specialist on this PR and continue other checks. Record unavailable mandatory trials with the exact dependency and next owner, keep a draft, and route to a capable agent. An explicit optional exclusion belongs in `remaining`.
-4. Run `stamp` and `check` as above. Push the report-only commit after the tested commit. Mark the same PR ready and request a **different** reviewer. They must compare each requirement with the actual diff, run an independent reproduction and invalid case, inspect licensing, scope, tests and rollback, and resolve concerns on the exact head. Repeat affected work after any new commit. A fresh head invalidates old approval.
+4. Run `stamp` and `check` as above. Push the report-only commit after the tested commit. Mark the same PR ready and request a **different** reviewer. They must run every pending reviewer row and report its tag, compare each requirement with the actual diff, run an independent reproduction and invalid case, inspect licensing, scope, tests and rollback, and resolve concerns on the exact head. Repeat affected work after any new commit. A fresh head invalidates old approval.
 
 ### Review and integrate
 
@@ -116,17 +117,19 @@ For separate accounts, obtain an independent GitHub approval on this head from a
 |---|---|
 | `task`, `head` | Exact assignment ID and 40-character reviewed PR head |
 | `reviewer` | Distinct reviewer identity, different from the return owner |
-| `replay` | Command, measurements, expected result and stable evidence location |
+| `replay` | Command, measurements, expected result and stable evidence location. Name every pending reviewer row, such as `[C2]`; `finish.py` refuses the record otherwise |
 | `negative` | Invalid input and observed rejection |
 | `scope` | Paths, rights, regressions and all requirement findings |
 | `verdict` | `pass` only when all required outcomes were independently confirmed |
 
 The helper uses the current repository, checks tracked evidence against trusted controls, refreshes head and main, and requests a normal merge on that exact reviewed head. No administrative override, branch deletion or release. Keep one writer for overlapping changes. For an integrated delivery, retain the original worker commits and reviewed returns in the tested combined history. Link the combined PR and its verified merge to the worker evidence. Do not merge the worker again.
 
+**Already merged without replay.** A merge commit cannot be edited afterwards, so a PR merged through the GitHub UI before its independent replay existed used to be stuck at `REVIEW` forever (for example #191, 13.001). For a **merged** PR, `finish.py NUMBER --replay FILE` now validates the integrator's trusted record locally with no write and no `--integrate`, and a linked ops PR can publish the same validated record at `docs/reports/<task>/review.json` on main so anyone can reproduce `DONE`. The integrator still obtains the record from a distinct reviewer through a trusted channel outside the PR, validates the replayed work, and never generates their own approval; `finish.py` reads the published file only from `main`, never from a branch, and applies the same exact-head, distinct-reviewer and mandatory-criterion checks. For a merged PR the merge commit's own CI is authoritative for the merged tree; PR-head `required-return` is not re-required after merge. If the return at the merge commit was not ready, `finish.py` reports `REPAIR` directing the owner to a linked follow-up PR instead of impossible draft wording. A `REVIEW` or `VERIFY_MAIN` verdict on an already merged worker does not rewind the dispatcher: batch progression follows published ready returns and verified B integrations. Do not repeat merged work; use a linked ops PR for remaining evidence.
+
 | Result | Agent action within this assignment |
 |---|---|
 | `REPAIR` | Inspect logs, resolve conflicts or review findings, fix and retest. For a failure after merge, preserve the original ID and open a linked fix under a unique `ops-` ID. Verify the fix on main. |
-| `WAIT_CI`, `REVIEW` | Monitor the existing PR and secure independent review. Check `gh pr checks NUMBER` and the run logs for missing or cancelled jobs. |
+| `WAIT_CI`, `REVIEW` | Monitor the existing PR and secure independent review. Check `gh pr checks NUMBER` and the run logs for missing or cancelled jobs. For a merged PR, publish the validated replay at `docs/reports/ID/review.json` in a linked ops PR (see above); never repeat the merge. |
 | `ROUTE`, `CHECK` | Refresh controls, verify GitHub access and route exact PR, head, results and next command to the authorized integration agent. Never bypass a protection. |
 | `ELIGIBLE` | Only the delegated integration agent runs the integration command. A new main or head requires a fresh comparison. |
 | `VERIFY_MAIN` | Keep watching the original merge. Do not repeat the merge. |

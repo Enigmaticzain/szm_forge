@@ -3093,3 +3093,242 @@ def m8_trace_records():
         "washer": part("DIN 125A (edition unverified)",
                        dict(zip(("bore", "outside_diameter", "thickness"), WASHER_125A["M8"]))),
     }
+
+
+# ---------------------------------------------------------------------------
+# Offline searchable catalogue — assignment 21.001
+#
+# The offline picker must "select precise, buildable variants quickly even
+# when the machine has no network". This section turns the same CATALOG
+# dimension tables the builder reads into flat *variant records* — one row per
+# selectable option of every select parameter — so a SQLite FTS5 index can be
+# built once (cold) and queried offline. Nothing here keeps a second size
+# table: the records are generated from the option lists the builder validates
+# against, so an advertised variant is buildable by construction (verified by
+# the catalogue-to-build contract sweep in ``main.catalog_contract``).
+#
+# A variant carries normalized *family / unit / designation / diameter / pitch
+# / material* keys so a query for "M8 × 1.25" filters out the same-diameter
+# fine-pitch "M8x1" record (exact pitch, never a silent substitution). The
+# closest-size idea from FreeCAD_FastenersWB ``FindClosest`` is reused as an
+# *explicit suggestion* only: when an exact pitch is missing we surface the
+# same-diameter alternatives rather than substituting one.
+# ---------------------------------------------------------------------------
+
+_CATALOGUE_UNIT = "mm"  # the whole catalogue is expressed in millimetres
+
+
+def _variant_family(spec_kind: str, param_key: str, value: str) -> str:
+    """Normalized family key for a selectable option.
+
+    Keeps the search/filter vocabulary stable regardless of the human label:
+    thread sizes collapse to ``metric_thread``/``inch_thread``, fastener
+    property classes to ``fastener_grade``, gear/chain/belt selects to their
+    family, bearings to ``bearing``, profiles to ``profile``, and anything
+    else to ``component``.
+    """
+    key = str(value).strip().upper()
+    if param_key in {"size", "designation"} and key.startswith("M"):
+        return "metric_thread"
+    if param_key in {"size", "designation"} and ("-" in key or "/" in key):
+        return "inch_thread"
+    if param_key == "prop_class":
+        return "fastener_grade"
+    if param_key in {"module"}:
+        return "gear_module"
+    if param_key == "chain":
+        return "chain"
+    if param_key == "system":
+        return "belt_system"
+    if param_key == "section":
+        return "profile"
+    if spec_kind == "bearing":
+        return "bearing"
+    if spec_kind in {"gear", "gear_pair"}:
+        return "gear"
+    if spec_kind == "sprocket":
+        return "sprocket"
+    if spec_kind == "pulley":
+        return "pulley"
+    if spec_kind == "spring":
+        return "spring"
+    if spec_kind == "shaft":
+        return "shaft"
+    if spec_kind == "profile" or spec_kind == "tslot":
+        return "profile"
+    return "component"
+
+
+def _designation_and_thread(spec_kind: str, param_key: str, value: str):
+    """Return ``(designation, diameter_mm, pitch_mm)`` for a variant value.
+
+    Thread-like designations are parsed with the same ``thread_diameter_pitch``
+    the builder uses so the index and the builder agree on diameter/pitch.
+    Non-thread values get ``designation == value`` and no numeric thread keys.
+    """
+    text = str(value).strip()
+    dia = pitch = None
+    # Thread designations appear as the ``size``/``designation`` param of a
+    # fastener/thread/bearing family, or any value that looks like M… / inch.
+    looks_thread = param_key in {"size", "designation"} or (
+        "M" in text.upper()[:2] and re.match(r"M\d", text, re.IGNORECASE) is not None)
+    if looks_thread:
+        try:
+            dia, pitch = thread_diameter_pitch(text)
+        except Exception:  # noqa: BLE001 — non-thread values fall through
+            dia = pitch = None
+    return text, dia, pitch
+
+
+def _variant_grade(param_key: str, value: str):
+    """Material/grade key where the catalogue actually carries one.
+
+    Fastener property classes are the closest thing the part catalogue has to
+    a material/grade key; everything else records ``None`` honestly rather than
+    inventing a material (materials live in the separate materials library).
+    """
+    if param_key == "prop_class" and str(value) in BOLT_CLASS:
+        return str(value)
+    return None
+
+
+def _variant_search_text(part, label, source, param_key, value, family,
+                          designation, dia, pitch, grade) -> str:
+    """Tokenized searchable text for one variant.
+
+    Lowercased concatenation of every indexable surface. The dotted pitch is
+    kept intact as a token fragment; precise pitch filtering is done on the
+    structured ``pitch_mm`` column, not on FTS tokens, so "1.25" never splits
+    into "1"/"25" for the acceptance filter.
+    """
+    bits = [part, label, source, param_key, str(value), family, designation]
+    if dia is not None:
+        bits.append(f"diameter {dia:g}")
+    if pitch is not None:
+        bits.append(f"pitch {pitch:g}")
+    if grade:
+        bits.append(f"grade {grade}")
+    return " ".join(b for b in bits if b)
+
+
+def catalogue_variants() -> List[Dict[str, Any]]:
+    """Flat, deterministically-ordered variant records for the offline index.
+
+    One record per selectable option of every select parameter in CATALOG.
+    Each record carries the exact ``params`` recipe (the part's defaults with
+    this option applied) so the picker can insert the chosen variant straight
+    through the existing ``POST /cad/standard-part`` editor without re-deriving
+    anything. ``buildable`` is ``True`` by construction — the option comes from
+    the builder's own table — and is independently re-verified by the
+    catalogue-to-build contract sweep.
+    """
+    records: List[Dict[str, Any]] = []
+    prov_by_part = {r["part"]: r for r in _catalogue_provenance()}
+    for category in sorted(CATALOG):
+        for entry in CATALOG[category]:
+            part = entry["part"]
+            spec_kind = entry["spec_kind"]
+            label = entry.get("label", part)
+            source = entry.get("source", "")
+            prov = prov_by_part.get(part, {})
+            base_params = {prm["key"]: prm.get("default") for prm in entry["params"]}
+            for prm in entry["params"]:
+                if prm.get("type") != "select":
+                    continue
+                for opt in prm.get("options", []):
+                    value = opt["value"]
+                    variant_params = dict(base_params)
+                    variant_params[prm["key"]] = value
+                    family = _variant_family(spec_kind, prm["key"], value)
+                    designation, dia, pitch = _designation_and_thread(
+                        spec_kind, prm["key"], value)
+                    grade = _variant_grade(prm["key"], value)
+                    vid = f"{category}.{part}.{prm['key']}={value}"
+                    records.append({
+                        "variant_id": vid,
+                        "part": part,
+                        "category": category,
+                        "spec_kind": spec_kind,
+                        "label": label,
+                        "source": source,
+                        "param": prm["key"],
+                        "value": value,
+                        "family": family,
+                        "unit": _CATALOGUE_UNIT,
+                        "designation": designation,
+                        "diameter_mm": dia,
+                        "pitch_mm": pitch,
+                        "material": grade,
+                        "params": variant_params,
+                        "revision": prov.get("revision", ""),
+                        "coverage": prov.get("review_state", ""),
+                        "source_url": prov.get("upstream_url", ""),
+                        "standard": prov.get("standard", ""),
+                        "buildable": True,
+                        "search_text": _variant_search_text(
+                            part, label, source, prm["key"], value, family,
+                            designation, dia, pitch, grade),
+                    })
+    return records
+
+
+def synthetic_catalogue_variants(n: int = 10000, seed: int = 21001) -> List[Dict[str, Any]]:
+    """Deterministic synthetic fixture of *n* variants for the latency test.
+
+    Mimics the shape of :func:`catalogue_variants` without building meshes:
+    a spread of fastener sizes (metric + inch, coarse + fine pitch), grades
+    and families so queries exercise the FTS index and the structured filters.
+    Deterministic (seeded) so the benchmark is reproducible. ``buildable`` is
+    ``True`` and the recipe is a real ``hex_bolt``/``shcs``-shaped spec, but
+    the fixture is *search only* — it is never built, which is the point of a
+    cold-index / warm-query latency measurement at scale.
+    """
+    rng = __import__("random").Random(seed)
+    metric_sizes = ["M3", "M4", "M5", "M6", "M8", "M8x1", "M10", "M10x1.25",
+                    "M12", "M16", "M20", "M24"]
+    inch_sizes = ["1/4-20", "1/4-28", "5/16-18", "3/8-16", "1/2-13", "5/8-11"]
+    grades = list(BOLT_CLASS)
+    families = [("Fasteners", "hex_bolt", "fastener"),
+                ("Fasteners", "shcs", "fastener"),
+                ("Fasteners", "hex_nut", "fastener")]
+    out: List[Dict[str, Any]] = []
+    for i in range(n):
+        category, part, spec_kind = families[i % len(families)]
+        if i % 3 == 0:
+            size = inch_sizes[rng.randrange(len(inch_sizes))]
+            family = "inch_thread"
+        else:
+            size = metric_sizes[rng.randrange(len(metric_sizes))]
+            family = "metric_thread"
+        grade = grades[rng.randrange(len(grades))]
+        length = 20 + (i % 40) * 5
+        vid = f"{category}.{part}.size={size}#{i}"
+        designation, dia, pitch = _designation_and_thread(spec_kind, "size", size)
+        search_text = _variant_search_text(
+            part, f"{part} {size}", "synthetic fixture", "size", size, family,
+            designation, dia, pitch, grade)
+        out.append({
+            "variant_id": vid,
+            "part": part,
+            "category": category,
+            "spec_kind": spec_kind,
+            "label": f"{part} {size}",
+            "source": "synthetic fixture (search-only)",
+            "param": "size",
+            "value": size,
+            "family": family,
+            "unit": _CATALOGUE_UNIT,
+            "designation": designation,
+            "diameter_mm": dia,
+            "pitch_mm": pitch,
+            "material": grade,
+            "params": {"size": size, "length": length, "thread": "partial",
+                       "prop_class": grade},
+            "revision": "synthetic-21.001",
+            "coverage": "approved",
+            "source_url": "https://github.com/Enigmaticzain/szm_forge",
+            "standard": "synthetic",
+            "buildable": True,
+            "search_text": search_text,
+        })
+    return out

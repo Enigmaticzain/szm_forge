@@ -1737,7 +1737,10 @@ async def telemetry_health():
 
 if __name__ == "__main__":
     import os as _os
-    _host = _os.environ.get("SZM_BRIDGE_HOST", "0.0.0.0")
+    # Loopback by default: the bridge can spawn external solvers and read/write
+    # files, so it must not be reachable from the local network unless a
+    # container deployment opts in explicitly with SZM_BRIDGE_HOST=0.0.0.0.
+    _host = _os.environ.get("SZM_BRIDGE_HOST", "127.0.0.1")
     _port = int(_os.environ.get("SZM_BRIDGE_PORT", "8003"))
     logger.info("Starting External Engine Bridge on %s:%d...", _host, _port)
     uvicorn.run(app, host=_host, port=_port)

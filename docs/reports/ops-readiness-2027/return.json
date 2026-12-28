@@ -1,0 +1,66 @@
+{
+  "task": "ops-readiness-2027",
+  "status": "ready",
+  "base": "d460619d3b59452c34334a6e7846a3cb313b80fb",
+  "tested": "f7d649696c2175405fee86aa655c9a568b01a923",
+  "owner": "Arena agent, session branch arena/84603e4b-szm-forge",
+  "summary": "Delivery-system audit at main d460619d: inventory of 167 branches and 148 PRs with a cleanup proposal (nothing closed or deleted), defects F29-F34 and fixes for all six, a pinned linuxdeploy, asset-rights tests in CI, sparse checkout for the four required checks, an A-P final report (FINAL_REPORT.md) and a laptop prompt (LAPTOP_PROMPT.md).",
+  "skills": "Repository tooling: AGENTS.md delivery rules, docs/reports/README.md return and finish procedure",
+  "sources_and_rights": "Repository files and this repository's GitHub API data. No third-party code or assets added. linuxdeploy is now pinned to upstream release 1-alpha-20251107-1 and checked against that release's published SHA-256.",
+  "decisions": "One PR because this session is bound to one branch; each fix is its own revertable commit. ai_service/assets and src/WebViewer changed because those faults were unsafe. Delivery-policy commit 29da3a782 and workflow commits 3c531d091, 05a24a9b8 and 8755e3630 need maintainer review.",
+  "defects": "F29-F34 recorded in docs/engineering/DEFECTS.md, each with a fix in this PR, not yet on main. 11.019 still has to replay F30 and F33.",
+  "remaining": "Independent replay and maintainer review of this PR. A desktop run of F34 in SZM_UI_DEV mode. Owner decisions in FINAL_REPORT.md section O. Laptop jobs: LAPTOP_PROMPT.md; the Set 11 package artifact expires 2027-01-17T20:43Z.",
+  "next_owner": "Maintainer for review; a different agent or person for the replay.",
+  "resume": "git fetch origin arena/84603e4b-szm-forge && git switch arena/84603e4b-szm-forge && python3 -B scripts/returns.py show ops-readiness-2027",
+  "rollback": "git revert the single commit concerned. No schema, data, branch or PR state was changed.",
+  "checks": [
+    {
+      "command": "python3 -B -m unittest scripts.test_dispatch scripts.test_finish scripts.test_returns scripts.test_plan scripts.test_set_cycle scripts.test_forge_dev scripts.test_agent_handoff scripts.test_repo_guard",
+      "expected": "All pass in a sparse checkout without codes/",
+      "observed": "75 tests OK in a sparse checkout at f595d7a40; 75 tests OK again at the tested commit",
+      "result": "pass"
+    },
+    {
+      "command": "audit/sim_future.py workers11, integrated11, integrated12, then the tooling tests and plan.py --check",
+      "expected": "Suite stays green once Set 11 and 12 returns are published",
+      "observed": "64 tests OK in each stage at 303639aa5; two tests failed before the fix",
+      "result": "pass"
+    },
+    {
+      "command": "python3 -B docs/reports/ops-readiness-2027/bench_scale.py --jobs 10400, before and after",
+      "expected": "Published-return check uses a few processes per batch",
+      "observed": "140.8 s and 11639 processes before; 12.5 s and 1295 after (bench-results.json)",
+      "result": "pass"
+    },
+    {
+      "command": "test_published_returns_are_compared_with_main_in_one_read",
+      "expected": "Altered, extended, removed and unfetched returns are refused",
+      "observed": "Each case raised Unpublished for the right ID",
+      "result": "pass"
+    },
+    {
+      "command": "python3 -m pytest -q --tb=short tests/test_asset_permissions.py tests/test_simready_manifest.py",
+      "expected": "Changed, added, removed or unreadable dependencies invalidate approval or block every action",
+      "observed": "69 passed; 16 of the new tests fail against the previous permissions.py",
+      "result": "pass"
+    },
+    {
+      "command": "g++ harness around ReactUIManager: fake node_modules/.bin/vite, a decoy process named unrelated-vite-server, then exit, busy-start and Ctrl+C (SIGINT to the process group)",
+      "expected": "Only the app's own server stops; the decoy survives; a server that exits at startup is not used",
+      "observed": "Decoy survived and server stopped; early exit reported and native UI path taken; SIGINT stopped app and server. The previous code killed the decoy",
+      "result": "pass"
+    },
+    {
+      "command": "sha256sum -c with the pinned digest against a substituted linuxdeploy-x86_64.AppImage",
+      "expected": "Refused before it can run",
+      "observed": "FAILED and exit 1; the release build later verified the real file and passed AppImage smoke",
+      "result": "pass"
+    },
+    {
+      "command": "GitHub checks on this PR at 238913c2b (the tested commit adds only docs/engineering/DEFECTS.md wording and two report files)",
+      "expected": "All checks pass, including the sparse checkouts and the full desktop build",
+      "observed": "10 passed; tag release skipped. Full build run 50966935533: CTest, desktop launch, AppImage launch and benchmark gate passed",
+      "result": "pass"
+    }
+  ]
+}

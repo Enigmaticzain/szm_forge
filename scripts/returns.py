@@ -2,10 +2,12 @@
 """Create, check and discover durable task returns. Uses Git, stdlib and optional gh."""
 import argparse
 import json
+import os
 from pathlib import Path
 import re
 import subprocess
 import sys
+import unicodedata
 
 TASK = r"(?:[1-9]\d*B?\.\d{3}|ops-[a-z0-9]+(?:-[a-z0-9]+)*)"
 TITLE = re.compile(rf"^\[({TASK})\]\s+\S")
@@ -13,6 +15,9 @@ FILE = re.compile(rf"^docs/reports/({TASK})/return\.json$")
 SHA = re.compile("[a-f0-9]{40}")
 REPO = "Enigmaticzain/szm_forge"
 STATES = {"working", "blocked", "ready"}
+# Brief rows only a second person can run. A ready return may leave them not-run; the
+# independent review that finish.py requires before merging has to cover them.
+REVIEWER_ROW = re.compile(r"\[(C\d+)\] A (?:different|separate|clean-machine) reviewer\b")
 TEXT = ("owner", "summary", "skills", "sources_and_rights", "decisions", "defects",
         "remaining", "next_owner", "resume", "rollback")
 
@@ -22,8 +27,38 @@ def require(ok, message):
         raise ValueError(message)
 
 
-def git(*args):
-    proc = subprocess.run(["git", *args], capture_output=True, text=True, check=False)
+class SubmissionError(ValueError):
+    """A return that does not count as submitted. ``state`` is the short name that dispatch shows."""
+
+    def __init__(self, state, message):
+        super().__init__(message)
+        self.state = state
+
+
+def eligible(ok, state, message):
+    if not ok:
+        raise SubmissionError(state, message)
+
+
+class PullRequest(tuple):
+    """``(number, head, url)`` of an open PR, with its identity on GitHub as attributes.
+
+    An attribute is None when GitHub did not state it. Nothing may be submitted on such a PR.
+    """
+
+    def __new__(cls, number, head, url, branch=None, source=None, target=None, draft=None, title=None):
+        self = super().__new__(cls, (number, head, url))
+        self.number, self.head, self.url, self.title = number, head, url, title
+        self.branch, self.source, self.target, self.draft = branch, source, target, draft
+        return self
+
+    @property
+    def identified(self):
+        return None not in (self.branch, self.source, self.target, self.draft, self.title)
+
+
+def git(*args, cwd=None):
+    proc = subprocess.run(["git", *args], cwd=cwd, capture_output=True, text=True, check=False)
     require(proc.returncode == 0, "Git could not resolve " + " ".join(args) + ". Check refs and history.")
     return proc.stdout.rstrip("\n")
 
@@ -33,9 +68,109 @@ def path(task):
     return Path("docs/reports") / task / "return.json"
 
 
+def review_file(task):
+    """Post-merge independent replay record for *task*, published on main.
+
+    Read only from ``main`` by finish.py. A merged PR's merge commit cannot
+    carry a replay added afterwards, so a linked ops PR publishes the
+    validated record here instead of editing the immutable merge commit.
+    """
+    require(re.fullmatch(TASK, task), "Use a plan ID or a unique ops-name")
+    return Path("docs/reports") / task / "review.json"
+
+
 def template(task, base, tested):
     return dict(task=task, status="working", base=base, tested=tested,
                 **dict.fromkeys(TEXT, ""), checks=[])
+
+
+def awaits_review(task, row):
+    return (not task.startswith("ops-") and row["result"] == "not-run"
+            and bool(REVIEWER_ROW.match(row["expected"])))
+
+
+def pending_review(data):
+    """Tags such as C2 that the independent reviewer still has to run."""
+    return [REVIEWER_ROW.match(r["expected"])[1] for r in data["checks"] if awaits_review(data["task"], r)]
+
+
+def review_tags(data):
+    """Every mandatory independent-reviewer tag in a return, pass or not-run.
+
+    A row filled in by its own author (result=pass) still needs
+    independent evidence: ``pending_review`` alone cannot distinguish a
+    self-filled C2 row from a real replay, so integration requires
+    evidence covering every reviewer row, not only the not-run ones.
+    """
+    tags = []
+    for row in data.get("checks", []):
+        match = REVIEWER_ROW.match(row.get("expected", ""))
+        if match and match[1] not in tags:
+            tags.append(match[1])
+    return tags
+
+
+def validate_independent_record(record, task, head, owner, required_tags=()):
+    """Validate independent-review evidence for *required_tags*.
+
+    Every mandatory criterion needs, in one record: the exact assignment
+    (``task``), the exact reviewed revision (``head``), an independent
+    reviewer identity distinct from *owner*, a procedure performed, an
+    expected result, an observed result and a verdict. When
+    *required_tags* is non-empty a structured ``criteria`` list is
+    mandatory -- a free-text mention of ``[C2]`` or a bare GitHub
+    approval is not evidence. The legacy flat record (no ``criteria``)
+    is accepted only when there are no mandatory independent criteria.
+
+    Returns the canonical ``PREFIX + JSON`` attestation string used in
+    merge commit messages.
+    """
+    required = list(dict.fromkeys(required_tags))
+    require(isinstance(record, dict), "Independent review record must be a JSON object")
+    if required:
+        require(set(record) == {"task", "head", "reviewer", "verdict", "criteria", "negative", "scope"},
+                "Mandatory independent criteria need a structured record: task, head, reviewer, verdict, criteria, negative, scope")
+    else:
+        require(set(record) in ({"task", "head", "reviewer", "replay", "negative", "scope", "verdict"},
+                                {"task", "head", "reviewer", "verdict", "criteria", "negative", "scope"}),
+                "Provide the complete independent review record described in docs/reports/README.md")
+    require(all(isinstance(v, str) and v.strip() and len(v) <= 1500
+                for k, v in record.items() if k != "criteria"),
+            "Review record fields must be non-empty strings of at most 1500 characters")
+    require(record["task"] == task and record["head"] == head and record["verdict"] == "pass",
+            "Review evidence must pass on this exact ID and head")
+    require(record["reviewer"].strip().casefold() != str(owner).strip().casefold(),
+            "Require a distinct reviewer and concrete replay, negative case and scope findings")
+    require(all(len(record[k].strip()) >= 12 for k in ("negative", "scope")),
+            "Require a distinct reviewer and concrete replay, negative case and scope findings")
+    if not required:
+        if "criteria" in record:
+            _validate_criteria(record["criteria"], required)
+        else:
+            require(len(record["replay"].strip()) >= 12,
+                    "Require a distinct reviewer and concrete replay, negative case and scope findings")
+        return json.dumps(record, sort_keys=True, ensure_ascii=False)
+    _validate_criteria(record["criteria"], required)
+    return json.dumps(record, sort_keys=True, ensure_ascii=False)
+
+
+def _validate_criteria(criteria, required):
+    require(isinstance(criteria, list) and criteria, "Independent review needs per-criterion evidence")
+    seen = []
+    for item in criteria:
+        require(isinstance(item, dict) and set(item) == {"tag", "procedure", "expected", "observed", "verdict"},
+                "Each criterion needs tag, procedure, expected, observed and verdict")
+        require(all(isinstance(v, str) and v.strip() and len(v) <= 1500 for v in item.values()),
+                "Criterion evidence must be non-empty strings")
+        require(len(item["procedure"].strip()) >= 12 and len(item["expected"].strip()) >= 8
+                and len(item["observed"].strip()) >= 8,
+                "Criterion evidence needs a concrete procedure, expected and observed result")
+        require(item["verdict"] == "pass", "Criterion verdict must be pass")
+        require(item["tag"] in required and item["tag"] not in seen,
+                f"Criterion {item.get('tag')!r} is not a required independent criterion or is duplicated")
+        seen.append(item["tag"])
+    require(set(seen) == set(required),
+            "Independent review must cover every mandatory criterion: " + " ".join(required))
 
 
 def unique(pairs):
@@ -51,7 +186,8 @@ def parse(raw):
 
 
 def validate(data, task, *, ready=False):
-    require(data.keys() == template(task, "", "").keys(), f"{task} needs the fields in the new template")
+    # ``ownership`` is written by stamp. Reports from before it, and unfinished ones, have none.
+    require(data.keys() - {"ownership"} == template(task, "", "").keys(), f"{task} needs the fields in the new template")
     require(data["task"] == task, f"Report ID must match {task}")
     state = data["status"]
     require(isinstance(state, str) and state in STATES, f"{task} needs working, blocked or ready")
@@ -59,6 +195,14 @@ def validate(data, task, *, ready=False):
     for k in ("base", "tested"):
         v = data[k]
         require(isinstance(v, str) and SHA.fullmatch(v) and int(v, 16), f"{task} needs full {k} SHA")
+
+    if "ownership" in data:
+        try:
+            ownership().check_receipt(data["ownership"], task)
+        except ValueError as exc:
+            raise ValueError(f"{task} ownership evidence {exc}. Run returns.py stamp {task}.") from exc
+        require(all(data["ownership"][k] == data[k] for k in ("base", "tested")),
+                f"{task} changed its base or tested revision after submission. Run returns.py stamp {task} again.")
 
     def filled(value):
         return isinstance(value, str) and value.strip().casefold() not in {
@@ -73,7 +217,7 @@ def validate(data, task, *, ready=False):
                 and all(filled(v) for v in row.values()), f"{task} needs command, expected, observed and result")
         require(row["result"] in {"pass", "fail", "skip", "not-run"}, f"{task} invalid check result")
     if state == "ready":
-        results = [row["result"] for row in checks]
+        results = [row["result"] for row in checks if not awaits_review(task, row)]
         require("pass" in results and "fail" not in results and "not-run" not in results,
                 f"{task} needs passing evidence. Resolve failures and unrun checks.")
     return data
@@ -114,68 +258,175 @@ def rows_for(criteria):
             for tag, text in criteria.items()]
 
 
+_CRITERION_SYMBOLS = str.maketrans({
+    "×": "x", "✕": "x", "≤": "<=", "≥": ">=", "–": "-", "—": "-",
+    "−": "-", "‘": "'", "’": "'", "“": '"', "”": '"', "…": "...",
+})
+
+
+def criterion_text(text):
+    """Canonical form for comparing a return row with its brief criterion.
+
+    Briefs use symbols (``×``, ``≤``) that authors routinely type as ASCII
+    (``x``, ``<=``). 21.001 was merged ready but permanently failed exact
+    coverage for that reason alone, and a published ready return may not be
+    rewritten. Normalising symbols and whitespace keeps the comparison
+    strict about wording while accepting the same criterion typed plainly.
+    """
+    return " ".join(unicodedata.normalize("NFKC", text).translate(_CRITERION_SYMBOLS).split())
+
+
 def coverage(data, criteria):
     if data["status"] != "ready" or not criteria:
         return
     checks = data["checks"]
-    require(all(r["result"] == "pass" for r in checks),
+    briefed = {criterion_text(f"{tag} {text}") for tag, text in criteria.items()}
+    require(all(r["result"] == "pass" or awaits_review(data["task"], r)
+                and criterion_text(r["expected"]) in briefed
+                for r in checks),
             "Resolve skipped checks before ready. Describe optional exclusions in remaining.")
     missing = [tag for tag, text in criteria.items()
-               if not any(r["expected"] == f"{tag} {text}" for r in checks)]
+               if not any(criterion_text(r["expected"]) == criterion_text(f"{tag} {text}") for r in checks)]
     require(not missing, f"{data['task']} needs passing evidence for {' '.join(missing)}. "
             "Run returns.py criteria ID and fill the missing rows on this PR.")
 
 
-def verify_git(data, head):
-    for parent, child in ((data["base"], data["tested"]), (data["tested"], head)):
-        require(subprocess.run(["git", "merge-base", "--is-ancestor", parent, child],
-                               capture_output=True).returncode == 0,
-                "Fetch history and check base → tested revision → PR head")
+def holds(commit, cwd=None):
+    return subprocess.run(["git", "cat-file", "-e", f"{commit}^{{commit}}"], cwd=cwd, capture_output=True).returncode == 0
+
+
+def obtain(head, cwd=None):
+    """Make the exact PR head readable here. Adds objects and changes no ref, branch or FETCH_HEAD."""
+    eligible(isinstance(head, str) and SHA.fullmatch(head), "unverified", "The PR head is not a full commit ID.")
+    if holds(head, cwd):
+        return
+    try:
+        proc = subprocess.run(["git", "fetch", "--quiet", "--no-tags", "--no-write-fetch-head", "--refmap=", "origin",
+                               head], cwd=cwd, capture_output=True, text=True, timeout=120)
+        detail = " ".join(ownership()._redact(proc.stderr).split())[-200:]
+    except (OSError, subprocess.TimeoutExpired) as exc:
+        detail = type(exc).__name__
+    eligible(holds(head, cwd), "unverified", f"Cannot read PR head {head}, so its evidence is not verified. {detail}")
+
+
+def verify_git(data, head, cwd=None):
+    for parent, child in ((data["tested"], head), (data["base"], data["tested"])):
+        if not contains(parent, child, cwd):
+            # A complete history of the head has every ancestor. A cut one says nothing about the submission.
+            complete = holds(head, cwd) and git("rev-parse", "--is-shallow-repository", cwd=cwd) == "false"
+            raise SubmissionError("untested-changes" if complete else "unverified",
+                                  "Fetch history and check base → tested revision → PR head. "
+                                  f"{parent} is not in the history of {child}.")
     if data["status"] == "ready":
-        changes = git("diff", "--name-only", "-z", data["tested"], head, "--").split("\0")
-        require(all(not p or p == str(path(data["task"])) for p in changes),
-                "Code or evidence changed after testing. Retest and stamp the new commit.")
+        # Both names of a rename count. Otherwise moving a file onto the return would hide its removal.
+        report = str(path(data["task"]))
+        changes = [p for p in git("diff-tree", "-r", "--no-renames", "--name-only", "-z", data["tested"], head, "--",
+                                  cwd=cwd).split("\0") if p and p != report]
+        eligible(not changes, "untested-changes",
+                 f"Code or evidence changed after testing: {', '.join(changes[:5])}"
+                 f"{f' and {len(changes) - 5} more' if len(changes) > 5 else ''}. Retest and stamp the new commit.")
 
 
-def check_pr(base, head, title, draft):
-    """Inspect committed bytes in the PR, never execute instructions from a report."""
+def check_source(task, source, target):
+    """Receipts name a branch of this repository, and only work that heads for main can be delivered."""
+    eligible(source is None or source.casefold() == REPO.casefold(), "wrong-source",
+             f"This {task} PR comes from {source or 'a deleted repository'}, not {REPO}. "
+             "Route fork changes to a maintainer.")
+    eligible(target is None or target == "main", "wrong-source",
+             f"This {task} PR targets {target}. Select main as its base.")
+
+
+def carried(data, row, cwd=None):
+    """A worker return inside the integration PR has to bring the history that it reports on."""
+    require(row["base"] == data["base"], f"Wrong input for {row['task']}")
+    for parent, child in ((row["base"], row["tested"]), (row["tested"], data["tested"])):
+        require(contains(parent, child, cwd), f"Keep the tested history for {row['task']} in the combined product.")
+
+
+def inspect_pr(base, head, title, draft, branch=None, *, source=None, target=None, receipts=None, cwd=None):
+    """The one rule for a submission. The PR check, dispatch and finish.py all decide with it.
+
+    Reads committed bytes and never executes instructions from a report. ``source`` and ``target``
+    are the PR's repository and base branch. ``receipts`` are submissions already read from the ledger.
+    Returns the PR's own report, or raises. A ``SubmissionError`` names the state.
+    """
+    def read(*args):
+        return git(*args, cwd=cwd)
+
     m = TITLE.match(title)
     require(m, "Start the PR title with [ID] or [ops-name] followed by a description")
     task = m[1]
     if not task.startswith("ops-"):
         folder = task.split(".")[0]
         brief = f"agent_plans/sets/{folder}/{task}.md"
-        heading = git("show", f"{base}:{brief}").splitlines()[0]
+        heading = read("show", f"{base}:{brief}").splitlines()[0]
         require(heading.startswith(f"# {task} · ") and "Retired integration alias" not in heading,
                 f"Use an active assignment ID for {task}")
-    changed = set(git("diff", "--no-renames", "--name-only", "-z", f"{base}...{head}", "--").split("\0"))
+    changed = set(read("diff", "--no-renames", "--name-only", "-z", f"{base}...{head}", "--").split("\0"))
     require(str(path(task)) in changed, f"Commit {path(task)} on this PR, even if blocked")
+    found = {}
     for file in sorted(changed):
         if not file.endswith("/return.json") or not file.startswith("docs/reports/"):
             continue
         match = FILE.fullmatch(file)
         require(match, f"Invalid return path {file}")
         key = match[1]
-        if not key.startswith("ops-") and git("ls-tree", base, "--", file):
-            prior = parse(git("show", f"{base}:{file}"))
+        if not key.startswith("ops-") and read("ls-tree", base, "--", file):
+            prior = parse(read("show", f"{base}:{file}"))
             require(prior.get("status") != "ready",
                     f"Keep published {key} stable. Use a linked ops PR for later evidence.")
-        entry = git("ls-tree", head, "--", file)
+        entry = read("ls-tree", head, "--", file)
         require(entry.startswith("100644 blob "), f"Missing or non-regular report {file}")
-        data = validate(parse(git("show", f"{head}:{file}")), key, ready=not draft)
+        data = found[key] = validate(parse(read("show", f"{head}:{file}")), key, ready=not draft)
         if not key.startswith("ops-") and data["status"] == "ready":
-            source = f"agent_plans/sets/{key.split('.')[0]}/{key}.md"
-            coverage(data, requirements(key, git("show", f"{base}:{source}")))
+            criteria = f"agent_plans/sets/{key.split('.')[0]}/{key}.md"
+            coverage(data, requirements(key, read("show", f"{base}:{criteria}")))
         if key == task:
-            verify_git(data, head)
-        elif not (task.endswith("B.001") or task.startswith("ops-")):
-            raise ValueError(f"{task} must leave {key}'s return to its owner")
+            if owned_work(task) and data["status"] == "ready":
+                check_source(task, source, target)
+                eligible(branch, "unverified", f"The PR branch of {task} is unknown, so its evidence is not verified.")
+            check_ownership(data, branch, receipts, cwd)
+            verify_git(data, head, cwd)
+        else:
+            check_ownership(data, None, receipts, cwd)
+            if not (task.endswith("B.001") or task.startswith("ops-")):
+                raise ValueError(f"{task} must leave {key}'s return to its owner")
+    own = found[task]
+    if task.endswith("B.001") and own["status"] == "ready":
+        for key, row in found.items():
+            if key != task and owned_work(key):
+                carried(own, row, cwd)
+    return own
+
+
+def check_pr(base, head, title, draft, branch=None, *, source=None, target=None):
+    task = inspect_pr(base, head, title, draft, branch, source=source, target=target)["task"]
     print(f"{task} has a checkpoint. Independent review and acceptance remain separate.")
+
+
+def main_blobs(root, files):
+    """Bytes of each file on origin/main, or None if absent. One Git process for any number of files."""
+    files = list(files)
+    query = "".join(f"origin/main:{file}\n" for file in files).encode()
+    proc = subprocess.run(["git", "cat-file", "--batch"], cwd=root, input=query, capture_output=True)
+    require(proc.returncode == 0, "Git could not read origin/main. Check refs and history.")
+    data, blobs, at = proc.stdout, [], 0
+    for _ in files:
+        end = data.index(b"\n", at)
+        head, at = data[at:end].split(), end + 1
+        if head[-1] == b"missing":
+            blobs.append(None)
+            continue
+        size = int(head[2])
+        blobs.append(data[at:at + size] if head[1] == b"blob" else None)
+        at += size + 1
+    return blobs
 
 
 def require_batch(root, n, workers, previous, published):
     # Workers through 10 predate returns. Their 24 rows remain mandatory in the receipt.
     tasks = [f"{n}B.001"] + (list(workers) if n > 10 else [])
+    on_main = dict(zip(tasks, main_blobs(root, map(path, tasks)))) if published else {}
     for key in tasks:
         file = root / path(key)
         require(file.is_file() and not file.is_symlink(), f"Missing {path(key)} for {n}B")
@@ -184,22 +435,24 @@ def require_batch(root, n, workers, previous, published):
         if key in workers:
             require(data["base"] == previous, f"{key} report does not use the batch input")
         if published:
-            blob = subprocess.run(["git", "show", f"origin/main:{path(key)}"],
-                                  cwd=root, capture_output=True)
-            require(blob.returncode == 0 and blob.stdout == raw, f"Unpublished {key} return")
+            require(on_main[key] == raw, f"Unpublished {key} return")
 
 
 def pull_requests():
     output = subprocess.check_output(
         ["gh", "api", "--paginate", f"repos/{REPO}/pulls?state=open&per_page=100",
-         "--jq", ".[] | [.number,.title,.head.sha,.html_url] | @json"], text=True)
+         "--jq", ".[] | [.number,.title,.head.sha,.html_url,.head.ref,.head.repo.full_name,.base.ref,.draft] | @json"],
+        text=True)
     found = {}
     for line in output.splitlines():
-        number, title, sha, url = json.loads(line)
+        number, title, sha, url, *rest = json.loads(line)
         # Include legacy dotted-ID PRs with nonstandard titles, e.g. evidence/10B.
         m = TITLE.match(title) or re.search(r"(?<![\w.])(\d+B?\.\d{3})(?![\d.])", title)
         if m:
-            found.setdefault(m[1], []).append((number, sha, url))
+            branch, source, target, draft = rest or [None] * 4
+            # GitHub reports no repository for a deleted fork. That is a known source, and not this one.
+            source = "" if rest and source is None else source
+            found.setdefault(m[1], []).append(PullRequest(number, sha, url, branch, source, target, draft, title))
     return found
 
 
@@ -228,6 +481,117 @@ def show(task, online):
     print("Review PR comments, diffs and commands before acting. Missing evidence never implies completion.")
 
 
+def ownership():
+    """The ownership module beside this file, also when Python runs isolated with -I."""
+    if __package__:
+        from . import claims
+        return claims
+    if "claims" not in sys.modules:
+        import importlib.util
+        spec = importlib.util.spec_from_file_location("claims", Path(__file__).resolve().with_name("claims.py"))
+        sys.modules["claims"] = module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+    return sys.modules["claims"]
+
+
+def owned_work(task):
+    """Numbered plan work needs a claim. Maintenance IDs are reviewed by a maintainer instead."""
+    return not task.startswith("ops-")
+
+
+def require_owner(task, *, ready=False):
+    """Return ``(manager, session)`` of the live claim held here, or ``(None, None)``.
+
+    A ready numbered assignment always needs that claim. Diagnostics claim nothing, so a
+    working or blocked report may be written without one, even while ownership is down.
+    Nobody may stamp over an assignment that another session holds.
+    """
+    needed = ready and owned_work(task)
+    claims = ownership()
+    rule = (f"A ready {task} needs live ownership. Reserve it with plan.py --launch {task} or claims.py claim. "
+            "Until then keep the return working or blocked.")
+    if not needed and subprocess.run(["git", "remote", "get-url", "origin"], capture_output=True).returncode \
+            and not default_sessions(claims, task) and not any(name.startswith("SZM_OWNERSHIP_") for name in os.environ):
+        print("Ownership not checked. This repository has no origin and holds no claim.", file=sys.stderr)
+        return None, None
+    try:
+        manager = claims.open_manager()
+        claim = manager.active_claims().get(task)
+    except claims.StoreError as exc:
+        require(not needed, f"{rule} Ownership is unavailable: {exc}")
+        print(f"Ownership is unknown, so this report proves nothing about it. {exc}", file=sys.stderr)
+        return None, None
+    session = manager.held_here(task) if claim else None
+    require(not claim or session,
+            f"{task} is held by {claim['holder']}, session {claim['session_id']}. Do not stamp over that work. "
+            "Preserve this branch and ask the owner for a transfer." if claim else "")
+    if not claim and default_sessions(claims, task):
+        message = f"Your claim on {task} expired or was closed. Claim it again before reporting results."
+        require(not needed, f"{message} {rule} {claims.notice(manager.store)}".rstrip())
+        print(message, file=sys.stderr)
+    require(session or not needed, f"{rule} {claims.notice(manager.store)}".rstrip())
+    return (manager, session) if session else (None, None)
+
+
+def default_sessions(claims, task):
+    return claims.default_keyring().sessions(task)
+
+
+def contains(ancestor, commit, cwd=None):
+    return subprocess.run(["git", "merge-base", "--is-ancestor", ancestor, commit], cwd=cwd,
+                          capture_output=True).returncode == 0
+
+
+def submit(data, manager, session, replaces=None):
+    """Record a ready result in the ledger and copy the receipt into the return."""
+    branch = subprocess.run(["git", "symbolic-ref", "--quiet", "--short", "HEAD"], capture_output=True, text=True)
+    require(branch.returncode == 0, "Switch to the claimed branch before submitting. HEAD is detached.")
+    data["ownership"] = manager.submit(data["task"], session_id=session, branch=branch.stdout.strip(),
+                                       base=data["base"], tested=data["tested"], replaces=replaces,
+                                       continues=lambda earlier: contains(earlier, data["tested"]))
+
+
+def check_ownership(data, branch=None, receipts=None, cwd=None):
+    """A ready assignment must carry the receipt that the ledger holds for it.
+
+    The receipt was written while its session held the live claim, and stays after release,
+    transfer or expiry. ``branch`` is the PR branch, when the return is the PR's own.
+    ``receipts`` avoids a second read when the caller already has the recorded submissions.
+    """
+    task = data["task"]
+    if data["status"] != "ready" or not owned_work(task):
+        return
+    evidence = data.get("ownership")
+    eligible(evidence, "unowned", f"{task} has no ownership evidence. Claim it, then run returns.py stamp {task} on "
+             "the claimed branch. A blocked or working report needs none.")
+    eligible(branch is None or evidence["branch"] == branch, "wrong-branch",
+             f"{task} was submitted from branch {evidence['branch']}, not {branch}. Continue the original PR, or claim "
+             "and stamp on this branch.")
+    note = ""
+    if receipts is None:
+        claims = ownership()
+        try:
+            manager = claims.open_manager(cwd)
+            receipts, note = manager.receipts(), claims.notice(manager.store)
+        except claims.StoreError as exc:
+            raise SubmissionError("unverified",
+                                  f"Cannot verify ownership of {task}, so it is not accepted. {exc}") from exc
+    recorded = receipts.get(task)
+    eligible(recorded, "unowned", f"The shared ledger has no submission of {task}. {note}".rstrip())
+    eligible(recorded == evidence, "unowned",
+             f"The ownership evidence of {task} is not the recorded submission. The ledger has {recorded['tested']} "
+             f"from branch {recorded['branch']} by {recorded['holder']}. Reconcile on that submission."
+             if recorded else "")
+
+
+def published(task, raw):
+    """True when exactly these bytes are already on main, such as a report from before ownership."""
+    try:
+        return main_blobs(Path.cwd(), [path(task)]) == [raw]
+    except ValueError:
+        return False
+
+
 def board(number, online):
     if __package__:
         from . import plan
@@ -237,7 +601,17 @@ def board(number, online):
     jobs, record = plan.load()
     batches = plan.cycle.execution_batches(jobs)
     trail = plan.working_products(jobs)
-    route, _, _ = plan.next_stage(jobs, trail, live=online)
+    claims = ownership()
+    try:
+        manager, held = plan.active_claims()
+    except claims.StoreError as exc:
+        manager, held = None, {}
+        print(f"OWNERSHIP UNKNOWN. Do not assign work from this board. {exc}")
+    else:
+        if manager.store.inactive:
+            print(f"DO NOT ASSIGN WORK FROM THIS BOARD. {claims.notice(manager.store)}")
+    route, _, rows = plan.next_stage(jobs, trail, live=online, claims=held,
+                                  receipts=manager.receipts if manager else None)
     print(f"Next: {route or 'finished'}. Working source: {trail[max(trail)]}. Owner review is separate.")
     if not route and number is None:
         return
@@ -264,12 +638,16 @@ def board(number, online):
             state += f" | unfinished draft at {file.with_name('draft.json').relative_to(plan.ROOT)}"
         if task.endswith("B.001") and n in trail:
             state += " | working revision available"
+        if task in held:
+            state += f" | claimed by {held[task]['holder']}, session {held[task]['session_id']}"
         print(f"{task:9s} {state}")
         prs = found.get(task, [])
         if len(prs) > 1:
             print("  Multiple candidates. Reconcile before assigning.")
         for num, sha, url in prs:
             print(f"  Open {url} at {sha} · inspect docs/reports/{task}/ on that head")
+        if prs and task in rows:
+            print(f"  Submission: {rows[task]['state']}. {rows[task].get('reason', '')}".rstrip())
     if route:
         print("Run python3 -B scripts/plan.py --next --live on clean main. Resume existing work first.")
 
@@ -285,6 +663,9 @@ def main():
     for mode in ("check", "stamp"):
         cmd = commands.add_parser(mode, help="Check the file" if mode == "check" else "Record the current tested commit")
         cmd.add_argument("task")
+        if mode == "stamp":
+            cmd.add_argument("--replaces", metavar="SHA", help="Discard an earlier submission on purpose by naming "
+                             "its tested commit. Not needed when this branch contains it")
     view = commands.add_parser("board", help="Show merged reports and optionally open PRs")
     view.add_argument("number", type=int, nargs="?")
     view.add_argument("--github", action="store_true")
@@ -306,7 +687,10 @@ def main():
         return
     if args.mode == "pr":
         request = json.loads(args.event.read_text())["pull_request"]
-        check_pr(request["base"]["sha"], request["head"]["sha"], request["title"], request["draft"])
+        source = request["head"]
+        check_pr(request["base"]["sha"], source["sha"], request["title"], request["draft"], source["ref"],
+                 source=(source["repo"] or {}).get("full_name", "") if "repo" in source else None,
+                 target=request["base"].get("ref"))
         return
     require(not git("rev-parse", "--show-prefix"), "Run at the root of the task worktree")
     file = path(args.task)
@@ -321,14 +705,25 @@ def main():
             out.write(json.dumps(data, indent=2) + "\n")
         print(f"Fill {file}. Keep PR [{args.task}] in draft until ready.")
     else:
-        data = parse(file.read_bytes())
+        raw = file.read_bytes()
+        data = parse(raw)
         if args.mode == "stamp":
+            manager, session = require_owner(args.task, ready=data.get("status") == "ready")
             data["tested"] = head
+            data.pop("ownership", None)
         validate(data, args.task)
         verify_git(data, head)
         if data["status"] == "ready":
             coverage(data, checklist(args.task))
+        if args.mode == "check" and not published(args.task, raw):
+            # The same branch rule as the PR check, before anything is pushed.
+            branch = subprocess.run(["git", "symbolic-ref", "--quiet", "--short", "HEAD"], capture_output=True, text=True)
+            check_ownership(data, branch.stdout.strip() or None)
         if args.mode == "stamp":
+            # Last, so an incomplete return never leaves a receipt.
+            if data["status"] == "ready" and owned_work(args.task):
+                submit(data, manager, session, args.replaces)
+                validate(data, args.task)
             file.write_text(json.dumps(data, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
         print(f"{file}: {data['status']} at {data['tested']}")
 
