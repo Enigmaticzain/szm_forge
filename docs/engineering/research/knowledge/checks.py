@@ -5,6 +5,8 @@ import json
 from pathlib import Path
 import shutil
 import sqlite3
+import subprocess
+import sys
 from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import patch
@@ -68,6 +70,18 @@ class LedgerTests(unittest.TestCase):
             self.claim("other", results[0]["case"])
         with self.assertRaises(ValueError):
             self.claim("../../escape")
+
+    def test_cli_resume_reproduces_exact_packet(self):
+        command = [sys.executable, "-Bm", "docs.engineering.research.knowledge",
+                   "--db", str(self.path)]
+        issued = subprocess.check_output([*command, "next", "newcomer"], cwd=reg.ROOT)
+        packet = json.loads(issued)
+        resumed = subprocess.check_output(
+            [*command, "resume", packet["case"], "newcomer", str(packet["attempt"])],
+            cwd=reg.ROOT,
+        )
+        self.assertEqual(issued, resumed)
+        self.assertEqual(packet.pop("assignment"), ledger.digest(packet))
 
     def test_interruption(self):
         with patch.object(ledger.time, "time", return_value=1):

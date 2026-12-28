@@ -87,7 +87,7 @@ def run(a):
 if __name__ == "__main__":
     try:
         result = run(parser().parse_args())
-        print(json.dumps(result, ensure_ascii=False, allow_nan=False, indent=2))
+        print(json.dumps(result, ensure_ascii=False, allow_nan=False, sort_keys=True, indent=2))
         if isinstance(result, dict) and result.get("status") == "failed":
             sys.exit(1)
     except (ValueError, OSError, LookupError, TypeError, AttributeError, sqlite3.Error,
