@@ -218,7 +218,7 @@ class Index:
                     distinction=decision['additional_proof'] or None, interaction=first['trial_case'],
                     scoped_comparison=self.sources.get(selected), reference_policy=semantics.reuse(first),
                     upstream_hold=decision['quarantine'] or None, coverage=first['coverage'],
-                    current_selection=first['selection'],current_revision=handoff.LATEST_RESEARCH,
+                    current_selection=first['selection'],current_revision=handoff.RESEARCH_HEAD,
                     advisory=None if decision['quarantine'] else first['research'],
                     upstream_revision=handoff.EXPANDED, worker_guide=self.guides['forge-' + first['track']],
                     reviewer_guide=self.guides['forge-' + specialist],

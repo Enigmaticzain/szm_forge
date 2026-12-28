@@ -24,7 +24,18 @@ class AcceptanceTests(unittest.TestCase):
         self.assertEqual([self.matrix[f'41.{n}']['original_requirement'] for n in range(1, 44)],
                          original)
         self.assertEqual(list(self.matrix)[43:], [f'42.{letter}' for letter in 'ABCDEFGHIJKLMNOPQRST'])
-        self.assertEqual({r['gap_class'] for r in self.matrix.values()}, a.GAPS | {None})
+        self.assertEqual(a.GAPS, {'planning implementation', 'historical execution', 'external authorization',
+                                  'hardware', 'engineering uncertainty', 'future product work'})
+        self.assertEqual({r['gap_class'] for r in self.matrix.values()},
+                         (a.GAPS - {'planning implementation'}) | {None})
+
+    def test_published_decision_matches_rows(self):
+        checkpoint = json.loads((a.HERE/'progress.json').read_text())['scale_checkpoint']
+        statuses = ('documented', 'partial', 'blocked')
+        decision = {s:[key for key,row in self.matrix.items() if row['current_status']==s] for s in statuses}
+        self.assertEqual(checkpoint['disposition'], decision)
+        self.assertEqual([len(decision[s]) for s in statuses],[48,12,3])
+        self.assertEqual(decision['blocked'], ['42.J','42.N','42.R'])
 
     def test_rehearsal_chain(self):
         for name in ['rehearsal.json','rehearsal-current.json']:

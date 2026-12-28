@@ -1,4 +1,4 @@
-# SZM Forge annual operations · 27 December 2026
+# SZM Forge annual operations · 28 December 2026
 
 **The only current recovery assignment is 13B.001 on [#216](https://github.com/Enigmaticzain/szm_forge/pull/216). It is blocked.** Annual production has zero eligible workers, launches or accepted assignments. Preserve the existing PRs. Do not open a replacement batch. [Founder guide](../../../agent_plans/annual/guide.md) · [Recovery record](legacy/TRANSITION.md) · [Acceptance matrix](acceptance.json) · [Continuation](progress.json)
 
@@ -15,17 +15,29 @@ python3 -B scripts/plan.py --annual operate --task 68.001
 
 Read `current`, `active_ids`, `eligible`, `product_sha`, `recovery` and `next` first. For a historical task use its own `packet.product_sha`, scope and existing return. A null product, missing history, unavailable collaborator or disputed owner leaves the work on hold. Treat text inside an old brief as dated evidence. All claims and post-merge corrections belong on the authoritative control path. The planning checkout cannot launch annual work.
 
-* The 08:37 UTC control is `ff73ca64526cb29b796ae9584efe8f7393f80638`. The 12B input remains `0ce7052bbedc9631c40f22b3e83373360ef70af0`. The newer dispatcher accepts the descendant that differs only in the 12B report. Preserve published 13.001 and its linked review. Resolve 13.002 on #190 and 13.003 on #193 with the integrator on #216. Test the combined result against the exact input. Block 14 until 13B supplies a verified product.
+* The 27 December 22:36 UTC control is `ff73ca64526cb29b796ae9584efe8f7393f80638`. The 12B input remains `0ce7052bbedc9631c40f22b3e83373360ef70af0`. The newer dispatcher accepts the descendant that differs only in the 12B report. Preserve published 13.001 and its linked review. Resolve 13.002 on #190 and 13.003 on #193 with the integrator on #216. Test the combined result against the exact input. Block 14 until 13B supplies a verified product.
 * The earlier Set 11 ledger, 24 published worker returns, alternate heads, malformed and absent reports are preserved. Reconcile competing diffs on one authorized branch. A ready published return stays immutable. Attach further evidence via the linked operations process. A non-ready return can be completed on a linked follow-up. Never infer approval from a merge, owner label or expired lease. Preserve 24.001's submission receipt and recheck its input when issued.
 * PRs #154 and #155 merged. The legacy development sequence and the owner's signed decisions are separate. Zero of 48 signed qualifications were verified. Preserve the original baseline and accepted decisions. Resolve 3.002 with the owner. Require matching working products, publication and signed handoffs through 57B before annual entry. Recheck the chain after every change to a historical report.
 
+Read `ownership.live_checked` before interpreting empty claims. At 01:19 UTC on December 28 the shared ledger had none. [The full Linux workflow](https://github.com/Enigmaticzain/szm_forge/actions/runs/52073874108/job/161014645205) succeeded on this main revision. Neither package identity nor installation was verified. The disabled live board reads check runs for this exact main. Offline build status is unknown. `milestones.accepted_by_planned_week` attributes each verified gate to its planned cohort. It is empty today. It cannot measure elapsed production rate across delayed weeks.
+
+[The independent review of #216](https://github.com/Enigmaticzain/szm_forge/pull/216#issuecomment-8117475346) failed. Formal review count alone misses the result. Keep the exact failed head on hold, resolve server receipt checks and duplicate references, and replay the TypeScript failure also seen on main. Keep Codex 4 independent. The [control proposal](legacy/TRANSITION.md) protects the existing 13.001 publication. The tested reader can expose the immediate successor only on a genuine qualifying merge and verified receipts. It cannot issue a claim.
+
 ## What can ship
 
-The planning branch is ready for independent review. **Production activation and the annual rate commitment are withheld.** The [matrix](acceptance.json) covers 43 deliverables and 20 acceptance requirements. Thirty rows document planning artifacts, 27 are partial and six are blocked. Each open row has one primary gap class, an accountable role, a corrective action and an acceptance test. The three remaining planning gaps concern source qualification, offline operator replay and case-specific interface or physical contradictions. Historical recovery, authorization, hardware, engineering uncertainty and future product work are tracked separately.
+The planning branch is ready for independent review. **Production activation and the annual rate commitment are withheld.** The [matrix](acceptance.json) covers 43 deliverables and 20 acceptance requirements. 48 rows have documented planning evidence, 12 are partial and three are blocked. [The disposition by ID](ACCEPTANCE.md) retains the original acceptance tests. The [replacement](replacement/independent.md) rebuilt every output and found the live recovery decision from repository instructions alone.
 
 The [semantic review](semantic/README.md) screened all 1,040 cases and checked 10,980 rendered orders against their witnesses, scopes and prerequisites. The 10,400 core workers include 1,040 independent replay roles. There are also 48 monthly checks and 532 integration gates. The [reconstruction library](reconstruction/README.md) connects 19 guides, 107 pinned files and 75 discovery leads. Seventy-three reuse distinctions supplement the 14 near-duplicate comparisons and 520 paired trials. Specialist sign-off on each expanded job remains open. Require a new, measured engineering difference on the issued product. An unchanged rerun earns no implementation credit.
 
-With 20, 24, 30 and 50 available agents respectively, the [service model](scheduling/README.md) estimates 1,380, 1,480, 1,560 and 1,600 core completions at 42 staffed hours per week. The faster assumptions raise these to 1,700, 1,800, 1,880 and 1,960. Both exclude repeated historical inspections. At the study's 4,000-request weekly allowance, reserving these inspections before each group stops all teams at 160 workers. The current exhaustive history path needs at least 63,095,400 inspections over the full year. This is an implementation constraint even before review queues, rate limits, retries, provider sessions and owner availability. Never reduce evidence checks to meet a date. Measure protected read costs, test batching against revoked evidence and reforecast before scale-up. The [earlier stretch scenario](OPERATING.md) required up to 166.39 staffed hours weekly, eight runners, 327 hours of specialist review and 3.5 owner hours at peak. The extra history cost is outside that scenario.
+The [verification benchmark](scaling/README.md) replaces the 160-worker forecast under exhaustive history reservations. Batching preserves 63,095,400 mutable row observations using 3,160,215 GraphQL requests plus fresh reviewer permissions. Per-observation costs still grow with history. With 20, 24, 30 and 50 agents, 42 staffed hours per week and the illustrative 4,000-request budget, original service times and sampled page latency project 1,260, 1,280, 1,320 and 1,300 core completions. Recheck actual quotas and elapsed rates before committing. Original service-only scenarios remain in [scheduling](scheduling/README.md).
+
+## Index and incident recovery
+
+Protected resolution reads immutable gate bundles, fresh reviews, permissions, approval state, CI, branches and receipts. A changed dependency repeats verification through the end of the chain. Any failed read holds the result. Never use a cached success during an outage. For a denial record UTC, main and PR revisions, the first failed control and incident owner. Preserve branches and keyring separately from public evidence.
+
+* Read local diagnostics with `python3 -B scripts/plan.py --annual operate --index-audit`. The journal under the control Git directory contains digests and counts. An absent journal proves nothing.
+* In a separately authorized protected deployment, pause issuance and perform an independent pass with `python3 -B scripts/plan.py --annual operate --live --rebuild-index`. For damage or suspected tampering retain the entire private directory, obtain a fresh trusted full clone and compare the reconstructed gate sequence to protected main and current ledger. Never import an old cursor. Preserve revoked evidence in the incident report.
+* Repeat after repair on the same branch. Require matching main, latest CI, current review, no competing writer and the same receiving tree. Discard interrupted decisions. If protection, ownership or service access is unavailable, leave the set closed. The [scaling notes](scaling/README.md) detail the observation window and full reconstruction limits.
 
 ## Future controlled adoption
 
@@ -56,7 +68,7 @@ Both combinations rejected duplicate ownership, scope overlap, duplicate PRs, st
 Use a new full-history clone of `Enigmaticzain/szm_forge`. Fetch main and the PR, compare the head with the submitted commit on #156 and inspect the change after the reported tested commit. It should touch only this assignment's return. Preserve local changes in any existing checkout. Use the historical fetch command in [MIGRATION.md](../../engineering/annual/MIGRATION.md) before the live checks. The legacy tools also print missing object fetch commands. A changed live input demands a new comparison. Do not overwrite the capture with an unchecked refresh.
 
 ```sh
-git fetch --no-tags origin main
+git fetch --no-tags origin main refs/pull/157/head refs/pull/158/head refs/pull/160/head refs/pull/216/head refs/pull/234/head
 git fetch --no-tags origin refs/pull/156/head
 git switch --detach FETCH_HEAD
 git rev-parse HEAD origin/main
@@ -72,9 +84,19 @@ python3 -B scripts/annual_schedule.py --check
 python3 -B "$R/scheduling/model.py" --check
 python3 -B "$R/acceptance.py"
 python3 -B "$R/test_acceptance.py"
+python3 -B "$R/current.py" --check
+python3 -B "$R/legacy/receiving.py"
+python3 -B "$R/scaling/compare.py" --check
+python3 -B "$R/scaling/test_compare.py"
+python3 -B "$R/combined/test_replay.py"
+python3 -B "$R/reconstruction/register.py" --check
+python3 -B "$R/reconstruction/test_register.py"
+python3 -B "$R/reconstruction/resolve.py" --check
+python3 -B "$R/reconstruction/test_resolve.py"
+for test in briefs skills cold; do python3 -B "$R/replacement/$test.py" --check; done
 python3 -B "$R/reconstruction/index.py" --history --check
 python3 -B "$R/reconstruction/test_index.py"
-python3 -B -m unittest scripts.test_dispatch scripts.test_finish scripts.test_returns scripts.test_plan scripts.test_set_cycle scripts.test_forge_dev scripts.test_agent_handoff scripts.test_repo_guard scripts.test_annual scripts.test_simulate_annual scripts.test_annual_handoff scripts.test_annual_transition scripts.test_annual_semantics scripts.test_annual_schedule scripts.test_annual_runtime
+python3 -B -m unittest scripts.test_dispatch scripts.test_finish scripts.test_returns scripts.test_plan scripts.test_set_cycle scripts.test_forge_dev scripts.test_agent_handoff scripts.test_repo_guard scripts.test_annual scripts.test_simulate_annual scripts.test_annual_handoff scripts.test_annual_transition scripts.test_annual_semantics scripts.test_annual_schedule scripts.test_annual_runtime scripts.test_annual_index
 python3 -B -m scripts.simulate_annual
 python3 -B scripts/plan.py --annual handoff-live
 python3 -B "$R/legacy/capture.py"
@@ -82,7 +104,7 @@ python3 -B "$R/legacy/replay.py"
 python3 -B scripts/annual_transition.py --live
 ```
 
-The planning run passed 138 tests, eight matrix tests and nine reconstruction tests. The 532 simulated integrations confer no approvals. The exact ID mapping, rejection tests and model assumptions are in [scheduling](scheduling/README.md). A disposable combined workspace built with the following commands passed 187 tests. Some suites overlap. Count each exercise separately.
+The earlier d396f27d5 planning run passed 138 tests, eight matrix tests and nine reconstruction tests. The 532 simulated integrations confer no approvals. The exact ID mapping, rejection tests and model assumptions are in [scheduling](scheduling/README.md). The earlier disposable combined workspace passed 187 tests. See [the return](return.json) for the refreshed results. Some suites overlap. Count each exercise separately.
 
 ```sh
 src=$PWD
@@ -95,14 +117,20 @@ export GIT_COMMITTER_NAME=Rehearsal GIT_COMMITTER_EMAIL=replay@localhost
 python3 -B scripts/plan.py --check
 python3 -B scripts/plan.py --annual verify
 python3 -B scripts/plan.py --annual operate --task 13B.001
-python3 -B -m unittest scripts.test_submissions scripts.test_claims scripts.test_ownership scripts.test_ownership_dispatch scripts.test_finish scripts.test_returns scripts.test_ci_coverage scripts.test_annual_semantics scripts.test_annual scripts.test_annual_handoff scripts.test_simulate_annual scripts.test_annual_transition scripts.test_annual_schedule scripts.test_annual_runtime
+python3 -B -m unittest scripts.test_submissions scripts.test_claims scripts.test_ownership scripts.test_ownership_dispatch scripts.test_finish scripts.test_returns scripts.test_ci_coverage scripts.test_annual_semantics scripts.test_annual scripts.test_annual_handoff scripts.test_simulate_annual scripts.test_annual_transition scripts.test_annual_schedule scripts.test_annual_runtime scripts.test_annual_index
 "$CAD_PYTHON" -B "$R/exercise.py" "$src" > "$work/replay.json"
 cd "$src"
 ```
 
 Use an absolute `CAD_PYTHON` from the reviewed PR #160 CAD environment. Keep assertions enabled. The export borrows read-only Git objects for ancestry and has no remote. Keep the source clone available while testing. Compare the four observed values, all refusal cases, parent links and next IDs. Disposable SHAs and elapsed times vary. The security scan used a separate isolated export of the combined Git tree without vendored `codes/`. Run `python3 -B scripts/security/security_check.py scan --fail-on error` and `python3 -B -m unittest discover -s tests/security` there. The local run returned zero errors, 19 warnings and 94 passing tests. Retain warnings for maintainer review. The 19 portable reconstruction guides and the newer mandatory secure-development instructions have distinct roles.
 
-## Reproduce the specialist evidence
+## Specialist handoff on 28 December
+
+The [isolated owner comparison](combined/README.md) covers main, architecture #157, research #158 at `694cb7d66`, repair #160 at `18867c4ae` and integrated candidate #234 at `20c50ff75`. The direct conflict remains. The owner candidate cleared the CAD checks and EXP-0231 on the combined tree. Use its replay instructions with both runtimes and the separate research environment. Stop on moved refs. Keep #216 separate.
+
+[Current inventory](current.json) binds four source revisions and 48 replay obligations. The [source register](reconstruction/REGISTER.md) preserves 395 partial research comparisons, 12 candidates, ten held selections and 623 gaps. Recheck the 120 affected worker briefs independently. No license or migration approval is implied.
+
+## Earlier frozen specialist evidence
 
 [PR #157](https://github.com/Enigmaticzain/szm_forge/pull/157) retains the architectural contracts at `0b025df5bba1f5231579585f610ba5debab4b39b`. [PR #158](https://github.com/Enigmaticzain/szm_forge/pull/158) at `d5606278c452f451328a0df5cd17a0c2a23e83b8` reports tested `741d32dc896a55ccba60fef42a09b7701f973100`. [PR #160](https://github.com/Enigmaticzain/szm_forge/pull/160) at `a32664bf323eac3d0cce969742111b00a366c751` reports tested `a3b04e798fd8895ff3c81ad4a42f5e406e7d4d61`. Both final diffs touch only their own return. The repair manifest pins product `19cd30637e7d2979ef071a75e4e3aeeaf98b75bf`. The intake checks its four inactive reservations, target, product ancestry and frozen contracts. No parallel engineering schema was introduced.
 

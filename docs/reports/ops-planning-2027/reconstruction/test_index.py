@@ -19,6 +19,7 @@ class ReconstructionTests(unittest.TestCase):
         found = {}
         for name in self.library.cases:
             case = self.library.case(name)
+            self.assertEqual(case["current_revision"],index.handoff.RESEARCH_HEAD)
             self.assertEqual([s['phase'] for s in case['stages']], list(range(1, 11)))
             for stage in case['stages']:
                 self.assertEqual(self.library.workers[stage['worker']], name)

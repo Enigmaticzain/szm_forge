@@ -11,18 +11,20 @@ python3 -B scripts/plan.py --annual operate --task 13B.001 --live
 
 The first command reads a dated snapshot. The second verifies the remote inputs with authenticated read access. Stop on drift. Use [the operating procedure](../../docs/reports/ops-planning-2027/OPERATIONS.md) for replay, review and recovery. The annual eligibility list is empty. The three historical workers use 12B product `0ce7052bbedc9631c40f22b3e83373360ef70af0`. The 11B and 12B development returns do not establish independent qualification. **Zero of 48** signed historical handoffs were verified. The oldest open owner decision remains 3.002.
 
+The [failed #216 review](https://github.com/Enigmaticzain/szm_forge/pull/216#issuecomment-8117475346) covered the existing branch. Preserve it. The assigned integrator and Codex 4 must address and independently verify the asset and TypeScript findings. The [legacy receiving rehearsal](../../docs/reports/ops-planning-2027/legacy/TRANSITION.md) shows the precise control correction and how a genuine receiving result can expose group 14. There is no issued annual product.
+
 ## What can fit
 
-Keep all 10,400 core assignments. The estimates below exclude repeated historical PR reads. At the illustrative 4,000-request weekly budget, reserving all reads up front stops every team after 75B at **160** core assignments. Hold scale-up until protected verification costs are measured. The [revised model](../../docs/reports/ops-planning-2027/scheduling/README.md) assigns independent review lanes and returns failures to their original owner without waiting for unrelated reviews. Both columns require an accepted bridge and 42 staffed hours per week. The last column uses faster implementation, integration and CI assumptions.
+Keep all 10,400 core assignments. These [conditional projections](../../docs/reports/ops-planning-2027/scaling/README.md) require the qualified historical bridge, 42 staffed hours a week, eight runners, 4,000 requests per week and one active execution set. They include a serialized 4.5544-second history page assumption based on one read-only sample. Actual entitlement, network variation and elapsed engineering effort remain unknown.
 
-| Agents available | Original service durations | Faster service assumptions |
+| Agents available | Original service times | Faster implementation, integration and CI |
 |---:|---:|---:|
-| 20 | 1,380 | 1,700 |
-| 24 | 1,480 | 1,800 |
-| 30 | 1,560 | 1,880 |
-| 50 | 1,600 | 1,960 |
+| 20 | 1,260 | 1,400 |
+| 24 | 1,280 | 1,400 |
+| 30 | 1,320 | 1,420 |
+| 50 | 1,300 | 1,380 |
 
-At most 20 workers are independent at once. A normal week needs 52 hours of successive worker stages and 40 hours of integration before review and retry. The [earlier stretch exercise](../../docs/reports/ops-planning-2027/OPERATING.md) needs up to 166.39 staffed hours per week with 50 agents, eight runners, 327 specialist review hours and 3.5 owner hours at peak. It assumes half-duration implementation and integration and very low rework. No pilot demonstrates those conditions. Reforecast after each four accepted weeks.
+At most 20 workers are independent at once. Keep reviews and integration separate. Recheck capacity after four accepted weeks. Even the fastest projection fits about seven weeks of the planned 200-worker output. Prioritize verified editing, persistence and exchange of the first reference assemblies. Reforecast later demonstrations from actual accepted gates and carry the rest forward. No annual release date is certified.
 
 ## Founder decisions in order
 
@@ -39,17 +41,17 @@ At most 20 workers are independent at once. A normal week needs 52 hours of succ
 
 ## Architecture handoff
 
-[Conditional migration reservations](../../docs/engineering/annual/MIGRATION.md) use the owner manifest from PR #157 and research from PR #158. PR #160 supplies a separate candidate. Require volume and mass consistency at 71B. The [latest replay](../../docs/reports/ops-planning-2027/OPERATIONS.md) rechecks the earlier BOM, solver and sketch failures on the updated candidate. After fetching the current and historical pins listed there use `python3 -B scripts/plan.py --annual handoff-live` to check for drift. Only 70B–73B reserve these production paths. The prototype remains outside the production product.
+[Conditional migration reservations](../../docs/engineering/annual/MIGRATION.md) use the owner manifest from PR #157 and research from PR #158. PR #160 supplies a separate candidate. Require volume and mass consistency at 71B. The [owner comparison](../../docs/reports/ops-planning-2027/combined/README.md) uses #234 to reconcile #160 with main. Preserve the remaining migration holds. After fetching the current and historical pins listed there use `python3 -B scripts/plan.py --annual handoff-live` to check for drift. Only 70B–73B reserve these production paths. The prototype remains outside the production product.
 
 ## Current signals
 
-| Signal | Observed 27 December 2026 UTC | Action |
+| Signal | Observed 28 December 2026 UTC | Action |
 |---|---|---|
 | Control | `ff73ca64526cb29b796ae9584efe8f7393f80638`, main unprotected | Recheck independent review and the ownership ledger. No annual launch. |
 | Current | 13.001 published, #190 and #193 blocked. The dispatcher accepts the reports-only base difference | Compare original diffs and return evidence before repairing in place. |
 | Integration | #216 for 13B remains blocked | Read the [13B matrix](../sets/13B/13B.001.md). Preserve later contributions without advancing eligibility. |
-| Product health | Installed build unverified. [Build runs](https://github.com/Enigmaticzain/szm_forge/actions) change independently | [Defects](../../docs/engineering/DEFECTS.md) include F23–28. Preserve the pending F29–38 regressions. Check [new findings](../../docs/engineering/annual/BASELINE.md). |
-| Annual | 0 dispatched, implemented, reviewed as product, integrated or accepted here. 200 core workers/week is a target | First milestone is the January editable bolted plate. [Monthly controls](../../docs/engineering/annual/RELEASE.md) and [scenario assumptions](../../docs/reports/ops-planning-2027/README.md). |
+| Product health | [Main Linux build passed](https://github.com/Enigmaticzain/szm_forge/actions/runs/52073874108/job/161014645205). Installed build unverified. [Build runs](https://github.com/Enigmaticzain/szm_forge/actions) change independently | [Defects](../../docs/engineering/DEFECTS.md) include F23–28. Preserve the pending F29–38 regressions. Check [new findings](../../docs/engineering/annual/BASELINE.md). |
+| Annual | 0 dispatched, implemented, reviewed as product, integrated or accepted here. 200 core workers/week is a target | Start with the January editable bolted plate. The first monthly acceptance is 108B.001. [Monthly controls](../../docs/engineering/annual/RELEASE.md) and [scenario assumptions](../../docs/reports/ops-planning-2027/README.md). |
 
 ## Commands from the repository root
 
@@ -57,6 +59,8 @@ At most 20 workers are independent at once. A normal week needs 52 hours of succ
 |---|---|
 | What validates the unchanged case identities and dependencies? | `python3 -B scripts/plan.py --annual audit` |
 | What does the current transition require? | `python3 -B scripts/annual_transition.py --live` with authenticated read access |
+| Can I reproduce the verification costs? | `python3 -B docs/reports/ops-planning-2027/scaling/compare.py --check` |
+| Can a replacement recover the planning branch? | [Independent drill](../../docs/reports/ops-planning-2027/replacement/independent.md) and `python3 -B docs/reports/ops-planning-2027/replacement/cold.py --check` |
 | Can I reproduce the queue model? | `python3 -B docs/reports/ops-planning-2027/scheduling/model.py --check` |
 | How much fits at the pooled pace? | `python3 -B docs/reports/ops-planning-2027/pace.py` |
 | What is the proposed set and environment? | `python3 -B scripts/plan.py --annual set 68` |

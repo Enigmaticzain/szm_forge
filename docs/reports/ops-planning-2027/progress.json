@@ -315,18 +315,24 @@
   },
   "scale_checkpoint": {
     "previous": "d396f27d51d3c5d6165ee61451f1bbeca435b36c",
-    "status": "Planning review only. This checkpoint supersedes all earlier operational summaries. Keep annual dispatch disabled.",
+    "status": "PARTIALLY COMPLETE. READY FOR PLANNING REVIEW. This checkpoint supersedes earlier operating estimates and task lists. No authorization to dispatch, accept or merge.",
     "done": [
       "Preserved 10,980 records, 10,400 core workers and 38,586 edges. Verified four product inventories and 48 assigned regression controls.",
       "Implemented historical index, replay and rebuild, live permission and review refresh, fail-closed drift checks and diagnostic audit. See scaling/README.md and scripts/annual_index.py.",
       "Exercised four full loads and two disposable Git rehearsals, including rejection of former claimant. Forecast remains below 200 core accepts per week.",
       "Retained failed #216. Tested narrow report-only control proposal and receiving continuation in isolation. See legacy/TRANSITION.md.",
       "Replayed owner combination and 108 experiments including EXP-0231. Pinned 12 unqualified candidates. Crosswalk in reconstruction/REGISTER.md. No new grants.",
-      "Live board at 2026-12-28 01:19 UTC showed no claims or annual eligibility. Main unprotected. Full Linux workflow passed. No installed build verification."
+      "Live board at 2026-12-28 01:19 UTC showed no claims or annual eligibility. Main unprotected. Full Linux workflow passed. No installed build verification.",
+      "Independent replacement recovered 10,980 briefs, 534 generated files and the disabled decision after two corruptions. See replacement/independent.md.",
+      "Resolved every local entry and 348 specialist source uses. See reconstruction/locations.json. Hold missing permissions and comparisons.",
+      "48 documented, 12 partial and 3 blocked. See acceptance.json for every responsible role, correction and original acceptance test."
     ],
     "next": [
-      "Reconcile each row of acceptance.json, verify replacement drill, test the combined adapter and refresh the tested return on #156.",
-      "Use python3 -B scripts/plan.py --annual operate --task 13B.001 --live before relying on the snapshot. Keep the existing branch and Codex 4 independent review."
+      "Fetch origin/main and the latest planning/2027-audit branch. Use OPERATIONS.md to compare HEAD to return.json tested and verify hosted checks. Preserve open work. Recheck the live recovery with python3 -B scripts/plan.py --annual operate --task 13B.001 --live.",
+      "13B owner and Codex 4 must reconcile #190, #193 and #216 and the failed independent review. Controls owner must review the isolated validator proposal in legacy/TRANSITION.md. Re-read receiving evidence before exposing 14. Do not implement those product changes in #156.",
+      "Reconcile moved owner revisions before use. Repeat combined/replay.py against approved object pins. Independently review the 12 new research candidates and missing specialist evidence. Preserve all 48 regression assignments.",
+      "Close each unresolved matrix ID with its named owner. Collect actual host, specialist, installed, product and integration evidence. Escalate missing grants. Recheck weekly capacity only from approved measurements.",
+      "Preserve 3.002 and all 48 historical qualification holds. Require protected control, verified lineage through 57B and owner-reviewed migration. No launch or migration from this planning branch."
     ],
     "pins": {
       "main": "ff73ca64526cb29b796ae9584efe8f7393f80638",
@@ -336,6 +342,77 @@
       "pr160": "18867c4aeb29e6c5cf91f1c3c017e1b2154c5723",
       "pr216_failed": "49626091ad992ff7d7ea64bb15790cba5416b7ab",
       "pr234": "20c50ff7546f9a5c2827d0c0a9fadb0d7f0a2d98"
+    },
+    "disposition": {
+      "documented": [
+        "41.1",
+        "41.2",
+        "41.3",
+        "41.4",
+        "41.5",
+        "41.7",
+        "41.8",
+        "41.9",
+        "41.10",
+        "41.11",
+        "41.12",
+        "41.13",
+        "41.14",
+        "41.15",
+        "41.18",
+        "41.19",
+        "41.20",
+        "41.21",
+        "41.22",
+        "41.23",
+        "41.24",
+        "41.26",
+        "41.27",
+        "41.29",
+        "41.31",
+        "41.32",
+        "41.33",
+        "41.35",
+        "41.36",
+        "41.37",
+        "41.38",
+        "41.39",
+        "41.41",
+        "41.42",
+        "41.43",
+        "42.A",
+        "42.B",
+        "42.C",
+        "42.D",
+        "42.E",
+        "42.G",
+        "42.K",
+        "42.L",
+        "42.M",
+        "42.O",
+        "42.P",
+        "42.S",
+        "42.T"
+      ],
+      "partial": [
+        "41.6",
+        "41.16",
+        "41.17",
+        "41.25",
+        "41.28",
+        "41.30",
+        "41.34",
+        "41.40",
+        "42.F",
+        "42.H",
+        "42.I",
+        "42.Q"
+      ],
+      "blocked": [
+        "42.J",
+        "42.N",
+        "42.R"
+      ]
     }
   }
 }

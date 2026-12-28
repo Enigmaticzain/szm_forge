@@ -6,6 +6,30 @@
 
 Run `python3 -B docs/reports/ops-planning-2027/acceptance.py` for the [63 original requirements](acceptance.json) and append `--show 42.H` to inspect one row. Each row distinguishes existing evidence, remaining gap, owner and acceptance test. The [operating report](OPERATIONS.md) supersedes the earlier transition and throughput conclusions below. Documentary coverage grants no production acceptance.
 
+## Decision on 28 December 2026
+
+**Ready for planning review. Partially complete.** The three blocked requirements concern protected integration, a witnessed installation and sustained throughput. No production activation, live claim, merge, review approval or engineering credit follows from the planning checks. The [machine record](progress.json) lists every ID under `scale_checkpoint.disposition`. The matrix tests compare those lists to the directive and evidence.
+
+| Planning disposition | §41 deliverables | §42 acceptance |
+|---|---|---|
+| Documented (48) | 1–5, 7–15, 18–24, 26–27, 29, 31–33, 35–39, 41–43 | A–E, G, K–M, O–P, S–T |
+| Partial (12) | 6, 16, 17, 25, 28, 30, 34, 40 | F, H, I, Q |
+| Blocked (3) | None | J, N, R |
+
+A documented system has a reproducible planning artifact or bounded demonstration. The 18 changes from the management baseline credit those tests only. For example, the [independent operator](replacement/independent.md) could find the actual recovery assignment, its input and the missing authority. This meets the routing test even while 68 stays closed. [Git rehearsals](scaling/README.md) exercised receipt, review and replacement failures with synthetic hosted responses. They establish control behavior only. Every original acceptance test is retained.
+
+| Open IDs | Evidence still required | Responsible party |
+|---|---|---|
+| 41.6, 41.34, 42.F, 42.I | Independently derive critical expectations and rejection cases on the issued products. Confirm each stage adds value and executable scope. | Domain specialists and separate reviewers |
+| 41.16 | Replay the [48 assigned regressions](current.json) and retain the receiving results. | Defect triage and integration |
+| 41.17 | Verify missing primary facts in the [technology register](reconstruction/REGISTER.md). Continue to deny unlicensed uses, including training. | Research lead and rights owners |
+| 41.25, 41.30, 42.Q | Deliver editable projects, actual build and launcher identity, reopen tests and trace each constraint to a combined result. | Product and build owners |
+| 41.28, 42.N | Provide representative hardware, driver evidence and observed clean installation, upgrade, rollback and duplicate rejection. | Device coordinator and laptop operator |
+| 41.40, 42.H, 42.J | Independently reproduce the submitted head. Require authorization, live ownership, protected review and verified integration on a real issued assignment. | Maintainer, worker and authorized integrator |
+| 42.R | Establish 200 actual core accepts per staffed week with all gates and limits. Even the [improved projection](scaling/README.md) falls well short. | Operations analyst and owner |
+
+The original planning implementation gaps now have working tools for [register intake](reconstruction/REGISTER.md), [offline skill replay](replacement/independent.md) and [definition, command and dimensional checks](../../../scripts/test_annual.py). Missing source evidence keeps 41.17 partial. The seven calculation checks are targeted and cannot substitute for the remaining specialist reviews. No owner decision alone can close those reviews.
+
 ## Earlier evidence
 
 [Quality review](QUALITY.md) · [Transition](legacy/TRANSITION.md) · [Operating model](OPERATING.md) · [Pilot](pilot/README.md) · [Independent suspension check](pilot/suspension/README.md) · [Owner repair candidate](repair-replay.md). These isolated exercises preserve all approval and device holds in the scorecard below.

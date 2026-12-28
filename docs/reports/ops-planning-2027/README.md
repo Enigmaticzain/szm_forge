@@ -4,7 +4,16 @@ Use the existing planning/2027-audit checkout. Preserve edits. Read [progress](p
 
 From the repository root run the next command in progress.json. Refresh GitHub using gh api with pagination for pulls and git ls-remote for heads. Fetch refs/pull/120/head and refs/pull/155/head to local audit refs for the pinned replays. Compare revisions before carrying forward decisions. Run the [transition check](legacy/README.md) and [source check](research/README.md). Continue phase A with the missing evidence listed below, then follow every phase in progress.json. Record failures and preserve each unchecked §41 deliverable.
 
-## Current review on 27 December 2026
+## Current review on 28 December 2026
+
+**Hold 13B.001 on #216. Production is disabled.** Start at the [founder guide](../../../agent_plans/annual/guide.md). Use `scale_checkpoint` in [progress.json](progress.json) and [the operating manual](OPERATIONS.md) for the latest evidence and commands. The [63 original requirements](ACCEPTANCE.md) now have 48 documented outcomes, 12 partial and three blocked.
+
+* [Independent recovery](replacement/independent.md) verifies the control decision and byte-for-byte reconstruction.
+* [Incremental verification and resource study](scaling/README.md) covers all four loads, a revoked opinion, changed ownership, a superseded submission and independent replay.
+* [Legacy recovery](legacy/TRANSITION.md) and [combined owner replay](combined/README.md) are distinct. A passing CAD trial cannot clear #216.
+* [Source and permission evidence](reconstruction/REGISTER.md) and [current inventory](current.json) preserve unresolved comparisons, defects and restrictions.
+
+## Earlier review on 27 December 2026
 
 **Start with `python3 -B scripts/plan.py --annual operate`.** Integration 13B requires recovery on #216. See the [operating procedure](OPERATIONS.md), [63-row evidence matrix](acceptance.json), [case review](semantic/README.md), [reconstruction index](reconstruction/README.md) and [resource study](scheduling/README.md). Earlier reports remain dated baselines. No annual dispatch or production approval.
 

@@ -13,6 +13,8 @@ python3 -B "$r/index.py" --skill szm-feature-reconstruction
 python3 -B "$r/index.py" --skill forge-solid
 ```
 
+For the latest research, consult [the technical and permissions register](REGISTER.md). Use `resolve.py --case 436.011` there to check the effective comparator, exact local definitions and specialist source overrides. These checks use full Git history.
+
 ## From a case to a regression
 
 The 1,040 cases cover all 10,400 core workers. Either a case key such as `W02-02` or one of its ten worker IDs returns the full sequence. Each stage names its prerequisites, scope, environment, action, witness and receiving integration. Consult the issued brief for authority and the exact product revision. Use [the annual guide](../../../../agent_plans/annual/guide.md) for a milestone or integration job.

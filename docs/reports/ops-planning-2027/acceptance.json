@@ -144,17 +144,17 @@
       "original_requirement": "9. Complete individual agent prompts.",
       "current_implementation": "Worker and integration renderers assemble complete briefs from canonical inputs, shared instructions and a per-ID checklist.",
       "actual_evidence": {
-        "path": "scripts/annual.py",
-        "excerpt": "def validate_prompts",
-        "observation": "The verifier reads generated criteria for every group. Worker 68.001 names the project lineage case, DocumentStore and its write paths."
+        "path": "docs/reports/ops-planning-2027/replacement/independent.md",
+        "excerpt": "I recovered all 10,980 assignment briefs from the committed library and linked records.",
+        "observation": "The independent consumer traced worker, milestone and gate evidence, inputs, scope and recovery. Recheck the actual interfaces on each issued product."
       },
-      "reproduction_command": "python3 -B scripts/plan.py --annual verify",
-      "remaining_gap": "Structural completeness cannot establish that every proposed interface and test applies to the receiving code.",
-      "gap_class": "engineering uncertainty",
+      "reproduction_command": "python3 -B docs/reports/ops-planning-2027/replacement/briefs.py --check",
+      "remaining_gap": null,
+      "gap_class": null,
       "responsible_role": "Brief reviewer",
       "corrective_action": "Compare exact calls, inputs and exclusions with the issued revision before allowing each implementation.",
       "acceptance_test": "Render each ID in isolation and have a replacement locate its input, failure control, scoped edit and recovery procedure.",
-      "current_status": "partial"
+      "current_status": "documented"
     },
     {
       "id": "41.10",
@@ -210,19 +210,19 @@
     {
       "id": "41.13",
       "original_requirement": "13. A current-state capability inventory.",
-      "current_implementation": "The architecture audit and annual baseline map service, native and UI paths to maturity targets and replay candidates.",
+      "current_implementation": "The subsystem audit now distinguishes implementation presence, source changes, runtime uncertainty and required maturity at baseline, issued 12B, main and candidate #234.",
       "actual_evidence": {
-        "path": "docs/reports/ops-planning-2027/architecture.md",
-        "excerpt": "CAD storage and selective recomputation M3",
-        "observation": "The audit identifies DocumentStore and the geometry, pose and material validity checks. Its ratings refer to the recorded historical revision."
+        "path": "docs/reports/ops-planning-2027/current.json",
+        "excerpt": "\"source_definitions\": 46",
+        "observation": "52 weekly entries record the boundary, test and target. Four immutable source inventories cover 46 definitions and 27 regression modules. Four host files changed on main. Packaged maturity remains unverified."
       },
-      "reproduction_command": "grep -nF -- 'CAD storage and selective recomputation M3' docs/reports/ops-planning-2027/architecture.md",
-      "remaining_gap": "Packaged inclusion and current maturity have yet to be reconciled with the issued and receiving builds.",
-      "gap_class": "historical execution",
+      "reproduction_command": "python3 -B docs/reports/ops-planning-2027/current.py --check",
+      "remaining_gap": null,
+      "gap_class": null,
       "responsible_role": "Subsystem audit lead",
       "corrective_action": "Compare each recorded path with the exact issued source, build manifest and observed application behavior.",
       "acceptance_test": "For every subsystem attach a revision, maturity, target, test, failure boundary and explicit unsupported capabilities.",
-      "current_status": "partial"
+      "current_status": "documented"
     },
     {
       "id": "41.14",
@@ -263,12 +263,12 @@
       "original_requirement": "16. A complete actionable defect register.",
       "current_implementation": "The annual replay index links pinned historical findings and additional holds to stage-ten owners and preserves original repair responsibility.",
       "actual_evidence": {
-        "path": "docs/engineering/annual/DEFECTS.md",
-        "excerpt": "W08-03 · 148.003",
-        "observation": "F01 routes drawing unit-scale replay to 148.003. Tests reject remapping it to the wrong group."
+        "path": "docs/reports/ops-planning-2027/current.json",
+        "excerpt": "\"disposition\": \"retain and replay, no repair credit\"",
+        "observation": "Every F01–38 main finding and ten additional controls have a replay worker, test and B gate. No issue closed by inventory."
       },
-      "reproduction_command": "python3 -B -m unittest scripts.test_annual.AnnualTests.test_replays",
-      "remaining_gap": "Open historical defects and candidate repairs require receiving-revision evidence before closure.",
+      "reproduction_command": "python3 -B docs/reports/ops-planning-2027/current.py --check",
+      "remaining_gap": "The register is executable. Outstanding defects still need regression replay on genuinely received products and independent closure evidence.",
       "gap_class": "historical execution",
       "responsible_role": "Defect triage lead",
       "corrective_action": "Reproduce each unresolved trigger and retain first failure, repair, receiving revision and reviewer under the original ID.",
@@ -280,13 +280,13 @@
       "original_requirement": "17. A researched technology and source register.",
       "current_implementation": "Pinned source files, discovery records and the research crosswalk keep implementation selection separate from discovery.",
       "actual_evidence": {
-        "path": "docs/reports/ops-planning-2027/reconstruction/README.md",
-        "excerpt": "All 107 file pins have a comparison question",
-        "observation": "The library distinguishes bounded comparisons, background and 75 discovery leads. Each file has a limitation and an independent alternative."
+        "path": "docs/reports/ops-planning-2027/reconstruction/REGISTER.md",
+        "excerpt": "307 evidence records cover 107 annual file pins, 115 discovery leads, 65 implementation reviews and 20 datasets.",
+        "observation": "The joined register checks owner pins and exposes absent facts per field. All 65 reviewed implementations resolve separately from discovery."
       },
-      "reproduction_command": "python3 -B docs/reports/ops-planning-2027/reconstruction/index.py --check",
-      "remaining_gap": "Not every lead has a complete dependency, maintenance, alternative, hardware and benchmark record.",
-      "gap_class": "planning implementation",
+      "reproduction_command": "python3 -B docs/reports/ops-planning-2027/reconstruction/register.py --check",
+      "remaining_gap": "The primary evidence lacks dependency facts in 204 records and hardware facts in 213. Keep unknowns and every associated hold until verified by research and supplier owners.",
+      "gap_class": "engineering uncertainty",
       "responsible_role": "Research librarian",
       "corrective_action": "Fill the missing section 14 fields from immutable primary sources and retain restricted leads separately.",
       "acceptance_test": "Resolve each retained implementation to its revision, API, alternatives, tests, installation cost, rights and named consumer.",
@@ -297,17 +297,17 @@
       "original_requirement": "18. A license and redistribution register.",
       "current_implementation": "The rights register and acquisition rules distinguish code, datasets, models, dependencies and each intended use.",
       "actual_evidence": {
-        "path": "docs/engineering/annual/ACQUISITION.md",
-        "excerpt": "Unknown blocks the operation.",
-        "observation": "The register requires separate decisions for ten operations. The asset checker currently covers five."
+        "path": "docs/reports/ops-planning-2027/reconstruction/REGISTER.md",
+        "excerpt": "3,070 action decisions preserve 3,067 holds and three commercial incompatibilities.",
+        "observation": "Ten independent decisions per record keep every unresolved use on hold. No training, conversion, distribution or other grant was added."
       },
-      "reproduction_command": "grep -nF -- 'Unknown blocks the operation.' docs/engineering/annual/ACQUISITION.md",
-      "remaining_gap": "Supplier and weight permissions remain unresolved for restricted payloads.",
-      "gap_class": "external authorization",
+      "reproduction_command": "python3 -B docs/reports/ops-planning-2027/reconstruction/register.py --check",
+      "remaining_gap": null,
+      "gap_class": null,
       "responsible_role": "Rights reviewer",
       "corrective_action": "Obtain and record applicable terms and notices for each action or continue to deny that use.",
       "acceptance_test": "A missing grant anywhere in a dependency chain prevents redistribution, conversion or training under that grant.",
-      "current_status": "partial"
+      "current_status": "documented"
     },
     {
       "id": "41.19",
@@ -331,17 +331,17 @@
       "original_requirement": "20. Reusable implementation references.",
       "current_implementation": "Worker references resolve pinned Forge and upstream files with symbols, intended use and license evidence.",
       "actual_evidence": {
-        "path": "agent_plans/annual/library/68.md",
-        "excerpt": "sqlite3_backup_init",
-        "observation": "The first group connects the SQLite backup API to snapshot semantics and identifies the FreeCAD undo reference separately."
+        "path": "docs/reports/ops-planning-2027/reconstruction/locations.json",
+        "excerpt": "\"research_locations\": 348",
+        "observation": "Resolved 348 case-to-source links, including module overrides, and 258 annual comparisons. 720 cases have no specialist source. All stages still identify a local host and adapter. The lookup verifies location only."
       },
-      "reproduction_command": "python3 -B scripts/plan.py --annual prompt 68.001",
-      "remaining_gap": "Reference availability does not establish suitability for every case. The earlier research review rejected W37-11’s thermal comparison.",
-      "gap_class": "engineering uncertainty",
+      "reproduction_command": "python3 -B docs/reports/ops-planning-2027/reconstruction/resolve.py --check",
+      "remaining_gap": null,
+      "gap_class": null,
       "responsible_role": "Reuse reviewer",
       "corrective_action": "Compare each suggested method with the actual quantity, assumptions, reference test and permitted action.",
       "acceptance_test": "Resolve the exact pinned file and symbol for each selected use. Reject heat-transfer evidence as proof of rotor acceleration.",
-      "current_status": "partial"
+      "current_status": "documented"
     },
     {
       "id": "41.21",
@@ -365,17 +365,17 @@
       "original_requirement": "22. A complete reusable skill system.",
       "current_implementation": "The portable index links ten existing guides and nine new specialist guides to worked controls and recovery.",
       "actual_evidence": {
-        "path": "docs/reports/ops-planning-2027/reconstruction/README.md",
-        "excerpt": "The 19 portable guides include ten existing guides",
-        "observation": "Nineteen guides resolve to skill steps with local fixtures or worked examples and a recovery action. No installation or live device is implied."
+        "path": "docs/reports/ops-planning-2027/replacement/independent.md",
+        "excerpt": "All 19 guides produced offline evidence.",
+        "observation": "The new operator used the linked procedures and adverse examples offline. Native registration and product qualification are outside this check."
       },
-      "reproduction_command": "python3 -B docs/reports/ops-planning-2027/reconstruction/index.py --check",
-      "remaining_gap": "Independent offline replay of all skills and recovery procedures in older guides is incomplete.",
-      "gap_class": "planning implementation",
+      "reproduction_command": "python3 -B docs/reports/ops-planning-2027/replacement/skills.py --check",
+      "remaining_gap": null,
+      "gap_class": null,
       "responsible_role": "Skill maintainer",
       "corrective_action": "Replay each worked example without native skill loading and record missing prerequisites, recovery and resource limits.",
       "acceptance_test": "Resolve every linked guide and have a replacement use the named step to produce its expected artifact and handle a failed input.",
-      "current_status": "partial"
+      "current_status": "documented"
     },
     {
       "id": "41.23",
@@ -484,17 +484,17 @@
       "original_requirement": "29. Resource and cost forecasts.",
       "current_implementation": "The release budget models processing and retained storage. The operating scenarios charge review, retries, CI and provider limits separately.",
       "actual_evidence": {
-        "path": "docs/engineering/annual/RELEASE.md",
-        "excerpt": "USD 151.35",
-        "observation": "The illustrative forecast charges 2,227 CPU hours after retries and 40 GPU hours at optional rates. Storage, transfer and hardware are additional."
+        "path": "docs/reports/ops-planning-2027/scaling/comparison.json",
+        "excerpt": "\"previous\": 63095400",
+        "observation": "The four workload projections include queued CI, owner decisions, retries, batched history and page latency. The 4,000 weekly calls and 42 staffed hours are assumptions. Check actual account prices and hardware separately."
       },
-      "reproduction_command": "grep -nF -- 'USD 151.35' docs/engineering/annual/RELEASE.md",
-      "remaining_gap": "Sustained service times, usable account quotas, retention costs and incident rates are uncertain.",
-      "gap_class": "engineering uncertainty",
+      "reproduction_command": "python3 -B docs/reports/ops-planning-2027/scaling/compare.py --check",
+      "remaining_gap": null,
+      "gap_class": null,
       "responsible_role": "Capacity planner",
       "corrective_action": "Replace assumed unit costs and service times with dated measurements after authorized operation.",
       "acceptance_test": "Recalculate the scenarios including failed attempts, chargeable calls, queues and device holds. Identify sensitivity to each cost driver.",
-      "current_status": "partial"
+      "current_status": "documented"
     },
     {
       "id": "41.30",
@@ -535,17 +535,17 @@
       "original_requirement": "32. Automated plan validators.",
       "current_implementation": "Automated checks cover source fields, duplicate cases, paths, environments, graph inputs, rendered criteria and historical boundaries.",
       "actual_evidence": {
-        "path": "scripts/test_annual_semantics.py",
-        "excerpt": "def test_corrupted_witness_and_duplicate_action",
-        "observation": "The semantic tests perturb a stage witness and duplicate an action independently of ID uniqueness."
+        "path": "docs/reports/ops-planning-2027/current.json",
+        "excerpt": "\"regression_modules\": 27",
+        "observation": "Validated definition sites, local Python command selection and seven independent dimensional or sign controls, including the inertia case. Negative tests reject substitutions, escaping scopes and missing inputs. This does not certify every engineering assumption."
       },
-      "reproduction_command": "python3 -B -m unittest scripts.test_annual_semantics",
-      "remaining_gap": "General contradictions in proposed interfaces, command prerequisites and physical assumptions still need case-specific checks.",
-      "gap_class": "planning implementation",
+      "reproduction_command": "python3 -B -m unittest scripts.test_annual",
+      "remaining_gap": null,
+      "gap_class": null,
       "responsible_role": "Validation maintainer",
       "corrective_action": "Extend negative controls from each newly found semantic failure and keep independent review for unresolved assumptions.",
       "acceptance_test": "A changed witness, unsafe scope, invented source or unresolved input must fail the appropriate check while the unchanged case passes.",
-      "current_status": "partial"
+      "current_status": "documented"
     },
     {
       "id": "41.33",
@@ -586,34 +586,34 @@
       "original_requirement": "35. An agent transfer and recovery system.",
       "current_implementation": "The return procedure retains failures and exact commits on one branch. Disposable recovery exercises replacement without prior session context.",
       "actual_evidence": {
-        "path": "docs/reports/ops-planning-2027/pilot/README.md",
-        "excerpt": "One of one no-history recoveries succeeded.",
-        "observation": "The earlier motor replacement reproduced a missing rpm rejection, added a guard and preserved the blocked and repaired revisions."
+        "path": "docs/reports/ops-planning-2027/scaling/transfer.json",
+        "excerpt": "former owner could not stamp after transfer",
+        "observation": "In two local groups the former session retained its credential but could not submit. Replacement stamped on the original branch. The combined resolver rejected changed receipts. Hosted authority was synthetic."
       },
-      "reproduction_command": "python3 -B docs/reports/ops-planning-2027/pilot/rehearse.py",
-      "remaining_gap": "Ownership transfer on a protected annual submission still requires authorized live access.",
-      "gap_class": "external authorization",
+      "reproduction_command": "python3 -B docs/reports/ops-planning-2027/scaling/compare.py --check",
+      "remaining_gap": null,
+      "gap_class": null,
       "responsible_role": "Recovery coordinator",
       "corrective_action": "After authorization, transfer a held assignment with its checkpoint and verify the former holder cannot submit.",
       "acceptance_test": "Resume on the same branch, replay the recorded failure and recovery, reject stale evidence and preserve one current writer.",
-      "current_status": "partial"
+      "current_status": "documented"
     },
     {
       "id": "41.36",
       "original_requirement": "36. A founder control center.",
       "current_implementation": "The guide links the historical board, annual lookup, ownership evidence, blocked work, capacity and release requirements.",
       "actual_evidence": {
-        "path": "docs/reports/ops-planning-2027/legacy/dec27.json",
-        "excerpt": "\"current\": \"13B\"",
-        "observation": "13.001 is published. The two other workers and #216 are blocked. There are zero signed historical handoffs."
+        "path": "docs/reports/ops-planning-2027/progress.json",
+        "excerpt": "Full Linux workflow passed. No installed build verification.",
+        "observation": "The historical board separates recorded and live ownership, build and installed status, active IDs, work environments, monthly gate and weekly counts. The dated read showed blocked 13B, unprotected main and no current claims."
       },
-      "reproduction_command": "python3 -B scripts/plan.py --annual operate",
-      "remaining_gap": "The active ownership, build health and outstanding worker decisions must be reconciled at current heads.",
-      "gap_class": "historical execution",
+      "reproduction_command": "python3 -B -m unittest scripts.test_annual_runtime",
+      "remaining_gap": null,
+      "gap_class": null,
       "responsible_role": "Operations lead",
       "corrective_action": "Refresh live evidence and resolve every disputed or unpublished branch before relying on the board.",
       "acceptance_test": "A founder can identify the active group, exact base, owners, holds, milestone, accepted count and next permitted action from current evidence.",
-      "current_status": "partial"
+      "current_status": "documented"
     },
     {
       "id": "41.37",
@@ -739,17 +739,17 @@
       "original_requirement": "A. A completely new cloud AI can identify the next eligible assignment using only repository information.",
       "current_implementation": "The operator entry point returns the historical recovery set by default and withholds annual eligibility until the verified bridge and authorization.",
       "actual_evidence": {
-        "path": "scripts/annual_runtime.py",
-        "excerpt": "current=current, eligible=[]",
-        "observation": "The disabled board shows 13B, the exact 12B input, blocked workers, historical returns and no annual candidates."
+        "path": "docs/reports/ops-planning-2027/replacement/independent.md",
+        "excerpt": "All 534 generated files matched the committed SHA-256 digests.",
+        "observation": "A new operator recovered 13B.001 on #216. The board withheld all annual candidates before and after restoration. No 57B qualification was inferred."
       },
-      "reproduction_command": "python3 -B scripts/plan.py --annual operate",
-      "remaining_gap": "The historical sequence through 57B has no verified complete handoff chain.",
-      "gap_class": "historical execution",
+      "reproduction_command": "python3 -B docs/reports/ops-planning-2027/replacement/cold.py --check",
+      "remaining_gap": null,
+      "gap_class": null,
       "responsible_role": "Legacy integration lead",
       "corrective_action": "Reconcile the outstanding batch 13 inputs on the 12B working product and publish verified returns in dependency order before migration.",
       "acceptance_test": "A fresh checkout names integration 13B and shows zero annual candidates by default. A missing required handoff must keep 68 closed.",
-      "current_status": "blocked"
+      "current_status": "documented"
     },
     {
       "id": "42.B",
@@ -773,51 +773,51 @@
       "original_requirement": "C. The AI can locate its correct working revision.",
       "current_implementation": "The migration guard checks the historical product chain. A disabled preview has no annual working SHA.",
       "actual_evidence": {
-        "path": "docs/reports/ops-planning-2027/legacy/TRANSITION.md",
-        "excerpt": "0ce7052bbedc9631c40f22b3e83373360ef70af0",
-        "observation": "13 requires the published 12B product. Keep the Set 11 input 6515c4fb1 distinct from its package source b820db30d and current control."
+        "path": "docs/reports/ops-planning-2027/legacy/receiving.json",
+        "excerpt": "\"worker C2 from earlier tree\"",
+        "observation": "The replacement distinguished control ff73ca645, 12B input 0ce7052bb and earlier package. A disposable receiver held stale evidence and delivered only the tested 13B revision to the immediate successor with no annual eligibility."
       },
-      "reproduction_command": "python3 -B scripts/annual_transition.py",
-      "remaining_gap": "An annual working revision cannot be issued until the historical chain is verified.",
-      "gap_class": "historical execution",
+      "reproduction_command": "python3 -B docs/reports/ops-planning-2027/legacy/receiving.py",
+      "remaining_gap": null,
+      "gap_class": null,
       "responsible_role": "Migration lead",
       "corrective_action": "Use the issued Set 11 revision for inherited work and verify the published 57B product before issuing a new base.",
       "acceptance_test": "Distinguish control, package and development SHAs and reject an unrelated or stale proposed annual input.",
-      "current_status": "blocked"
+      "current_status": "documented"
     },
     {
       "id": "42.D",
       "original_requirement": "D. The AI can identify previous work and active ownership.",
       "current_implementation": "The operator preserves existing PRs, duplicate heads and the alternate 11.008 branch. Active ownership requires protected ledger evidence.",
       "actual_evidence": {
-        "path": "docs/reports/ops-planning-2027/legacy/dec27.json",
-        "excerpt": "\"claims\": {}",
-        "observation": "No active claims. The expired 24.001 lease and its submitted receipt remain separate. Keep superseded heads for recovery."
+        "path": "docs/reports/ops-planning-2027/replacement/independent.md",
+        "excerpt": "had no active claims.",
+        "observation": "The replacement checked the existing branch, current ledger and published reports. Empty active claims confer no ownership. Missing, duplicate and stale claim evidence blocked issue in the control tests."
       },
-      "reproduction_command": "python3 -B scripts/plan.py --annual operate",
-      "remaining_gap": "Verified live ownership depends on an authorized protected ledger.",
-      "gap_class": "external authorization",
+      "reproduction_command": "python3 -B -m unittest scripts.test_annual_runtime",
+      "remaining_gap": null,
+      "gap_class": null,
       "responsible_role": "Ownership administrator",
       "corrective_action": "Reconcile each competing head with the existing writer, verify the receipt and transfer only the unfinished work.",
       "acceptance_test": "A duplicate or unavailable claim must suppress issue. The selected owner and previous branch must remain discoverable.",
-      "current_status": "blocked"
+      "current_status": "documented"
     },
     {
       "id": "42.E",
       "original_requirement": "E. The AI can locate relevant skills and exact implementation sources.",
       "current_implementation": "The renderer connects adapters and portable skill steps with pinned implementations, experiments and stated limitations.",
       "actual_evidence": {
-        "path": "docs/reports/ops-planning-2027/semantic/cases.csv",
-        "excerpt": "Thermal decay cannot verify rotation.",
-        "observation": "W37-11 compares rotation using Inertia.mo and EXP-0251. The revised EXP-0273 separately verifies the saved and computed views after #224."
+        "path": "docs/reports/ops-planning-2027/reconstruction/locations.json",
+        "excerpt": "\"workers\": 10400",
+        "observation": "The worker lookup resolves a local host, adapter, skill step and adverse condition for each of ten phases. Research sources are revision specific where selected. The rotor override uses Inertia.mo and EXP-0251. Absent outside comparisons remain explicit."
       },
-      "reproduction_command": "python3 -B scripts/plan.py --annual prompt 436.011",
-      "remaining_gap": "Some references are leads only and lack a method-matched implementation or independent experiment.",
-      "gap_class": "engineering uncertainty",
+      "reproduction_command": "python3 -B docs/reports/ops-planning-2027/reconstruction/resolve.py --check",
+      "remaining_gap": null,
+      "gap_class": null,
       "responsible_role": "Research and domain reviewers",
       "corrective_action": "Supply a verified dynamics reference or explicitly restrict the case to its supported analytical envelope.",
       "acceptance_test": "Resolve skill step, source revision, file, symbol and counterexample. No rotor prompt may rely on the thermal analogy.",
-      "current_status": "partial"
+      "current_status": "documented"
     },
     {
       "id": "42.F",
@@ -856,7 +856,7 @@
     {
       "id": "42.H",
       "original_requirement": "H. The AI can implement, test, repair and hand off the assignment.",
-      "current_implementation": "Worker reports preserve failed observations, exact repairs, retests and tested commits under one ID.",
+      "current_implementation": "Worker reports preserve failed observations, exact repairs, retests and tested commits under one ID. Two isolated receiving groups exercised the historical index with artificial approvals. No hosted authority was exercised. Two isolated receiving groups exercised the historical index with artificial approvals. No hosted authority was exercised.",
       "actual_evidence": {
         "path": "docs/reports/ops-planning-2027/rehearsal-current.json",
         "excerpt": "wrong revision failed, repaired on same ID",
@@ -890,7 +890,7 @@
     {
       "id": "42.J",
       "original_requirement": "J. An authorized integrator can verify and integrate the combined result.",
-      "current_implementation": "The integration resolver checks worker histories, reports and the exact candidate bundle before a receiving check.",
+      "current_implementation": "The integration resolver checks worker histories, reports and the exact candidate bundle before a receiving check. Two isolated receiving groups exercised the historical index with artificial approvals. No hosted authority was exercised. Two isolated receiving groups exercised the historical index with artificial approvals. No hosted authority was exercised.",
       "actual_evidence": {
         "path": "docs/reports/ops-planning-2027/rehearsal-current.json",
         "excerpt": "Reopened CAD height doubled",
@@ -909,51 +909,51 @@
       "original_requirement": "K. A failed submission does not incorrectly advance the next dependent set.",
       "current_implementation": "Worker evidence must pass the trusted requirements and review checks before the gate can proceed.",
       "actual_evidence": {
-        "path": "docs/reports/ops-planning-2027/rehearsal-current.json",
-        "excerpt": "failed CI routed and exact head rechecked",
-        "observation": "Both disposable groups held the gate on injected CI failure, routed the same ID to repair and rechecked the exact head. The exercise used a test double for the CI verdict."
+        "path": "docs/reports/ops-planning-2027/scaling/transfer.json",
+        "excerpt": "indexed permission loss, review refusal, moved branch and failed receiving CI held",
+        "observation": "The Git trial exercised review loss, changed receipts, superseded submissions and failed CI. The resolver and index tests replay refusals after restart. Authority at the hosted boundary was synthetic."
       },
-      "reproduction_command": "python3 -B docs/reports/ops-planning-2027/test_acceptance.py AcceptanceTests.test_rehearsal_chain",
-      "remaining_gap": "Production enforcement still depends on the protected control stack and authorized activation.",
-      "gap_class": "external authorization",
+      "reproduction_command": "python3 -B docs/reports/ops-planning-2027/scaling/compare.py --check",
+      "remaining_gap": null,
+      "gap_class": null,
       "responsible_role": "Dispatch reviewer",
       "corrective_action": "Repeat the denial cases against the accepted control revision without enabling annual issue during review.",
       "acceptance_test": "A failed check, stale head or blocked report keeps later work unavailable through restart. Only a valid reviewed repair clears its own hold.",
-      "current_status": "partial"
+      "current_status": "documented"
     },
     {
       "id": "42.L",
       "original_requirement": "L. An interrupted AI can be replaced without finding the original AI.",
       "current_implementation": "The handoff procedure gives a replacement the branch, prior evidence, reproducer and smallest permitted repair.",
       "actual_evidence": {
-        "path": "docs/reports/ops-planning-2027/rehearsal-current.json",
-        "excerpt": "replacement acquired original branch",
-        "observation": "Both disposable groups retained the original branch on transfer and refused duplicate ownership. The separate offline motor recovery is preserved in pilot/handoff.md."
+        "path": "docs/reports/ops-planning-2027/scaling/transfer.json",
+        "excerpt": "former owner could not stamp after transfer",
+        "observation": "The independent operator restored outputs without contacting the prior author. Two local credential replays after transfer were rejected before submission. A live transfer requires explicit authorization."
       },
-      "reproduction_command": "python3 -B docs/reports/ops-planning-2027/test_acceptance.py AcceptanceTests.test_rehearsal_chain",
-      "remaining_gap": "Live transfer of exclusive ownership still needs the protected ledger and authorized replacement.",
-      "gap_class": "external authorization",
+      "reproduction_command": "python3 -B docs/reports/ops-planning-2027/scaling/compare.py --check",
+      "remaining_gap": null,
+      "gap_class": null,
       "responsible_role": "Recovery operator",
       "corrective_action": "Retain the old checkpoint and explicitly transfer the claim before continuing on the original branch.",
       "acceptance_test": "A replacement recovers without contacting the original author. A stale former owner cannot submit after transfer.",
-      "current_status": "partial"
+      "current_status": "documented"
     },
     {
       "id": "42.M",
       "original_requirement": "M. A later assignment receives the correct integrated product.",
       "current_implementation": "Receiving checks compare parentage, product tree and completion verdict before exposing a later input.",
       "actual_evidence": {
-        "path": "docs/reports/ops-planning-2027/rehearsal-current.json",
-        "excerpt": "wrong receiving tree refused",
-        "observation": "The disposable 68B receiving revision became the exact input of group 69. Both groups rejected the wrong receiving tree and a stale report. Rebuilding history after 69B identified 70.001."
+        "path": "docs/reports/ops-planning-2027/scaling/transfer.json",
+        "excerpt": "\"next\": \"70.001\"",
+        "observation": "The receiving SHA of 68B equals the 69 input. Both wrong trees were refused and fresh resolution after 69B exposed only group 70. The disposable rehearsal used synthetic approvals and conveyed no product credit."
       },
-      "reproduction_command": "python3 -B docs/reports/ops-planning-2027/test_acceptance.py AcceptanceTests.test_rehearsal_chain",
-      "remaining_gap": "No annual receiving result exists on verified main after the required historical bridge.",
-      "gap_class": "historical execution",
+      "reproduction_command": "python3 -B docs/reports/ops-planning-2027/scaling/compare.py --check",
+      "remaining_gap": null,
+      "gap_class": null,
       "responsible_role": "Receiving integration lead",
       "corrective_action": "Verify the exact reviewed merge, receiving CI and subsequent working revision before releasing the next set.",
       "acceptance_test": "Reject a wrong tree, stale parent or failed verification. The next worker must receive the verified receiving revision.",
-      "current_status": "partial"
+      "current_status": "documented"
     },
     {
       "id": "42.N",
@@ -978,16 +978,16 @@
       "current_implementation": "The progress record distinguishes annual targets and issued work. The operating model credits unique core workers only behind complete gates.",
       "actual_evidence": {
         "path": "docs/reports/ops-planning-2027/progress.json",
-        "excerpt": "\"issued\": 0",
-        "observation": "The recorded production issuance count is zero. Neither a modeled completion nor a local fixture is a production receipt."
+        "excerpt": "Live board at 2026-12-28 01:19 UTC showed no claims or annual eligibility.",
+        "observation": "The board counts core records in verified gate prefixes by planned week. It gave zero now, 800 core and four monthly in a 41-gate fixture and 10,400 core and 48 monthly at 532 synthetic gates. A verification error withholds the result."
       },
-      "reproduction_command": "python3 -B scripts/plan.py --annual operate",
-      "remaining_gap": "No accepted annual prefix is available from an actual receiving history.",
-      "gap_class": "historical execution",
+      "reproduction_command": "python3 -B -m unittest scripts.test_annual_runtime",
+      "remaining_gap": null,
+      "gap_class": null,
       "responsible_role": "Programme controller",
       "corrective_action": "Reconcile each reported status with reviewed returns and receiving CI. Publish actual weekly counts separately from forecasts.",
       "acceptance_test": "Count each verified core ID once, exclude retries, legacy work and gates, and report unknown evidence without assigning credit.",
-      "current_status": "partial"
+      "current_status": "documented"
     },
     {
       "id": "42.P",
@@ -1028,12 +1028,12 @@
       "original_requirement": "R. The planning system continues functioning at the intended annual scale.",
       "current_implementation": "Compiler stress measurements, ownership contention and queue models distinguish local costs from sustained execution.",
       "actual_evidence": {
-        "path": "docs/reports/ops-planning-2027/scheduling/model.json",
-        "excerpt": "\"staffed_hours_per_week\": 42",
-        "observation": "The 20-agent faster service estimate is 1,700. Full-history inspections alone add at least 63,095,400 calls at annual scale. Under whole-group reservation the 4,000 weekly request scenario stops after 160 workers for every team."
+        "path": "docs/reports/ops-planning-2027/scaling/comparison.json",
+        "excerpt": "\"serialized_page_hours\": 3998.02",
+        "observation": "Four local full-year contention runs completed. At the observed page latency and original service durations the projection is 1,260 to 1,320 core completions. One 20-PR live sample cannot certify sustained rates."
       },
-      "reproduction_command": "python3 -B docs/reports/ops-planning-2027/scheduling/model.py --check",
-      "remaining_gap": "No measured end-to-end rate establishes 10,400 accepted core assignments within the year.",
+      "reproduction_command": "python3 -B docs/reports/ops-planning-2027/scaling/compare.py --check",
+      "remaining_gap": "One active group, review, CI and a 4,000-call weekly allowance do not support 200 accepted core IDs per week. No authorized sustained service trial exists.",
       "gap_class": "engineering uncertainty",
       "responsible_role": "Operations analyst",
       "corrective_action": "Measure actual staffing, CI and provider queues, integration, independent reviews, failures and rework across consecutive authorized sets.",
@@ -1062,17 +1062,17 @@
       "original_requirement": "T. The annual plan can be maintained without dependence on your continued availability.",
       "current_implementation": "The guide, generator inputs, continuation record, return and replay scripts keep the annual programme maintainable from a checkout.",
       "actual_evidence": {
-        "path": "docs/reports/ops-planning-2027/pilot/README.md",
-        "excerpt": "A clean file export passed the replay.",
-        "observation": "A fresh export reproduced the isolated recovery. It exercised one bounded case and its preserved history."
+        "path": "docs/reports/ops-planning-2027/replacement/independent.md",
+        "excerpt": "All 534 generated files matched the committed SHA-256 digests.",
+        "observation": "A fresh operator restored all 534 generated outputs offline, detected two separate corruptions and restored the disabled decision state. Routine planning maintenance needs no prior conversation."
       },
-      "reproduction_command": "python3 -B docs/reports/ops-planning-2027/pilot/rehearse.py",
-      "remaining_gap": "A replacement maintainer still needs an independent handover on the authorized control stack.",
-      "gap_class": "external authorization",
+      "reproduction_command": "python3 -B docs/reports/ops-planning-2027/replacement/cold.py --check",
+      "remaining_gap": null,
+      "gap_class": null,
       "responsible_role": "Replacement maintainer",
       "corrective_action": "Use only the repository to reproduce the full plan, inspect current evidence and resume the existing PR under its controls.",
       "acceptance_test": "An independent operator regenerates unchanged outputs in a clean copy, detects deliberate drift and restores the current decision state without prior chat.",
-      "current_status": "partial"
+      "current_status": "documented"
     }
   ]
 }

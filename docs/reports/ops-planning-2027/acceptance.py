@@ -90,6 +90,14 @@ def check_command(command, evidence, ids):
         lookup = re.fullmatch(r'(?:inspect|prompt) (\d+B?\.\d{3})', args)
         return lookup is not None and lookup[1] in ids
     scripts = {
+        'docs/reports/ops-planning-2027/scaling/compare.py --check',
+        'docs/reports/ops-planning-2027/replacement/skills.py --check',
+        'docs/reports/ops-planning-2027/replacement/cold.py --check',
+        'docs/reports/ops-planning-2027/replacement/briefs.py --check',
+        'docs/reports/ops-planning-2027/reconstruction/resolve.py --check',
+        'docs/reports/ops-planning-2027/reconstruction/register.py --check',
+        'docs/reports/ops-planning-2027/legacy/receiving.py',
+        'docs/reports/ops-planning-2027/current.py --check',
         'scripts/annual_transition.py',
         'docs/reports/ops-planning-2027/reconstruction/index.py --check',
         'docs/reports/ops-planning-2027/reconstruction/test_index.py',
