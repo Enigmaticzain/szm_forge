@@ -15,7 +15,7 @@ sys.path.insert(0, str(ROOT))
 from scripts import annual_runtime, annual_transition as audit
 
 
-def fixture(root):
+def fixture(root, with_reuse):
     plan = audit.plan
     jobs, record = plan.load()
     snap = audit.latest()
@@ -55,16 +55,31 @@ def fixture(root):
     git('read-tree', audit.CONTROL)
     git('restore', '--worktree', '--', 'agent_plans/sets', 'agent_plans/record.json', 'SECURITY.md', str(plan.REFERENCES))
     git('update-ref', 'refs/remotes/origin/main', audit.CONTROL)
-    source = audit.control_file('returns').decode()
+    remote['claims'].pop('13B.001', None)  # Isolated release in the synthetic post-merge inventory.
+    for key in ('13.002','13.003','13B.001'):
+        remote['expired'].pop(key,None)
     with audit.current_tools() as original:
         old = audit.read_at(original.returns, '13.001', audit.CONTROL)
         assert original.base_accepted(issued, old['base'], root)
         denied('published worker with unchanged validator', 'Wrong input', lambda:
                original.returns.carried(dict(base=issued, tested=audit.CONTROL), old, root))
-    proposal = audit.compatible_returns(source)
-    write('scripts/returns.py', proposal)
-    first = commit(audit.CONTROL)
-    with audit.current_tools(repaired=True) as dispatcher:
+    tree = audit.SUBMISSION
+    if with_reuse:
+        tree = git('merge-tree', '--write-tree', '--name-only', audit.SUBMISSION, audit.REUSE)
+        assert tree == audit.COMBINED
+    git('read-tree', tree)
+    for num in (['235','236'] if with_reuse else ['236']):
+        row = remote['pulls'][num]
+        row.update(draft=False, state='closed', closed_at='fixture', merged_at='fixture')
+        remote['heads'].pop(row['branch'])
+    first = commit(audit.CONTROL, audit.SUBMISSION, *([audit.REUSE] if with_reuse else []))
+    with patch.object(plan, 'ROOT', root):
+        assert audit.reviewed_control(first)
+        assert not audit.reviewed_control(audit.REUSE)
+        write('scripts/returns.py', audit.control_file('returns', first).decode() + '\n# unexpected edit\n')
+        denied('unreviewed control edit', 'changed main policy', lambda: audit.reviewed_control(commit(first)))
+        git('read-tree', first)
+    with patch.object(plan, 'ROOT', root), audit.current_tools(revision=first) as dispatcher:
         validator = dispatcher.returns
         finish = import_module(dispatcher.__package__ + '.finish')
         claims = import_module(dispatcher.__package__ + '.claims')
@@ -198,7 +213,7 @@ def fixture(root):
                 denied('worker C2 from earlier tree', 'on the combined input', verify)
             result = audit.check_remote(snap, jobs)
     assert result['current'] == '14' and result['current_ids'] == audit.cycle.execution_batches(jobs)[14]
-    assert result['prior']['13B.001'][-1]['head'] == audit.FAILED_13B
+    assert result['prior']['13B.001'][-1]['head'] == snap['pulls']['216']['head']
     assert not result['handoffs'] and result['published']['13.001'] == snap['published']['13.001']
     for key in result['current_ids']:
         board = annual_runtime.legacy(result, key)
@@ -206,12 +221,16 @@ def fixture(root):
         assert board['mode'] == 'disabled' and board['eligible'] == []
     assert not git('remote')
     return dict(kind='Synthetic receiving rehearsal only. No product credit.', control=audit.CONTROL,
-                proposed_returns_sha256=sha256(proposal.encode()).hexdigest(),
+                code=audit.CORRECTION, branch_reuse=audit.REUSE if with_reuse else None,
+                control_tree=tree, maintenance_diff_sha256=sha256(audit.control_patch().encode()).hexdigest(),
                 published_13_001=snap['published']['13.001']['return_blob'],
                 verified_refusals=refusals, successor=result['current_ids'],
                 handoffs=0, production_eligible=[], configured_remotes=[])
 
 
 if __name__ == '__main__':
-    with TemporaryDirectory() as tmp:
-        print(json.dumps(fixture(Path(tmp)), indent=2))
+    runs = []
+    for reuse in (False, True):
+        with TemporaryDirectory() as tmp:
+            runs.append(fixture(Path(tmp), reuse))
+    print(json.dumps(runs, indent=2))

@@ -24,13 +24,55 @@ class Coordination(unittest.TestCase):
 
     def test_remote_drift(self):
         left = f'{handoff.ARCH} refs/pull/157/head'
-        right = f'{handoff.RESEARCH_HEAD} refs/pull/158/head'
+        right = f'{handoff.RESEARCH_MERGE} refs/pull/158/head'
         both = left+'\n'+right
         right += f'\n{handoff.REPAIR_HEAD} refs/pull/160/head'
         handoff.verify_heads(left+'\n'+right)
-        for sample in (left, right, both, '', left+'\n'+right.replace(handoff.RESEARCH_HEAD, 'f'*40)):
+        older = [left+'\n'+right.replace(handoff.RESEARCH_MERGE, sha)
+                 for sha in ('f'*40, handoff.RESEARCH_HEAD, handoff.RESEARCH_SYNC)]
+        for sample in (left, right, both, '', *older):
             with self.assertRaises(ValueError):
                 handoff.verify_heads(sample)
+
+    def test_research_advisory_stays_unqualified(self):
+        from math import exp, hypot
+        from unittest.mock import patch
+        from hashlib import sha256
+        old, refs = handoff.current_inputs()
+        # Check the six value controls independently of the source reports.
+        controls = {'W03-01':2, 'W03-10':10, 'W03-16':hypot(8*2,100*.1),
+                    'W21-03':(1-exp(-2))/2, 'W21-04':2*.75/(1-.75),
+                    'W21-05':2*(1-exp(-.5*(1-exp(-1))))}
+        self.assertEqual(controls.keys(),handoff.ADVISORY.keys())
+        for case,value in controls.items():
+            self.assertEqual(old[case]['status'],'gap')
+            self.assertNotIn(case,refs['candidates'])
+            _,code,_,_,unit = handoff.ADVISORY[case]
+            source = dict(commercial='review',maturity='R2',license='review separately')
+            trial = dict(observed=value,unit=unit)
+            review = dict(trial,case=case,version='v1',decision='accept',negative='rejected',rights='hold',
+                          limits='advisory',independent_replay=True,negative_passed=True)
+            method = code if case.startswith('W21-') else source
+            evidence = dict(case=case, benchmark=trial, source=method)
+            row = dict(scope='advisory research only',case=case,version='v1',worker='a',reviewer='b',
+                       report=review,submission=dict(evidence=evidence))
+            handoff.advisory_return(case,row,source)
+            bad = dict(observed=value+1,unit=unit)
+            for delta in (dict(reviewer='a'),dict(scope='production'),dict(case='other'),dict(version='v2'),
+                          dict(report=review | {'negative':''}),dict(report=review | {'rights':''}),
+                          dict(report=review | {'unit':'other'}),
+                          dict(report=review | bad,submission=dict(evidence=evidence | {'benchmark':bad})),
+                          dict(submission=dict(evidence=evidence | {'source':'other' if method==code else {**source,'license':'other'}}))):
+                with self.subTest(case=case, fields=delta.keys()), self.assertRaises(ValueError):
+                    handoff.advisory_return(case,row | delta,source)
+            with self.assertRaises(ValueError):
+                handoff.advisory_return(case,row,dict(source,commercial='approved'))
+            if case.startswith('W21-'):
+                with self.assertRaises(ValueError):
+                    handoff.advisory_return(case,dict(row,report=dict(review,negative_passed=False)),source)
+        raw = b'case,title\nW03-01,A\nW03-01,B\n'
+        with patch.object(handoff.subprocess,'check_output',return_value=raw), self.assertRaisesRegex(ValueError,'Duplicate'):
+            handoff.research_table(handoff.RESEARCH_MERGE,'coverage.csv',sha256(raw).hexdigest())
 
     def test_repair_coordination(self):
         rows = [dict(slot=n,owner=owner,path=path,references=['control'])

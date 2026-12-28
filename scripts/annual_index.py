@@ -1,5 +1,6 @@
 """Private, rebuildable verification journal. No cached GitHub authority."""
-from contextlib import closing
+from concurrent.futures import ThreadPoolExecutor
+from contextlib import closing, nullcontext
 from dataclasses import dataclass
 from hashlib import sha256
 import hmac
@@ -51,19 +52,38 @@ def query(repository, numbers):
             '} rateLimit{cost remaining}} fragment proof on PullRequest {' + FIELDS + '}' + CHECKS)
 
 
-def fresh(repository, main, numbers, api, stats):
+def _pages(repository, numbers, api, stats, workers):
+    """Fetch one bounded window, then consume it in submission order.
+
+    No futures for later windows. A failed request aborts the observation, and
+    the pool drains before any retry. Only the caller touches journal state.
+    """
+    def read(page):
+        return api('graphql', '-f', 'query=' + query(repository, page))
+
+    span = WIDTH * workers
+    with (ThreadPoolExecutor(max_workers=workers) if workers > 1 else nullcontext()) as pool:
+        for start in range(0, len(numbers), span):
+            window = [numbers[i:i+WIDTH] for i in range(start, min(start+span, len(numbers)), WIDTH)]
+            # Include prefetched pages even if a later evidence check refuses the window.
+            stats['pages'] += len(window)
+            results = list(pool.map(read, window)) if pool else [read(window[0])]
+            for result in results:
+                require(not result.get('errors'), 'Partial GitHub response')
+                stats['points'] += result['data']['rateLimit']['cost']
+            yield from zip(window, results, strict=True)
+
+
+def fresh(repository, main, numbers, api, stats, *, workers=1):
     """No TTL or old page fallback. Deduplicate permission lookups only inside this observation."""
+    require(type(workers) is int and 1 <= workers <= 3, 'Invalid history concurrency')
+    require(all(type(n) is int and n > 0 for n in numbers), 'Invalid PR number')
     require(len(set(numbers)) == len(numbers), 'PR assigned twice')
     roles = {}
     stats.update(pages=0, points=0, rights=0, observed=0)
-    for offset in range(0, len(numbers), WIDTH):
-        page = numbers[offset:offset+WIDTH]
-        result = api('graphql', '-f', 'query=' + query(repository, page))
-        require(not result.get('errors'), 'Partial GitHub response')
+    for page, result in _pages(repository, numbers, api, stats, workers):
         repo = result['data']['repository']
         require(repo['ref']['target']['oid'] == main, 'Main moved during refresh')
-        stats['pages'] += 1
-        stats['points'] += result['data']['rateLimit']['cost']
         for n in page:
             pr = repo.get(f'p{n}')
             require(pr and pr['number'] == n and pr['baseRefName'] == 'main', f'Wrong PR #{n}')

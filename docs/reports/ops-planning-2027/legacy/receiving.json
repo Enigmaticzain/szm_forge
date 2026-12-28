@@ -1,28 +1,66 @@
-{
-  "kind": "Synthetic receiving rehearsal only. No product credit.",
-  "control": "ff73ca64526cb29b796ae9584efe8f7393f80638",
-  "proposed_returns_sha256": "4fb0d4679510130a01c39150d4f5cf8d9004351f177c501c7fd99179549a01c0",
-  "published_13_001": "3fdca93a7daca4e00628875fb28e945aebc03fb6",
-  "verified_refusals": [
-    "published worker with unchanged validator",
-    "known failed head",
-    "draft",
-    "active worker claim",
-    "revoked approval",
-    "moved review head",
-    "failed required-return",
-    "failed Build Full App (Linux x86_64)",
-    "missing dependency review",
-    "revoked receipt",
-    "worker C2 from earlier tree"
-  ],
-  "successor": [
-    "14.001",
-    "14.002",
-    "14.003",
-    "15.001"
-  ],
-  "handoffs": 0,
-  "production_eligible": [],
-  "configured_remotes": []
-}
+[
+  {
+    "kind": "Synthetic receiving rehearsal only. No product credit.",
+    "control": "ff73ca64526cb29b796ae9584efe8f7393f80638",
+    "code": "ff1be1d81601c3d4f2efb01e04795499a97fc835",
+    "branch_reuse": null,
+    "control_tree": "364353a95621fe79927d197e252227661a716b80",
+    "maintenance_diff_sha256": "61e2b6eab72b4983144644ecd51196ef722f4aa14322bd0f7b7c0492d12b9e51",
+    "published_13_001": "3fdca93a7daca4e00628875fb28e945aebc03fb6",
+    "verified_refusals": [
+      "published worker with unchanged validator",
+      "unreviewed control edit",
+      "known failed head",
+      "draft",
+      "active worker claim",
+      "revoked approval",
+      "moved review head",
+      "failed required-return",
+      "failed Build Full App (Linux x86_64)",
+      "missing dependency review",
+      "revoked receipt",
+      "worker C2 from earlier tree"
+    ],
+    "successor": [
+      "14.001",
+      "14.002",
+      "14.003",
+      "15.001"
+    ],
+    "handoffs": 0,
+    "production_eligible": [],
+    "configured_remotes": []
+  },
+  {
+    "kind": "Synthetic receiving rehearsal only. No product credit.",
+    "control": "ff73ca64526cb29b796ae9584efe8f7393f80638",
+    "code": "ff1be1d81601c3d4f2efb01e04795499a97fc835",
+    "branch_reuse": "7e08cd0c855d67b1e683a99923334b4b0b10ecdc",
+    "control_tree": "81db83b510e11a8faeb5084ed08f2e32cc9549da",
+    "maintenance_diff_sha256": "61e2b6eab72b4983144644ecd51196ef722f4aa14322bd0f7b7c0492d12b9e51",
+    "published_13_001": "3fdca93a7daca4e00628875fb28e945aebc03fb6",
+    "verified_refusals": [
+      "published worker with unchanged validator",
+      "unreviewed control edit",
+      "known failed head",
+      "draft",
+      "active worker claim",
+      "revoked approval",
+      "moved review head",
+      "failed required-return",
+      "failed Build Full App (Linux x86_64)",
+      "missing dependency review",
+      "revoked receipt",
+      "worker C2 from earlier tree"
+    ],
+    "successor": [
+      "14.001",
+      "14.002",
+      "14.003",
+      "15.001"
+    ],
+    "handoffs": 0,
+    "production_eligible": [],
+    "configured_remotes": []
+  }
+]

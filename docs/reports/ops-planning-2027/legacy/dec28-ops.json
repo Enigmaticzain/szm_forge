@@ -1,0 +1,327 @@
+{
+  "read_utc": "2026-12-28T09:18:17.861920+00:00",
+  "ledger": "8eb1da3a2e1de4ec445ca2972eb4396000a5a72f",
+  "claims": {
+    "13B.001": {
+      "assignment": "13B.001",
+      "holder": "Codex-Set13-Integration",
+      "branch": "arena/491067c5-szm-forge",
+      "base_sha": "0ce7052bbedc9631c40f22b3e83373360ef70af0",
+      "expires_at": 1798452688.7330408,
+      "pr_number": 216
+    }
+  },
+  "expired": {
+    "24.001": {
+      "branch": "arena/b1ec391e-szm-forge",
+      "holder": "arena-24.001-owner",
+      "expires_at": 1798351164.3620596
+    }
+  },
+  "receipts": {
+    "24.001": {
+      "branch": "arena/b1ec391e-szm-forge",
+      "holder": "arena-24.001-owner",
+      "base": "b0167bd74efd5bb6f5355da0f3859b9585ab0fbc",
+      "tested": "9d909c3a299a37ff79669778cdf8983f76009897"
+    }
+  },
+  "current_ids": [],
+  "dispatch": {
+    "13.001": "published",
+    "13.002": "blocked",
+    "13.003": "blocked",
+    "13B.001": "claimed"
+  },
+  "pulls": {
+    "236": {
+      "head": "364353a95621fe79927d197e252227661a716b80",
+      "branch": "fix/receive-set-13",
+      "target": "main",
+      "draft": true,
+      "state": "open",
+      "task": "ops-receive-set-13",
+      "closed_at": null,
+      "merged_at": null
+    },
+    "235": {
+      "head": "7e08cd0c855d67b1e683a99923334b4b0b10ecdc",
+      "branch": "fix/agent-branch-reuse",
+      "target": "main",
+      "draft": false,
+      "state": "open",
+      "task": "ops-branch-reuse",
+      "closed_at": null,
+      "merged_at": null
+    },
+    "228": {
+      "head": "044dcbf2e3cbbe2cb990c85ba7db8454d6b14c48",
+      "branch": "integration/batch-15-product",
+      "target": "main",
+      "draft": true,
+      "state": "open",
+      "task": "15B.001",
+      "closed_at": null,
+      "merged_at": null
+    },
+    "218": {
+      "head": "a69719d81165ee3431d860ebc55c08a6bd55c70a",
+      "branch": "arena/8484d782-szm-forge",
+      "target": "main",
+      "draft": true,
+      "state": "open",
+      "task": "14.001",
+      "closed_at": null,
+      "merged_at": null
+    },
+    "158": {
+      "head": "801bf36b86515243906c2b69841bfa2b20013f2d",
+      "branch": "research/engineering-intelligence",
+      "target": "main",
+      "draft": true,
+      "state": "open",
+      "task": "ops-engineering-intelligence",
+      "closed_at": null,
+      "merged_at": null
+    },
+    "156": {
+      "head": "3d7129215ed6e8af57c7f523fdf0838138e2771f",
+      "branch": "planning/2027-audit",
+      "target": "main",
+      "draft": true,
+      "state": "open",
+      "task": "ops-planning-2027",
+      "closed_at": null,
+      "merged_at": null
+    },
+    "149": {
+      "head": "567f07fcc151427e039639bcfe6c30db30b5d95a",
+      "branch": "arena/40bfa3a5-szm-forge",
+      "target": "main",
+      "draft": true,
+      "state": "closed",
+      "task": "11.004",
+      "closed_at": "2026-12-28T02:14:55Z",
+      "merged_at": null
+    },
+    "147": {
+      "head": "c28045fe7e53a2c8f5ca5ebf84380d7267d77a84",
+      "branch": "arena/b7ef90c8-szm-forge",
+      "target": "main",
+      "draft": true,
+      "state": "closed",
+      "task": "11.005",
+      "closed_at": "2026-12-28T02:14:51Z",
+      "merged_at": null
+    },
+    "142": {
+      "head": "54c2e5c19ba89960e8ca9e7b30bd715b6fd597f9",
+      "branch": "arena/65002786-szm-forge",
+      "target": "main",
+      "draft": true,
+      "state": "closed",
+      "task": "10B.001",
+      "closed_at": "2026-12-28T02:01:12Z",
+      "merged_at": null
+    },
+    "141": {
+      "head": "8b606febae658426d61a2a7189b54904aca6fb71",
+      "branch": "evidence/10B.001-resume",
+      "target": "main",
+      "draft": true,
+      "state": "open",
+      "task": "10B.001",
+      "closed_at": null,
+      "merged_at": null
+    },
+    "133": {
+      "head": "e222e421933f0ba4a26d34acf543528fa349df90",
+      "branch": "arena/aed712ca-szm-forge",
+      "target": "main",
+      "draft": true,
+      "state": "closed",
+      "task": "11.022",
+      "closed_at": "2026-12-28T02:14:47Z",
+      "merged_at": null
+    },
+    "132": {
+      "head": "888a11000c164a362a25ea1527000a3afb342658",
+      "branch": "arena/e20d8649-szm-forge",
+      "target": "main",
+      "draft": true,
+      "state": "closed",
+      "task": "11.013",
+      "closed_at": "2026-12-28T02:14:44Z",
+      "merged_at": null
+    },
+    "124": {
+      "head": "ad55d5ce4879c4e8b447121504c78521207298f8",
+      "branch": "arena/1d7c0941-szm-forge",
+      "target": "main",
+      "draft": true,
+      "state": "closed",
+      "task": "11.008",
+      "closed_at": "2026-12-28T02:14:39Z",
+      "merged_at": null
+    },
+    "122": {
+      "head": "e3495784973baf00de71592ef0adf1b0234c9937",
+      "branch": "arena/a66ea705-szm-forge",
+      "target": "main",
+      "draft": true,
+      "state": "closed",
+      "task": "11.006",
+      "closed_at": "2026-12-28T02:14:35Z",
+      "merged_at": null
+    },
+    "108": {
+      "head": "c5f5ea8f923124b46e86313eebea894030d185f2",
+      "branch": "arena/26e0d287-szm-forge",
+      "target": "main",
+      "draft": true,
+      "state": "closed",
+      "task": "10.005",
+      "closed_at": "2026-12-28T02:09:05Z",
+      "merged_at": null
+    },
+    "99": {
+      "head": "55722a6ffd063d08b6a7bd7350e6cb9603444f76",
+      "branch": "arena/0265a592-szm-forge",
+      "target": "main",
+      "draft": false,
+      "state": "closed",
+      "task": "10.015",
+      "closed_at": "2026-12-28T02:09:02Z",
+      "merged_at": null
+    },
+    "97": {
+      "head": "b55dfd6c0efa9c1c221b5fccc242375254edb488",
+      "branch": "arena/f1a4eebf-szm-forge",
+      "target": "main",
+      "draft": false,
+      "state": "closed",
+      "task": "10.011",
+      "closed_at": "2026-12-28T02:08:58Z",
+      "merged_at": null
+    },
+    "96": {
+      "head": "c497b0670d0815cd84e6082fb9fd25665325ae2c",
+      "branch": "arena/7c0916b0-szm-forge",
+      "target": "main",
+      "draft": true,
+      "state": "closed",
+      "task": "10.013",
+      "closed_at": "2026-12-28T02:08:55Z",
+      "merged_at": null
+    },
+    "93": {
+      "head": "778034841e5a0cd55b3c15de098b0a52abdb6492",
+      "branch": "arena/624c6428-szm-forge",
+      "target": "main",
+      "draft": true,
+      "state": "closed",
+      "task": "10.023",
+      "closed_at": "2026-12-28T02:08:51Z",
+      "merged_at": null
+    },
+    "90": {
+      "head": "015b11ad3dbce54210adfa8fc23212e17b971440",
+      "branch": "arena/12f7ad2a-szm-forge",
+      "target": "main",
+      "draft": true,
+      "state": "closed",
+      "task": "10.012",
+      "closed_at": "2026-12-28T02:08:47Z",
+      "merged_at": null
+    },
+    "89": {
+      "head": "854bf6f26500b79cccfded01590e0abc2a7f9cb4",
+      "branch": "arena/eb1e5627-szm-forge",
+      "target": "main",
+      "draft": true,
+      "state": "closed",
+      "task": "10.018",
+      "closed_at": "2026-12-28T02:08:43Z",
+      "merged_at": null
+    },
+    "73": {
+      "head": "cdae3ab3acc5b3222dca15a586f67d209bf77c14",
+      "branch": "arena/d8e1208b-szm-forge",
+      "target": "arena/43769201-szm-forge",
+      "draft": true,
+      "state": "closed",
+      "task": "3.001",
+      "closed_at": "2026-12-28T02:01:28Z",
+      "merged_at": null
+    },
+    "48": {
+      "head": "86967f4b900bfefca1635a841a4810d6dd13e23f",
+      "branch": "fix/sketch-profile-closure-2026-12-13",
+      "target": "recovery/fix-f11-f12-2026-12-13",
+      "draft": true,
+      "state": "closed",
+      "task": null,
+      "closed_at": "2026-12-28T02:01:31Z",
+      "merged_at": null
+    }
+  },
+  "heads": {
+    "arena/8484d782-szm-forge": "a69719d81165ee3431d860ebc55c08a6bd55c70a",
+    "evidence/10B.001-resume": "8b606febae658426d61a2a7189b54904aca6fb71",
+    "fix/agent-branch-reuse": "7e08cd0c855d67b1e683a99923334b4b0b10ecdc",
+    "fix/receive-set-13": "364353a95621fe79927d197e252227661a716b80",
+    "integration/batch-15-product": "044dcbf2e3cbbe2cb990c85ba7db8454d6b14c48",
+    "planning/2027-audit": "3d7129215ed6e8af57c7f523fdf0838138e2771f",
+    "research/engineering-intelligence": "801bf36b86515243906c2b69841bfa2b20013f2d"
+  },
+  "reports": {
+    "228": {
+      "return_blob": "8363aeb0f540c71b21f5a3ab4f01572755863ce8",
+      "status": "blocked",
+      "base": "46b2c62d51a19dc8f685f383682791225db6dc41",
+      "tested": "0ba4e14ce6939ca7c2d0eda4501ae294a09537b0",
+      "reported_owner": "Integration lead (Arena agent; single writer for integration/batch-15-product this session)"
+    },
+    "218": {
+      "return_blob": "b47f8331b7508507625762406047032d3a29de2b",
+      "status": "blocked",
+      "base": "4b12002cac1ae90b4ac749099442df04b650744c",
+      "tested": "3b04fcf4fff9c22cc396ffe74652da4194abfbb8",
+      "reported_owner": "Parametric CAD engineer on #218. Integration agent recorded this checkpoint."
+    },
+    "141": {
+      "return_blob": "fa29b7f6d7545c74eb099ae2ef092d7a1f11e91e",
+      "status": "working",
+      "base": "6515c4fb1ff9a105d3aaec0c0aec6fb7a806c4bd",
+      "tested": "1497419c7f06c5f1623db223c7d117c3bc9bfbb9",
+      "reported_owner": "10B integration lead (Copilot SDK)"
+    }
+  },
+  "retired_heads": {
+    "arena/0265a592-szm-forge": "55722a6ffd063d08b6a7bd7350e6cb9603444f76",
+    "arena/12f7ad2a-szm-forge": "015b11ad3dbce54210adfa8fc23212e17b971440",
+    "arena/1d7c0941-szm-forge": "ad55d5ce4879c4e8b447121504c78521207298f8",
+    "arena/26e0d287-szm-forge": "c5f5ea8f923124b46e86313eebea894030d185f2",
+    "arena/28b83dd6-szm-forge": "0ef54b203c410fa97904f047e8b4e3758978c039",
+    "arena/40bfa3a5-szm-forge": "567f07fcc151427e039639bcfe6c30db30b5d95a",
+    "arena/43769201-szm-forge": "999b7a9db195b078de492828cf5419fbb72f895f",
+    "arena/624c6428-szm-forge": "778034841e5a0cd55b3c15de098b0a52abdb6492",
+    "arena/65002786-szm-forge": "54c2e5c19ba89960e8ca9e7b30bd715b6fd597f9",
+    "arena/7c0916b0-szm-forge": "c497b0670d0815cd84e6082fb9fd25665325ae2c",
+    "arena/a51a5a04-szm-forge": "77a11acc44654104333ac145300e81ef5e969db8",
+    "arena/a5828e46-szm-forge": "5e6196ef3b16dff524112db79f1e57a3f5e4ada8",
+    "arena/a66ea705-szm-forge": "e3495784973baf00de71592ef0adf1b0234c9937",
+    "arena/aed712ca-szm-forge": "e222e421933f0ba4a26d34acf543528fa349df90",
+    "arena/b179f315-szm-forge": "aef5794adf9ae7058056a1f2db995d6785110f1d",
+    "arena/b7b3180e-szm-forge": "f546fbdd3800e09c1c524c06300bfb53a577d198",
+    "arena/b7ef90c8-szm-forge": "c28045fe7e53a2c8f5ca5ebf84380d7267d77a84",
+    "arena/babcaeb5-szm-forge": "a25497cd213dd4982f6613d7dd4620ffc49d3d42",
+    "arena/bc7f9b76-szm-forge": "f33fc3e29d71584f04a539770ff7b74297c92b3a",
+    "arena/d8e1208b-szm-forge": "cdae3ab3acc5b3222dca15a586f67d209bf77c14",
+    "arena/e20d8649-szm-forge": "888a11000c164a362a25ea1527000a3afb342658",
+    "arena/eb1e5627-szm-forge": "854bf6f26500b79cccfded01590e0abc2a7f9cb4",
+    "arena/f1a4eebf-szm-forge": "b55dfd6c0efa9c1c221b5fccc242375254edb488",
+    "fix/sketch-profile-closure-2026-12-13": "86967f4b900bfefca1635a841a4810d6dd13e23f",
+    "recovery/fix-f11-f12-2026-12-13": "c4f1164e520521d271626fa5faa396a608f6cd13"
+  }
+}

@@ -134,7 +134,8 @@ def legacy(snapshot, task=None, *, live=False):
                          resume=f'python3 -B scripts/plan.py --resume {key} --live')
     jobs, record = plan.load()
     workers = list(plan.cycle.execution_batches(jobs)[n])
-    recover = list(dict.fromkeys([*workers,*snapshot['current_ids']]))
+    held = [k for k in snapshot['claims'] if k in [*workers, f'{n}B.001']]
+    recover = list(dict.fromkeys([*workers, *snapshot['current_ids'], *held]))
     groups = list(annual.generate())
     result = dict(build=build_observation(snapshot['main'], live),
                   ownership=dict(ledger=snapshot['ledger'], active=snapshot['claims'],
@@ -142,7 +143,7 @@ def legacy(snapshot, task=None, *, live=False):
                   milestones=milestones(groups,0),
                   environment={k:plan.context_packet(k,jobs,record,products=products)['where'] for k in recover},
                   mode='disabled', as_of=snapshot['read_utc'], current=current, eligible=[],
-                  current_workers=workers, active_ids=snapshot['current_ids'], handoffs=len(snapshot['handoffs']),
+                  current_workers=workers, active_ids=snapshot['current_ids'], held_ids=held, handoffs=len(snapshot['handoffs']),
                   owner='Check the protected ledger and local work before replacement',
                   product_sha=products[n-1], control=snapshot['main'],
                   recovery={k:rows[k] for k in recover},
@@ -460,7 +461,7 @@ def indexed_history(groups,start,main,receipts,finish,opened,*,rebuild=False):
             blocks.append((group,base,sha,saved,ids))
             numbers.extend(ids)
             base = sha
-        remote = index.fresh(REPO,main,numbers,finish.api,stats)
+        remote = index.fresh(REPO,main,numbers,finish.api,stats,workers=3)
         for group,base,sha,saved,ids in blocks:
             observed, owners = {}, {}
             for row,number in zip(group,ids,strict=True):

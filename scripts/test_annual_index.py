@@ -2,8 +2,10 @@
 from concurrent.futures import ThreadPoolExecutor
 from copy import deepcopy
 from pathlib import Path
+import re
 import sqlite3
 import tempfile
+from threading import Barrier, Event
 import unittest
 
 from scripts import annual_index as idx
@@ -140,3 +142,72 @@ class LiveReads(unittest.TestCase):
             self.fetch()
         with self.assertRaisesRegex(ValueError,'Partial'):
             list(idx.fresh('org/name','tip',[1],lambda *args:{'errors':['quota']},{}))
+
+    def test_parallel_window_preserves_order_and_refreshes_permissions(self):
+        numbers = list(range(1, 3*idx.WIDTH+6))
+        gate = Barrier(3, timeout=5)
+        third = Event()
+        finished = []
+
+        def api(*args):
+            if args[0] != 'graphql':
+                return self.api(*args)
+            page = list(map(int, re.findall(r'pullRequest\(number:(\d+)\)', args[2])))
+            first = page[0]
+            if first <= 3*idx.WIDTH:
+                gate.wait()
+                if first == 1:
+                    self.assertTrue(third.wait(5))
+            repo = dict(ref=self.repo['ref'])
+            repo.update({f'p{n}':fixture(n) for n in page})
+            finished.append(first)
+            if first == 2*idx.WIDTH+1:
+                third.set()
+            return dict(data=dict(repository=repo,rateLimit=dict(cost=2)))
+
+        for role in ('write', 'read'):
+            finished.clear()
+            third.clear()
+            self.auth = role
+            stream = idx.fresh('org/name','tip',numbers,api,self.stats,workers=3)
+            head = next(stream)
+            self.assertEqual(len(finished), 3)  # Fourth page cannot be queued yet.
+            self.assertLess(finished.index(2*idx.WIDTH+1), finished.index(1))
+            rows = [head, *stream]
+            self.assertEqual([pr['number'] for pr, _ in rows], numbers)
+            self.assertTrue(all(rights == {'bob':role} for _,rights in rows))
+            self.assertEqual(self.stats, dict(pages=4, points=8, rights=1, observed=len(numbers)))
+        self.assertEqual(self.calls, ['repos/org/name/collaborators/bob/permission']*2)
+
+    def test_parallel_window_failure_never_reads_the_next_window(self):
+        numbers = list(range(1, 4*idx.WIDTH+1))
+        self.repo.update({f'p{n}':fixture(n) for n in numbers})
+
+        def api(*args):
+            if args[0] == 'graphql':
+                self.assertNotIn(f'pullRequest(number:{3*idx.WIDTH+1})', args[2])
+                if f'pullRequest(number:{2*idx.WIDTH+1})' in args[2]:
+                    if problem == 'timeout':
+                        raise TimeoutError('unavailable')
+                    if problem == 'partial':
+                        return dict(errors=['quota'])
+                    moved = self.repo | dict(ref=dict(target=dict(oid='new')))
+                    return dict(data=dict(repository=moved,rateLimit=dict(cost=2)))
+            return self.api(*args)
+
+        for problem, error, reason in [('timeout', TimeoutError, 'unavailable'),
+                                        ('partial', ValueError, 'Partial'),
+                                        ('drift', ValueError, 'Main moved')]:
+            with self.subTest(problem=problem), self.assertRaisesRegex(error, reason):
+                list(idx.fresh('org/name','tip',numbers,api,self.stats,workers=3))
+            self.assertLess(self.stats['observed'], len(numbers))
+
+    def test_parallel_window_validates_before_network(self):
+        for workers in (False, True, 0, -1, 4, 2.0, '3'):
+            with self.assertRaisesRegex(ValueError, 'concurrency'):
+                list(idx.fresh('org/name','tip',[1],self.api,{},workers=workers))
+        for last in (1, False, -1):
+            with self.assertRaises(ValueError):
+                list(idx.fresh('org/name','tip',list(range(1,70))+[last],self.api,{},workers=3))
+        self.assertEqual(list(idx.fresh('org/name','tip',[],self.api,{},workers=3)), [])
+        self.assertEqual(self.calls, [])

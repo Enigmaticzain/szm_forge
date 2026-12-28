@@ -414,5 +414,96 @@
         "42.R"
       ]
     }
+  },
+  "receiving_checkpoint": {
+    "previous": "3d7129215ed6e8af57c7f523fdf0838138e2771f",
+    "read_utc": "2026-12-28T09:18:17.861920+00:00",
+    "inventory": "legacy/dec28-ops.json",
+    "maintenance": {
+      "235": "7e08cd0c855d67b1e683a99923334b4b0b10ecdc",
+      "236": "364353a95621fe79927d197e252227661a716b80"
+    },
+    "research": "801bf36b86515243906c2b69841bfa2b20013f2d",
+    "status": "13B.001 held by the existing owner at capture. #216 remains blocked. No annual authority or owner changes.",
+    "done": [
+      "Read live inventory and preserved superseded reports, retired branch tips and all stable assignment IDs.",
+      "Published maintenance correction separately on draft #236. Both synthetic receiving paths refuse 12 adverse cases each.",
+      "Reviewed six new advisory research matches. No change to issued packets."
+    ],
+    "next": [
+      "Recheck current inventory and resource evidence. Run combined adapter, specialist replay and full validation.",
+      "Keep #236 and #156 for independent review. Require the actual #216 receiving evidence before batch 14."
+    ],
+    "disposition": {
+      "documented": [
+        "41.1",
+        "41.2",
+        "41.3",
+        "41.4",
+        "41.5",
+        "41.7",
+        "41.8",
+        "41.9",
+        "41.10",
+        "41.11",
+        "41.12",
+        "41.13",
+        "41.14",
+        "41.15",
+        "41.18",
+        "41.19",
+        "41.20",
+        "41.21",
+        "41.22",
+        "41.23",
+        "41.24",
+        "41.26",
+        "41.27",
+        "41.29",
+        "41.31",
+        "41.32",
+        "41.33",
+        "41.35",
+        "41.36",
+        "41.37",
+        "41.38",
+        "41.39",
+        "41.41",
+        "41.42",
+        "41.43",
+        "42.A",
+        "42.B",
+        "42.C",
+        "42.D",
+        "42.E",
+        "42.G",
+        "42.K",
+        "42.L",
+        "42.M",
+        "42.O",
+        "42.P",
+        "42.S",
+        "42.T"
+      ],
+      "partial": [
+        "41.6",
+        "41.16",
+        "41.17",
+        "41.25",
+        "41.28",
+        "41.30",
+        "41.34",
+        "41.40",
+        "42.F",
+        "42.H",
+        "42.I",
+        "42.Q"
+      ],
+      "blocked": [
+        "42.J",
+        "42.N",
+        "42.R"
+      ]
+    }
   }
 }

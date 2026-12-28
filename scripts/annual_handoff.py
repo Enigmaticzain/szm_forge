@@ -7,6 +7,8 @@ import subprocess
 
 ROOT = Path(__file__).resolve().parents[1]
 BASELINE = 'd460619d3b59452c34334a6e7846a3cb313b80fb'
+RESEARCH_MERGE = '801bf36b86515243906c2b69841bfa2b20013f2d'
+RESEARCH_SYNC = 'febc50c87879c2da950b908efec2d9b30ccaf668'
 RESEARCH_HEAD = '694cb7d66c16deac635892aa600bacf23070368e'
 REPAIR_HEAD = '18867c4aeb29e6c5cf91f1c3c017e1b2154c5723'
 ARCH = '0b025df5bba1f5231579585f610ba5debab4b39b'
@@ -65,13 +67,13 @@ def check(ok, reason):
 
 def verify_heads(rows):
     heads = {ref: sha for sha, ref in (line.split() for line in rows.splitlines())}
-    for number, pin in ((157, ARCH), (158, RESEARCH_HEAD), (160, REPAIR_HEAD)):
+    for number, pin in ((157, ARCH), (158, RESEARCH_MERGE), (160, REPAIR_HEAD)):
         check(heads.get(f'refs/pull/{number}/head') == pin,
               f'PR {number} unavailable or changed. Review new evidence before migrating.')
 
 
 def read(pin, path, digest=None):
-    raw = subprocess.check_output(['git','show',pin+':'+path],cwd=ROOT)
+    raw = subprocess.check_output(['git','--no-replace-objects','show',pin+':'+path],cwd=ROOT)
     if digest:
         check(hashlib.sha256(raw).hexdigest()==digest, 'Digest changed for '+path)
     return json.loads(raw)
@@ -406,14 +408,9 @@ def verify_supplement(frozen,study):
           and stats['architecture']==doc['architecture_preview']==inputs['architecture']==ARCH
           and inputs['boundaries']==coverage()[1]['boundaries'],'Review changed engineering boundary')
 
-    def table(name,digest):
-        raw = subprocess.check_output(['git','show',RESEARCH_HEAD+':'+INTERFACE+name],cwd=ROOT)
-        check(hashlib.sha256(raw).hexdigest()==digest,'Recheck '+name)
-        return {row['case']:row for row in csv.DictReader(raw.decode().splitlines())}
-
     current,refs = current_inputs()
-    latest = table('coverage.csv',stats['sha256'])
-    queue = table('remaining.csv','e458c942fde2e2b0bac4b82172de0f1fd1e542118717338b088217e8121971cc')
+    latest = research_table(RESEARCH_HEAD,'coverage.csv',stats['sha256'])
+    queue = research_table(RESEARCH_HEAD,'remaining.csv','e458c942fde2e2b0bac4b82172de0f1fd1e542118717338b088217e8121971cc')
     check(latest.keys()==current.keys() and set(queue)==HELD | {k for k,r in current.items() if r['status']=='gap'}
           and candidates(doc,queue,latest)==refs['candidates'],'Recheck the specialist queue')
     for key,row in latest.items():
@@ -429,11 +426,101 @@ def verify_supplement(frozen,study):
         from . import annual
     else:
         import annual
-    rows = {r['requirement']:r for g in annual.generate() for r in g[:-1] if r['phase']==1}
+    cases = {f'W{w:02}-{i:02}': value for w, (_,group) in annual.read_cases().items()
+             for i,value in enumerate(group,1)}
     for key,item in queue.items():
-        row = rows[key]
-        check([row['method'],row['target'],row['negative']]==[item['requirement'],item['comparator'],item['negative']],
+        check(cases[key]==tuple(item[field] for field in ('title','requirement','comparator','negative')),
               'Incompatible engineering controls '+key)
+    return doc, latest, queue
+
+
+def research_table(pin,name,digest):
+    raw = subprocess.check_output(['git','--no-replace-objects','show',pin+':'+INTERFACE+name],cwd=ROOT)
+    check(hashlib.sha256(raw).hexdigest()==digest,'Recheck '+name)
+    rows = list(csv.DictReader(raw.decode().splitlines()))
+    indexed = {row['case']:row for row in rows}
+    check(len(indexed)==len(rows),'Duplicate case in '+name)
+    return indexed
+
+
+# Six proposals remain separate from the issued worker selections. Each tuple binds
+# a capability, a reviewed method, the original comparison, its tolerance and unit.
+ADVISORY = {
+    'W03-01': ('CAP-0007','SRC-1239',2,0,'families'),
+    'W03-10': ('CAP-0006','SRC-1240',10,.01,'GPa'),
+    'W03-16': ('CAP-0006','SRC-1241',18.87,.01,'g'),
+    'W21-03': ('CAP-0012','SRC-1242',.43233,.0001,'1'),
+    'W21-04': ('CAP-0012','SRC-1242',6,.001,'kW/K'),
+    'W21-05': ('CAP-0012','SRC-1242',.54197,.001,'1'),
+}
+
+
+def advisory_return(key, row, source):
+    _,code,target,tolerance,unit = ADVISORY[key]
+    review = row['report']
+    evidence = row['submission']['evidence']
+    trial = evidence['benchmark']
+    method = evidence['source']
+    check(row['scope']=='advisory research only' and row['worker'] and row['reviewer']
+          and row['worker']!=row['reviewer']
+          and row['case']==review['case']==evidence['case']==key and row['version']==review['version']
+          and review['decision']=='accept' and review['negative'] and review['rights'] and review['limits'],
+          'Recheck advisory review '+key)
+    if key.startswith('W21-'):
+        check(method==code and review['independent_replay'] is True and review['negative_passed'] is True,
+              'Recheck exchanger controls '+key)
+    else:
+        check(all(method[k]==v for k,v in source.items()),'Recheck source binding '+key)
+    check(source['commercial']=='review' and source['maturity']=='R2' and source['license']
+          and trial['unit']==review['unit']==unit and trial['observed']==review['observed']
+          and type(review['observed']) in (int,float)
+          and type(trial['observed']) in (int,float) and abs(trial['observed']-target)<=tolerance,
+          'Recheck advisory control '+key)
+
+
+def verify_advisory(doc, matrix, queue):
+    """Check the newer #158 projection without changing published assignments or accepting evidence."""
+    def git(*args):
+        return subprocess.check_output(['git','--no-replace-objects',*args],cwd=ROOT,text=True).splitlines()
+
+    control = 'ff73ca64526cb29b796ae9584efe8f7393f80638'
+    folder = 'docs/reports/ops-engineering-intelligence/'
+    tested = 'b647863577dbfd4ad7252cbcf1d482fa3d6958e5'
+    receipt = read(RESEARCH_MERGE,folder+'return.json')
+    check(git('show','-s','--format=%P',RESEARCH_SYNC)==[RESEARCH_HEAD+' '+control]
+          and not git('diff','--name-only',RESEARCH_HEAD,RESEARCH_SYNC,'--','docs/engineering/research',folder)
+          and receipt['base']==control and receipt['tested']==tested and receipt['status']=='working'
+          and git('show','-s','--format=%P',RESEARCH_MERGE)==[tested]
+          and set(git('diff','--name-only',tested,RESEARCH_MERGE))==
+              {folder+f for f in ('CONTINUE.md','FINAL_REPORT.md','PROGRESS.md','INVENTORY.json','return.json')},
+          'Reconcile research merge or post-test changes')
+    git('merge-base','--is-ancestor',RESEARCH_SYNC,tested)
+    latest = read(RESEARCH_MERGE,INTERFACE+'EXPANDED_RESEARCH_MANIFEST.json',
+                  '449bea2df4ed1a97ece65b6e9932879ed1a88130338f1a822ffd9bfcf66237b0')
+    stats = read(RESEARCH_MERGE,INTERFACE+'coverage.json',
+                 '6583cfe26855391850e7328ada19a852b9a0478e9b1bda405eba248f6f919b7d')
+    read(RESEARCH_MERGE,INTERFACE+'annual-inputs.json',stats['criteria_sha256'])
+    sources = latest['sources']
+    additions = {f'SRC-{i}':sources[f'SRC-{i}'] for i in range(1239,1244)}
+    check(not additions.keys() & doc['sources'].keys()
+          and latest==doc | {'sources':doc['sources'] | additions}
+          and stats['annual']==doc['annual_preview'] and stats['architecture']==ARCH
+          and stats['status']==dict(full=0,partial=413,gap=627),
+          'Recheck specialist source or annual pins')
+    proposed, remaining = matrix.copy(), queue.copy()
+    for key,(cap,code,*_) in ADVISORY.items():
+        check(matrix[key]['status']==matrix[key]['planner_status']=='gap'
+              and matrix[key]['missing_target_hardware']==matrix[key]['missing_experiment']=='True'
+              and queue[key]['action']=='investigate','Recheck original hold '+key)
+        proposed[key] = matrix[key] | dict(capabilities=cap, implementations=code, rights_review=code,
+                                           status='partial', missing_implementation='False')
+        remaining[key] = queue[key] | dict(action='independent review', implementations=code)
+        path = 'docs/engineering/research/knowledge/rehearsal/'+key+'.json'
+        advisory_return(key,read(RESEARCH_MERGE,path),sources[code])
+    check(research_table(RESEARCH_MERGE,'coverage.csv',stats['sha256'])==proposed
+          and research_table(RESEARCH_MERGE,'remaining.csv',
+                             '83dd8c99c1c51fa02fda064c55d7ac54f2a072901c8a51df99876ce1487d3e20')==remaining,
+          'Reconcile changed tasks, controls, rights or holds')
 
 
 def verify(live=False):
@@ -482,7 +569,7 @@ def verify(live=False):
               'Recheck changes after the integrity replay')
         verify_expansion()
         verify_current()
-        verify_supplement(frozen,study)
+        verify_advisory(*verify_supplement(frozen,study))
         verify_inputs(arch, requests, planning, study)
         check_catalog(catalog, study, arch)
         for path in arch['owners'].values():
@@ -490,7 +577,7 @@ def verify(live=False):
             check((ROOT/path).is_file(), 'Review moved owner '+path)
     except (subprocess.SubprocessError, KeyError, TypeError, OSError) as exc:
         raise ValueError('Owner evidence unavailable. Fetch PRs 157, 158 and 160 and reconcile the pins.') from exc
-    print(f'{ARCH}, {RESEARCH_HEAD} and {REPAIR_HEAD} match the reviewed inputs. Draft evidence only. Production migration remains held.')
+    print(f'{ARCH}, {RESEARCH_MERGE} (six advisory additions since {RESEARCH_HEAD}) and {REPAIR_HEAD} match the reviewed inputs. Draft evidence only. Production migration remains held.')
 
 
 def notes(n, week, gate):

@@ -44,13 +44,14 @@ def board(tree):
     preview = json.loads(plan(tree, 'operate', '--task', '68.001'))
     require(rows['mode'] == preview['mode'] == 'disabled'
             and rows['eligible'] == preview['eligible'] == []
-            and rows['active_ids'] == ['13B.001'] and rows['current'] == '13B'
+            and rows['active_ids'] == [] and rows['held_ids'] == ['13B.001'] and rows['current'] == '13B'
             and rows['handoffs'] == 0 and preview['annual_product_sha'] is None
             and rows['product_sha'] == '0ce7052bbedc9631c40f22b3e83373360ef70af0'
             and rows['control'] == 'ff73ca64526cb29b796ae9584efe8f7393f80638',
             'Reconcile the historical board before relying on this drill')
     job = rows['recovery']['13B.001']
-    require(job['action'] == 'blocked' and job['owner'] is None and
+    require(job['action'] == 'claimed' and job['owner']['pr_number'] == 216
+            and job['existing'][0]['status'] == 'blocked' and
             [p['number'] for p in job['existing']] == [216], 'Check integration and ownership')
     return rows
 

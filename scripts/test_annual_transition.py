@@ -180,27 +180,30 @@ class TransitionTests(unittest.TestCase):
 
     def test_current_recovery_preserves_each_kind_of_evidence(self):
         snapshot = transition.latest()
-        self.assertEqual((snapshot['current'], snapshot['current_ids']), ('13B', ['13B.001']))
+        self.assertEqual((snapshot['current'], snapshot['current_ids']), ('13B', []))
         self.assertEqual([snapshot['actions'][k] for k in self.batches[13]],
                          ['published', 'blocked', 'blocked'])
         self.assertEqual(snapshot['working_products']['12'], snapshot['published']['12B.001']['tested'])
         self.assertEqual(snapshot['handoffs'], {})
-        self.assertEqual(snapshot['claims'], {})
-        self.assertEqual((snapshot['open_prs'], len(snapshot['pulls']), snapshot['branches']), (83, 231, 93))
+        self.assertEqual(snapshot['claims']['13B.001']['pr_number'], 216)
+        self.assertEqual((snapshot['open_prs'], len(snapshot['pulls']), snapshot['branches']), (69, 233, 70))
         self.assertIsNone(snapshot['receiving'])
         self.assertEqual(snapshot['pulls']['216']['head'], transition.FAILED_13B)
         self.assertTrue(snapshot['pulls']['234']['draft'])
-        self.assertEqual(snapshot['actions']['13B.001'], 'blocked')
+        self.assertEqual(snapshot['actions']['13B.001'], 'claimed')
         self.assertEqual(snapshot['receipts']['24.001']['tested'], snapshot['reports']['231']['tested'])
         self.assertEqual(snapshot['actions']['24.001'], 'hold for issued base')
-        self.assertIn('invalid check result', snapshot['reports']['228']['problem'])
+        self.assertEqual(snapshot['reports']['228']['status'], 'blocked')
+        self.assertIn('invalid check result', snapshot['prior']['15B.001'][-1]['problem'])
         self.assertEqual(sum(bool(p['merged_at']) for p in snapshot['pulls'].values()), 81)
         self.assertEqual([sum(len(v) for k, v in snapshot[name].items() if k.startswith('11.'))
-                          for name in ('assignments', 'prior', 'merged')], [6, 15, 24])
+                          for name in ('assignments', 'prior', 'merged')], [0, 21, 24])
         self.assertFalse(snapshot['alternates']['11.008'][0]['still_remote'])
         self.assertEqual(snapshot['published']['11.001']['status'], 'ready')
         self.assertIn('problem', snapshot['reports']['180'])
-        self.assertIsNone(snapshot['reports']['218']['return_blob'])
+        self.assertEqual(snapshot['reports']['218']['status'], 'blocked')
+        self.assertIsNone(snapshot['prior']['14.001'][-1]['return_blob'])
+        self.assertEqual(snapshot['assignments']['13B.001'][0]['status'], 'blocked')
         self.assertEqual(snapshot['published']['14.002']['status'], 'working')
         # #224 reached main before an input was issued for its execution batch.
         self.assertIn('17.001', self.batches[15])
@@ -294,5 +297,39 @@ class TransitionTests(unittest.TestCase):
             transition.check_remote(snapshot, self.jobs)
 
     def test_control_proposal_refuses_unreviewed_source(self):
-        with self.assertRaisesRegex(ValueError, 'changed returns'):
-            transition.compatible_returns('def carried(data, row, cwd=None): pass')
+        with patch.object(transition, 'control_git', return_value=b'unknown'), \
+                self.assertRaisesRegex(ValueError, 'changed main policy'):
+            transition.control_patch()
+
+    def test_live_renew_release_and_reject_mismatched_leases(self):
+        snap = transition.latest()
+        gate = '13B.001'
+        remote = copy.deepcopy({k:snap[k] for k in (
+            'main','heads','pulls','ledger','main_protected','status_enforcement',
+            'rules','receipts','claims','expired')})
+        remote['ledger'] = 'f'*40
+        lease = remote['claims'][gate]
+        lease['expires_at'] = 4102444800
+        replay = dict(current='13B', current_ids=[], dispatch=snap['dispatch'].copy())
+        with patch.object(plan,'git_ok',return_value=True), \
+                patch.object(transition,'remote_inventory',return_value=remote), \
+                patch.object(transition,'control_evidence',return_value=replay):
+            updated = transition.check_remote(snap, self.jobs)
+            self.assertEqual(updated['current_ids'], [])
+            self.assertEqual(updated['claims'][gate], lease)
+            for bad in (dict(base_sha='a'*40),dict(assignment='13.003'),dict(branch='other'),
+                        dict(pr_number=190),dict(expires_at=1)):
+                with patch.dict(lease,bad), self.assertRaisesRegex(ValueError, 'lease'):
+                    transition.check_remote(snap, self.jobs)
+            remote['claims'].clear()
+            replay.update(current_ids=[gate])
+            replay['dispatch'][gate] = 'blocked'
+            released = transition.check_remote(snap, self.jobs)
+            self.assertEqual(released['current_ids'], [gate])
+            self.assertEqual(released['prior'], snap['prior'])
+            with patch.dict(remote['pulls']['236'],head='a'*40), self.assertRaisesRegex(ValueError,'#236'):
+                transition.check_remote(snap, self.jobs)
+            with patch.dict(remote['pulls']['235'],state='closed', closed_at='fixture',
+                            draft=False, merged_at='fixture'), patch.object(plan,'git_ok',return_value=False), \
+                    self.assertRaisesRegex(ValueError, 'merge #235'):
+                transition.check_remote(snap, self.jobs)
