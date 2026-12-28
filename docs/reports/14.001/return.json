@@ -1,0 +1,30 @@
+{
+  "task": "14.001",
+  "status": "blocked",
+  "base": "4b12002cac1ae90b4ac749099442df04b650744c",
+  "tested": "3b04fcf4fff9c22cc396ffe74652da4194abfbb8",
+  "owner": "Parametric CAD engineer on #218. Integration agent recorded this checkpoint.",
+  "summary": "The existing family generator and its tests cover versioned bolt and washer recipes, input rejection and cache keys. This branch adds neither catalogue integration nor a saved-instance workflow.",
+  "skills": "Traced the assignment scope, diff and regression controls against the issued plan. Local graph tools unavailable.",
+  "sources_and_rights": "Preserved the existing PR #218 implementation and test fixtures. No additional assets or dependencies.",
+  "decisions": "Keep the six unit tests and this implementation on the original branch. The recorded base is the actual parent of the implementation. It has not been established as the issued batch 14 product.",
+  "defects": "The ready PR lacked a return and the two added files do not exercise the catalogue endpoint, document model or workbench form.",
+  "remaining": "The current dispatch board is at 13B (#216). Wait for the confirmed 14 input and authorized scope, reconcile the generator with standard_parts.py, documents.py and CadWorkbench.tsx, measure two sizes per family after reopening, exercise invalid size and dependency invalidation, and obtain independent replay.",
+  "next_owner": "Parametric CAD engineer with the 13B and 14B integrators (#216 and #220). Confirm issued SHA and scope before implementation, then claim and stamp on this branch.",
+  "resume": "From current main run python3 -B scripts/plan.py --context 14.001 and python3 -B scripts/plan.py --next --live. Resume #218 on arena/8484d782-szm-forge when issued.",
+  "rollback": "Revert only this checkpoint if the evidence is incorrect. Keep the generator and its tests for reconciliation.",
+  "checks": [
+    {
+      "command": "python3 -B -m unittest tests.test_family_generator",
+      "expected": "Six module tests pass",
+      "observed": "6 passed on the existing implementation with Python 3.12.14",
+      "result": "pass"
+    },
+    {
+      "command": "Replay the catalogue and save/reopen checks of agent_plans/sets/14/14.001.md",
+      "expected": "Repeatable dimensions, revision invalidation and invalid size refusal in the product",
+      "observed": "Unrun. The branch contains only a standalone module and tests. Await issued input and integration.",
+      "result": "not-run"
+    }
+  ]
+}
