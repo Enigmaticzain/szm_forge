@@ -1,0 +1,214 @@
+{
+  "product": "f0cb4272b4c2e10eeb9d3a1442282790afc8f034",
+  "combination_tree": "b8faa2b78096217c36764ab9aba6a8c8facde891",
+  "source_before": "49626091ad992ff7d7ea64bb15790cba5416b7ab",
+  "failing_tests": [
+    "tests/test_asset_bundle.py::test_allowed_copy_restores_by_hash_and_substitution_invalidates_all_solves",
+    "tests/test_asset_bundle.py::test_unavailable_provider_dependency_remains_visible_with_pose",
+    "tests/test_asset_bundle.py::test_hash_mismatch_does_not_destroy_last_good_archive",
+    "tests/test_asset_transfer.py::test_nested_denial_is_server_authoritative_and_allowed_hash_restores",
+    "tests/test_asset_transfer.py::test_real_staged_sdf_route_exposes_record_and_preview_without_payloads"
+  ],
+  "ts_before": [
+    "src/offline/mixedUnitBaseline.test.ts(20,31): error TS2322: Type 'TypedArray' is not assignable to type 'number[] | Float32Array<ArrayBufferLike>'.",
+    "src/offline/mixedUnitBaseline.test.ts(21,14): error TS2322: Type 'TypedArray' is not assignable to type 'number[] | Uint32Array<ArrayBufferLike>'."
+  ],
+  "autosave_before": [
+    "AssertionError: expected \"setItem\" to be called 1 times, but got 2 times"
+  ],
+  "local_transfer": {
+    "sha256": "eea2e89e3cf1e22004bf28b0434ef2e513fe6daece020769995b8856cb4a74c2",
+    "archive_sha256": "262cfa1c925ed7af63f804fb6344a02169d461e5a059fa0fdd9a77190d90cccd",
+    "stage": 200,
+    "direct": 200,
+    "proxy": 200,
+    "duplicate": 422,
+    "occurrence": 422,
+    "malformed": 422,
+    "version": 422,
+    "shared": 200,
+    "retry": "identical",
+    "mesh": "unknown, excluded",
+    "receipts": 1
+  },
+  "receiver": [
+    "Synthetic fixture only: blocked stays at 12, matching ready inputs select 14.",
+    "Receiver discrepancy with the published #191 bytes: 13.001 report does not use the batch input"
+  ],
+  "material": {
+    "exact": [
+      "exact_brep 7850 1000.0 0.00785",
+      "exact_brep 7850.0 1000.0 0.00785",
+      "exact_brep 2700 1000.0 0.0027",
+      "exact_brep None 1000.0 None",
+      "Invalid density rejected with 422",
+      "exact_brep 7850 1000.0 0.00785"
+    ],
+    "mesh": [
+      "triangulated_solid 7850 1000.0 0.00785",
+      "triangulated_solid 7850.0 1000.0 0.00785",
+      "triangulated_solid 2700 1000.0 0.0027",
+      "triangulated_solid None 1000.0 None",
+      "Invalid density rejected with 422",
+      "triangulated_solid 7850 1000.0 0.00785"
+    ]
+  },
+  "assembly": {
+    "mesh": {
+      "representation": "triangulated_solid",
+      "inertia_kg_m2": [
+        [
+          0.00016362,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.00239562,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.002556
+        ]
+      ],
+      "mass_kg": 0.54,
+      "volume_mm3": 72000.0,
+      "center_mm": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "observations": {
+        "center_of_mass_mm": {
+          "injected": [
+            1100,
+            0,
+            0
+          ],
+          "status": 422,
+          "matches_clean": false,
+          "calls": 1,
+          "reason": "item 0 (item-0): inconsistent mesh center"
+        },
+        "volume_mm3": {
+          "injected": 1,
+          "status": 422,
+          "matches_clean": false,
+          "calls": 1,
+          "reason": "item 0 (item-0): inconsistent mesh volume"
+        },
+        "mass_kg": {
+          "injected": 80,
+          "status": 422,
+          "matches_clean": false,
+          "calls": 1,
+          "reason": "item 0 (item-0): inconsistent mesh mass"
+        }
+      },
+      "all_refused": true
+    },
+    "exact": {
+      "representation": "exact_brep",
+      "inertia_kg_m2": [
+        [
+          0.00016362,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.00239562,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.002556
+        ]
+      ],
+      "mass_kg": 0.54,
+      "volume_mm3": 72000.0,
+      "center_mm": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "observations": {
+        "center_of_mass_mm": {
+          "injected": [
+            1100,
+            0,
+            0
+          ],
+          "status": 422,
+          "matches_clean": false,
+          "calls": 1,
+          "reason": "item 0 (item-0): centroid outside solid bounds"
+        },
+        "volume_mm3": {
+          "injected": 1,
+          "status": 422,
+          "matches_clean": false,
+          "calls": 1,
+          "reason": "item 0 (item-0): inconsistent box volume"
+        },
+        "mass_kg": {
+          "injected": 80,
+          "status": 422,
+          "matches_clean": false,
+          "calls": 1,
+          "reason": "item 0 (item-0): inconsistent mass"
+        }
+      },
+      "all_refused": true
+    }
+  },
+  "test_summaries": {
+    "bundle_and_transfer": "19 passed, 1 warning in 3.50s",
+    "assets_adapters_security": "564 passed, 4 skipped, 1 warning in 85.83s (0:01:25)",
+    "exact_cad": "342 passed, 1 skipped, 82 warnings in 394.53s (0:06:34)",
+    "mesh_workflow_and_controls": "227 passed, 9 skipped, 80 warnings, 331 subtests passed in 496.97s (0:08:16)",
+    "exploratory_exact_selection_on_mesh": "14 failed, 298 passed, 31 skipped, 89 warnings, 331 subtests passed in 193.41s (0:03:13)",
+    "combined_exact_engineering": "586 passed, 1 skipped, 11 warnings in 82.69s (0:01:22)",
+    "combined_mesh_engineering": "575 passed, 12 skipped, 10 warnings, 302 subtests passed in 150.24s (0:02:30)",
+    "combined_solvers_and_service_boundaries": "364 passed, 11 warnings in 63.81s (0:01:03)",
+    "workshop": [
+      "Test Files  65 passed (65)",
+      "Tests  553 passed | 2 expected fail | 1 skipped (556)"
+    ],
+    "combined_focused_ui": [
+      "Test Files  12 passed (12)",
+      "Tests  169 passed | 2 expected fail (171)"
+    ],
+    "overlay": [
+      "Test Files  2 passed (2)",
+      "Tests  34 passed (34)",
+      "Test Files  1 passed (1)",
+      "Tests  1 passed (1)",
+      "Test Files  1 passed (1)",
+      "Tests  1 passed (1)"
+    ],
+    "browser": [
+      "3 skipped",
+      "22 passed (8.9m)"
+    ]
+  },
+  "supplemental_mesh_history": "Mesh refused solid creation. History retained blocked datum and all 13 rejected edits.",
+  "research": {
+    "ref": "801bf36b86515243906c2b69841bfa2b20013f2d",
+    "product_tree": "b8faa2b78096217c36764ab9aba6a8c8facde891",
+    "count": 108,
+    "inputs": 113,
+    "environment": "46 package manifests matched",
+    "carried": 0,
+    "negative_passed": 89,
+    "EXP-0231": {
+      "fixed_center_peak": 0.0,
+      "installed_peak": 0.0,
+      "odd_peak": 0.0,
+      "refinement_delta": 0.0
+    }
+  }
+}
