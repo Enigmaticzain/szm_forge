@@ -16,8 +16,24 @@ def replay():
     head = returns.git("rev-parse", "HEAD")
     issued = returns.parse(returns.path("13B.001").read_bytes())["base"]
     published = returns.parse(returns.git("show", "origin/main:docs/reports/13.001/return.json"))
-    assert dispatch.base_accepted(issued, published["base"])
     assert returns.contains(issued, head)
+    if hasattr(returns, "worker_input"):
+        # #236 ties its exception to the task, the published bytes and
+        # actual Git ancestry. A synthetic directory cannot prove these.
+        gate = {"task": "13B.001", "base": issued, "tested": head}
+        for task in batches[13]:
+            row = returns.parse(returns.git("show", f"{head}:{returns.path(task)}"))
+            assert row["task"] == task
+            assert dispatch.base_accepted(issued, row["base"], task=task)
+            returns.carried(gate, row)
+            print(task, row["status"], "input and tested ancestry verified")
+        for task in ("13.002", "13B.001"):
+            assert not dispatch.base_accepted(issued, published["base"], task=task)
+        print("Input checks only. No receipt, readiness or approval inferred.")
+        return
+
+    # Reproduce the original mismatch on pre-#236 controls.
+    assert dispatch.base_accepted(issued, published["base"])
     with tempfile.TemporaryDirectory() as folder:
         root = Path(folder)
 

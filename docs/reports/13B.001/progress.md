@@ -1,5 +1,15 @@
 # 13B.001 integration progress
 
+## Plate fixture repair · 2026-12-28 · PR #216
+
+Product `2640a7074234a2143b89106f2df12637a23f9a79` is a test-only change over `c89d4d75`. Main `ff73ca645` is an ancestor. The live dispatcher returned #216 and the integrator reserved the original branch. No active plate reservation was present. #37 is the historical source already adapted in 3.001 (`e18eb523`). No files on #37 or #234 were changed.
+
+The original mesh failure was a setup error. On the unmodified PR, POST /cad/documents returned 422 geometry_build_failed at the first expected 201, before the datum or edit checks. The mesh file had 14 failures, 3 passes and 9 skips. The existing supplementary replay independently reached the blocked datum and 13 rejected edits. The regular suite now uses the supported history flag on both POST and PUT. The same tests additionally run with default geometry checks on exact hosts. A kernel refusal cannot satisfy the edit assertion. A failed solid creation must leave the list empty. Failed exports and measurements must preserve the entire unmeasured document.
+
+With CPython 3.12.14, the plate file passed 17 with 9 metrology skips on mesh and all 40 on exact. The full CAD selection from review-candidate.md passed 312 on mesh with 31 skips and 331 subtests. The exact probe built and reread STEP. These are separate capabilities. The service and pinned requirements are unchanged.
+
+The current main still rejects the published 13.001 input in the receiver. The updated report replay also supports #236 by naming each worker and checking actual committed rows against ancestry. Its disposable trial verified all three input histories and rejected the publication for 13.002 and 13B. Neither this check nor a clean merge grants review or a receipt. Hold this draft for the original worker recoveries, adopted controls and independent replay. Earlier failures below remain historical.
+
 ## Receiving revision repair · PR #216
 
 **Draft for independent verification.** The integration product is `f0cb4272b4c2e10eeb9d3a1442282790afc8f034`. The tested commit in the return includes the replay instructions and evidence. Earlier checkpoints below are historical. The [independent procedures](review-candidate.md) and [measured output](evidence/receiver-retest.json) supersede earlier directions to land the product or issue new assignments.
