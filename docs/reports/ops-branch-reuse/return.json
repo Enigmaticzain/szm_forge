@@ -1,0 +1,48 @@
+{
+  "task": "ops-branch-reuse",
+  "status": "ready",
+  "base": "ff73ca64526cb29b796ae9584efe8f7393f80638",
+  "tested": "06ec17f69c03068ee1a9d451de8bec1b222cb980",
+  "owner": "Codex, repository maintenance for SZM Forge",
+  "summary": "Keep one PR across retries and handoffs. Check live PR identity before booking numbered work, and tell the integrator to record the branch disposition after main verification. Implementation on fix/agent-branch-reuse. Scope includes .github/PULL_REQUEST_TEMPLATE.md, AGENTS.md, docs/development/REPOSITORY_GOVERNANCE.md, docs/engineering/TRANSFERABLE_ASSIGNMENTS.md, docs/reports/README.md, scripts/dispatch.py, scripts/finish.py, scripts/plan.py, scripts/test_eligibility.py, scripts/test_ownership_dispatch.py and this return.",
+  "skills": "Traced the CLI, live PR discovery, claim, recovery and finish paths using source inspection and Git diffs. Replayed the pre-fix failure and reviewed the affected tests. Graph tools were unavailable.",
+  "sources_and_rights": "Existing SZM Forge code and instructions at ff73ca64526cb29b796ae9584efe8f7393f80638, plus read-only GitHub PR metadata. No new dependencies or third-party content.",
+  "decisions": "Use the existing discovery, ownership and return mechanisms. Refresh the paginated list after status collection and before claim. Preserve offline previews. Keep settings, Dependabot policy, permissions, review gates, automatic deletion and existing work untouched.",
+  "defects": "Before the change an alternate branch could reserve a live assignment. The prompt even offered a replacement PR. The original code also wrote a claim with competing PRs or unavailable discovery. Reproduced in three isolated tests. The first suite run lacked linked plan documents in the local fixture. Restored those unmodified documents and reran both groups successfully.",
+  "remaining": "Independent maintainer review and GitHub checks remain external. Local validation used a scoped repository snapshot with all plan briefs, referenced documents, scripts and fixtures. The launch check covers recognized numbered assignments. It cannot prevent a provider creating a remote branch, a bypass of the launcher, or a race after the check. Ops work and older unnamed branches still need live scope comparison. Existing backlog and bot checks are separate.",
+  "next_owner": "Maintainer to replay the two test groups, inspect open PR handling and review this policy change. After approved integration, verify main and record the branch tip and cleanup outcome in this PR.",
+  "resume": "git fetch --no-tags origin fix/agent-branch-reuse && git diff --stat ff73ca64526cb29b796ae9584efe8f7393f80638...FETCH_HEAD (inspect in a clean checkout, then run the listed tests on the fetched head)",
+  "rollback": "Revert the implementation and report together in a reviewed change. No settings, migrations, branch deletion or ownership data to restore.",
+  "checks": [
+    {
+      "command": "python3 -B -m unittest scripts.test_ownership_dispatch scripts.test_eligibility scripts.test_submissions scripts.test_ownership",
+      "expected": "All tests pass, including negative controls.",
+      "observed": "111 tests passed in the scoped checkout on Python 3.12, exit 0.",
+      "result": "pass"
+    },
+    {
+      "command": "python3 -B -m unittest scripts.test_dispatch scripts.test_plan scripts.test_returns scripts.test_set_cycle scripts.test_finish scripts.test_claims scripts.test_repository_governance_check scripts.test_agent_handoff scripts.test_repo_guard",
+      "expected": "All tests pass, including negative controls.",
+      "observed": "120 tests passed in the scoped checkout on Python 3.12, exit 0.",
+      "result": "pass"
+    },
+    {
+      "command": "python3 -B scripts/plan.py --check-plan && python3 -B scripts/plan.py --check",
+      "expected": "Plan structure and generated artifacts remain valid.",
+      "observed": "252 assignments, 57 worker batches and 48 integration handoffs verified in the scoped fixture, exit 0. This did not audit the complete main history.",
+      "result": "pass"
+    },
+    {
+      "command": "git diff --check ff73ca64526cb29b796ae9584efe8f7393f80638 06ec17f69c03068ee1a9d451de8bec1b222cb980 && python3 -B scripts/repo_guard.py --base ff73ca64526cb29b796ae9584efe8f7393f80638 --head 06ec17f69c03068ee1a9d451de8bec1b222cb980 --scope .github/PULL_REQUEST_TEMPLATE.md --scope AGENTS.md --scope docs/development/REPOSITORY_GOVERNANCE.md --scope docs/engineering/TRANSFERABLE_ASSIGNMENTS.md --scope docs/reports/README.md --scope scripts/dispatch.py --scope scripts/finish.py --scope scripts/plan.py --scope scripts/test_eligibility.py --scope scripts/test_ownership_dispatch.py",
+      "expected": "Only the ten implementation paths change. No whitespace or guard findings.",
+      "observed": "Exact GitHub tree and commit objects checked locally. Ten paths, zero findings and exit 0. The handoff tool also listed only those paths in the clean local test fixture.",
+      "result": "pass"
+    },
+    {
+      "command": "Read the live PR projection with returns.pull_requests and replay plan.check_launch_branch on the snapshot without creating claims.",
+      "expected": "Require reconciliation for two PRs. Require the existing head on single matches.",
+      "observed": "10B.001 (#141 and #142) refused as ambiguous. 13.002 (#190), 15B.001 (#228) and 24.001 (#231) rejected an alternate branch and accepted each original. Worker and integration prompts both included reuse and cleanup instructions. Verified new checklist links.",
+      "result": "pass"
+    }
+  ]
+}
