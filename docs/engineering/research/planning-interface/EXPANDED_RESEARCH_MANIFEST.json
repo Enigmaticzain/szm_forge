@@ -2235,6 +2235,51 @@
       "name": "Library of Congress BagIt payload validation",
       "source": "https://github.com/LibraryOfCongress/bagit-python/blob/4bd2713cedbe1f8e634567c20ef0dded9622011d/src/bagit/__init__.py#L792",
       "symbol": "bagit.Bag._validate_contents"
+    },
+    "SRC-1239": {
+      "commercial": "review",
+      "hardware": "CPU source review. Local Python 3.12 fixture peaked at 7048 traced allocation bytes across two families and eleven refusals. No upstream runtime, native memory or target-device measurement.",
+      "license": "MIT",
+      "maturity": "R2",
+      "name": "jsonschema catalogue family exclusivity",
+      "source": "https://github.com/python-jsonschema/jsonschema/blob/cb35553e8e5b702b1043a90aa049e65a4573d737/jsonschema/_keywords.py#L382",
+      "symbol": "oneOf"
+    },
+    "SRC-1240": {
+      "commercial": "review",
+      "hardware": "Local Python 3.12 CPU fixture uses constant storage and peaked at 1,688 traced bytes for the controls. A double 6×6 ABD matrix alone uses 288 bytes. Native workspace and target-device costs remain unknown.",
+      "license": "BSD-3-Clause",
+      "maturity": "R2",
+      "name": "Composites single-ply directional compliance",
+      "source": "https://github.com/saullocastro/composites/blob/91a09d8c226c987e83ff1c9290674eff73ee25ab/composites/core.pyx#L2830",
+      "symbol": "calc_equivalent_properties"
+    },
+    "SRC-1241": {
+      "commercial": "review",
+      "hardware": "CPU. Dense n-input eigendecomposition needs O(n²) memory and O(n³) time. The independent two-input fixture uses constant space and peaked at 1,824 traced Python bytes for all checks on x86_64 with Python 3.12.14. Native workspace and target device unmeasured.",
+      "license": "BSD-3-Clause",
+      "maturity": "R2",
+      "name": "Uncertainties correlation-aware mass estimate",
+      "source": "https://github.com/lmfit/uncertainties/blob/75dae123f2151433024b10019b276f36899b7f9a/uncertainties/core.py#L136",
+      "symbol": "correlated_values_norm"
+    },
+    "SRC-1242": {
+      "commercial": "review",
+      "hardware": "Scalar closed forms take constant work and storage on CPU. No installed library or target-device measurement.",
+      "license": "MIT",
+      "maturity": "R2",
+      "name": "ht exchanger effectiveness and sizing",
+      "source": "https://github.com/CalebBell/ht/blob/85e0ee686ec91b35919925fd31d73d140a9de135/ht/hx.py#L100",
+      "symbol": "effectiveness_from_NTU"
+    },
+    "SRC-1243": {
+      "commercial": "review",
+      "hardware": "CPU. Offline steel sample stores 312 keys across five folds. No full split allocation or training benchmark.",
+      "license": "MIT file with conflicting package declaration",
+      "maturity": "R2",
+      "name": "Matbench held-out fold validation",
+      "source": "https://github.com/materialsproject/matbench/blob/102cff4f2765abf6222348b98e65f65957b6e77e/matbench/task.py#L550",
+      "symbol": "_validate_folds"
     }
   }
 }

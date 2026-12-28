@@ -6,8 +6,8 @@
   "comparisons": "trials/discovery/science.json",
   "comparison_sha256": "5ee7e397483a11e47e24878bc66743897c1bd91cca7c2d0e55731ef373ab127b",
   "criteria_sha256": "87cfad44bea742001e655ee105c5b6b46917ec2e35335c2c14f088109a82b756",
-  "selection_sha256": "a8a40a29bdd7382febed33ebd8b5ded8928b0d2196e64a80589a543d8e2dcd14",
-  "sha256": "834465b874406bc018872e5ee36c441ba89e44b067e80d9bae3fec8cb0c72098",
+  "selection_sha256": "47bf3d2b198e434ce24f7fdd1140035bc7cbbb07949857fd0aad5c9a15197f72",
+  "sha256": "c8e1187c08baf7c8a3dca7f4a0b05a861e6125072522d5b613d00756365a6747",
   "cases": 1040,
   "phases_per_case": 10,
   "rows": {
@@ -97,17 +97,17 @@
   "overlap_scope": "Repository identity only. Check revision, file, method and rights independently.",
   "status": {
     "full": 0,
-    "partial": 407,
-    "gap": 633
+    "partial": 413,
+    "gap": 627
   },
   "cases_with": {
-    "implementations": 320,
-    "missing_implementation": 720,
+    "implementations": 326,
+    "missing_implementation": 714,
     "candidates": 0,
     "experiments": 222,
     "missing_experiment": 818,
     "supplemental_comparison": 23,
-    "rights_review": 126,
+    "rights_review": 132,
     "special_terms": 44,
     "missing_target_hardware": 1040,
     "prototypes": 100

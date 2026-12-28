@@ -189,6 +189,10 @@
     "topic": "Material and supplier lineage",
     "check": "Bind the property to grade, treatment and direction. Carry unresolved rights through every substitution.",
     "cases": {
+      "01": [
+        "CAP-0007",
+        "SRC-1239"
+      ],
       "03": [
         "CAP-0007",
         "SRC-0305",
@@ -219,6 +223,14 @@
       "09": [
         "CAP-0006",
         "SRC-0001"
+      ],
+      "10": [
+        "CAP-0006",
+        "SRC-1240"
+      ],
+      "16": [
+        "CAP-0006",
+        "SRC-1241"
       ],
       "19": [
         "CAP-0006",
@@ -1064,6 +1076,18 @@
     "topic": "Cooling loop",
     "check": "Close coolant enthalpy and fan duty independently. Investigate near-saturation extrapolation before fitting a map.",
     "cases": {
+      "03": [
+        "CAP-0012",
+        "SRC-1242"
+      ],
+      "04": [
+        "CAP-0012",
+        "SRC-1242"
+      ],
+      "05": [
+        "CAP-0012",
+        "SRC-1242"
+      ],
       "07": [
         "CAP-0006",
         "SRC-0207"

@@ -1,0 +1,297 @@
+[
+  {
+    "id": "SRC-1242",
+    "domain": "D",
+    "name": "ht exchanger effectiveness and sizing",
+    "week": 21,
+    "version": "85e0ee686ec91b35919925fd31d73d140a9de135",
+    "tree": "70906d9974aff6f74ad06e7b0100a656c8e9e7c6",
+    "maintenance": "2025-12-07T16:55:55Z",
+    "github_repository_id": 48963057,
+    "provider_license": "MIT",
+    "verified": "2026-12-28",
+    "commercial": "review",
+    "source": "https://github.com/CalebBell/ht/blob/85e0ee686ec91b35919925fd31d73d140a9de135/ht/hx.py#L100",
+    "blob": "285762541d3c6b6964c8e4785c2e0915ed69ed59",
+    "tests": "https://github.com/CalebBell/ht/blob/85e0ee686ec91b35919925fd31d73d140a9de135/tests/test_hx.py#L321",
+    "test_blob": "59c9d19c110f2025d975483b9e74aa8a181996af",
+    "docs": "https://github.com/CalebBell/ht/blob/85e0ee686ec91b35919925fd31d73d140a9de135/README.rst",
+    "docs_blob": "c09fd90764c48d9e97310803071c60f32c76eab0",
+    "terms": "https://github.com/CalebBell/ht/blob/85e0ee686ec91b35919925fd31d73d140a9de135/LICENSE.txt",
+    "terms_blob": "495d35542965ea71b800d525cf99cbdcb2231edb",
+    "dependency_manifest": "https://github.com/CalebBell/ht/blob/85e0ee686ec91b35919925fd31d73d140a9de135/pyproject.toml",
+    "dependency_manifest_blob": "e651be1a6a019b1ce92233d9b15ca86c844a18f5",
+    "maturity": "R2",
+    "license": "MIT",
+    "obligations": "Keep Caleb Bell’s 2016 copyright, permission and disclaimer. Inspect fluids, numerical dependencies and wheels separately.",
+    "symbol": "effectiveness_from_NTU",
+    "check": "test_effectiveness_NTU round trips parallel and counterflow values and checks the balanced counterflow limit at NTU 9. Parallel inversion rejects an excessive target. Inspected only.",
+    "capabilities": [
+      "Parallel, countercurrent and mixed-stream crossflow effectiveness",
+      "Balanced counterflow UA sizing"
+    ],
+    "method": "For steady, constant capacity rates define r=Cmin/Cmax and N=UA/Cmin. Parallel effectiveness is (1−exp(−N(1+r)))/(1+r). Balanced counterflow gives N/(1+N), inverted at line 547. With Cmax mixed use (1−exp(−r(1−exp(−N))))/r. Use expm1 near cancellation.",
+    "required_inputs": {
+      "NTU": {
+        "type": "nonnegative transfer units",
+        "unit": "1"
+      },
+      "ratio": {
+        "type": "positive capacity ratio at most one",
+        "unit": "1"
+      },
+      "layout": {
+        "type": "flow arrangement and mixed stream",
+        "unit": null
+      }
+    },
+    "outputs": {
+      "effectiveness": {
+        "type": "duty divided by maximum possible heat flow",
+        "unit": "1"
+      }
+    },
+    "dependencies": "Python >=3.9, fluids >=1.2.0, NumPy >=1.5.0 and SciPy >=1.6.0. Build declares setuptools >=70.1, wheel and python-minifier. Audit native libraries and transitive pins before use.",
+    "hardware": "Scalar closed forms take constant work and storage on CPU. No installed library or target-device measurement.",
+    "install": "No installation. Use the independent scalar and segmented checks in knowledge/controls.py.",
+    "forge": [
+      "ai_service/solvers/thermal.py"
+    ],
+    "integration": "ARC-SOLVER-001 thermal owner. Compute both capacity rates in W/K from positive mass flux and specific heat. Carry flow layout, duty in W, inlet states, property interval and energy residual into the job evidence.",
+    "benefit": "Detect mixing-side errors concealed by a similar effectiveness number.",
+    "limits": "Single-phase ideal exchanger only. No pressure drop, fouling, phase change or wall storage.",
+    "risks": "A unit target at finite area makes the balanced inverse singular. Reject negative NTU, zero rates and unknown configuration first.",
+    "alternatives": "March independent enthalpy balances for coflow. For counterflow solve the boundary value problem.",
+    "next": "Repeat near r=1 with high precision, then compare measured outlet temperatures with propagated uncertainty.",
+    "links": [
+      "SKL-0023"
+    ]
+  },
+  {
+    "id": "SRC-1243",
+    "domain": "F",
+    "name": "Matbench held-out fold validation",
+    "week": 3,
+    "version": "102cff4f2765abf6222348b98e65f65957b6e77e",
+    "tree": "a23db2d2712cb26fe61a46d3dc9e01e654df6c22",
+    "maintenance": "2026-12-26T10:22:50Z",
+    "github_repository_id": 341773226,
+    "provider_license": "MIT",
+    "verified": "2026-12-28",
+    "commercial": "review",
+    "source": "https://github.com/materialsproject/matbench/blob/102cff4f2765abf6222348b98e65f65957b6e77e/matbench/task.py#L550",
+    "blob": "58ff12bf0a87264f4572f91ab24847b557c66ed0",
+    "tests": "https://github.com/materialsproject/matbench/blob/102cff4f2765abf6222348b98e65f65957b6e77e/matbench/tests/test_task.py#L629",
+    "test_blob": "eeb3550e498496dca608ff58d158f60e8a0ce9f5",
+    "docs": "https://github.com/materialsproject/matbench/blob/102cff4f2765abf6222348b98e65f65957b6e77e/README.md",
+    "docs_blob": "c939acf17a9ca16888b0e1bc632ad607170c6328",
+    "terms": "https://github.com/materialsproject/matbench/blob/102cff4f2765abf6222348b98e65f65957b6e77e/LICENSE",
+    "terms_blob": "42a678a061832ef103a05141c239e67261ccee52",
+    "dependency_manifest": "https://github.com/materialsproject/matbench/blob/102cff4f2765abf6222348b98e65f65957b6e77e/setup.py",
+    "dependency_manifest_blob": "0600fb55c84a7393da7e316edced4827c74e09b5",
+    "maturity": "R2",
+    "license": "MIT file with conflicting package declaration",
+    "obligations": "LICENSE preserves the 2021 Hacking Materials Research Group MIT grant and disclaimer. setup.py declares modified BSD. Resolve this discrepancy and dataset rights separately before redistribution.",
+    "symbol": "_validate_folds",
+    "check": "test_partial_recorded_fold_validation removes one sample, inserts an extra ID, alters a prediction type and empties scores in a single recorded fold. Inspected only.",
+    "capabilities": [
+      "Validate keyed prediction coverage for held-out material properties"
+    ],
+    "method": "Check fold membership, required keys, sample identities, prediction types and uncertainty structure before scoring. Prevent repeated test IDs across folds. N predictions require O(N) identity storage.",
+    "required_inputs": {
+      "fold": {
+        "type": "declared split with stable sample keys",
+        "unit": null
+      },
+      "strength": {
+        "type": "predicted yield strength",
+        "unit": "MPa"
+      }
+    },
+    "outputs": {
+      "eligibility": {
+        "type": "coverage and result validation decision",
+        "unit": null
+      }
+    },
+    "dependencies": "setup.py declares Python >=3.12, matminer >=0.7.4, SciPy >=1.9, monty >=2022.4.26 and scikit-learn >=1.0.1. See external split table and source data. Treat serialized class hints as inert JSON.",
+    "hardware": "CPU. Offline steel sample stores 312 keys across five folds. No full split allocation or training benchmark.",
+    "install": "No installation. Parse the small fixture as plain JSON. Never use an object-restoring loader.",
+    "forge": [
+      "ai_service/materials_db.py"
+    ],
+    "integration": "Material and AI owners should reject incomplete result sets before comparing MPa residuals. Group heats and source lots before fitting. Withhold outputs from design allowables.",
+    "benefit": "Expose missing steel predictions even when total counts agree.",
+    "limits": "A result fixture cannot establish specimen traceability, valid splits, data rights or accuracy.",
+    "risks": "A composition can recur across treatments. Matching IDs alone cannot establish independent test groups.",
+    "alternatives": "Use an explicit set difference per fold and disjointness across groups.",
+    "next": "Request the authorized fold manifest and measurement conditions before estimating errors.",
+    "links": [
+      "DAT-0021"
+    ]
+  },
+  {
+    "id": "DAT-0021",
+    "name": "Matbench v0.1 steels benchmark and serialization fixture",
+    "domain": "E",
+    "source": "https://github.com/materialsproject/matbench/blob/102cff4f2765abf6222348b98e65f65957b6e77e/matbench/matbench_v0.1_dataset_metadata.json",
+    "blob": "47a7368fafe57332c2b83fdce79e4fd89b4143af",
+    "sha256": "bd8d2962406a1829bda984c38c36b4f3ce6acc20e46d34a42d3ba5294a1df787",
+    "bytes": 2564,
+    "version": "102cff4f2765abf6222348b98e65f65957b6e77e",
+    "verified": "2026-12-28",
+    "supporting_files": [
+      {
+        "source": "https://github.com/materialsproject/matbench/blob/102cff4f2765abf6222348b98e65f65957b6e77e/matbench/tests/msonability_matbench_steels.json",
+        "blob": "482d968020b1f776f49bcc5e326bba6546634637",
+        "sha256": "f0bb429c99e267eb1b1925a6866381e51d6c802475b90f5bac347ba1e0afbed4",
+        "bytes": 8697
+      },
+      {
+        "source": "https://github.com/materialsproject/matbench/blob/102cff4f2765abf6222348b98e65f65957b6e77e/LICENSE",
+        "blob": "42a678a061832ef103a05141c239e67261ccee52",
+        "sha256": "1bb3c2838fc924866eb6795fe54e1b91b9a835c21388f3aa57e7f983755ff1a5",
+        "bytes": 1089
+      },
+      {
+        "source": "https://github.com/materialsproject/matbench/blob/102cff4f2765abf6222348b98e65f65957b6e77e/setup.py",
+        "blob": "0600fb55c84a7393da7e316edced4827c74e09b5",
+        "sha256": "af333cf1b512d06301896266766031882ff7964cba161cb7ec1e3ffc0f7cb10d",
+        "bytes": 1172
+      }
+    ],
+    "rights": "LICENSE preserves the 2021 Hacking Materials Research Group MIT grant and disclaimer. setup.py declares modified BSD. Resolve this discrepancy and dataset rights separately before redistribution.",
+    "classification": "Benchmark metadata and test-result fixture only",
+    "required_inputs": "Composition strings and split keys, with treatment identifiers required separately for use here.",
+    "outputs": "Yield strength regression in MPa for 312 declared entries. This sample contains serialized results only.",
+    "method": "The five result folds have 63,63,62,62,62 distinct entries. Reject repeated keys even when the count remains 312.",
+    "limits": "No source measurement table or treatment, direction, process, grade, calibration or physical qualification.",
+    "integration": "Material and AI owners should reject incomplete result sets before comparing MPa residuals. Group heats and source lots before fitting. Withhold outputs from design allowables.",
+    "links": [
+      "SRC-1243"
+    ],
+    "terms": "https://github.com/materialsproject/matbench/blob/102cff4f2765abf6222348b98e65f65957b6e77e/LICENSE",
+    "license": "MIT file with conflicting package declaration",
+    "terms_blob": "42a678a061832ef103a05141c239e67261ccee52"
+  },
+  {
+    "id": "DAT-0022",
+    "name": "NIST AM Bench 2022 release 3.0.0 metadata",
+    "domain": "I",
+    "source": "https://github.com/usnistgov/ambench/blob/77adb06c6de95b9b97e1dd26d46561f29db927af/data-releases/current-release.txt",
+    "blob": "0576a134b9329a9379e99b0f3f7eada340738b18",
+    "sha256": "3326ddf13fb41339bbee015f3fbc8e087c70f65f792be95aba1e5636a2e714cf",
+    "bytes": 66,
+    "version": "77adb06c6de95b9b97e1dd26d46561f29db927af",
+    "verified": "2026-12-28",
+    "supporting_files": [
+      {
+        "source": "https://github.com/usnistgov/ambench/blob/77adb06c6de95b9b97e1dd26d46561f29db927af/data-releases/README.md",
+        "blob": "3201702149ee9a63b08b868dbd2379fa67231866",
+        "sha256": "23a3d18fa1a9ab4ebceb5818161f865b5f5d560c2afc720f4d1edf2f9968565d",
+        "bytes": 1068
+      },
+      {
+        "source": "https://github.com/usnistgov/ambench/blob/77adb06c6de95b9b97e1dd26d46561f29db927af/data-releases/changelog_3.0.0.txt",
+        "blob": "a7fbef0da2534c5dfeab2114b13d0faabf4c0e6e",
+        "sha256": "5901ba337966c66be51a99ed75995d94ca65af5b96bf587c606c2995c9acdad8",
+        "bytes": 13534
+      },
+      {
+        "source": "https://github.com/usnistgov/ambench/blob/77adb06c6de95b9b97e1dd26d46561f29db927af/LICENSE.md",
+        "blob": "dd524573dccca496de16a572a2baae491bc3e231",
+        "sha256": "b55dbcba78f5a781b18ea602282484fa5ef875b3936d65932eeeec96292e300e",
+        "bytes": 1893
+      }
+    ],
+    "rights": "Retain the NIST notice and disclaimer. The software and documentation notice does not resolve individual data releases, third-party items or foreign rights.",
+    "required_inputs": "Versioned laser powder bed fusion build metadata, component and parent identities.",
+    "outputs": "Schema migration review only. The release marker gives 2026-05-05 and version 3.0.0.",
+    "classification": "Release documentation. No ZIP content or measured build parameters acquired.",
+    "method": "The release 3 changelog merges BuildPart and Specimen into AMBuildPart and replaces Instrument with Apparatus. Preserve old role, parent and process ID when recording a sample.",
+    "limits": "An unchanged file count cannot verify lineage or calibration after migration. No schema conversion executed.",
+    "integration": "ARC-MATERIAL-001 and manufacturing owner should prove two sibling coupons retain distinct process histories. Reject a parentless derived coupon before recall.",
+    "terms": "https://github.com/usnistgov/ambench/blob/77adb06c6de95b9b97e1dd26d46561f29db927af/LICENSE.md",
+    "license": "NIST software notice, release data unresolved",
+    "terms_blob": "dd524573dccca496de16a572a2baae491bc3e231"
+  },
+  {
+    "id": "MOD-0010",
+    "name": "CrabNet composition attention family",
+    "domain": "F",
+    "maturity": "R0",
+    "commercial": "review",
+    "origin": "Matbench v0.1 CrabNet submission cites be89e92 and Wang et al., DOI 10.1038/s41524-021-00545-1. Resolved to the full upstream commit.",
+    "revision": "be89e9259773c572921dec991c5dfefd77afeb02",
+    "source": "https://github.com/anthony-wang/CrabNet/blob/be89e9259773c572921dec991c5dfefd77afeb02/crabnet/kingcrab.py",
+    "blob": "3c8bbd2ceff4497977a6075eb1f0e514eb6d33f7",
+    "sha256": "28021f9182ae06ce907c5c61296c7c3b2999e46cbf95aa702f16bd45e4b51457",
+    "bytes": 8190,
+    "version": "be89e9259773c572921dec991c5dfefd77afeb02",
+    "verified": "2026-12-28",
+    "supporting_files": [
+      {
+        "source": "https://github.com/anthony-wang/CrabNet/blob/be89e9259773c572921dec991c5dfefd77afeb02/crabnet/model.py",
+        "blob": "7263df4aed1a3167e8fe3c7520193dce9454cb5a",
+        "sha256": "c6c4c379268a6dcf2c442647349a7196e0e408e909ea8e3a0c0d28c1dc09b560",
+        "bytes": 15004
+      },
+      {
+        "source": "https://github.com/anthony-wang/CrabNet/blob/be89e9259773c572921dec991c5dfefd77afeb02/matbench_crabnet.py",
+        "blob": "75134dc7bdcee94af4badf05ed4bd55fafd3b2ed",
+        "sha256": "00c2d0cd45fcac9fce7734ee72ab46699f95d6fd8562cb897e930b5ba71df430",
+        "bytes": 5006
+      },
+      {
+        "source": "https://github.com/anthony-wang/CrabNet/blob/be89e9259773c572921dec991c5dfefd77afeb02/README.md",
+        "blob": "b75d62c1c05c86953bfa2dbfdf0a62e681def05c",
+        "sha256": "2270dd33c1176eea5db30a8297908ff5042fa490572f8ebfafee0f61f2b3b655",
+        "bytes": 6620
+      },
+      {
+        "source": "https://github.com/anthony-wang/CrabNet/blob/be89e9259773c572921dec991c5dfefd77afeb02/LICENSE.md",
+        "blob": "1820a55603d2762db15a9c4b5ff710fb37b2802b",
+        "sha256": "fa5ec26308b1458d0480f897d9fa8be3afe8e436b81aa5e1d94f890864e0169b",
+        "bytes": 1128
+      },
+      {
+        "source": "https://github.com/anthony-wang/CrabNet/blob/be89e9259773c572921dec991c5dfefd77afeb02/conda-env-cpuonly.yml",
+        "blob": "18e747f1e9f68d7ae08ea0e512f942930ba491bc",
+        "sha256": "cb4dee3bb18e618d6ef75e2903570702ed23876246a2217f8bc58665097632ed",
+        "bytes": 186
+      }
+    ],
+    "submission": {
+      "source": "https://github.com/materialsproject/matbench/blob/102cff4f2765abf6222348b98e65f65957b6e77e/benchmarks/matbench_v0.1_CrabNet/info.json",
+      "blob": "03a66253d8aededfdb5fe7c4fe1e4c3e7a1cdf04",
+      "sha256": "27877c7899a86141c8661be49fcfb5acfcd7c2fbe6b04f650926e88d6a33e85a",
+      "bytes": 856
+    },
+    "symbol": "Encoder.forward at 159 and CrabNet.forward at 214",
+    "rights": "MIT for the inspected code, retain Wang and Kauwe notices. No clearance inferred for mat2vec, examples, training data or weights.",
+    "required_inputs": "Element indices and fractions with positive first element and zero padding only after actual elements.",
+    "outputs": "Masked composition outputs. Require a separate target and scaler for MPa.",
+    "method": "Mask is built from the outer product of fractions and uses row zero. A padded first entry masks every position. Check nonempty, normalized, positive components and padding order before any future adapter.",
+    "dependencies": "CPU environment names Python 3.8 and PyTorch 1.7 families. Embedder reads mat2vec.csv. model.py line 344 uses torch.load with CUDA. No weights fetched or loaded.",
+    "integration": "Offline model comparison only. Split by composition and heat, compare with a training-fold median and reject left padding.",
+    "limits": "Composition alone cannot distinguish heat treatments. No parameter, rights, memory or generalization claim. Attention storage grows quadratically in token count.",
+    "links": [
+      "DAT-0021"
+    ],
+    "terms": "https://github.com/anthony-wang/CrabNet/blob/be89e9259773c572921dec991c5dfefd77afeb02/LICENSE.md",
+    "license": "MIT for source only",
+    "terms_blob": "1820a55603d2762db15a9c4b5ff710fb37b2802b"
+  },
+  {
+    "id": "SKL-0022",
+    "name": "Verify an orthotropic coupon and mass uncertainty",
+    "domain": "E",
+    "path": "docs/engineering/research/skills/material-controls/SKILL.md"
+  },
+  {
+    "id": "SKL-0023",
+    "name": "Discriminate exchanger flow arrangements",
+    "domain": "D",
+    "path": "docs/engineering/research/skills/exchanger-layout/SKILL.md"
+  }
+]

@@ -380,6 +380,15 @@ def register():
                 )
             )
             row["links"].append(row["prototype"])
+    if __package__:
+        from .knowledge.admission import admit
+    else:
+        from knowledge.admission import admit
+    for binding in read("knowledge/bindings.json"):
+        check(re.fullmatch(r"W[0-9]{2}-[0-9]{2}", binding["case"]), "case binding")
+        insert(admit(read("knowledge/rehearsal/" + binding["case"] + ".json"), binding))
+    for item in read("knowledge/references.json"):
+        insert(item)
     for item in legacy_sources(manifest, records):
         insert(item)
     for table in (

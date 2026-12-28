@@ -39,7 +39,7 @@ W02-17,Tightening estimate,78.017,87.017,Fastener geometry and ratings,ARC-COMPO
 W02-18,Joint load partition,78.018,87.018,Fastener geometry and ratings,ARC-COMPONENT-001,CAP-0003,U022 U021 U055,,,EXP-0103,,False,partial,advisory,True,False,,,True
 W02-19,Proof load screen,78.019,87.019,Fastener geometry and ratings,ARC-COMPONENT-001,CAP-0003,U022 U021 U055,,,EXP-0103,,False,partial,advisory,True,False,,,True
 W02-20,Fastener drawing linkage,78.020,87.020,Fastener geometry and ratings,ARC-COMPONENT-001,CAP-0003,U022 U021 U024,,,EXP-0318,,False,partial,gap,True,False,,,True
-W03-01,Catalogue family contracts,88.001,97.001,Material and supplier lineage,ARC-MATERIAL-001,,U062 U109 U077,,,,,False,gap,gap,True,True,,,True
+W03-01,Catalogue family contracts,88.001,97.001,Material and supplier lineage,ARC-MATERIAL-001,CAP-0007,U062 U109 U077,SRC-1239,,,,False,partial,gap,False,True,SRC-1239,,True
 W03-02,Supplier cross-reference,88.002,97.002,Material and supplier lineage,ARC-MATERIAL-001,,U062 U109 U077,,,,,False,gap,gap,True,True,,,True
 W03-03,Source revision pinning,88.003,97.003,Material and supplier lineage,ARC-MATERIAL-001,CAP-0007,U062 U109 U077,SRC-0305,,EXP-0263,PRT-0263,False,partial,advisory,False,False,,,True
 W03-04,Redistribution entitlement,88.004,97.004,Material and supplier lineage,ARC-MATERIAL-001,CAP-0007,U062 U109 U089,,,EXP-0003,PRT-0003,False,partial,advisory,True,False,,,True
@@ -48,13 +48,13 @@ W03-06,Material condition key,88.006,97.006,Material and supplier lineage,ARC-MA
 W03-07,Density normalization,88.007,97.007,Material and supplier lineage,ARC-MATERIAL-001,CAP-0006,U062 U109 U077,SRC-0001,,EXP-0001 EXP-0277 EXP-0262,PRT-0277 PRT-0262,False,partial,advisory,False,False,SRC-0001,,True
 W03-08,Strength dictionary,88.008,97.008,Material and supplier lineage,ARC-MATERIAL-001,,U062 U109 U077,,,,,False,gap,gap,True,True,,,True
 W03-09,Temperature interpolation,88.009,97.009,Material and supplier lineage,ARC-MATERIAL-001,CAP-0006,U062 U109 U055,SRC-0001,,,,False,partial,advisory,False,True,SRC-0001,,True
-W03-10,Material axis mapping,88.010,97.010,Material and supplier lineage,ARC-MATERIAL-001,,U062 U109 U077,,,,,False,gap,gap,True,True,,,True
+W03-10,Material axis mapping,88.010,97.010,Material and supplier lineage,ARC-MATERIAL-001,CAP-0006,U062 U109 U077,SRC-1240,,,,False,partial,gap,False,True,SRC-1240,,True
 W03-11,Process traceability,88.011,97.011,Material and supplier lineage,ARC-MATERIAL-001,,U062 U109 U077,,,,,False,gap,gap,True,True,,,True
 W03-12,Hardness scale fidelity,88.012,97.012,Material and supplier lineage,ARC-MATERIAL-001,,U062 U109 U077,,,,,False,gap,gap,True,True,,,True
 W03-13,Surface texture metadata,88.013,97.013,Material and supplier lineage,ARC-MATERIAL-001,,U062 U109 U077,,,,,False,gap,gap,True,True,,,True
 W03-14,Friction context,88.014,97.014,Material and supplier lineage,ARC-MATERIAL-001,,U062 U109 U077,,,,,False,gap,gap,True,True,,,True
 W03-15,Corrosion exposure envelope,88.015,97.015,Material and supplier lineage,ARC-MATERIAL-001,,U062 U109 U077,,,,,False,gap,gap,True,True,,,True
-W03-16,Uncertainty propagation,88.016,97.016,Material and supplier lineage,ARC-MATERIAL-001,,U062 U109 U055,,,,,False,gap,gap,True,True,,,True
+W03-16,Uncertainty propagation,88.016,97.016,Material and supplier lineage,ARC-MATERIAL-001,CAP-0006,U062 U109 U055,SRC-1241,,,,False,partial,gap,False,True,SRC-1241,,True
 W03-17,Specification supersession,88.017,97.017,Material and supplier lineage,ARC-MATERIAL-001,,U062 U109 U077,,,,,False,gap,gap,True,True,,,True
 W03-18,Duplicate property arbitration,88.018,97.018,Material and supplier lineage,ARC-MATERIAL-001,,U062 U109 U077,,,,,False,gap,gap,True,True,,,True
 W03-19,Substitution impact preview,88.019,97.019,Material and supplier lineage,ARC-MATERIAL-001,CAP-0006,U062 U109 U077,,,EXP-0262,PRT-0262,False,partial,advisory,True,False,,,True
@@ -401,9 +401,9 @@ W20-19,Duct grid extrapolation,262.019,271.019,Duct flow and CFD,ARC-SOLVER-001,
 W20-20,Fan stall branch warning,262.020,271.020,Duct flow and CFD,ARC-SOLVER-001,,U053 U088 U055,,,,,False,gap,gap,True,True,,,True
 W21-01,Counterflow thermal duty,272.001,281.001,Cooling loop,ARC-SOLVER-001,,U018 U047 U055,,,,,False,gap,gap,True,True,,,True
 W21-02,Equal approach limit,272.002,281.002,Cooling loop,ARC-SOLVER-001,,U018 U047 U055,,,,,False,gap,gap,True,True,,,True
-W21-03,Parallel exchanger effectiveness,272.003,281.003,Cooling loop,ARC-SOLVER-001,,U018 U047 U055,,,,,False,gap,gap,True,True,,,True
-W21-04,Balanced counterflow sizing,272.004,281.004,Cooling loop,ARC-SOLVER-001,,U018 U047 U055,,,,,False,gap,gap,True,True,,,True
-W21-05,Crossflow radiator map,272.005,281.005,Cooling loop,ARC-SOLVER-001,,U018 U047 U055,,,,,False,gap,gap,True,True,,,True
+W21-03,Parallel exchanger effectiveness,272.003,281.003,Cooling loop,ARC-SOLVER-001,CAP-0012,U018 U047 U055,SRC-1242,,,,False,partial,gap,False,True,SRC-1242,,True
+W21-04,Balanced counterflow sizing,272.004,281.004,Cooling loop,ARC-SOLVER-001,CAP-0012,U018 U047 U055,SRC-1242,,,,False,partial,gap,False,True,SRC-1242,,True
+W21-05,Crossflow radiator map,272.005,281.005,Cooling loop,ARC-SOLVER-001,CAP-0012,U018 U047 U055,SRC-1242,,,,False,partial,gap,False,True,SRC-1242,,True
 W21-06,Tube bank fouling,272.006,281.006,Cooling loop,ARC-SOLVER-001,,U018 U047 U055,,,,,False,gap,gap,True,True,,,True
 W21-07,Coolant mixture lookup,272.007,281.007,Cooling loop,ARC-SOLVER-001,CAP-0006,U018 U047 U055,SRC-0207,,,,False,partial,advisory,False,True,,,True
 W21-08,Radiator bypass control,272.008,281.008,Cooling loop,ARC-SOLVER-001,,U018 U047 U055,,,,,False,gap,gap,True,True,,,True
