@@ -114,7 +114,7 @@ jobs:
         run: python3 scripts/verify_plan04_physics.py --jobs 2 --require-all
       - name: Upload validation evidence
         if: always()
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02  # actions/upload-artifact v4 (SHA-pinned)
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # actions/upload-artifact v4 (SHA-pinned)
         with:
           name: plan04-verification-evidence
           path: |
