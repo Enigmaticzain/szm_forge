@@ -56,7 +56,7 @@ Inspect the receiving tree. If main has moved, rebuild and replay the receiving 
 
 Use the actual head in a clean worktree. Run the Bash blocks separately. On current main the genuine worker diagnostic must now return 0. The historical negative control is described below. Compare the full selection on both runtimes. From the same repository, replay the baseline in a separate worktree at `c89d4d75de0dfed71af9950aab5ab4522a39ad76`. Its mesh plate file must first fail at HTTP 422 instead of 201. Confirm that the same input still refuses geometry validation on mesh after the fixture repair. Inspect all thirteen patches, the unchanged GET after each rejection and the missing extrusion chain. On exact, check STEP solids, both circular edges and independently fitted STL rims.
 
-Verify the published #191 bytes and review. Recheck #190 and #193 with verify_workers.py below. The [worker handover](worker-recovery.md) is complete. The current main control replay reproduces the publication discrepancy. With #236 applied separately, the replay checks real worker bases, Git history and negative controls. Run `python3 -B -m unittest scripts.test_returns.ReceivingInputTests` there too. Neither a local trial nor an author replay supplies 13.003 C2. A different reviewer must replay the combined product from clean state, record actual values and units, the denial/substitution trace and reopening proof, and identify the exact reviewed head. A changed head needs another review.
+Verify the published #191 bytes and review. Recheck #190 and #193 with verify_workers.py below. The [worker handover](worker-recovery.md) is complete. The pre-adoption replay reproduced the publication discrepancy. Current main includes #236. Use it to check worker bases, Git history and negative controls. Run `python3 -B -m unittest scripts.test_returns.ReceivingInputTests` there too. Neither a local trial nor an author replay supplies 13.003 C2. A different reviewer must replay the combined product from clean state, record actual values and units, the denial/substitution trace and reopening proof, and identify the exact reviewed head. A changed head needs another review.
 
 ## Defects and retest
 
@@ -182,7 +182,7 @@ This is a separate replay recipe. The new combined SHA was checked with merge-tr
 
 ```bash
 tree=$(git merge-tree --write-tree "$product" "$arch")
-test "$tree" = 159ce858e9fde55190020d854428d96f61fd3f6c
+test "$tree" = 58d17253159d52c15479453d351b7aa611471a66
 git worktree add --detach "$scratch/combined" "$product"
 cd "$scratch/combined"
 git merge --no-commit --no-ff "$arch"
@@ -205,6 +205,6 @@ done
 ### Landing order and owners
 
 1. **Completed on main.** #236 and #235 resolved [the receiver discrepancy](https://github.com/Enigmaticzain/szm_forge/pull/216#issuecomment-8145539114). Compare dispatch.base_accepted, returns.carried, returns.require_batch and finish.candidate. Require the same verified report-only ancestry everywhere. Retain rejection of any product delta or unverified lineage. The authenticated #190 and #193 histories are now in the combined product. Recheck their receipts after maintenance adoption.
-2. **A different maintainer** should replay #216 on the exact receiving revision, including C2 on 13.003. The integrator can then restamp, recheck, and request fresh review of the final head. Keep the PR in draft while blocked. Preserve #190 and #193 until accepted integration is verified.
+2. **An independent reviewer** should replay #216 on the exact receiving revision, including C2 on 13.003. The integrator can then restamp, recheck, and request fresh review of the final head. Keep the PR in draft while blocked. Preserve #190 and #193 until accepted integration is verified.
 3. **The delegated integrator** can land #216 with tested history intact only after approval and green checks. Recheck the product on main. Then refresh #234 against that exact main, repeat both kernels, solver checks, typed arrays, geometry fingerprints, occurrence material override and research replay. Obtain separate authorization for its landing. Do not activate migrations or dispatch a batch as part of this replay.
 4. If #234 lands first, repeat the receiving merge in isolation before updating #216. In either order the shared STEP files must match exactly. The combined part contract must retain both geometry imports, material selection, all checked increments and the new recovery guard. Any changed input reopens verification.
