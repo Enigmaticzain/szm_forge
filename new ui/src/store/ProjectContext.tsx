@@ -26,6 +26,7 @@ import {
 import type { FamilyDocument } from '../offline/familyOccurrence';
 import {
   addAssetOccurrence as addAssetOccurrenceToProject,
+  decodeAssetRefsProject,
   removeAssetOccurrence as removeAssetOccurrenceFromProject,
   type AssetOccurrence,
   type AssetRecord,
@@ -938,6 +939,63 @@ export interface SketchImportPayload {
 
 const ProjectContext = createContext<ProjectContextValue | null>(null);
 
+interface RemovedScene {
+  ids: Set<string>;
+  refs: AssetRefsProject | null;
+  joints: Joint[];
+  contract: PartContract | null;
+}
+
+// Restore only the deleted records, in their original order. A live record
+// always wins: edits to siblings are not part of scene undo/redo.
+function restoreRows<T>(saved: T[], current: T[], key: (row: T) => string, restore: (row: T) => boolean): T[] {
+  const remaining = new Map(current.map(row => [key(row), row]));
+  const rows: T[] = [];
+  for (const prior of saved) {
+    const id = key(prior);
+    const live = remaining.get(id);
+    if (live !== undefined) {
+      rows.push(live);
+      remaining.delete(id);
+    } else if (restore(prior)) rows.push(prior);
+  }
+  return rows.concat([...remaining.values()]);
+}
+
+function restoreRemovedScene(saved: RemovedScene, refs: AssetRefsProject | null, joints: Joint[],
+  contract: PartContract | null) {
+  const { ids } = saved;
+  if (saved.contract && contract) {
+    const removedDefinitions = new Set(saved.contract.definitions.filter(d =>
+      d.source.kind === 'legacy-scene-object' && ids.has(d.source.shapeId)).map(d => d.definitionId));
+    contract = {
+      ...contract,
+      definitions: restoreRows(saved.contract.definitions, contract.definitions, d => d.definitionId,
+        d => removedDefinitions.has(d.definitionId)),
+      occurrences: restoreRows(saved.contract.occurrences, contract.occurrences, o => o.instanceId,
+        o => removedDefinitions.has(o.definitionId)),
+    };
+  }
+  if (saved.refs) {
+    const deleted = new Map(saved.refs.assets.filter(asset =>
+      asset.occurrences.some(o => ids.has(o.id))).map(asset => [asset.id, asset]));
+    const assets = restoreRows(saved.refs.assets, refs?.assets ?? [], a => a.id, a => deleted.has(a.id))
+      .map(asset => {
+        const prior = deleted.get(asset.id);
+        if (!prior) return asset;
+        const live = refs?.assets.find(a => a.id === asset.id);
+        if (live && prior.receiptId !== live.receiptId) throw new Error('Cannot restore a different receipt.');
+        return { ...asset, occurrences: restoreRows(prior.occurrences, live?.occurrences ?? [],
+          o => o.id, o => ids.has(o.id)) };
+      });
+    const solves = restoreRows(saved.refs.solves, refs?.solves ?? [], s => s.solveId,
+      s => s.occurrenceId ? ids.has(s.occurrenceId) : deleted.has(s.assetId));
+    refs = decodeAssetRefsProject({ ...saved.refs, assets, solves });
+  }
+  joints = restoreRows(saved.joints, joints, j => j.id, j => ids.has(j.partAId) || ids.has(j.partBId));
+  return { refs, joints, contract };
+}
+
 export const ProjectProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   // Hydrate synchronously on first render so nothing flashes empty and later
   // restores. Version/corruption mismatches come back as warnings, not crashes.
@@ -1032,9 +1090,7 @@ export const ProjectProvider: React.FC<{ children: React.ReactNode }> = ({ child
 
   // The editor reuses exact row arrays for undo/redo. Keep the corresponding
   // removed bindings only while those arrays are reachable, within one project.
-  const removedScenes = useRef(new WeakMap<SceneObject[], {
-    refs: AssetRefsProject | null; joints: Joint[]; contract: PartContract | null;
-  }>());
+  const removedScenes = useRef(new WeakMap<SceneObject[], RemovedScene>());
   const rowsRef = useRef(bodyParts);
   const jointsRef = useRef(bodyJoints);
   const contractRef = useRef(partContract);
@@ -1057,21 +1113,24 @@ export const ProjectProvider: React.FC<{ children: React.ReactNode }> = ({ child
     const ids = new Set(rows.map(row => row.id));
     const removed = new Set(previous.filter(row => !ids.has(row.id)).map(row => row.id));
     const undo = removedScenes.current.get(rows);
-    let refs = undo ? undo.refs : assetRefsRef.current;
-    let joints = undo ? undo.joints : jointsRef.current;
+    let refs = assetRefsRef.current;
+    let joints = jointsRef.current;
+    let before = contractRef.current;
+    if (undo) {
+      ({ refs, joints, contract: before } = restoreRemovedScene(undo, refs, joints, before));
+    }
     if (removed.size) {
       for (const id of removed) refs = removeAssetOccurrenceFromProject(refs, id);
       joints = joints.filter(joint => !removed.has(joint.partAId) && !removed.has(joint.partBId));
     }
     refs = synchronizeAssetPoses(refs, rows);
-    const before = undo ? undo.contract : contractRef.current;
     // Keep unbound legacy scenes lazy. Their first authored material still
     // starts at revision one when the project is opened or bound.
     const contract = before ? reconcileContractWithBodyShapes(before, rows)
       : refs ? contractFromSceneShapes(rows) : null;
     if (removed.size) {
       removedScenes.current.set(previous, {
-        refs: assetRefsRef.current, joints: jointsRef.current, contract: contractRef.current,
+        ids: removed, refs: assetRefsRef.current, joints: jointsRef.current, contract: contractRef.current,
       });
     }
     intentionalEmpty.current = !rows.length && previous.length > 0;
@@ -1318,21 +1377,10 @@ export const ProjectProvider: React.FC<{ children: React.ReactNode }> = ({ child
     setLastAction(`Synthesized new material: ${mat.name}`);
   }, []);
 
-  // A reconciled contract is published to React and written in the same tick.
-  // That state update must not schedule a second write after a storage error.
-  const attemptedReconciliation = useRef<readonly unknown[] | null>(null);
-
   // ── Auto-persist: debounced snapshot of the working project ──────────────
   // Only writes when there is something worth keeping, so an empty first
   // mount never clobbers a previously saved project.
   useEffect(() => {
-    const inputs = (contract: PartContract | null) => [
-      project, members, bodyParts, bodyJoints, customMaterials, gearboxStudy, contract, familyDocument, assetRefs, sketch,
-    ];
-    const attempted = attemptedReconciliation.current;
-    attemptedReconciliation.current = null;
-    if (attempted && inputs(partContract).every((value, i) => Object.is(value, attempted[i]))) return;
-
     const hasContent =
       project !== null || gearboxStudy !== undefined ||
       members.length > 0 ||
@@ -1347,17 +1395,8 @@ export const ProjectProvider: React.FC<{ children: React.ReactNode }> = ({ child
 
     if (persistTimer.current) clearTimeout(persistTimer.current);
     persistTimer.current = setTimeout(() => {
-      // Reconcile keeps the contract a faithful authority for legacy rows:
-      // placements follow the rows, changed geometry/material bump revisions.
-      // reconcile is idempotent, so the state update below cannot loop.
-      let reconciled: PartContract | null;
-      try {
-        reconciled = partContract ? reconcileContractWithBodyShapes(partContract, bodyParts) : null;
-      } catch (error) {
-        setPersistStatus(prev => ({ ...prev, error: String(error) }));
-        return;
-      }
-      if (reconciled !== partContract) setPartContract(reconciled);
+      // Edits and hydration have already reconciled the contract. Saving
+      // must never publish a second revision or reissue a failed write.
       const result: PersistResult = persistProject({
         project,
         members,
@@ -1366,12 +1405,11 @@ export const ProjectProvider: React.FC<{ children: React.ReactNode }> = ({ child
         parts: [],
         customMaterials,
         gearboxStudy,
-        partContract: reconciled,
+        partContract,
         families: familyDocument,
         assetRefs,
         sketch,
       });
-      if (reconciled !== partContract) attemptedReconciliation.current = inputs(reconciled);
       setPersistStatus(prev => ({
         ...prev,
         savedAt: result.savedAt ?? prev.savedAt,

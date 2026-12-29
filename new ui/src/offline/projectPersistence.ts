@@ -11,7 +11,7 @@
 
 import * as THREE from 'three';
 import { isGearboxStudy, type GearboxStudy } from '../components/mechanical/gearboxOperatingPoint';
-import { decodePartContract, type PartContract } from './partContract';
+import { decodePartContract, reconcileContractWithBodyShapes, type PartContract } from './partContract';
 import {
   decodeFamilyDocument,
   validateFamilyDocument,
@@ -215,6 +215,15 @@ function deserializeSceneObject(
   return obj;
 }
 
+// A legacy definition is a snapshot of an editable scene row. Reconcile
+// before exposing the project to inspectors, solvers or recovery storage.
+// Standalone CAD documents have their own revision and placement authority.
+function validatedContract(value: unknown, rows: SceneObject[]): PartContract {
+  const contract = decodePartContract(value);
+  return contract.definitions.some(d => d.source.kind === 'legacy-scene-object')
+    ? reconcileContractWithBodyShapes(contract, rows) : contract;
+}
+
 function buildPayload(input: PersistInput) {
   const danglingJoint = findDanglingJointEndpoint(input.bodyParts, input.bodyJoints);
   if (danglingJoint) throw new Error(`${danglingJoint} Existing recovery snapshot was not changed.`);
@@ -239,7 +248,7 @@ function buildPayload(input: PersistInput) {
   if (input.partContract != null) {
     // Re-validate on every write: an invalid or future contract version must
     // refuse the save instead of producing a file this build cannot read back.
-    payload.partContract = decodePartContract(input.partContract);
+    payload.partContract = validatedContract(input.partContract, input.bodyParts);
   }
   if (input.families != null) {
     // Family definitions and occurrence overrides are re-validated (including
@@ -721,12 +730,6 @@ function decodeProject(raw: string, strict: boolean): LoadResult {
   if ('gearboxStudy' in payload && !isGearboxStudy(payload.gearboxStudy)) {
     throw new Error('Invalid gearbox operating study or revision.');
   }
-  if (payload.partContract != null) {
-    // Throws on malformed records and on unknown future contract versions —
-    // always before restoreProjectFile/decodeProjectFile can overwrite the
-    // stored snapshot, so an unreadable file is never a destructive save.
-    decodePartContract(payload.partContract);
-  }
   if (payload.families != null) {
     // Throws on a malformed section and on an unknown future family revision
     // (naming every affected occurrence) before restoreProjectFile can replace
@@ -752,6 +755,7 @@ function decodeProject(raw: string, strict: boolean): LoadResult {
   const bodyParts = validated.bodyParts.map(part => deserializeSceneObject(part, warnings, strict));
   if (strict && warnings.length) throw new Error(warnings.join(' '));
   const data = { ...validated, bodyParts };
+  if (data.partContract != null) data.partContract = validatedContract(data.partContract, bodyParts);
   const receipts = new Map(data.assetRefs?.assets.flatMap(asset =>
     asset.occurrences.map(occ => [occ.id, asset.receiptId] as const)));
   for (const row of bodyParts) {

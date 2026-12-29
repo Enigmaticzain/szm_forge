@@ -1,17 +1,18 @@
 // @vitest-environment jsdom
 import React from 'react';
+import { readFileSync } from 'node:fs';
 import { render, renderHook, screen, cleanup, act } from '@testing-library/react';
 import '@testing-library/jest-dom/vitest';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { buildAssemblyReportRequest, ProjectProvider, useProject } from './ProjectContext';
 import { decodeProjectFile, encodeProjectFile, persistProject } from '../offline/projectPersistence';
-import { decodePartContract } from '../offline/partContract';
+import { contractFromSceneShapes, decodePartContract, type PartContract } from '../offline/partContract';
 import * as structuralApi from '../services/structuralApi';
 import type { SceneObject } from '../components/BodyDesign/InteractivePartEditor';
 import contractFixture from '../../../tests/fixtures/005-part-contract.v1.json';
 import familyFixture from '../../../tests/fixtures/013-family-occurrence.v1.json';
 import ownedAssetFixture from '../../../docs/reports/13.003/owned_fixture.json';
-import { createAssetRefsProject, decodeAssetRecord } from '../offline/assetRefs';
+import { assessSolveBindings, createAssetRefsProject, createSolveBinding, decodeAssetRecord } from '../offline/assetRefs';
 
 const extrudedPart: SceneObject = {
   id: 'obj-ext',
@@ -650,4 +651,49 @@ it('does not reopen a marked proxy stripped of its receipt', () => {
   delete saved.assetRefs;
   expect(() => result.current.openProjectFile(JSON.stringify(saved))).toThrow(/receipt/);
   expect(result.current.assetRefs?.assets[0].receiptId).toBe(receiptId);
+});
+
+it('reconciles changed legacy geometry and cleared material before inspection, including recovery', () => {
+  const record = decodeAssetRecord(ownedAssetFixture);
+  record.occurrences = [{ id: 'A', path: '/A', prototype: 'cube', parent: null,
+    translation_m: [0, 0, 0], rotation_xyzw: [0, 0, 0, 1], scale: [1, 1, 1] }];
+  const refs = createAssetRefsProject([{ id: record.package_id, record, receiptId }]);
+  const rows = [{ ...libraryRow('A'), materialId: 'm1' }];
+  const contract = contractFromSceneShapes(rows);
+  contract.definitions[0].material.selection = {
+    materialId: 'm1', temperatureC: 20, densityOverride: {
+      unit: 'kg/m³', value: 7999, source: 'Test alloy', sourceRevision: '1',
+      temperatureRangeC: [0, 100], registerRevision: null, evidence: 'synthetic-estimate',
+    },
+  };
+  const study = (current: PartContract) => ({
+    occurrenceId: 'A', contract: current, solver: 'synthetic', version: '1', manifestDigest: '1'.repeat(64),
+  });
+  refs.solves = [createSolveBinding('s', refs.assets[0].id, refs.assets[0], study(contract))];
+  const payloads = new Map(refs.solves[0].inputs.map(row =>
+    [row.path, new Uint8Array(readFileSync('../' + row.path))]));
+  const inspect = (project: ReturnType<typeof useProject>) => {
+    const report = project.inspect({ occurrenceId: 'body:A' })!;
+    const valid = assessSolveBindings(project.assetRefs!, payloads,
+      new Map([['s', study(project.partContract!)]]))[0].valid;
+    return [report.densityKgM3, report.local.massKg, valid];
+  };
+  const raw = encodeProjectFile({ project: null, bodyParts: rows, assetRefs: refs, partContract: contract,
+    members: [], bodyJoints: [], parts: [], customMaterials: [] });
+  const { result, unmount } = renderHook(useProject, { wrapper: ProjectProvider });
+  act(() => result.current.openProjectFile(raw));
+  expect(inspect(result.current)).toEqual([7999, expect.closeTo(0.007999, 10), true]);
+  const edited = JSON.parse(raw);
+  edited.bodyParts[0].size.x = 0.1;
+  delete edited.bodyParts[0].materialId;
+  const changed = JSON.stringify(edited);
+  act(() => result.current.openProjectFile(changed));
+  expect(inspect(result.current)).toEqual([null, null, false]);
+  expect(result.current.partContract!.definitions[0].shapeRevision).toBe(2);
+  unmount();
+  localStorage.setItem('szm_forge_project_v1', changed);
+  const restored = renderHook(useProject, { wrapper: ProjectProvider });
+  expect(inspect(restored.result.current)).toEqual([null, null, false]);
+  expect(decodeProjectFile(restored.result.current.exportProjectFile()).partContract!
+    .definitions[0].material.revision).toBe(2);
 });

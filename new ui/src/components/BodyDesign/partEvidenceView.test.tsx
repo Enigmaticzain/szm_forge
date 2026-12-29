@@ -156,13 +156,15 @@ it('discards inherited evidence immediately and resets a draft across material a
   } finally { localStorage.clear(); }
 });
 
-it('edits, undoes and redoes a staged pose through the visible controls', () => {
+function renderPlacedEditor(parts: SceneObject[]) {
   const receiptId = 'd'.repeat(32);
   const record = decodeAssetRecord(fixture);
-  record.occurrences = [{ id: 'A', path: '/A', prototype: 'cube', parent: null,
-    translation_m: [0, 0, 0], rotation_xyzw: [0, 0, 0, 1], scale: [1, 1, 1] }];
+  record.occurrences = parts.map(({ id }) => ({
+    id, path: '/' + id, prototype: 'cube', parent: null,
+    translation_m: [0, 0, 0], rotation_xyzw: [0, 0, 0, 1], scale: [1, 1, 1],
+  }));
   const assetRefs = createAssetRefsProject([{ id: record.package_id, record, receiptId }]);
-  const file = encodeProjectFile({ bodyParts: [cube() as SceneObject], assetRefs, project: null,
+  const file = encodeProjectFile({ bodyParts: parts, assetRefs, project: null,
     members: [], bodyJoints: [], parts: [], customMaterials: [] });
   localStorage.setItem('szm_forge_project_v1', file);
   const fetcher = vi.fn<typeof fetch>(() => new Promise(() => {}));
@@ -174,9 +176,14 @@ it('edits, undoes and redoes a staged pose through the visible controls', () => 
       <output data-testid="saved">{project.exportProjectFile()}</output>
     </>;
   }
+  render(<ProjectProvider><View /></ProjectProvider>);
+  return () => JSON.parse(screen.getByTestId('saved').textContent!);
+}
+
+it('edits, undoes and redoes a staged pose through the visible controls', () => {
   try {
-    render(<ProjectProvider><View /></ProjectProvider>);
-    const pose = () => JSON.parse(screen.getByTestId('saved').textContent!).assetRefs.assets[0].occurrences[0];
+    const saved = renderPlacedEditor([cube() as SceneObject]);
+    const pose = () => saved().assetRefs.assets[0].occurrences[0];
     fireEvent.click(screen.getByRole('button', { name: 'Pick Cube A' }));
     fireEvent.change(screen.getByLabelText('POS X'), { target: { value: '100' } });
     fireEvent.change(screen.getByLabelText('Rotation (degrees)'), { target: { value: '90' } });
@@ -186,5 +193,31 @@ it('edits, undoes and redoes a staged pose through the visible controls', () => 
     expect(pose().rotation_xyzw).toEqual([0, 0, 0, 1]);
     fireEvent.click(screen.getByTitle('Redo'));
     expect(pose().rotation_xyzw[3]).toBeCloseTo(Math.SQRT1_2, 12);
+  } finally { localStorage.clear(); }
+});
+
+it('preserves a sibling density edit across duplicate, undo and redo', () => {
+  try {
+    const saved = renderPlacedEditor([cube(), cube({ id: 'B', name: 'Cube B' })] as SceneObject[]);
+    const sibling = () => saved().partContract.occurrences.find(
+      (row: { instanceId: string }) => row.instanceId === 'occ-B');
+    fireEvent.click(screen.getByRole('button', { name: 'Pick Cube A' }));
+    fireEvent.click(screen.getByText('DUPLICATE SHAPE'));
+    const duplicate = saved().bodyParts[2];
+    fireEvent.click(screen.getByTitle('Undo'));
+    expect(saved().bodyParts).toHaveLength(2);
+    fireEvent.click(screen.getByRole('button', { name: 'Pick Cube B' }));
+    const form = screen.getByLabelText('Density').closest('form')!;
+    const fields = { density: '7999', source: 'test', revision: 'r1', temperature: '20', min: '10', max: '35' };
+    for (const [name, value] of Object.entries(fields)) {
+      fireEvent.change(form.querySelector('input[name="' + name + '"]')!, { target: { value } });
+    }
+    fireEvent.submit(form);
+    const edited = sibling();
+    expect(edited.materialOverride.densityOverride.value).toBe(7999);
+    fireEvent.click(screen.getByTitle('Redo'));
+    expect(saved().bodyParts[2]).toEqual(duplicate);
+    expect(saved().assetRefs.assets[0].occurrences[2].id).toBe(duplicate.id);
+    expect(sibling()).toEqual(edited);
   } finally { localStorage.clear(); }
 });
