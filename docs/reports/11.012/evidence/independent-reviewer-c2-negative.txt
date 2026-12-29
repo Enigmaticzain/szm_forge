@@ -1,0 +1,10 @@
+independent-reviewer-c2: 47/56 passed, 9 failed; edited total observed 10.500000 g vs expected 15.6 g
+FAIL: A4_document_r2_total_g: observed 10.500000, expected 15.6
+FAIL: B2_visible_S2_row_sum_g: observed 10.5000, expected 15.6
+FAIL: B3_visible_S4_reopen_sum_g: observed 10.5000, expected 15.6
+FAIL: B4_visible_S5_fresh_context_sum_g: observed 10.5000, expected 15.6
+FAIL: C4_newui_edited_total_g: observed 10.500000, expected 15.6
+FAIL: C5_newui_reopened_total_g: observed 10.500000, expected 15.6
+FAIL: D1_evidence-after-report_items_g: observed 10.5000000000000016000, expected 15.6
+FAIL: D2_evidence-after-report_bom_rows_g: observed 10.5000000000000016000, expected 15.6
+FAIL: D3_evidence-after-report_service_total_g: observed 10.500000000000002000, expected 15.6

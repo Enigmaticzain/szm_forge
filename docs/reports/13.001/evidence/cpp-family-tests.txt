@@ -1,0 +1,6 @@
+$ g++ -std=c++20 -Wall -Wextra -I src src/Assembly/AssemblyGraph.cpp src/Data/SceneGraph.cpp src/Mechanical/Library.cpp src/Mechanical/Ports.cpp src/Mechanical/Compatibility.cpp tests/test_assembly_family_occurrence.cpp -o /tmp/test_family_occ
+exit=0
+
+$ /tmp/test_family_occ
+41 checks, 0 failures
+exit=0

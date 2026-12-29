@@ -1,0 +1,85 @@
+{
+  "dependencies": [
+    {
+      "path": "tests/fixtures/metrology/manifest.json",
+      "sha256": "5d55ce764de4c01527ddf55c5ca4e5b73b9cff266a994158609386f1dc2f6047",
+      "status": "resolved"
+    }
+  ],
+  "diagnostics": [],
+  "eligible": {
+    "collision": false,
+    "display": false,
+    "dynamics": false,
+    "manufacture": false,
+    "preview": false
+  },
+  "occurrences": [
+    {
+      "collider": {
+        "kind": "box",
+        "size": [
+          10.0,
+          10.0,
+          10.0
+        ],
+        "status": "resolved"
+      },
+      "density_kg_m3": 7800.0,
+      "display_mesh": {
+        "kind": "box",
+        "size": [
+          10.0,
+          10.0,
+          10.0
+        ],
+        "status": "resolved"
+      },
+      "engineering_solid": {
+        "kind": "box",
+        "size": [
+          10.0,
+          10.0,
+          10.0
+        ],
+        "status": "resolved"
+      },
+      "parent": null,
+      "path": "/owned_cube/body",
+      "prototype": "cube-v1",
+      "rotation_xyzw": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "translation_m": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    }
+  ],
+  "package_id": "owned_cube",
+  "path": "tests/fixtures/metrology/cube_10mm.step",
+  "properties": {},
+  "provider": "owned",
+  "revision": "r1",
+  "rights": {
+    "collision": "allowed",
+    "dynamics": "allowed",
+    "manufacture": "allowed",
+    "view": "allowed"
+  },
+  "sha256": "469cef0c6f3aa8de66b481ce9cd7c20ace90c61b1f970d9fdf49200fb9bf7e8a",
+  "source": {
+    "hand": "right",
+    "metres_per_unit": 0.001,
+    "up": "Z"
+  }
+}

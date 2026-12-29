@@ -1,7 +1,9 @@
 #include "AttachmentManager.hpp"
+#include "Definitions.hpp"
 #include "KinematicSolver.hpp"
 #include <algorithm>
 #include <fstream>
+#include <map>
 #include <sstream>
 #include <cmath>
 #include <stdexcept>
@@ -47,6 +49,68 @@ float PointToLineDistance(
 } // namespace
 
 // ============================================================================
+// BEARING-SEAT FIT GATE (assignment 14.002)
+//
+// The manager owns the last seat verdict per occurrence. A seat whose limits
+// do not allow a snap is refused here, before an attachment ID is created or
+// a placement preview is offered: the previous good state is retained and the
+// caller gets the reason code from Definitions.hpp.
+// ============================================================================
+
+namespace {
+
+std::map<uint32_t, SeatPairFit>& SeatFitRegistry() {
+    // UI-thread owned, like the rest of AttachmentManager's mutable state.
+    static std::map<uint32_t, SeatPairFit> registry;
+    return registry;
+}
+
+} // namespace
+
+bool RegisterSeatPairFit(const SeatPairFit& pair) {
+    if (pair.holeInstanceId == 0 || pair.shaftInstanceId == 0
+        || pair.holeInstanceId == pair.shaftInstanceId) {
+        return false;
+    }
+    SeatFitRegistry()[pair.holeInstanceId] = pair;
+    SeatFitRegistry()[pair.shaftInstanceId] = pair;
+    return true;
+}
+
+SeatSnapDecision SeatSnapDecisionForInstance(uint32_t instanceId) {
+    const auto& registry = SeatFitRegistry();
+    const auto found = registry.find(instanceId);
+    if (found == registry.end()) {
+        SeatSnapDecision unchecked;
+        unchecked.eligibility = SeatSnapEligibility::Unchecked;
+        unchecked.code = "N_SEAT_FIT_UNCHECKED";
+        unchecked.detail = "no bearing-seat fit has been classified for this occurrence";
+        return unchecked;
+    }
+    return found->second.snap;
+}
+
+std::string SeatInspectorLineForInstance(uint32_t instanceId) {
+    const auto& registry = SeatFitRegistry();
+    const auto found = registry.find(instanceId);
+    if (found == registry.end()) return {};
+    std::ostringstream out;
+    out << (instanceId == found->second.holeInstanceId ? "bore" : "shaft")
+        << " occurrence " << instanceId << " of seat (bore " << found->second.holeInstanceId
+        << ", shaft " << found->second.shaftInstanceId << "): "
+        << found->second.fit.InspectorLine();
+    return out.str();
+}
+
+bool HasRegisteredSeatFit(uint32_t instanceId) {
+    return SeatFitRegistry().find(instanceId) != SeatFitRegistry().end();
+}
+
+void ClearSeatFitRegistry() {
+    SeatFitRegistry().clear();
+}
+
+// ============================================================================
 // BOLT OPERATIONS
 // ============================================================================
 
@@ -55,6 +119,13 @@ UUID AttachmentManager::PlaceBolt(
     const SurfaceReference& surface,
     const BoltSpec& spec
 ) {
+    // A bearing seat whose limits do not allow a snap is refused before an ID
+    // is generated, so a rejected request leaves no partial bolt behind.
+    const SeatSnapDecision seat = SeatSnapDecisionForInstance(ownerInstanceId);
+    if (seat.eligibility == SeatSnapEligibility::Blocked) {
+        throw std::invalid_argument("[SZM Assembly] E_SEAT_FIT_BLOCKED: " + seat.code + ": " + seat.detail);
+    }
+
     // Validate and normalize before creating an ID or mutating manager state.
     // A caller can recover from the diagnostic without leaving a partial bolt.
     const Geometry::Vector3 normal = ValidateBoltPlacement(surface, spec);
@@ -632,6 +703,13 @@ void AttachmentManager::UpdatePlacementPreview(
     const SurfaceReference& surface,
     const Geometry::Vector3& position
 ) {
+    // Snap eligibility comes from the seat fit: a blocked seat never offers a
+    // preview, and ConfirmPlacement then returns a null ID (previous state kept).
+    const SeatSnapDecision seat = SeatSnapDecisionForInstance(surface.instanceId);
+    if (seat.eligibility == SeatSnapEligibility::Blocked) {
+        m_Data.showPreview = false;
+        return;
+    }
     m_Data.previewSurface = surface;
     m_Data.previewPosition = position;
     m_Data.showPreview = true;

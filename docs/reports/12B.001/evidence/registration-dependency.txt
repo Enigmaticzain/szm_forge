@@ -1,0 +1,28 @@
+# 12.005 registration dependency (ordering constraint)
+
+## the target file does not exist on current main
+$ ls ai_service/assets/
+__init__.py
+mjcf.py
+permissions.py
+sdf.py
+simready.py
+supplier_index.py
+usd_scene.py
+
+## it is created by 11B.001 (PR #181), which is unmerged
+"""Service routes for the local asset catalogue: query, inspect and stage.
+
+11.002 registers three operations through the existing FastAPI service entry
+... (217 lines)
+
+## 12.005 docs/reports/12.005/registration.patch dry-run against that 11B head: applies
+$ patch -p1 --dry-run < docs/reports/12.005/registration.patch   (in a tree holding 11B's routes.py)
+checking file ai_service/assets/routes.py   -> exit 0
+
+## same patch dry-run after stripping trailing whitespace from blank context lines: still applies
+checking file ai_service/assets/routes.py   -> exit 0
+
+## against current main it cannot apply
+$ git apply --check docs/reports/12.005/registration.patch
+error: ai_service/assets/routes.py: No such file or directory

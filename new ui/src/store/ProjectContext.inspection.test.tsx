@@ -208,6 +208,12 @@ function installFakeCadService(): FakeCadService {
 
   const fake = async (url: unknown, init?: { body?: unknown; signal?: AbortSignal }) => {
     const urlStr = String(url);
+    // 11.008 C3: the app polls GET /cad/health while live values are shown;
+    // a live fake service answers it, a killed one refuses it.
+    if (urlStr.endsWith('/cad/health')) {
+      if (killed) throw new TypeError('Failed to fetch');
+      return jsonResponse({ status: 'ok' }, 200);
+    }
     if (!urlStr.endsWith('/cad/assembly-report')) {
       throw new TypeError(`unexpected fetch in test double: ${urlStr}`);
     }
@@ -573,6 +579,48 @@ describe('10.007 · real requests against the traced /cad/assembly-report contra
     expect(fresh.live).not.toBeNull();
     expect(fresh.live!.centerOfMassMm[0]).toBeCloseTo(900, 6); // post-move x = 0.9 m
     expect(fresh.live!.revision).toBe(result.current.assemblyRevision);
+  });
+
+  // 11.008 C3 regression: the service is killed AFTER values were accepted,
+  // with no user request in between. The health poll must discard the live
+  // values so nothing stale is presented as current (the browser-replay
+  // service-off-no-request.json failure mode).
+  it('killing the service after acceptance discards live values without a new request (11.008 C3)', async () => {
+    vi.useFakeTimers();
+    try {
+      const { result } = renderHook(() => useProject(), { wrapper });
+      await seedRotatedMembers(result);
+      await act(async () => {
+        await result.current.refreshAssemblyReport();
+      });
+      expect(result.current.assemblyLive.status).toBe('available');
+      expect(result.current.assemblyLive.response).not.toBeNull();
+
+      fake!.kill(); // service dies silently — no refresh is requested
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(1500);
+      });
+      expect(result.current.assemblyLive.status).toBe('unavailable');
+      expect(result.current.assemblyLive.response).toBeNull();
+      const member = `member:${result.current.members[1].id}`;
+      expect(result.current.inspect({ occurrenceId: member })!.live).toBeNull();
+
+      // Service returns: values stay discarded until an explicit refresh
+      // (the poll never resurrects values on its own).
+      fake!.restart();
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(1500);
+      });
+      expect(result.current.assemblyLive.status).toBe('unavailable');
+      expect(result.current.assemblyLive.response).toBeNull();
+      await act(async () => {
+        await result.current.refreshAssemblyReport();
+      });
+      expect(result.current.assemblyLive.status).toBe('available');
+      expect(result.current.assemblyLive.response).not.toBeNull();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });
 

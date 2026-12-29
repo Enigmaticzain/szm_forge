@@ -1,0 +1,48 @@
+{
+  "task": "11.004",
+  "status": "blocked",
+  "base": "6515c4fb1ff9a105d3aaec0c0aec6fb7a806c4bd",
+  "tested": "6515c4fb1ff9a105d3aaec0c0aec6fb7a806c4bd",
+  "owner": "Mechanical pattern reviewer (repository agent)",
+  "summary": "Blocked before replay: the current published plan has no issued product SHA for 11.004, and 10B.001 has no published handoff. No product files or fixtures were changed. Four-occurrence positions, pitch edit, suppression quantity, IDs, undo and reopen were not observed.",
+  "skills": "szm-feature-reconstruction: read the assigned guidance and used it to require an actual issued product, real workflow and independent evidence; no reconstruction or product edit was appropriate. review-changes: its knowledge-graph tools were not available in this environment, and there are no product changes to review.",
+  "sources_and_rights": "Assignment references Playwright page.ts locator and tracing.ts start at pinned revision bc164873ac80976fdef1f27fa9ca05a376ab712b (Playwright license link supplied in assignment). These references were not fetched or used because no replay/product was available. No source code was copied. Independent measurement was not available to preserve or compare.",
+  "decisions": "Used the assigned report-only scope; did not edit code, tests, fixtures, registries or product files. `python3 -B scripts/plan.py --context 11.004` reported product_sha=null, approved_product_sha=999b7a9db195b078de492828cf5419fbb72f895f and PREVIEW ONLY, requiring completion of 10B or owner working SHA. The plan's 11.004 prompt likewise states no working commit issued. `python3 -B scripts/returns.py show 10.001` and `... show 10.005` found no local returns. `python3 -B scripts/returns.py board 11` reported zero published handoffs and no merged returns for 11.004. `gh pr list` showed open PR #108 titled 10.005 and PR #114 merged as 10B laptop evidence, but this does not constitute a published 10B handoff or authorize a product SHA. Consequently no exact product build/fixture could be verified and replay must not be claimed.",
+  "defects": "Unresolved prerequisite/blocker: 10B.001 handoff/product is not published in the current plan state; 11.004 product SHA is null. No behavior defect in pattern implementation is asserted because it was not run.",
+  "remaining": "Not run: exact published 10B product verification; two- and four-occurrence replay; 90-degree angular spacing; pitch change 40 mm to 45 mm; suppression resulting quantity one; source/first occurrence ID stability; undo and reopen identity; independent clean-state reviewer replay. Reviewer has not measured any values or IDs. The issued approved product SHA is listed by plan but is not released as a working product; do not substitute it without owner/dispatcher confirmation.",
+  "next_owner": "10B integrator/plan owner to publish the tested product and handoff; then the 11.004 reviewer (or a different independent reviewer for acceptance replay).",
+  "resume": "After the 10B handoff is published and `python3 -B scripts/plan.py --context 11.004` issues a non-preview working SHA, verify that exact product and the 10.001/10.005 inputs, then run the prescribed workflow and independent checks. Record exact commands, measurements, occurrence/source IDs and undo/reopen results here; request a second reviewer to repeat the clean-state fixture.",
+  "rollback": "Report-only change. Revert this return commit to restore the prior state; no product state was modified.",
+  "checks": [
+    {
+      "command": "python3 -B scripts/plan.py --context 11.004",
+      "expected": "Issued working product SHA and replay prerequisites",
+      "observed": "Exit 0; product_sha=null; approved_product_sha=999b7a9db195b078de492828cf5419fbb72f895f; note says PREVIEW ONLY and requires completion of 10B or owner working SHA.",
+      "result": "fail"
+    },
+    {
+      "command": "python3 -B scripts/plan.py --prompt 11.004",
+      "expected": "Runnable assigned prompt with working product",
+      "observed": "Exit 0; prompt says PREVIEW ONLY, no working commit issued, and asks to finish 10B or supply owner working SHA; no replay run.",
+      "result": "fail"
+    },
+    {
+      "command": "python3 -B scripts/returns.py show 10.001; python3 -B scripts/returns.py show 10.005; python3 -B scripts/returns.py board 11",
+      "expected": "Published input returns and batch readiness evidence",
+      "observed": "Exit 0; neither input has local return; board reports zero published handoffs and no merged return for 11.004.",
+      "result": "fail"
+    },
+    {
+      "command": "git status --short --branch",
+      "expected": "Clean assigned branch before report-only changes",
+      "observed": "Initially clean on arena/563735a3-szm-forge at 6515c4fb1ff9a105d3aaec0c0aec6fb7a806c4bd.",
+      "result": "pass"
+    },
+    {
+      "command": "Four-occurrence product replay and independent undo/reopen checks",
+      "expected": "Four positions 90 degrees apart; pitch 40 mm to 45 mm; suppression leaves quantity one; source and first IDs stable; undo/reopen preserves identity",
+      "observed": "Not run: no issued working product/fixture; no measurements or IDs observed.",
+      "result": "not-run"
+    }
+  ]
+}

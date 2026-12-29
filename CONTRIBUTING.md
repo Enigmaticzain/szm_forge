@@ -19,3 +19,7 @@ Reuse existing components and approved sources. Preserve units, revisions, ident
 Stage only intended files, open a scoped draft PR against the authorized target, include exact base/head commits and tests. Never force-push, delete branches or merge to main as a task worker. Only the release owner accepts the independently reviewed candidate. Use [SECURITY.md](SECURITY.md) for private vulnerability reports.
 
 Before review, run the read-only repository guard with exact base/head and repeated `--scope` arguments for each authorized path. See [agent portability and hygiene](docs/development/AGENT_PORTABILITY.md). Preserve failed/partial work and state the next exact action; never bypass a failing check.
+
+## Branch names, labels and cleanup
+
+Temporary branches use `feat/`, `fix/`, `refactor/`, `docs/`, `test/`, `research/` or `chore/` prefixes (hosted `arena/*` branches record their task ID in the PR title instead of being renamed). Issues and PRs use the maintained labels (`bug`, `feature`, `research`, `performance`, `security`, `technical-debt`, `documentation`, `architecture`, `agent-ready`, `blocked`, `owner-required`, `priority:*`). The permanent rules, health targets and current branch/PR inventory are in [repository governance](docs/development/REPOSITORY_GOVERNANCE.md). Completing a task includes verification, integration and cleanup — see the completion checklist in [AGENTS.md](AGENTS.md#repository-governance-permanent).

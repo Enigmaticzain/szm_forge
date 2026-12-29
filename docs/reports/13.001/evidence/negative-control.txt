@@ -1,0 +1,37 @@
+# Negative control: disable the unknown-future-family-revision guard
+
+Patch applied to new ui/src/offline/familyOccurrence.ts (validateFamilyDocument):
+
+    if (occurrence.definitionRevision > family.definitionRevision) {
+-      future.push(occurrence.occurrenceId);
++    if (false && occurrence.definitionRevision > family.definitionRevision) {
++      future.push(occurrence.occurrenceId);
+
+$ npx vitest run src/offline/familyOccurrence.test.ts src/offline/projectPersistence.test.ts
+ FAIL  src/offline/projectPersistence.test.ts > family definitions and occurrences (assignment 13.001) > refuses an unknown future family revision and preserves the previous snapshot
+AssertionError: expected true to be false // Object.is equality
+
+- Expected
++ Received
+
+- false
++ true
+
+ ❯ src/offline/projectPersistence.test.ts:481:23
+    479|     future.occurrences[1].definitionRevision = 9;
+    480|     const failed = persistProject({ ...emptyInput, families: future });
+    481|     expect(failed.ok).toBe(false);
+       |                       ^
+    482|     expect(failed.error).toContain(future.occurrences[1].occurrenceId);
+    483|     expect(localStorage.getItem('szm_forge_project_v1')).toBe(previous…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/2]⎯
+
+
+ Test Files  2 failed (2)
+      Tests  2 failed | 40 passed (42)
+   Start at  08:25:30
+   Duration  1.93s (transform 370ms, setup 0ms, import 489ms, tests 121ms, environment 923ms)
+
+
+Control restored: the file was copied back from /tmp/familyOccurrence.ts.bak and the same suites pass again (see ui-family-tests.txt).

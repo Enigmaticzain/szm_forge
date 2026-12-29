@@ -1,0 +1,23 @@
+11.011 replay — 2026-12-25T03:53:46Z
+revision=074d4221d86760e81a090548dc579f2dd58d30d5 branch=arena/df4fd913-szm-forge
+host=Linux 6.1.158+ x86_64 python3=Python 3.11.2
+E1 PASS capability probe exit=0; exact_brep=true step_round_trip=true backend=opencascade representation=exact_brep
+E2 PASS GET /cad/health -> 200 kernel=opencascade step_capable=true representation=exact_brep
+E3a PASS POST /cad/export step -> 200 ISO-10303-21 bytes (15426 bytes; saved E3-box10-exact.step)
+E3b PASS mass-properties exact=true method=OpenCascade_GProp representation=exact_brep
+E4 PASS stl export -> 200 header x-szm-geometry-representation=tessellated_from_exact_brep x-szm-kernel=opencascade
+X1 PASS pinned exact venv without libGL: import fails (libGL.so.1); capability exit=2 exact_brep=false backend=manifold
+M1 PASS capability probe exit=2; exact_brep=false backend=manifold representation=triangulated_solid mesh_fallback=true
+M2 PASS GET /cad/health -> 200 kernel=manifold step_capable=false representation=triangulated_solid
+M3 PASS POST /cad/export step -> 501 code=exact_kernel_unavailable step_capable=false
+M4 PASS mass-properties exact=false method=mesh_integration representation=triangulated_solid
+M5 PASS stl export -> 200 header x-szm-geometry-representation=triangulated_solid_fallback x-szm-kernel=manifold
+E5 PASS pytest capability+contract in exact env exit=0 —  -- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html 53 passed, 1 warning, 7 subtests passed in 7.66s
+M6 PASS pytest capability+contract in mesh env exit=0 —  -- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html 43 passed, 10 skipped, 1 warning, 7 subtests passed in 4.80s (exact-only cases must be skipped, not passed)
+O1 PASS with_cad_service.sh refused occupied 8010 (exit=1); stale occupant received no readiness probe (health GETs=1)
+A1 PASS probe on absent 18012 -> ERR URLError: <urlopen error [Errno 111] Connection refused> (no capability answer possible)
+G1 PASS SZM_REQUIRE_MESH=1 in mesh env: readiness accepted honest fallback (exit=0)
+G2 PASS SZM_REQUIRE_EXACT=1 in mesh env refused (exit=1, readiness assertion on step_capable)
+G3 PASS SZM_REQUIRE_EXACT=1 in exact env: readiness accepted exact kernel (exit=0)
+
+failures=0

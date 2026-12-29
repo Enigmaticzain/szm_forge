@@ -7,7 +7,7 @@ import unittest
 from unittest.mock import patch
 
 from scripts import dispatch, plan, returns
-from scripts.test_returns import sample
+from scripts.test_returns import isolated_reports, sample
 
 
 class DispatchTests(unittest.TestCase):
@@ -41,6 +41,65 @@ class DispatchTests(unittest.TestCase):
             self.assertEqual(matrix["11.001"]["state"], "blocked")
             self.assertNotIn("11B.001", self.record["accepted"])
             self.assertEqual(dispatch.working(root, self.batches, lambda *_: True), sources)
+
+    def test_base_ahead_only_by_reports_is_not_wrong_base(self):
+        # 13.003 regression: issued==tested commit, worker branched from the
+        # B merge commit on main whose only diff is the B return file.
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+
+            def git(*args):
+                subprocess.run(["git", "-C", str(root), *args], check=True, capture_output=True)
+
+            git("init", "-q")
+            git("config", "user.email", "t@example.com")
+            git("config", "user.name", "t")
+            (root / "code.txt").write_text("v1\n")
+            git("add", ".")
+            git("commit", "-qm", "issued")
+            issued = subprocess.check_output(
+                ["git", "-C", str(root), "rev-parse", "HEAD"], text=True).strip()
+            report = root / "docs/reports/12B.001"
+            report.mkdir(parents=True)
+            (report / "return.json").write_text("{}\n")
+            git("add", ".")
+            git("commit", "-qm", "report-only integration commit")
+            merged = subprocess.check_output(
+                ["git", "-C", str(root), "rev-parse", "HEAD"], text=True).strip()
+            git("update-ref", "refs/remotes/origin/main", merged)
+            self.assertTrue(dispatch.base_accepted(issued, merged, root))
+            # A code change after the issued commit is not a report-only base.
+            (root / "code.txt").write_text("v2\n")
+            git("add", ".")
+            git("commit", "-qm", "code change")
+            code_base = subprocess.check_output(
+                ["git", "-C", str(root), "rev-parse", "HEAD"], text=True).strip()
+            git("update-ref", "refs/remotes/origin/main", code_base)
+            self.assertFalse(dispatch.base_accepted(issued, code_base, root))
+            # Unrelated history and missing history fail closed.
+            self.assertFalse(dispatch.base_accepted(issued, "f" * 40, root))
+            self.assertFalse(dispatch.base_accepted(issued, merged, root / "missing"))
+            # Snapshot treats a ready local return on the merge base as published.
+            key = "11.001"
+            file = root / returns.path(key)
+            file.parent.mkdir(parents=True, exist_ok=True)
+            data = sample(key, merged, merged)
+            file.write_text(json.dumps(data))
+            rows = dispatch.snapshot(root, 11, [key], issued)
+            self.assertEqual(rows[key]["state"], "published")
+
+    def test_claimed_assignments_are_not_reissued(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            keys = self.batches[11]
+            _, tasks, rows = dispatch.next_work(root, self.batches, {10: dispatch.SOURCE},
+                                                claims=set(keys))
+            self.assertEqual(tasks, [])
+            self.assertTrue(all(rows[k]["state"] == "claimed" for k in keys))
+            _, tasks, _ = dispatch.next_work(root, self.batches, {10: dispatch.SOURCE},
+                                             claims={keys[0]})
+            self.assertNotIn(keys[0], tasks)
+            self.assertEqual(len(tasks), len(keys) - 1)
 
     def test_open_pr_matrix_never_approves_a_candidate(self):
         with tempfile.TemporaryDirectory() as folder:
@@ -120,12 +179,22 @@ class DispatchTests(unittest.TestCase):
         import contextlib
         import io
         buf = io.StringIO()
-        with patch.object(returns, "pull_requests", side_effect=OSError("offline")), \
+        with isolated_reports(), patch.object(returns, "pull_requests", side_effect=OSError("offline")), \
                 patch.object(plan, "verify_checkout"), \
                 patch.object(plan, "working_products", return_value={10: dispatch.SOURCE}), \
                 contextlib.redirect_stdout(buf):
             returns.board(None, True)
-        self.assertIn("Next: 11.", buf.getvalue())
+            # Compute the expectation under the SAME isolation the board saw
+            # (plan.ROOT patched to the empty temp tree). Reading the real
+            # checkout after the context exits made this test depend on how
+            # much of batch 11 happened to be published on main that day.
+            def ready(key):
+                path = plan.ROOT / plan.returns.path(key)
+                return path.is_file() and plan.returns.validate(
+                    plan.returns.parse(path.read_bytes()), key)["status"] == "ready"
+            workers = [f"11.{i:03d}" for i in range(1, 25)]
+            expected = "Next: 11B." if all(ready(key) for key in workers) else "Next: 11."
+        self.assertIn(expected, buf.getvalue())
         self.assertIn("Local reports only", buf.getvalue())
 
     def test_bundle_has_one_prompt_per_active_worker_and_never_overwrites(self):

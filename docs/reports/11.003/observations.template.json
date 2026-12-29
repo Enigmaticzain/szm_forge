@@ -1,0 +1,133 @@
+{
+  "schema": "szm-forge-starter-observations/v1",
+  "candidate_sha": "b820db30d80e690c9a2c93386ebfff835a00dc05",
+  "note": "Template for the tracks that own the non-starter checks. Fill status (pass/fail/blocked), detail, evidence URL and recorded_by for every row, keep candidate_sha equal to the resolved build, and pass the file with --observations. An empty or foreign-build row leaves its receipt withheld; it never becomes a pass.",
+  "observations": [
+    {
+      "step": "R18-refusal",
+      "check": "F18",
+      "description": "malformed STEP refused with a bounded error",
+      "status": "",
+      "detail": "",
+      "evidence": "",
+      "recorded_by": ""
+    },
+    {
+      "step": "R18-valid-after",
+      "check": "F18",
+      "description": "a valid STEP import succeeds afterwards",
+      "status": "",
+      "detail": "",
+      "evidence": "",
+      "recorded_by": ""
+    },
+    {
+      "step": "R20-unit",
+      "check": "F20",
+      "description": "an unknown length unit is rejected, not answered",
+      "status": "",
+      "detail": "",
+      "evidence": "",
+      "recorded_by": ""
+    },
+    {
+      "step": "R21-mate",
+      "check": "F21",
+      "description": "accepted mate follows the authored hole after a datum edit",
+      "status": "",
+      "detail": "",
+      "evidence": "",
+      "recorded_by": ""
+    },
+    {
+      "step": "R21-wrong-hand",
+      "check": "F21",
+      "description": "a wrong-hand nut is rejected atomically",
+      "status": "",
+      "detail": "",
+      "evidence": "",
+      "recorded_by": ""
+    },
+    {
+      "step": "R22-nonfinite",
+      "check": "F22",
+      "description": "non-finite placement refused before serialization",
+      "status": "",
+      "detail": "",
+      "evidence": "",
+      "recorded_by": ""
+    },
+    {
+      "step": "R22-bounds",
+      "check": "F22",
+      "description": "installed workbench shows the service world bounds",
+      "status": "",
+      "detail": "",
+      "evidence": "",
+      "recorded_by": ""
+    },
+    {
+      "step": "R23-offset",
+      "check": "F23",
+      "description": "a +150 mm edit stores +0.150 m and survives reopen",
+      "status": "",
+      "detail": "",
+      "evidence": "",
+      "recorded_by": ""
+    },
+    {
+      "step": "R24-two-pass",
+      "check": "F24",
+      "description": "two exports measured by an independent reader",
+      "status": "",
+      "detail": "",
+      "evidence": "",
+      "recorded_by": ""
+    },
+    {
+      "step": "R24-refusal",
+      "check": "F24",
+      "description": "malformed input refused without losing the project",
+      "status": "",
+      "detail": "",
+      "evidence": "",
+      "recorded_by": ""
+    },
+    {
+      "step": "R25-live",
+      "check": "F25",
+      "description": "a rotated occurrence reconciles id, revision, bounds and mass",
+      "status": "",
+      "detail": "",
+      "evidence": "",
+      "recorded_by": ""
+    },
+    {
+      "step": "R25-disconnect",
+      "check": "F25",
+      "description": "disconnect preserves editing and late values are discarded",
+      "status": "",
+      "detail": "",
+      "evidence": "",
+      "recorded_by": ""
+    },
+    {
+      "step": "R26-migration",
+      "check": "F26",
+      "description": "a versioned fixture migrates and a future version is refused",
+      "status": "",
+      "detail": "",
+      "evidence": "",
+      "recorded_by": ""
+    },
+    {
+      "step": "R26-stale",
+      "check": "F26",
+      "description": "a delayed solve after undo never replaces the current result",
+      "status": "",
+      "detail": "",
+      "evidence": "",
+      "recorded_by": ""
+    }
+  ]
+}

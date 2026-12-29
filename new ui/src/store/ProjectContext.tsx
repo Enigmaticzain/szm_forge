@@ -732,6 +732,18 @@ export function assemblyReportUrl(): string {
   return `${apiBase}/api/cad/assembly-report`;
 }
 
+/**
+ * Health probe URL for the same CAD-service base as the report route.
+ * 11.008 C3: an accepted live response must stop presenting as current
+ * once the service actually dies — the socket must be observed, not assumed.
+ */
+export function cadHealthUrl(): string {
+  const direct = (import.meta.env.VITE_CAD_SERVICE_URL as string | undefined)?.replace(/\/$/, '');
+  if (direct) return `${direct}/cad/health`;
+  const apiBase = (import.meta.env.VITE_FORGE_API_URL as string | undefined)?.replace(/\/$/, '') ?? '';
+  return `${apiBase}/api/cad/health`;
+}
+
 /** Accepted-response + request-pipeline state (real service transitions only). */
 export interface AssemblyLiveState {
   status: InspectorServiceStatus;
@@ -1036,6 +1048,47 @@ export const ProjectProvider: React.FC<{ children: React.ReactNode }> = ({ child
       lastSyncedRevision: prev.lastSyncedRevision,
     }));
   }, []);
+
+  // 11.008 C3: while accepted live values are displayed, poll the CAD health
+  // route. A failed probe means the service died *after* the last report —
+  // the same condition as disconnecting — so values stop presenting as
+  // current immediately instead of lingering behind a green CAD LIVE chip.
+  // The poll never resurrects values (no auto-fetch); the user still clicks
+  // REFRESH to restore live data after the service returns.
+  const assemblyLiveStatusRef = useRef(assemblyLive.status);
+  assemblyLiveStatusRef.current = assemblyLive.status;
+  useEffect(() => {
+    if (assemblyLive.status !== 'available') return undefined;
+    let cancelled = false;
+    const probe = async () => {
+      try {
+        const res = await fetch(cadHealthUrl(), {
+          method: 'GET',
+          headers: { accept: 'application/json' },
+          signal: AbortSignal.timeout(2000),
+        });
+        if (cancelled || !res.ok) throw new Error(`health HTTP ${res.status}`);
+      } catch {
+        if (cancelled) return;
+        // Only discard values still shown as available (a refresh may have
+        // raced us); the epoch bump drops any in-flight acceptance too.
+        if (assemblyLiveStatusRef.current === 'available') {
+          disconnectEpochRef.current += 1;
+          pendingRequestRef.current?.controller.abort();
+          setAssemblyLive(prev => (prev.status === 'available' ? {
+            status: 'unavailable',
+            revision: null,
+            response: null,
+            error: 'CAD service stopped responding — live values discarded; estimates remain available.',
+            lastSyncedRevision: prev.lastSyncedRevision,
+          } : prev));
+        }
+      }
+    };
+    void probe();
+    const timer = setInterval(() => { void probe(); }, 1000);
+    return () => { cancelled = true; clearInterval(timer); };
+  }, [assemblyLive.status]);
 
   const refreshAssemblyReport = useCallback(async () => {
     if (occurrences.length === 0) {

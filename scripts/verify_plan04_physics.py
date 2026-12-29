@@ -12,6 +12,10 @@ Stages:
   4. cpp_plan04          : tests/plan04/plan04_cpp_tests.cpp (118 checks + measured metrics)
   5. cpp_main_test       : tests/main_test.cpp regression suite (106 checks incl. T09/T13/T13B)
   6. mutation_checks     : 2 deliberate C++ mutants MUST fail (missing conv area; silent 200 GPa)
+  7. external_solvers    : real gmsh/ccx/ngspice smoke fixtures via
+                           scripts/verify_external_solvers.py (12.003). Missing
+                           binaries are reported missing, or fail the stage
+                           when --require-all is given.
 
 All build artifacts go to git-ignored build-plan04/ (never touches tracked build2/).
 Exit code 0 iff every executed stage passes; writes build-plan04/verification_summary.json.
@@ -188,7 +192,7 @@ def git_sha() -> str:
 
 
 def stage_python_benchmarks(summary: dict) -> bool:
-    print("\n[1/6] Python reference benchmarks (stdlib CLI, 21 fixtures)...", flush=True)
+    print("\n[1/7] Python reference benchmarks (stdlib CLI, 21 fixtures)...", flush=True)
     BUILD.mkdir(parents=True, exist_ok=True)
     out_json = BUILD / "python_benchmarks.json"
     env = dict(os.environ, PYTHONPATH=str(ROOT / "ai_service"))
@@ -210,7 +214,7 @@ def stage_python_benchmarks(summary: dict) -> bool:
 
 
 def stage_python_cli_negative(summary: dict) -> bool:
-    print("\n[2/6] Python CLI fail-visibly negative controls...", flush=True)
+    print("\n[2/7] Python CLI fail-visibly negative controls...", flush=True)
     env = dict(os.environ, PYTHONPATH=str(ROOT / "ai_service"))
     checks = {}
     with tempfile.TemporaryDirectory(prefix="p04-verify-neg-") as state_dir:
@@ -253,7 +257,7 @@ def pick_pytest_python() -> Optional[Path]:
 
 
 def stage_python_pytest(summary: dict) -> bool:
-    print("\n[3/6] Python pytest suite (contracts, solvers, benchmarks, jobs, HTTP containment)...", flush=True)
+    print("\n[3/7] Python pytest suite (contracts, solvers, benchmarks, jobs, HTTP containment)...", flush=True)
     py = pick_pytest_python()
     if py is None:
         print("  pytest not installed — skipped (stdlib benchmark + CLI checks already ran).", flush=True)
@@ -276,7 +280,7 @@ def stage_python_pytest(summary: dict) -> bool:
 
 
 def stage_cpp_plan04(summary: dict, inc: Dict[str, Path], jobs: int) -> bool:
-    print("\n[4/6] C++ Plan 04 validation suite (tests/plan04/plan04_cpp_tests.cpp)...", flush=True)
+    print("\n[4/7] C++ Plan 04 validation suite (tests/plan04/plan04_cpp_tests.cpp)...", flush=True)
     if "eigen" not in inc:
         summary["cpp_plan04"] = {"ok": False, "reason": "Eigen3 headers not found (set EIGEN_INCLUDE_DIR or install libeigen3-dev)"}
         print("  ERROR: Eigen3 headers not found", flush=True)
@@ -309,16 +313,24 @@ def stage_cpp_plan04(summary: dict, inc: Dict[str, Path], jobs: int) -> bool:
     passed = int(m.group(1)) if m else 0
     failed = int(m.group(2)) if m else -1
     ok = rc == 0 and failed == 0 and passed >= 118
+    cxx_version = subprocess.run([os.environ.get("CXX", "g++"), "--version"],
+                                 capture_output=True, text=True).stdout.splitlines()[:1]
     summary["cpp_plan04"] = {"ok": ok, "passed": passed, "failed": failed, "metrics": metrics,
+                             "cxx_version": cxx_version[0] if cxx_version else "unknown",
                              "includes": {k: str(v.relative_to(ROOT)) if v.is_relative_to(ROOT) else str(v) for k, v in inc.items()}}
     print(f"  C++ Plan 04: {passed} passed, {failed} failed", flush=True)
     if not ok:
         print(out[-3000:])
+        # Name each failing check as an annotation (log/artifact access is
+        # not always possible after the run).
+        for line in out.splitlines():
+            if "[FAIL]" in line:
+                print(f"::error title=plan04 cpp_plan04 check::{line.strip()[:300]}", flush=True)
     return ok
 
 
 def stage_cpp_main_test(summary: dict, inc: Dict[str, Path], jobs: int) -> bool:
-    print("\n[5/6] C++ legacy regression suite (tests/main_test.cpp)...", flush=True)
+    print("\n[5/7] C++ legacy regression suite (tests/main_test.cpp)...", flush=True)
     needed = ("eigen", "entt", "nlohmann_json", "httplib")
     missing = [k for k in needed if k not in inc]
     if missing:
@@ -353,7 +365,7 @@ def stage_cpp_main_test(summary: dict, inc: Dict[str, Path], jobs: int) -> bool:
 
 
 def stage_mutations(summary: dict, inc: Dict[str, Path], jobs: int) -> bool:
-    print("\n[6/6] Fail-visibly C++ mutation checks (mutants MUST fail)...", flush=True)
+    print("\n[6/7] Fail-visibly C++ mutation checks (mutants MUST fail)...", flush=True)
     if "eigen" not in inc or not (BUILD / "verify_obj").is_dir():
         summary["mutation_checks"] = {"ok": True, "skipped": True, "reason": "C++ stage unavailable"}
         return True
@@ -420,10 +432,34 @@ def stage_mutations(summary: dict, inc: Dict[str, Path], jobs: int) -> bool:
     return ok
 
 
+
+def stage_external_solvers(summary: dict, require_all: bool) -> bool:
+    print("\n[7/7] External real-binary solvers (gmsh / CalculiX / ngspice; 12.003)...", flush=True)
+    cmd = [sys.executable, str(ROOT / "scripts" / "verify_external_solvers.py")]
+    if require_all:
+        cmd.append("--require-all")
+    rc, out = run_cmd(cmd, timeout=300)
+    (BUILD / "external_solvers.log").write_text(out, encoding="utf-8")
+    # Forward to stdout so ::error:: annotations and results land in the job
+    # log (previously swallowed into the artifact only).
+    print(out, flush=True)
+    parsed: dict = {}
+    try:
+        parsed = json.loads(out[out.index("{"):]) if "{" in out else {}
+    except json.JSONDecodeError:
+        parsed = {}
+    summary["external_solvers"] = {"ok": rc == 0, "require_all": require_all, "results": parsed}
+    for name, row in sorted(parsed.items()):
+        print(f"  {name}: {row.get('status')} {row.get('metric', row.get('reason', row.get('error', '')))}", flush=True)
+    return rc == 0
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--skip-main-test", action="store_true", help="Skip full tests/main_test.cpp build (saves ~60s)")
     ap.add_argument("--skip-mutations", action="store_true", help="Skip C++ mutation kill checks")
+    ap.add_argument("--require-all", action="store_true", help="Missing external solver binaries (gmsh/ccx/ngspice) fail stage 7 (12.003)")
+    ap.add_argument("--skip-external", action="store_true", help="Skip the external real-binary solver stage")
     ap.add_argument("--jobs", type=int, default=2, help="Max parallel g++ processes (default 2 for <=4 GiB RAM)")
     ap.add_argument("--out", default=str(BUILD / "verification_summary.json"), help="Output JSON summary path")
     args = ap.parse_args()
@@ -440,14 +476,22 @@ def main() -> int:
         "cpu_count": os.cpu_count(),
         "disclaimer": "Validation evidence only; does NOT constitute safety or regulatory certification.",
     }
-    stages = [
-        stage_python_benchmarks(summary),
-        stage_python_cli_negative(summary),
-        stage_python_pytest(summary),
-        stage_cpp_plan04(summary, inc, max(1, args.jobs)),
-        (True if args.skip_main_test else stage_cpp_main_test(summary, inc, max(1, args.jobs))),
-        (True if args.skip_mutations else stage_mutations(summary, inc, max(1, args.jobs))),
+    named_stages = [
+        ("python_benchmarks", stage_python_benchmarks(summary)),
+        ("python_cli_negative", stage_python_cli_negative(summary)),
+        ("python_pytest", stage_python_pytest(summary)),
+        ("cpp_plan04", stage_cpp_plan04(summary, inc, max(1, args.jobs))),
+        ("cpp_main_test", (True if args.skip_main_test else stage_cpp_main_test(summary, inc, max(1, args.jobs)))),
+        ("cpp_mutations", (True if args.skip_mutations else stage_mutations(summary, inc, max(1, args.jobs)))),
+        ("external_solvers", (True if args.skip_external else stage_external_solvers(summary, args.require_all))),
     ]
+    stages = [ok for _, ok in named_stages]
+    # Workflow annotations survive even when job logs/artifacts cannot be
+    # fetched afterwards; name every failed stage with its summary slice.
+    for stage_name, stage_ok in named_stages:
+        if not stage_ok:
+            detail = " ".join(json.dumps(summary.get(stage_name, {}), default=str).split())[:600]
+            print(f"::error title=plan04 stage {stage_name}::{detail}", flush=True)
     summary["wall_time_s"] = round(time.monotonic() - t0, 3)
     summary["ok"] = all(stages)
     out_path = Path(args.out)

@@ -1,10 +1,11 @@
 import React, { useState } from 'react';
 import { MaterialLibrary } from './MaterialLibrary';
+import { PartCatalogue } from './PartCatalogue';
 import { KnowledgeBrowser } from './KnowledgeBrowser';
 import { GraphRAGPanel } from './GraphRAGPanel';
 import { DataCrawlersPanel } from './DataCrawlersPanel';
 
-type Tab = 'materials' | 'reference' | 'reasoning' | 'crawlers';
+type Tab = 'materials' | 'parts' | 'reference' | 'reasoning' | 'crawlers';
 
 export const KnowledgeWorkspace: React.FC = () => {
   const [tab, setTab] = useState<Tab>('materials');
@@ -14,6 +15,7 @@ export const KnowledgeWorkspace: React.FC = () => {
       <div className="flex border-b border-forge-border bg-forge-dark px-2 gap-1 flex-shrink-0">
         {([
           ['materials', 'MATERIALS'],
+          ['parts', 'PARTS CATALOGUE'],
           ['reference', 'ENGINEERING REFERENCE'],
           ['reasoning', 'GRAPHRAG & REASONING'],
           ['crawlers', 'DATA CRAWLERS'],
@@ -34,6 +36,7 @@ export const KnowledgeWorkspace: React.FC = () => {
       </div>
       <div className="flex-1 min-h-0">
         {tab === 'materials' && <MaterialLibrary />}
+        {tab === 'parts' && <PartCatalogue />}
         {tab === 'reference' && <KnowledgeBrowser />}
         {tab === 'reasoning' && <GraphRAGPanel />}
         {tab === 'crawlers' && <DataCrawlersPanel />}

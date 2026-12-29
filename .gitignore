@@ -87,3 +87,32 @@ ai_service/data/workshop_sessions.tmp.json
 
 # Assignment demo downloads (regenerate locally)
 artifacts/assignment-007/downloads/
+
+# Local assignment-claim state (coordination lives in git refs / GitHub, not in main)
+.local/
+# Secrets and credentials (never commit; see SECURITY.md and repo_guard.py)
+.env.*
+!.env.example
+!.env.sample
+!.env.template
+*.pem
+*.key
+*.p12
+*.pfx
+id_rsa*
+id_ed25519*
+credentials.json
+service-account.json
+kaggle.json
+
+# Large generated/model artifacts (use external storage or Git LFS with a
+# documented exception; see docs/development/REPOSITORY_GOVERNANCE.md)
+*.safetensors
+*.onnx
+*.7z
+# Security: AI assets (weights, adapters, datasets) are acquired into a staging
+# directory and never committed; only the registry entry is tracked.
+# See docs/security/AI_MODEL_ACQUISITION.md.
+security/assets/
+*.gguf
+*.ckpt

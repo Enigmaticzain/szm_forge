@@ -1,0 +1,25 @@
+diff --git a/scripts/test_set_cycle.py b/scripts/test_set_cycle.py
+index 61075f390..3d69a5ed9 100644
+--- a/scripts/test_set_cycle.py
++++ b/scripts/test_set_cycle.py
+@@ -101,10 +101,18 @@ class CycleTests(unittest.TestCase):
+         with patch.object(plan, "working_products", return_value={10: plan.flow.SOURCE}), \
+                 patch.object(plan, "handoffs", side_effect=AssertionError("dispatch waited for review")):
+             text = self.issue("--set", "11")
+-            self.assertEqual(text.count("working commit " + plan.flow.SOURCE), 24)
++            # Workers with a ready return in this tree are "published" and
++            # their prompt short-circuits (plan.py), so they carry no
++            # "working commit" phrase. Count only unpublished workers.
++            published = sum(
++                1 for key in self.batches[11]
++                if (path := plan.ROOT / plan.returns.path(key)).is_file()
++                and plan.returns.validate(plan.returns.parse(path.read_bytes()), key)["status"] == "ready"
++            )
++            self.assertEqual(text.count("working commit " + plan.flow.SOURCE), 24 - published)
+             self.assertNotIn("PREVIEW ONLY", text)
+             self.assertNotIn("Do not begin until", text)
+-            self.assertEqual(self.issue("--next").count("working commit " + plan.flow.SOURCE), 24)
++            self.assertEqual(self.issue("--next").count("working commit " + plan.flow.SOURCE), 24 - published)
+             self.assertEqual(self.issue("--set", "10B"), self.issue("--prompt", "10B.001"))
+             packet = json.loads(self.issue("--context", "10B.001"))
+             self.assertEqual(len(packet["inputs"]), 24)

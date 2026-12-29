@@ -1,0 +1,417 @@
+{
+  "status": 200,
+  "request": {
+    "spec": {
+      "kind": "assembly",
+      "items": [
+        {
+          "id": "member:m-beam-1",
+          "material_id": "MAT-STEEL-STRUCT",
+          "label": "beam-1",
+          "spec": {
+            "kind": "box",
+            "length": 400,
+            "width": 20,
+            "height": 50
+          },
+          "x": -250,
+          "y": 0,
+          "z": 0,
+          "rx": 0,
+          "ry": 30,
+          "rz": 0
+        },
+        {
+          "id": "member:m-beam-2",
+          "material_id": "MAT-STEEL-STRUCT",
+          "label": "beam-2",
+          "spec": {
+            "kind": "box",
+            "length": 300,
+            "width": 20,
+            "height": 50
+          },
+          "x": 350,
+          "y": 0,
+          "z": 0,
+          "rx": 0,
+          "ry": 60,
+          "rz": 0
+        }
+      ]
+    },
+    "item_densities": [
+      {
+        "index": 0,
+        "density_kg_m3": 7850
+      },
+      {
+        "index": 1,
+        "density_kg_m3": 7850
+      }
+    ]
+  },
+  "body": {
+    "status": "success",
+    "frame": {
+      "name": "assembly_world",
+      "description": "assembly root frame; +X/+Y/+Z right-handed, origin at root, no implicit scale",
+      "units": "mm",
+      "angles": "deg",
+      "placement": "world = T(x,y,z) @ Rz(rz) @ Ry(ry) @ Rx(rx) @ local"
+    },
+    "density_kg_m3": null,
+    "geometry_representation": "triangulated_solid",
+    "measurement_method": "mesh_integration",
+    "items": [
+      {
+        "index": 0,
+        "occurrence_id": "member:m-beam-1",
+        "world_matrix": [
+          [
+            0.8660254037844387,
+            0,
+            0.49999999999999994,
+            -250
+          ],
+          [
+            0,
+            1,
+            0,
+            0
+          ],
+          [
+            -0.49999999999999994,
+            0,
+            0.8660254037844387,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            1
+          ]
+        ],
+        "label": "beam-1",
+        "bom_row_id": "4471e433d58464f5c53cc2822c9530e3e3cddf5fe1585e4d2ab0cdcd7f04f667",
+        "geometry_revision": "8471a097083f80985da36316c584f538acea4a50e0c77b6be548072e2d1452b4",
+        "material_id": "MAT-STEEL-STRUCT",
+        "material_grade": null,
+        "volume_mm3": 400000,
+        "density_kg_m3": 7850,
+        "density_status": "unverified_material",
+        "mass_kg": 3.14,
+        "center_of_mass_mm": [
+          -250,
+          0,
+          0
+        ],
+        "world_bounds": {
+          "min_mm": [
+            -435.7051,
+            -10,
+            -121.6506
+          ],
+          "max_mm": [
+            -64.2949,
+            10,
+            121.6506
+          ],
+          "size_mm": [
+            371.4102,
+            20,
+            243.3013
+          ],
+          "center_mm": [
+            -250,
+            0,
+            0
+          ],
+          "diagonal_mm": 444.4559
+        },
+        "bbox_size_mm": [
+          371.4101615137755,
+          20,
+          243.3012701892219
+        ],
+        "local_bounds": {
+          "size_mm": [
+            400,
+            20,
+            50
+          ]
+        },
+        "local_size_mm": [
+          400,
+          20,
+          50
+        ],
+        "placement": {
+          "x": -250,
+          "y": 0,
+          "z": 0,
+          "rx": 0,
+          "ry": 30,
+          "rz": 0
+        },
+        "pattern_index": null,
+        "triangles": 12,
+        "geometry_representation": "triangulated_solid",
+        "measurement_method": "mesh_integration",
+        "inertia_kg_m2": [
+          [
+            0.01106195833333333,
+            0,
+            0.017845535976733086
+          ],
+          [
+            0,
+            0.042520833333333334,
+            0
+          ],
+          [
+            0.01784553597673309,
+            0,
+            0.031668208333333336
+          ]
+        ]
+      },
+      {
+        "index": 1,
+        "occurrence_id": "member:m-beam-2",
+        "world_matrix": [
+          [
+            0.5000000000000001,
+            0,
+            0.8660254037844386,
+            350
+          ],
+          [
+            0,
+            1,
+            0,
+            0
+          ],
+          [
+            -0.8660254037844386,
+            0,
+            0.5000000000000001,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            1
+          ]
+        ],
+        "label": "beam-2",
+        "bom_row_id": "d8f5d72800d2722effd303e27780600cd483df455f0f3319f53b617fcaec80b4",
+        "geometry_revision": "3db4123c4b9c4c0d718c56b6a2f2295607697b7030add8e8ee16adf195f9a355",
+        "material_id": "MAT-STEEL-STRUCT",
+        "material_grade": null,
+        "volume_mm3": 300000,
+        "density_kg_m3": 7850,
+        "density_status": "unverified_material",
+        "mass_kg": 2.3550000000000004,
+        "center_of_mass_mm": [
+          350,
+          0,
+          0
+        ],
+        "world_bounds": {
+          "min_mm": [
+            253.3494,
+            -10,
+            -142.4038
+          ],
+          "max_mm": [
+            446.6506,
+            10,
+            142.4038
+          ],
+          "size_mm": [
+            193.3013,
+            20,
+            284.8076
+          ],
+          "center_mm": [
+            350,
+            0,
+            0
+          ],
+          "diagonal_mm": 344.7909
+        },
+        "bbox_size_mm": [
+          193.30127018922192,
+          20,
+          284.8076211353316
+        ],
+        "local_bounds": {
+          "size_mm": [
+            300,
+            20,
+            50
+          ]
+        },
+        "local_size_mm": [
+          300,
+          20,
+          50
+        ],
+        "placement": {
+          "x": 350,
+          "y": 0,
+          "z": 0,
+          "rx": 0,
+          "ry": 60,
+          "rz": 0
+        },
+        "pattern_index": null,
+        "triangles": 12,
+        "geometry_representation": "triangulated_solid",
+        "measurement_method": "mesh_integration",
+        "inertia_kg_m2": [
+          [
+            0.013448031249999999,
+            0,
+            0.007435639990305455
+          ],
+          [
+            0,
+            0.018153125000000003,
+            0
+          ],
+          [
+            0.007435639990305455,
+            0,
+            0.004862093750000002
+          ]
+        ]
+      }
+    ],
+    "bom": [
+      {
+        "row_id": "4471e433d58464f5c53cc2822c9530e3e3cddf5fe1585e4d2ab0cdcd7f04f667",
+        "geometry_revision": "8471a097083f80985da36316c584f538acea4a50e0c77b6be548072e2d1452b4",
+        "label": "beam-1",
+        "spec_kind": "box",
+        "material_id": "MAT-STEEL-STRUCT",
+        "material_grade": null,
+        "density_kg_m3": 7850,
+        "density_status": "unverified_material",
+        "quantity": 1,
+        "unit_volume_mm3": 400000,
+        "unit_mass_kg": 3.14,
+        "item_indices": [
+          0
+        ],
+        "item_labels": [
+          "beam-1"
+        ],
+        "known_total_mass_kg": 3.14,
+        "total_mass_kg": 3.14
+      },
+      {
+        "row_id": "d8f5d72800d2722effd303e27780600cd483df455f0f3319f53b617fcaec80b4",
+        "geometry_revision": "3db4123c4b9c4c0d718c56b6a2f2295607697b7030add8e8ee16adf195f9a355",
+        "label": "beam-2",
+        "spec_kind": "box",
+        "material_id": "MAT-STEEL-STRUCT",
+        "material_grade": null,
+        "density_kg_m3": 7850,
+        "density_status": "unverified_material",
+        "quantity": 1,
+        "unit_volume_mm3": 300000,
+        "unit_mass_kg": 2.3550000000000004,
+        "item_indices": [
+          1
+        ],
+        "item_labels": [
+          "beam-2"
+        ],
+        "known_total_mass_kg": 2.3550000000000004,
+        "total_mass_kg": 2.3550000000000004
+      }
+    ],
+    "item_to_bom_row": {
+      "0": "4471e433d58464f5c53cc2822c9530e3e3cddf5fe1585e4d2ab0cdcd7f04f667",
+      "1": "d8f5d72800d2722effd303e27780600cd483df455f0f3319f53b617fcaec80b4"
+    },
+    "system": {
+      "center_of_mass_mm": [
+        7.142857142857162,
+        0,
+        0
+      ],
+      "inertia_kg_m2": [
+        [
+          0.02450998958333333,
+          0,
+          0.025281175967038542
+        ],
+        [
+          0,
+          0.5451311011904763,
+          0
+        ],
+        [
+          0.025281175967038542,
+          0,
+          0.5209874449404763
+        ]
+      ],
+      "bounds": {
+        "min_mm": [
+          -435.7051,
+          -10,
+          -142.4038
+        ],
+        "max_mm": [
+          446.6506,
+          10,
+          142.4038
+        ],
+        "size_mm": [
+          882.3557,
+          20,
+          284.8076
+        ],
+        "center_mm": [
+          5.4728,
+          0,
+          0
+        ],
+        "diagonal_mm": 927.398
+      },
+      "bbox_min_mm": [
+        -435.7051,
+        -10,
+        -142.4038
+      ],
+      "bbox_max_mm": [
+        446.6506,
+        10,
+        142.4038
+      ],
+      "bbox_size_mm": [
+        882.3557,
+        20,
+        284.8076
+      ]
+    },
+    "total": {
+      "count": 2,
+      "volume_mm3": 700000,
+      "mass_kg": 5.495000000000001,
+      "known_mass_kg": 5.495000000000001,
+      "mass_complete": true,
+      "unknown_density_item_indices": [],
+      "note": "volumes summed without overlap correction — run /cad/assembly-clash for the full pairwise matrix"
+    },
+    "bounds_note": "system.bounds is the envelope of every placed occurrence measured from its transformed vertices in the declared frame; local_size_mm on each item keeps the authored size of the source geometry",
+    "revision": null,
+    "document_id": null
+  }
+}

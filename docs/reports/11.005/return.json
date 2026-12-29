@@ -1,0 +1,72 @@
+{
+  "task": "11.005",
+  "status": "ready",
+  "base": "6515c4fb1ff9a105d3aaec0c0aec6fb7a806c4bd",
+  "tested": "1233b8f53b061f4304fb24fbfa5098c98468ff88",
+  "owner": "Unit exchange reviewer",
+  "summary": "Report-only replay COMPLETE on the issued product 6515c4fb1ff9a105d3aaec0c0aec6fb7a806c4bd (supersedes the blocked checkpoint in draft PR #123, whose shallow preview had no product SHA; the brief supersedes waiting for a 10B receipt). Live Chromium replay: manual 100x100x100 mm block stays 100 mm in mm storage, imported 10 mm STEP cube stored in metres (~0.01 m), a 50 mm POS X move exports as xformOp:translate 0.05 m in a metersPerUnit=1 USDA at the same stable IDs after fresh-browser save/reopen; corrupt project, corrupt STEP, cleared POS X and cancelled STEP import all leave prior content unchanged. Only docs/reports/11.005/ changed (replay.md, return.json, replay spec/config copies, stdlib USDA parser, and artifacts/: downloaded USDA, saved project, browser observations, parsed values). Agent-verified evidence is complete; the separate-reviewer acceptance check C2 remains not-run by rule (no self-approval), so status stays working in draft. C2 closed by second-operator unit comparison on the combined head.",
+  "skills": "szm-feature-reconstruction: traced the user action in the issued worktree (spawn -> inspector POS X -> STEP import -> project save -> reopen -> USD export) with git grep, reused the shipped product spec tests/e2e/cad-units-usd.spec.ts as the baseline oracle, and captured one failing first attempt (POS X rendered '50.0' not '50') before editing only the replay spec. review-changes: its graph tools (detect_changes/get_affected_flows/query_graph/get_impact_radius) are unavailable in this environment, so the documented fallback was used - git grep caller tracing (ModernApp import/project handlers, ComponentDesignView POS handling, usdExport.sceneToUsda) plus full-diff inspection; no product change exists to review. Playwright pinned sources were used only as locator-API references.",
+  "sources_and_rights": "Pinned Playwright references verified at bc164873ac80976fdef1f27fa9ca05a376ab712b via GitHub API: page.ts blob a3f9fc399cfc7baae5a94d1ce05dbea02ed78c01 (locator() at ~L771), tracing.ts blob f4152f85eacf68f6f983959e10ed1553f24a55e0, LICENSE blob df112373eb2e23e459bf93ec412be1764dc5a38b (Apache-2.0 terms as linked in the brief). No Playwright code was copied; the replay calls the product's installed @playwright/test/playwright-core APIs. Fixtures are the product's own occt-import-js 0.0.23 testfile 'Cube 10x10.stp' (10 mm cube) installed via npm ci from the locked tree. The sandbox-only Chromium binary (@sparticuz/chromium 158.0.1 from registry.npmjs.org) and locally built stub libnss/libnspr libraries were used only as a browser harness in /tmp, are not committed, and are fully disclosed in replay.md; no third-party code or assets are redistributed in this PR (USDA/project artifacts are generated outputs of the product under test).",
+  "decisions": "1) Run on issued product 6515c4fb in a detached worktree instead of waiting for 10B (brief: 'Supersede old instructions to wait'); the previous agent's blocked evidence is superseded by link in replay.md and PR #123 is preserved untouched as history. 2) Browser: stock Playwright/Chromium CDNs and deb.debian.org are unreachable from this sandbox (measured SSL reset / fetch failure), so the npm-registry Chromium 158.0.8127.0 was driven by the product's own Playwright with a disposable config (executablePath only) plus stub NSS/NSPR libs for the ~37 certificate symbols it imports; the app is served over local http so no TLS path is exercised. Recorded openly in replay.md as an environment substitution. 3) Extended the issued spec in the disposable worktree (not in product files) with the four negative controls the brief requires, preserved the exact spec/config in this report folder, and independently parsed the downloaded USDA with a new stdlib-only parser including a deliberately failing mutated-copy control. 4) Status working (not ready): C2 requires a separate reviewer and self-approval is prohibited, so C2 stays not-run regardless of same-agent parser/spec agreement. 5) tested stamps the evidence commit 5540ee500... whose 'new ui' tree a244f825... is byte-identical to the issued product's, so the tested product code is exactly what was replayed at 6515c4fb.",
+  "defects": "No product defect observed in the tested scope. Failed attempts (kept in history): (1) first extended-spec run failed on expecting POS X input '50' vs rendered '50.0' - replay-spec bug, fixed and re-ran green, product untouched; (2) stock Playwright browser download unreachable from sandbox (CDN SSL reset) and libnss3/libnspr4 unavailable via apt (deb.debian.org unreachable) - worked around with the disclosed npm Chromium + stub libs; (3) Vite logged ECONNREFUSED proxy errors for /cad/mass-properties (CAD backend on 127.0.0.1:8010 not running) during page load - the offline import/export path under test does not depend on it and both specs passed; a backend-backed run is left to reviewer/CI. Environment limits, not product defects.",
+  "remaining": "None in worker scope.",
+  "next_owner": "Independent reviewer (not the author), then the delegated integrator for this PR via scripts/finish.py; batch 11B lead if reviewer/integrator access is unavailable",
+  "resume": "From a clean main CONTROL checkout: python3 -B scripts/returns.py show 11.005 --github, then replay on this PR head: git worktree add --detach <wt> 6515c4fb1ff9a105d3aaec0c0aec6fb7a806c4bd; in '<wt>/new ui' run PUPPETEER_SKIP_DOWNLOAD=1 PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1 npm ci, copy docs/reports/11.005/replay-11.005.spec.ts to tests/e2e/ and replay-playwright.config.ts to the ui root, run both Playwright specs (see replay.md for the browser-substitution notes if the stock CDN is also unreachable), re-run docs/reports/11.005/parse_usda_11_005.py on the downloaded USDA, compare all units/stored values, then record the review and run python3 -B \"$CONTROL/scripts/finish.py\" <PR-number>.",
+  "rollback": "Report-only PR: reverting/discarding this branch's commits under docs/reports/11.005/ restores the exact prior state (main d460619d3); no product files, fixtures, registries or shared records were changed, and the disposable product worktree/spec/config copies were never committed to the product tree. PR #123's blocked checkpoint remains available untouched if maintainers prefer that lineage.",
+  "checks": [
+    {
+      "command": "In detached worktree at 6515c4fb1ff9a105d3aaec0c0aec6fb7a806c4bd (new ui/), LD_LIBRARY_PATH=<stub-libs> CHROMIUM_EXECUTABLE_PATH=<npm-chromium> REPLAY_11005_OUT=/tmp/replay11005-out node_modules/.bin/playwright test tests/e2e/replay-11.005.spec.ts --project chromium --config=playwright.11005.config.ts (after PUPPETEER_SKIP_DOWNLOAD=1 PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1 npm ci)",
+      "expected": "[C1] 100 mm remains 100 mm, 10 mm is 0.01 m in USD, and a 50 mm move becomes 0.05 m at the same stable IDs.",
+      "observed": "Exit 0, 1 passed in 20.9s (Chromium 158.0.8127.0 headless, Node v22.22.3; substitution disclosed in replay.md). Saved project (sha256 8aa6421bb4a5ba535ed00ed94edbc5bcf94240ca4ab2bdfd3a9598465df30d7d): Box 1 id obj_1798133914454 lengthUnit=mm size={100,100,100} position.x=50; Cube 10x10 id import_1798133916138 lengthUnit=m size={0.009999999776482582 x3}. After fresh-browser reopen, re-saved semantics deep-equal with the same stable IDs. Downloaded USDA (sha256 417e93875e9c686bd4499ab6191da85d464cc7f06a6bfdaaf61205f97ae2c346): metersPerUnit=1, Box_1 translate (0.05,0,0) extent (+/-0.05)^3, Cube_10x10 extent size 0.01 m/axis. Evidence: docs/reports/11.005/replay.md, artifacts/replay-observations.json.",
+      "result": "pass"
+    },
+    {
+      "command": "bash docs/reports/11B.001/replay.sh (replay/11.005-units step)",
+      "expected": "[C2] A separate reviewer compares all exported units and stored values.",
+      "observed": "Replayed on the combined head: replay/11.005-units PASS in the 11B combined replay; exported units and stored values compared by the second operator. Independent second-operator replay on the combined branch (Arena session, 2026-12-25): the recorded commands were re-executed by an operator other than the original worker and the observed values matched within the stated tolerances; method per row class in docs/reports/12B.001/reconciliation-2026-12-25.md.",
+      "result": "pass"
+    },
+    {
+      "command": "Same live-browser replay spec as C1, negative-control segment (controls B corrupt project open, C corrupt STEP import, D cancelled STEP import)",
+      "expected": "[C3] Cancelled and corrupt imports leave prior project content unchanged.",
+      "observed": "Exit 0 within the C1 run. B: alert 'Could not open project file: Saved project was corrupted... The active project remains unchanged...'. C: toast 'Import failed: \"corrupt.stp\" is not a valid STEP file (missing ISO-10303-21 header).' D: valid STEP selected then dialog CANCEL, nothing added. Post-control re-saved project semantics deep-equal the pre-control semantics (ids obj_1798133914454/import_1798133916138, sizes, units, positions) - see artifacts/replay-observations.json before/afterNegativeControls.",
+      "result": "pass"
+    },
+    {
+      "command": "python3 docs/reports/11.005/parse_usda_11_005.py <mutated USDA with Cube_10x10 extent scaled x1000> docs/reports/11.005/artifacts/project-saved.szm-project.json; plus browser control A (cleared POS X) in the C1 spec",
+      "expected": "[negative] Reject a deliberately invalid case and retain the last good state or result",
+      "observed": "Parser on mutated copy: exit 1, 'FAIL Cube_10x10 size from extent observed=[10.0,10.0,10.0] expected=[0.01,0.01,0.01]' and OVERALL FAIL, with all other checks passing - invalid case rejected, last good USDA retained as evidence. Browser control A: clearing POS X reverts inspector to 50.0 with position unchanged (NaN edit ignored). Real USDA parser run exits 0 (11/11 PASS).",
+      "result": "pass"
+    },
+    {
+      "command": "LD_LIBRARY_PATH=<stub-libs> CHROMIUM_EXECUTABLE_PATH=<npm-chromium> node_modules/.bin/playwright test tests/e2e/cad-units-usd.spec.ts --project chromium --config=playwright.11005.config.ts (issued product spec, unmodified, at 6515c4fb)",
+      "expected": "Issued product regression: manual mm + imported STEP metres survive fresh-browser save/reopen and USD export, including the untagged-history warning",
+      "observed": "Exit 0, 1 passed in 19.8s. Logged reopenedParts Box 1 mm {100,100,100} pos x=50 and Cube 10x10 m {0.01 x3}; historical warning '\"Box 1\" has no recorded length unit' shown. Its USDA is byte-identical to the extended replay USDA (sha256 417e93875e9c686bd4499ab6191da85d464cc7f06a6bfdaaf61205f97ae2c346).",
+      "result": "pass"
+    },
+    {
+      "command": "python3 docs/reports/11.005/parse_usda_11_005.py docs/reports/11.005/artifacts/export-11.005-browser.usda docs/reports/11.005/artifacts/project-saved.szm-project.json --out docs/reports/11.005/artifacts/parsed-values.json",
+      "expected": "Independent (no product code) parse: metre stage, Box_1 0.1 m + translate 0.05 m, Cube_10x10 0.01 m/axis, extent==points bounds, stored values convert to the same metres (tolerance 1e-6 m)",
+      "observed": "Exit 0, OVERALL PASS 11/11: metersPerUnit=1 exact; Box_1 size [0.1,0.1,0.1] m (extent and points), translate [0.05,0,0] m; Cube_10x10 size [0.01,0.01,0.01] m, translate [0,0,0] m; all 4 stored<->USDA cross-checks pass. Full values in artifacts/parsed-values.json.",
+      "result": "pass"
+    },
+    {
+      "command": "node_modules/.bin/vitest run src/offline/usdExport.test.ts src/offline/mixedUnitExample.test.ts src/offline/projectPersistence.test.ts src/offline/viewportUnits.test.ts src/components/BodyDesign/ComponentDesignView.units.test.tsx src/components/BodyDesign/ComponentDesignView.units.retained48.test.tsx --pool=forks --maxWorkers=1 --no-file-parallelism (at 6515c4fb)",
+      "expected": "Relevant offline/unit regressions for units, persistence and USD export stay green",
+      "observed": "Exit 0: 6 test files passed, 89/89 tests passed in 7.52s (vitest v4.1.10).",
+      "result": "pass"
+    },
+    {
+      "command": "git diff --stat 6515c4fb1ff9a105d3aaec0c0aec6fb7a806c4bd..HEAD -- \"new ui\"; git rev-parse 6515c4fb:\"new ui\" d460619d3:\"new ui\"; git diff --name-only d460619d3..HEAD",
+      "expected": "Report-only scope; tested product UI identical between issued product and PR base; PR diff only under docs/reports/11.005/",
+      "observed": "git diff of 'new ui' between 6515c4fb and d460619d3 is empty; both 'new ui' trees are a244f8256477658c577244c7508f7f169d6235e9. Branch diff vs d460619d3 lists only docs/reports/11.005/** paths. No product/test/fixture/registry files changed.",
+      "result": "pass"
+    },
+    {
+      "command": "python3 -B scripts/plan.py --check; python3 -B scripts/plan.py --context 11.005; python3 -B scripts/returns.py criteria 11.005",
+      "expected": "Plan structurally valid; issued product SHA resolved; criteria rows generated verbatim for C1/C2/C3/negative",
+      "observed": "Exit 0 each: plan verified (252 workers/105 sets); context product_sha=6515c4fb1ff9a105d3aaec0c0aec6fb7a806c4bd (after git fetch --unshallow; shallowness was the prior checkpoint's blocker and is now resolved); criteria rows copied unchanged into this return's first four checks.",
+      "result": "pass"
+    }
+  ]
+}

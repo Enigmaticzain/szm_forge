@@ -1,0 +1,253 @@
+"""Service routes for the local asset catalogue: query, inspect and stage.
+
+11.002 registers three operations through the existing FastAPI service entry
+point (``ai_service.main``):
+
+* ``GET  /api/assets/providers`` — registered providers and their availability;
+* ``POST /api/assets/query``     — one local catalogue query (SQLite FTS5);
+* ``POST /api/assets/inspect``   — import preview: source revision, required
+                                   bytes, availability, missing dependencies and
+                                   restrictions;
+* ``POST /api/assets/stage``     — immutable import receipt after hashing and
+                                   deduplicating every required byte;
+* ``GET  /api/assets/receipts``  — persisted receipts (reopenable);
+* ``GET  /api/assets/store``     — blob/receipt counters for the local store.
+
+Registration (the shared ``ai_service/main.py`` is outside this assignment's
+scope; the exact patch lives in ``docs/reports/11.002/registration.patch``)::
+
+    from assets.routes import register_asset_routes
+    register_asset_routes(app)
+
+Path inputs are confined to the project root, the system temp directory and any
+``SZM_ASSET_PATHS`` entries — a traversal target is refused before it reaches a
+provider.
+
+Replay (from the product root, project environment)::
+
+    python3 -B -m pytest -q tests/test_asset_registry.py
+"""
+
+from __future__ import annotations
+
+import os
+import tempfile
+from pathlib import Path
+from typing import Any, Dict, List, Optional
+
+from fastapi import APIRouter, HTTPException, Request
+from fastapi.responses import JSONResponse
+from pydantic import BaseModel, Field, ValidationError
+
+from ai_service.assets.registry import AssetRegistry, default_registry, validate_exchange
+from ai_service.assets.qualification import audit_package
+
+router = APIRouter(prefix="/api/assets", tags=["asset-registry"])
+
+_PROJECT_ROOT = Path(__file__).resolve().parents[2]
+
+
+def _allowed_roots() -> List[Path]:
+    roots = [_PROJECT_ROOT, Path(tempfile.gettempdir()).resolve()]
+    extra = os.environ.get("SZM_ASSET_PATHS", "")
+    for entry in extra.split(os.pathsep):
+        if entry.strip():
+            roots.append(Path(entry.strip()).expanduser().resolve())
+    return roots
+
+
+def _safe_path(raw: Optional[str], *, must_exist: bool) -> Optional[Path]:
+    if raw is None:
+        return None
+    if not raw or "\x00" in raw:
+        raise HTTPException(status_code=400, detail="Invalid filesystem path")
+    try:
+        candidate = Path(raw).expanduser().resolve(strict=must_exist)
+    except FileNotFoundError as exc:
+        raise HTTPException(status_code=404, detail=f"Path not found: {raw}") from exc
+    except OSError as exc:
+        raise HTTPException(status_code=400, detail=f"Invalid path: {exc}") from exc
+    if not any(candidate.is_relative_to(root) for root in _allowed_roots()):
+        raise HTTPException(status_code=403, detail="Path outside allowed workspace directories")
+    return candidate
+
+
+def _registry_for(request: Request) -> AssetRegistry:
+    override = getattr(request.app.state, "asset_registry", None)
+    if override is not None:
+        return override
+    return default_registry()
+
+
+class QueryRequest(BaseModel):
+    root: str
+    text: Optional[str] = Field(default=None, max_length=512)
+    providers: Optional[List[str]] = None
+
+
+class AssetRequest(BaseModel):
+    path: str
+    approved_root: Optional[str] = None
+    package_id: Optional[str] = None
+    expected_package_id: Optional[str] = None
+    rights: Optional[Dict[str, str]] = None
+    permitted_dependencies: List[str] = Field(default_factory=list)
+    revision: str = Field(default="local", min_length=1)
+
+
+class QualificationRequest(BaseModel):
+    record: Dict[str, Any]
+    approved_root: Optional[str] = None
+
+
+def _resolve_target(body: AssetRequest, *, must_exist: bool) -> tuple[Path, Optional[Path]]:
+    target = _safe_path(body.path, must_exist=must_exist)
+    assert target is not None
+    approved = _safe_path(body.approved_root, must_exist=True)
+    if approved is not None and not approved.is_dir():
+        raise HTTPException(status_code=422, detail="approved_root is not a directory")
+    if approved is not None and not target.is_relative_to(approved):
+        raise HTTPException(
+            status_code=403,
+            detail="asset path is outside the approved root",
+        )
+    if must_exist and not target.is_file():
+        raise HTTPException(status_code=404, detail=f"Not a file: {target}")
+    return target, approved
+
+
+@router.get("/providers")
+def list_providers(request: Request) -> Dict[str, Any]:
+    """Every registered provider with its offline availability verdict."""
+    return {"providers": _registry_for(request).providers_info()}
+
+
+@router.post("/query")
+def query_catalogue(body: QueryRequest, request: Request) -> Dict[str, Any]:
+    """One local catalogue query over *root*, optionally filtered by FTS text."""
+    root = _safe_path(body.root, must_exist=True)
+    assert root is not None
+    if not root.is_dir():
+        raise HTTPException(status_code=404, detail=f"Not a directory: {root}")
+    try:
+        entries = _registry_for(request).query(
+            root, text=body.text, providers=body.providers
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    return {"root": str(root), "count": len(entries), "entries": entries}
+
+
+@router.post("/inspect")
+def inspect_asset(body: AssetRequest, request: Request) -> Dict[str, Any]:
+    """Import preview: source revision, required bytes, availability, missing
+    dependencies and restrictions. Read-only — the store is untouched."""
+    target, approved = _resolve_target(body, must_exist=False)
+    try:
+        return _registry_for(request).inspect(
+            target,
+            approved_root=approved,
+            package_id=body.package_id,
+            rights=body.rights,
+            permitted_dependencies=body.permitted_dependencies,
+            revision=body.revision,
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+
+@router.post("/stage")
+def stage_asset(body: AssetRequest, request: Request) -> Dict[str, Any]:
+    """Stage an asset and return its immutable import receipt.
+
+    A rejected or blocked input (traversal, conflicting ID, contract
+    violation) is refused with 422 and leaves the store untouched.
+    """
+    target, approved = _resolve_target(body, must_exist=True)
+    try:
+        receipt = _registry_for(request).stage(
+            target,
+            approved_root=approved,
+            package_id=body.package_id,
+            expected_package_id=body.expected_package_id,
+            rights=body.rights,
+            permitted_dependencies=body.permitted_dependencies,
+            revision=body.revision,
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    if receipt.status in ("blocked", "rejected"):
+        raise HTTPException(
+            status_code=422,
+            detail={
+                "status": receipt.status,
+                "reasons": list(receipt.reasons),
+                "missing_dependencies": list(receipt.missing_dependencies),
+                "stage_reason": receipt.stage_reason,
+            },
+        )
+    return receipt.to_dict()
+
+
+@router.post("/qualify")
+def qualify_asset(body: QualificationRequest) -> JSONResponse:
+    """Audit a normalized package and gate the physics action on its verdict.
+
+    The route returns 200 only when dynamics is independently qualified.  A
+    missing/invalid physical result returns 409 with the complete verdicts and
+    diagnostics; malformed records and unsafe paths return 422/403 as above.
+    """
+    raw = body.record
+    raw_path = raw.get("path")
+    if not isinstance(raw_path, str) or not raw_path:
+        raise HTTPException(status_code=422, detail="record.path must be a non-empty string")
+    try:
+        target, approved = _resolve_target(
+            AssetRequest(path=raw_path, approved_root=body.approved_root),
+            must_exist=True,
+        )
+        record = dict(raw)
+        record["path"] = str(target)
+        record = validate_exchange(record)
+        result = audit_package(record, base=str(approved or target.parent))
+    except (ValidationError, ValueError, TypeError) as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    return JSONResponse(
+        status_code=200 if result["eligible"]["dynamics"] else 409,
+        content=result,
+    )
+
+
+@router.get("/receipts")
+def list_receipts(request: Request, limit: Optional[int] = None) -> Dict[str, Any]:
+    """Persisted receipts, reopenable from another process."""
+    receipts = _registry_for(request).receipts(limit=limit)
+    return {"count": len(receipts), "receipts": receipts}
+
+
+@router.get("/store")
+def store_stats(request: Request) -> Dict[str, Any]:
+    """Blob and receipt counters for the content-addressed local store."""
+    return _registry_for(request).stats()
+
+
+def register_asset_routes(app: Any, *, registry: Optional[AssetRegistry] = None) -> Any:
+    """Mount the asset registry on an existing FastAPI application.
+
+    Used by ``ai_service/main.py`` (see the registration patch in
+    ``docs/reports/11.002/``) and by the isolated overlay in
+    ``tests/test_asset_registry.py``. Idempotent: registering twice does not
+    duplicate routes.
+    """
+    if registry is not None:
+        app.state.asset_registry = registry
+    already = any(
+        getattr(route, "path", "").startswith("/api/assets")
+        for route in app.routes
+    )
+    if not already:
+        app.include_router(router)
+    return router
+
+
+__all__ = ["router", "register_asset_routes"]

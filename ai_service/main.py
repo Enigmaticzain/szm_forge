@@ -618,13 +618,46 @@ app = FastAPI(
     description="Agentic AI backend for autonomous engineering design with knowledge graphs and reasoning"
 )
 
-# Enable CORS
+# ---------------------------------------------------------------------------
+# Local-service boundary (see docs/security/LOCAL_SERVICE_SECURITY.md)
+#
+# The AI service runs on the developer's machine. A wildcard CORS policy would
+# let any web page the user visits call these privileged local endpoints, so the
+# default allowlist contains only the local SZM UI origins. Deployments that
+# really need a different front end must opt in explicitly with
+# SZM_AI_CORS_ORIGINS (comma separated) or the single value "*" for a container
+# that is not reachable from the internet.
+# ---------------------------------------------------------------------------
+_DEFAULT_UI_ORIGINS = [
+    "http://localhost:3000",
+    "http://127.0.0.1:3000",
+    "http://localhost:5173",
+    "http://127.0.0.1:5173",
+    # Packaged desktop app UI origin (served on :8000); see cad_service.
+    "http://localhost:8000",
+    "http://127.0.0.1:8000",
+    "http://localhost:8080",
+    "http://127.0.0.1:8080",
+]
+
+
+def resolve_cors_origins(raw: str | None = None) -> list[str]:
+    """Return the effective CORS allowlist (wildcard requires explicit opt-in)."""
+    value = (raw if raw is not None else os.environ.get("SZM_AI_CORS_ORIGINS", "")).strip()
+    if value == "*":
+        return ["*"]
+    origins = [item.strip() for item in value.split(",") if item.strip()]
+    return origins or list(_DEFAULT_UI_ORIGINS)
+
+
+_ALLOWED_ORIGINS = resolve_cors_origins()
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
-    allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
+    allow_origins=_ALLOWED_ORIGINS,
+    # Credentials are only meaningful (and only safe) with an explicit origin list.
+    allow_credentials="*" not in _ALLOWED_ORIGINS,
+    allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+    allow_headers=["Authorization", "Content-Type", "X-Request-ID"],
 )
 
 app.include_router(auth_router)
@@ -648,6 +681,14 @@ try:
     app.include_router(virtual_workshop_router)
 except Exception as exc:  # pragma: no cover — startup must not die on router import issues
     logger.warning("Virtual workshop routes not mounted: %s", exc)
+
+# Mount the asset registry router (local catalogue query, import preview and
+# staging receipts). Optional: offline scene import works without it.
+try:
+    from assets.routes import register_asset_routes
+    register_asset_routes(app)
+except Exception as exc:  # pragma: no cover — startup must not die on router import issues
+    logger.warning("Asset registry routes not mounted: %s", exc)
 
 # Initialize services
 szm_ai = SZMForgeAIService()  # New integrated AI service
@@ -1243,4 +1284,8 @@ async def list_models():
 
 if __name__ == "__main__":
     import uvicorn
-    uvicorn.run(app, host="0.0.0.0", port=8001)
+
+    # Bind loopback by default; containers set SZM_AI_HOST=0.0.0.0 explicitly.
+    _host = os.environ.get("SZM_AI_HOST", "127.0.0.1")
+    _port = int(os.environ.get("SZM_AI_PORT", "8001"))
+    uvicorn.run(app, host=_host, port=_port)

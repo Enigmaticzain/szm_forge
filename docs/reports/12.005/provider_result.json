@@ -1,0 +1,67 @@
+{
+  "dependencies": [],
+  "diagnostics": [],
+  "eligible": {
+    "collision": false,
+    "display": false,
+    "dynamics": false,
+    "manufacture": false,
+    "preview": false
+  },
+  "occurrences": [
+    {
+      "collider": {
+        "kind": "box",
+        "size": [
+          10.0,
+          10.0,
+          10.0
+        ],
+        "status": "resolved"
+      },
+      "display_mesh": {
+        "kind": "box",
+        "size": [
+          10.0,
+          10.0,
+          10.0
+        ],
+        "status": "resolved"
+      },
+      "parent": null,
+      "path": "/provider_cube/body",
+      "prototype": "provider-cube-v1",
+      "rotation_xyzw": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "translation_m": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    }
+  ],
+  "package_id": "provider_cube",
+  "properties": {},
+  "provider": "separate-provider",
+  "revision": "provider-r1",
+  "rights": {
+    "collision": "allowed",
+    "dynamics": "allowed",
+    "manufacture": "allowed",
+    "view": "allowed"
+  },
+  "source": {
+    "hand": "right",
+    "metres_per_unit": 0.001,
+    "up": "Z"
+  }
+}

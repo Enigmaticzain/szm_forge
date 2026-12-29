@@ -1,0 +1,297 @@
+{
+  "cases": [
+    {
+      "diagnostics": [
+        "part 'plate-A' carries no length unit: historical m interpretation recorded as unknown, not rewritten",
+        "part 'plate-B' carries no length unit: historical m interpretation recorded as unknown, not rewritten",
+        "legacy rows without a length unit (historical metre interpretation, not rewritten): ['plate-A', 'plate-B']"
+      ],
+      "fixture": "new ui/tests/fixtures/assembly/5.002/two_plate_valid.v1.json",
+      "gate": {
+        "gate": "assembly",
+        "masses_known": false,
+        "reasons": [],
+        "status": "pass",
+        "units_known": false,
+        "unknown_unit_parts": [
+          "plate-A",
+          "plate-B"
+        ]
+      },
+      "joints": [
+        {
+          "id": "joint:two-plate-bolt:v1:plate-A:plate-B",
+          "ok": true,
+          "problems": []
+        }
+      ],
+      "parts": [
+        {
+          "definition": null,
+          "density_kg_m3": null,
+          "density_source": null,
+          "id": "plate-A",
+          "mass_kg": null,
+          "mass_status": "unknown",
+          "name": "plate-A",
+          "position_m": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "revision": null,
+          "size_m": [
+            100.0,
+            6.0,
+            60.0
+          ],
+          "unit": "m",
+          "unit_known": false,
+          "volume_basis": "plate size product in m",
+          "volume_m3": 36000.0
+        },
+        {
+          "definition": null,
+          "density_kg_m3": null,
+          "density_source": null,
+          "id": "plate-B",
+          "mass_kg": null,
+          "mass_status": "unknown",
+          "name": "plate-B",
+          "position_m": [
+            12.0,
+            20.0,
+            -8.0
+          ],
+          "revision": null,
+          "size_m": [
+            100.0,
+            6.0,
+            60.0
+          ],
+          "unit": "m",
+          "unit_known": false,
+          "volume_basis": "plate size product in m",
+          "volume_m3": 36000.0
+        }
+      ],
+      "sha256": "48a99882644535ff55ee7e05c8fa1bf0e144bad984b820878f4d39ad58b0952d",
+      "total_mass_kg": null
+    },
+    {
+      "diagnostics": [
+        "part 'plate-A' carries no length unit: historical m interpretation recorded as unknown, not rewritten",
+        "legacy rows without a length unit (historical metre interpretation, not rewritten): ['plate-A']"
+      ],
+      "fixture": "new ui/tests/fixtures/assembly/5.002/two_plate_incompatible_missing_part.v1.json",
+      "gate": {
+        "gate": "assembly",
+        "masses_known": false,
+        "reasons": [
+          "bad mate: joint 'joint:two-plate-bolt:v1:plate-A:plate-B' references missing parts ['plate-B']"
+        ],
+        "status": "fail",
+        "units_known": false,
+        "unknown_unit_parts": [
+          "plate-A"
+        ]
+      },
+      "joints": [
+        {
+          "id": "joint:two-plate-bolt:v1:plate-A:plate-B",
+          "ok": false,
+          "problems": [
+            "references missing parts ['plate-B']"
+          ]
+        }
+      ],
+      "parts": [
+        {
+          "definition": null,
+          "density_kg_m3": null,
+          "density_source": null,
+          "id": "plate-A",
+          "mass_kg": null,
+          "mass_status": "unknown",
+          "name": "plate-A",
+          "position_m": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "revision": null,
+          "size_m": [
+            100.0,
+            6.0,
+            60.0
+          ],
+          "unit": "m",
+          "unit_known": false,
+          "volume_basis": "plate size product in m",
+          "volume_m3": 36000.0
+        }
+      ],
+      "sha256": "ab1237b0f6d4df615357549e6744bb3695e6bebc289bab3497acf461acd21582",
+      "total_mass_kg": null
+    },
+    {
+      "diagnostics": [
+        "part 'plate-A' carries no length unit: historical m interpretation recorded as unknown, not rewritten",
+        "part 'plate-B' carries no length unit: historical m interpretation recorded as unknown, not rewritten",
+        "legacy rows without a length unit (historical metre interpretation, not rewritten): ['plate-A', 'plate-B']"
+      ],
+      "fixture": "new ui/tests/fixtures/assembly/5.002/two_plate_incompatible_wrong_hand.v1.json",
+      "gate": {
+        "gate": "assembly",
+        "masses_known": false,
+        "reasons": [
+          "bad mate: joint 'joint:two-plate-bolt:v1:plate-A:plate-B' wrong hand: bolt is right-hand but the nut is left-hand",
+          "bad mate: joint 'joint:two-plate-bolt:v1:plate-A:plate-B' wrong hand: occurrence 'builtin:M8x1.25:right:hex-nut' is right-hand but the nut is declared left-hand"
+        ],
+        "status": "fail",
+        "units_known": false,
+        "unknown_unit_parts": [
+          "plate-A",
+          "plate-B"
+        ]
+      },
+      "joints": [
+        {
+          "id": "joint:two-plate-bolt:v1:plate-A:plate-B",
+          "ok": false,
+          "problems": [
+            "wrong hand: bolt is right-hand but the nut is left-hand",
+            "wrong hand: occurrence 'builtin:M8x1.25:right:hex-nut' is right-hand but the nut is declared left-hand"
+          ]
+        }
+      ],
+      "parts": [
+        {
+          "definition": null,
+          "density_kg_m3": null,
+          "density_source": null,
+          "id": "plate-A",
+          "mass_kg": null,
+          "mass_status": "unknown",
+          "name": "plate-A",
+          "position_m": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "revision": null,
+          "size_m": [
+            100.0,
+            6.0,
+            60.0
+          ],
+          "unit": "m",
+          "unit_known": false,
+          "volume_basis": "plate size product in m",
+          "volume_m3": 36000.0
+        },
+        {
+          "definition": null,
+          "density_kg_m3": null,
+          "density_source": null,
+          "id": "plate-B",
+          "mass_kg": null,
+          "mass_status": "unknown",
+          "name": "plate-B",
+          "position_m": [
+            12.0,
+            20.0,
+            -8.0
+          ],
+          "revision": null,
+          "size_m": [
+            100.0,
+            6.0,
+            60.0
+          ],
+          "unit": "m",
+          "unit_known": false,
+          "volume_basis": "plate size product in m",
+          "volume_m3": 36000.0
+        }
+      ],
+      "sha256": "24d4d4a8e4b94ee5ebab0ad0666325e642df5639664b95a454063bc86b33ce61",
+      "total_mass_kg": null
+    },
+    {
+      "diagnostics": [
+        "part 'obj_1797215488602' carries no length unit: historical m interpretation recorded as unknown, not rewritten",
+        "part 'import_1797215492335' carries no length unit: historical m interpretation recorded as unknown, not rewritten",
+        "legacy rows without a length unit (historical metre interpretation, not rewritten): ['obj_1797215488602', 'import_1797215492335']"
+      ],
+      "fixture": "artifacts/assignment-007/historical-no-unit.szm-project.json",
+      "gate": {
+        "gate": "assembly",
+        "masses_known": false,
+        "reasons": [],
+        "status": "pass",
+        "units_known": false,
+        "unknown_unit_parts": [
+          "obj_1797215488602",
+          "import_1797215492335"
+        ]
+      },
+      "joints": [],
+      "parts": [
+        {
+          "definition": null,
+          "density_kg_m3": null,
+          "density_source": null,
+          "id": "obj_1797215488602",
+          "mass_kg": null,
+          "mass_status": "unknown",
+          "name": "Box 1",
+          "position_m": [
+            442.0,
+            0.0,
+            -442.0
+          ],
+          "revision": null,
+          "size_m": [
+            100.0,
+            100.0,
+            100.0
+          ],
+          "unit": "m",
+          "unit_known": false,
+          "volume_basis": "box size product in m",
+          "volume_m3": 1000000.0
+        },
+        {
+          "definition": null,
+          "density_kg_m3": null,
+          "density_source": null,
+          "id": "import_1797215492335",
+          "mass_kg": null,
+          "mass_status": "unknown",
+          "name": "Legacy imported cube",
+          "position_m": [
+            0.05,
+            0.0,
+            0.442
+          ],
+          "revision": null,
+          "size_m": [
+            0.009999999776482582,
+            0.009999999776482582,
+            0.009999999776482582
+          ],
+          "unit": "m",
+          "unit_known": false,
+          "volume_basis": "custom geometry (custom): volume unknown from the record",
+          "volume_m3": null
+        }
+      ],
+      "sha256": "ca57f5736272d6599cb36c7c976e080cdf67d47f26b5437bb216235f4543c171",
+      "total_mass_kg": null
+    }
+  ],
+  "job": "11.003",
+  "note": "Independent, read-only inspection of owned product fixtures. No product code is executed and no receipt may cite this run.",
+  "tool": "scripts/verify_starter_package.py \u00b7 evaluate_assembly"
+}

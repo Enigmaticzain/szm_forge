@@ -38,6 +38,40 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  security-gate:
+    name: Security gate (release)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    # Read-only: the release gate must never hold write credentials. The same
+    # checks run on every pull request via .github/workflows/security-gate.yml.
+    permissions:
+      contents: read
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # actions/checkout v4 (SHA-pinned)
+        with:
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /*
+            !/codes/
+
+      - name: Set up Python
+        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065  # actions/setup-python v5 (SHA-pinned)
+        with:
+          python-version: '3.12'
+
+      - name: Install the workflow parser only
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install 'pyyaml==6.0.2'
+
+      - name: Repository security policy
+        run: python3 scripts/security/security_check.py scan --fail-on error
+
+      - name: Security regression tests
+        run: python3 -m unittest discover -s tests/security -p 'test_*.py' -v
+
   build-full-app:
     name: Build Full App (Linux x86_64)
     runs-on: ubuntu-24.04
@@ -45,8 +79,9 @@ jobs:
 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # actions/checkout v4 (SHA-pinned)
         with:
+          persist-credentials: false  # least privilege: CI never pushes
           ref: ${{ inputs.ref || github.ref }}
           fetch-depth: ${{ inputs.merge_ref != '' && '0' || '1' }}
           submodules: false
@@ -88,9 +123,16 @@ jobs:
             libgtk-3-dev libwebkit2gtk-4.1-dev libcurl4-openssl-dev curl xvfb xauth
 
       - name: Set up Node.js 22
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020  # actions/setup-node v4 (SHA-pinned)
         with:
           node-version: "22"
+
+      - name: Pin reproducible build time from the commit (11B D4 / 11.022)
+        # build-identity.ts stamps buildTime into build-info.json and the
+        # bundle; without a pinned epoch the declared UI digest changes
+        # with the runner wall clock for byte-identical sources. The commit
+        # timestamp makes the digest reproducible from the revision.
+        run: echo "SOURCE_DATE_EPOCH=$(git log -1 --format=%ct)" >> "$GITHUB_ENV"
 
       - name: Build webui Dashboard into the build tree
         working-directory: webui
@@ -122,7 +164,7 @@ jobs:
           fi
 
       - name: Set up Python 3.12 & verify AI / CAD services
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065  # actions/setup-python v5 (SHA-pinned)
         with:
           python-version: "3.12"
       - name: Verify Python services and isolated CAD backends
@@ -256,7 +298,9 @@ jobs:
           ICON_PATH=AppDir/usr/share/icons/hicolor/256x256/apps/szm-forge.png
           convert "$ICON_SOURCE" -resize 256x256 -background none -gravity center -extent 256x256 "$ICON_PATH"
           test "$(identify -format '%wx%h' "$ICON_PATH")" = "256x256"
-          wget -q -O linuxdeploy-x86_64.AppImage https://github.com/linuxdeploy/linuxdeploy/releases/download/continuous/linuxdeploy-x86_64.AppImage
+          # Pinned release: update the tag and its SHA-256 together.
+          wget -q -O linuxdeploy-x86_64.AppImage https://github.com/linuxdeploy/linuxdeploy/releases/download/1-alpha-20251107-1/linuxdeploy-x86_64.AppImage
+          echo "c20cd71e3a4e3b80c3483cef793cda3f4e990aca14014d23c544ca3ce1270b4d  linuxdeploy-x86_64.AppImage" | sha256sum -c -
           chmod +x linuxdeploy-x86_64.AppImage
           export APPIMAGE_EXTRACT_AND_RUN=1 ARCH=x86_64
           ./linuxdeploy-x86_64.AppImage --appdir AppDir \
@@ -414,7 +458,7 @@ jobs:
 
       - name: Upload desktop resource benchmark
         if: always() && (github.event_name != 'workflow_dispatch' || (inputs.run_tests && inputs.build_appimage))
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02  # actions/upload-artifact v4 (SHA-pinned)
         with:
           name: szm-forge-resource-bench
           path: ${{ runner.temp }}/szm-forge-bench/
@@ -423,7 +467,7 @@ jobs:
 
       - name: Upload build artifacts
         id: package_upload
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02  # actions/upload-artifact v4 (SHA-pinned)
         with:
           name: szm-forge-linux-x86_64
           path: dist/*
@@ -480,33 +524,71 @@ jobs:
           bash scripts/smoke_downloaded_release.sh \
             "$RUNNER_TEMP/szm-download/szm-forge-linux-x86_64.tar.gz" "$(git rev-parse HEAD)"
 
+      - name: Seal release manifest and artefact inventory
+        run: |
+          set -euo pipefail
+          python3 scripts/security/release_integrity.py seal dist "$RUNNER_TEMP/szm-sealed" \
+            --build-id "$GITHUB_SHA" --commit "$(git rev-parse HEAD)"
+          python3 scripts/security/release_integrity.py verify dist "$RUNNER_TEMP/szm-sealed"
+
+      - name: Upload release manifest and inventory
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02  # actions/upload-artifact v4 (SHA-pinned)
+        with:
+          name: szm-release-manifest
+          path: ${{ runner.temp }}/szm-sealed/
+          retention-days: 30
+          if-no-files-found: error
+
       - name: Upload test and smoke diagnostics
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02  # actions/upload-artifact v4 (SHA-pinned)
         with:
           name: full-build-diagnostics
           path: |
             new ui/playwright-report/
             new ui/test-results/
             ${{ runner.temp }}/szm-forge-smoke.*/app.log
+            ${{ runner.temp }}/szm-forge-smoke.*/cad-sidecar.log
             ${{ runner.temp }}/szm-forge-smoke.*/playwright-results/
           if-no-files-found: ignore
 
   publish-release:
     name: Publish verified tag release
     if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
-    needs: build-full-app
+    needs: [build-full-app, security-gate]
     runs-on: ubuntu-24.04
+    # Protected environment: signing/release authority is separated from the
+    # untrusted build job. Protection rules (required reviewers, tag pattern,
+    # restrict to main) are owner-configured; see
+    # docs/security/ADMIN_SETUP_CHECKLIST.md.
+    environment:
+      name: release
+      url: https://github.com/${{ github.repository }}/releases
     permissions:
       contents: write
+      id-token: write
     steps:
       - name: Download verified build artifacts
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093  # actions/download-artifact v4 (SHA-pinned)
         with:
           name: szm-forge-linux-x86_64
           path: dist
-      - name: Create GitHub Release
-        uses: softprops/action-gh-release@v2
+      - name: Download release manifest and inventory
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093  # actions/download-artifact v4 (SHA-pinned)
         with:
-          files: dist/*
+          name: szm-release-manifest
+          path: sealed
+
+      - name: Verify published artefacts against the sealed manifest
+        run: |
+          set -euo pipefail
+          python3 scripts/security/release_integrity.py verify dist sealed
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65  # softprops/action-gh-release v2 (SHA-pinned)
+        with:
+          files: |
+            dist/*
+            sealed/artifact-manifest.json
+            sealed/artifact-inventory.json
           generate_release_notes: true

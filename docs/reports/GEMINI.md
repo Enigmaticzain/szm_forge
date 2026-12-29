@@ -1,7 +1,9 @@
+Follow the repository [AGENTS.md](../../AGENTS.md) first, including discovery, branch reuse and review. Use the [reporting guide](README.md) for handoffs. If the optional graph is unavailable, use the source inspection fallback in AGENTS.md.
+
 <!-- code-review-graph MCP tools -->
 ## MCP Tools: code-review-graph
 
-**IMPORTANT: This project has a knowledge graph. ALWAYS use the
+**IMPORTANT: This project has a knowledge graph. When available, use the
 code-review-graph MCP tools BEFORE using Grep/Glob/Read to explore
 the codebase.** The graph is faster, cheaper (fewer tokens), and gives
 you structural context (callers, dependents, test coverage) that file
@@ -15,7 +17,7 @@ scanning cannot.
 - **Finding relationships**: `query_graph` with callers_of/callees_of/imports_of/tests_for
 - **Architecture questions**: `get_architecture_overview` + `list_communities`
 
-Fall back to Grep/Glob/Read **only** when the graph doesn't cover what you need.
+Fall back to Grep/Glob/Read when the graph is unavailable or does not cover what you need.
 
 ### Key Tools
 

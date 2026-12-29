@@ -15,13 +15,28 @@ jobs:
         with:
           fetch-depth: 2
           persist-credentials: false
+          # codes/ is 4 GB of vendored references that this job never reads.
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /*
+            !/codes/
       - name: Unit tests
         run: python3 -B -m unittest scripts.test_repo_guard -v
       - name: Inspect exact candidate tree
         env:
+          PR_HEAD: ${{ github.event.pull_request.head.sha }}
           BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
         run: |
           set -euo pipefail
+          # On a PR, compare the synthetic merge to its actual base parent.
+          # The event's base SHA can predate unrelated changes on main.
+          if [[ "$GITHUB_EVENT_NAME" == pull_request ]]; then
+            if [[ "$(git rev-parse HEAD^2)" != "$PR_HEAD" || -z "$PR_HEAD" ]]; then
+              echo "::error::Expected the exact PR head as second parent"
+              exit 2
+            fi
+            BASE="$(git rev-parse HEAD^1)"
+          fi
           if [[ ! "$BASE" =~ ^[0-9a-f]{40}$ ]] || [[ "$BASE" == 0000000000000000000000000000000000000000 ]]; then
             echo "::error::Missing exact comparison base"
             exit 2

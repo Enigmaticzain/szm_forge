@@ -10,7 +10,30 @@
         "H7/g6 sliding",
         "H7/k6 transition",
         "H7/p6 press"
-      ]
+      ],
+      "citation": "ISO 286-1:2010 / ISO 286-2:2010",
+      "edition": "2010",
+      "author": "ISO",
+      "supplier": "ISO",
+      "upstream_url": "https://www.iso.org/standard/57973.html",
+      "revision": "ISO 286-1:2010",
+      "file_hash": null,
+      "content_imported": false,
+      "spdx_expression": null,
+      "terms": "ISO standards are copyrighted; citation only, no redistribution of standard text or tables.",
+      "attribution": "ISO 286-1:2010 / ISO 286-2:2010 (citation only)",
+      "allowed_uses": {
+        "local": "allowed",
+        "export": "allowed",
+        "redistribute": "denied",
+        "train": "unknown"
+      },
+      "review_state": "reviewed",
+      "license_evidence": "https://www.iso.org/standard/57973.html",
+      "approved_hash": null,
+      "dependencies": [],
+      "per_file_terms": {},
+      "note": "Citation only; no standard content imported. Citation alone never grants rights."
     },
     {
       "id": "STD-ISO1302",
@@ -20,27 +43,142 @@
         "Ra",
         "Rz",
         "Rmax"
-      ]
+      ],
+      "citation": "ISO 1302:2002",
+      "edition": "2002",
+      "author": "ISO",
+      "supplier": "ISO",
+      "upstream_url": "https://www.iso.org/standard/26447.html",
+      "revision": "ISO 1302:2002",
+      "file_hash": null,
+      "content_imported": false,
+      "spdx_expression": null,
+      "terms": "ISO standards are copyrighted; citation only, no redistribution of standard text or tables.",
+      "attribution": "ISO 1302:2002 (citation only)",
+      "allowed_uses": {
+        "local": "allowed",
+        "export": "allowed",
+        "redistribute": "denied",
+        "train": "unknown"
+      },
+      "review_state": "reviewed",
+      "license_evidence": "https://www.iso.org/standard/26447.html",
+      "approved_hash": null,
+      "dependencies": [],
+      "per_file_terms": {},
+      "note": "Citation only; no standard content imported. Citation alone never grants rights."
     },
     {
       "id": "STD-AGMA",
       "name": "AGMA Gear Standards",
-      "category": "Machine Elements"
+      "category": "Machine Elements",
+      "citation": "AGMA 2001-D04 / AGMA 908-B89",
+      "edition": "2004",
+      "author": "AGMA",
+      "supplier": "AGMA",
+      "upstream_url": "https://www.agma.org/",
+      "revision": "AGMA 2001-D04",
+      "file_hash": null,
+      "content_imported": false,
+      "spdx_expression": null,
+      "terms": "AGMA standards are copyrighted; citation only, no redistribution of standard text or tables.",
+      "attribution": "AGMA 2001-D04 (citation only)",
+      "allowed_uses": {
+        "local": "allowed",
+        "export": "allowed",
+        "redistribute": "denied",
+        "train": "unknown"
+      },
+      "review_state": "reviewed",
+      "license_evidence": "https://www.agma.org/",
+      "approved_hash": null,
+      "dependencies": [],
+      "per_file_terms": {},
+      "note": "Citation only; no standard content imported. Citation alone never grants rights."
     },
     {
       "id": "STD-ASME-BPV",
       "name": "ASME Boiler & Pressure Vessel Code",
-      "category": "Pressure Systems"
+      "category": "Pressure Systems",
+      "citation": "ASME BPVC Section VIII",
+      "edition": "2023",
+      "author": "ASME",
+      "supplier": "ASME",
+      "upstream_url": "https://www.asme.org/codes-standards/find-codes-standards/boiler-pressure-vessel-code",
+      "revision": "ASME BPVC 2023",
+      "file_hash": null,
+      "content_imported": false,
+      "spdx_expression": null,
+      "terms": "ASME codes are copyrighted; citation only, no redistribution of code text or tables.",
+      "attribution": "ASME BPVC Section VIII (citation only)",
+      "allowed_uses": {
+        "local": "allowed",
+        "export": "allowed",
+        "redistribute": "denied",
+        "train": "unknown"
+      },
+      "review_state": "reviewed",
+      "license_evidence": "https://www.asme.org/codes-standards/find-codes-standards/boiler-pressure-vessel-code",
+      "approved_hash": null,
+      "dependencies": [],
+      "per_file_terms": {},
+      "note": "Citation only; no standard content imported. Citation alone never grants rights."
     },
     {
       "id": "STD-ISO281",
       "name": "ISO 281 Bearing Life",
-      "category": "Machine Elements"
+      "category": "Machine Elements",
+      "citation": "ISO 281:2007",
+      "edition": "2007",
+      "author": "ISO",
+      "supplier": "ISO",
+      "upstream_url": "https://www.iso.org/standard/38102.html",
+      "revision": "ISO 281:2007",
+      "file_hash": null,
+      "content_imported": false,
+      "spdx_expression": null,
+      "terms": "ISO standards are copyrighted; citation only, no redistribution of standard text or tables.",
+      "attribution": "ISO 281:2007 (citation only)",
+      "allowed_uses": {
+        "local": "allowed",
+        "export": "allowed",
+        "redistribute": "denied",
+        "train": "unknown"
+      },
+      "review_state": "reviewed",
+      "license_evidence": "https://www.iso.org/standard/38102.html",
+      "approved_hash": null,
+      "dependencies": [],
+      "per_file_terms": {},
+      "note": "Citation only; no standard content imported. Citation alone never grants rights."
     },
     {
       "id": "STD-IEC61131",
       "name": "IEC 61131-3 PLC",
-      "category": "Automation"
+      "category": "Automation",
+      "citation": "IEC 61131-3:2013",
+      "edition": "2013",
+      "author": "IEC",
+      "supplier": "IEC",
+      "upstream_url": "https://webstore.iec.ch/en/publication/4552",
+      "revision": "IEC 61131-3:2013",
+      "file_hash": null,
+      "content_imported": false,
+      "spdx_expression": null,
+      "terms": "IEC standards are copyrighted; citation only, no redistribution of standard text or tables.",
+      "attribution": "IEC 61131-3:2013 (citation only)",
+      "allowed_uses": {
+        "local": "allowed",
+        "export": "allowed",
+        "redistribute": "denied",
+        "train": "unknown"
+      },
+      "review_state": "reviewed",
+      "license_evidence": "https://webstore.iec.ch/en/publication/4552",
+      "approved_hash": null,
+      "dependencies": [],
+      "per_file_terms": {},
+      "note": "Citation only; no standard content imported. Citation alone never grants rights."
     }
   ]
 }

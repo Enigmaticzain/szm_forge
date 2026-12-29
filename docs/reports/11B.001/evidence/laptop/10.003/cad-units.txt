@@ -1,0 +1,4 @@
+command: cd "new ui" && npx playwright test tests/e2e/cad-units-usd.spec.ts
+result: PASS 1/1
+observed: manual 100 mm and 10 mm widths, 200 mm separation, +150 mm stored as +0.150 m, fresh-browser save/reopen and USD export all completed
+evidence: new ui/test-results/cad-units-usd-preserves-ma-31d21--save-reopen-and-USD-export-chromium/assignment-003-browser.usda

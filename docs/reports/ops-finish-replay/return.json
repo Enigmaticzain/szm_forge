@@ -1,0 +1,54 @@
+{
+  "task": "ops-finish-replay",
+  "status": "ready",
+  "base": "b0167bd74efd5bb6f5355da0f3859b9585ab0fbc",
+  "tested": "1f3a463563dc208f255b4f8b6104e5536aa3ed9a",
+  "owner": "Independent replay / finish-tooling agent (Arena session arena/b179f315-szm-forge)",
+  "summary": "Fix the merged-PR dead end behind the blocked 16.002 dispatch (screenshot: PR #191 finish.py REVIEW with no possible remedy). finish.py now accepts a validated shared-login replay for an already merged PR (--replay without --integrate) and a record published on main at docs/reports/<task>/review.json via a linked ops PR; merged-branch guidance routes unfinished returns to a linked follow-up instead of impossible CHECK wording, and merge-commit CI is authoritative for the merged tree. returns.coverage now normalises criterion symbols (x/<= for ×/≤). This PR publishes my own independent replays: 13.001/PR #191 (pytest 43+26 passed, C++ 41 checks 0 failures, vitest 42 passed, future-revision negative control rejected naming the occurrence) and 21.001/PR #223 (pytest 26 passed/51 subtests, vitest 16 passed, pitch-0.8 no-substitution control). Both verified live DONE with the new code before publishing.",
+  "skills": "szm-feature-reconstruction applied to the finish/dispatch callers: traced finish.follow merged branch, approval(), report()/coverage() in returns.py, dispatch snapshot/next_work and plan.py published-return shortcut to find why REVIEW was permanent (merge commit immutable, shared-login approval impossible, --replay gated on --integrate, head required-return not rerunnable, coverage exact-string on ×/≤). refactor-safely: kept pre-merge gate unchanged; post-merge records go through the same validate_independent_record and are read only from main.",
+  "sources_and_rights": "No third-party code or payloads. Reused pinned repo implementations: scripts/finish.py replay_record/approval, scripts/returns.py validate_independent_record/coverage, docs/reports/README.md shared-login procedure. Replay test suites are the tasks' own tests at their PR heads (13.001 family/document/C++ suites; 21.001 catalogue suites).",
+  "decisions": "1) Post-merge replay is read from main (docs/reports/<task>/review.json) or supplied via --replay FILE; never from a PR branch, never inferred. 2) Merge-commit CI (BASE_CHECKS+FULL on the exact merged tree) is authoritative post-merge; PR-head required-return is a pre-merge submission check whose underlying return is revalidated at the merge commit and on main. 3) Coverage normalisation is limited to symbol/whitespace equivalence (×->x, ≤-><=, dashes, quotes, NFKC); different wording still fails (tested). 4) 14.002/17.001 (merged with working returns) are deliberately not completed here: their B-batch integrators own the follow-up; finish now routes them correctly instead of CHECK. Batch-11 workers carried by verified 11B remain VERIFY_MAIN for absent merge-commit CI and are not auto-blessed.",
+  "defects": "None observed in changed scope. Failed attempts during replay setup only: missing pytest/numpy/shapely in the sandbox venv (installed pytest, fastapi, numpy, shapely, trimesh, manifold3d; CadQuery/OCP not needed by either replay suite) and an initially missing unicodedata import caught by scripts/test_returns.py (fixed, rerun green).",
+  "remaining": "Independent review of THIS PR by an agent other than its author is still required before integration (finish.py on this PR; ops tasks integrate via a maintainer). After this PR merges: finish.py 191 and 223 should report DONE from the published review.json without --replay. 217 (14.002) and 224 (17.001) remain REPAIR until their owners/integrators complete the returns via linked follow-up PRs and publish replays; batch 13+ dispatcher progression still requires 13.002/13.003 completion and the 13B integration, so 16.002 is not issued by this PR alone.",
+  "next_owner": "Independent reviewer (distinct from this author) replays this head, then a delegated integrator merges; afterwards the 13B integrator uses finish.py 191/223 DONE as worker evidence.",
+  "resume": "git checkout arena/b179f315-szm-forge && python3 -B scripts/finish.py 191 --replay docs/reports/13.001/review.json && python3 -B scripts/finish.py 223 --replay docs/reports/21.001/review.json && /path/to/venv/bin/python -B -m unittest scripts.test_dispatch scripts.test_finish scripts.test_returns scripts.test_plan scripts.test_set_cycle scripts.test_forge_dev scripts.test_agent_handoff scripts.test_claims scripts.test_health_dashboard scripts.test_ci_coverage scripts.test_repository_governance_check",
+  "rollback": "git revert the code commit (1f3a46356) and the return commit; published review.json records become inert (older finish.py ignores them) and coverage returns to exact matching. No schema or data migration: reverting returns.py/finish.py restores prior behaviour exactly.",
+  "checks": [
+    {
+      "command": "python3 -B -m unittest scripts.test_dispatch scripts.test_finish scripts.test_returns scripts.test_plan scripts.test_set_cycle scripts.test_forge_dev scripts.test_agent_handoff scripts.test_claims scripts.test_health_dashboard scripts.test_ci_coverage scripts.test_repository_governance_check",
+      "expected": "Existing tooling suite passes, including new post-merge replay, coverage-normalisation and merged-routing tests",
+      "observed": "Ran 120 tests in 28.8s, OK (sandbox venv python with pytest installed)",
+      "result": "pass"
+    },
+    {
+      "command": "clean worktree at f546fbdd (13.001 PR head): pytest family/migration/persistence + recovery/result-validity; g++ C++ family suite; vitest familyOccurrence+projectPersistence",
+      "expected": "Author's 13.001 claims reproduce independently: cross-language content keys, propagation/detach, migration undo",
+      "observed": "43 passed + 26 passed (5 subtests); C++ 41 checks 0 failures; vitest 42 passed; content keys fk1-90d37695a73b19ed and fk1-786b53ee1ff607f7 reproduced",
+      "result": "pass"
+    },
+    {
+      "command": "python3 -B scripts/finish.py 191 --replay <13.001 record> (new code, live GitHub)",
+      "expected": "DONE for the PR in the screenshot, previously permanent REVIEW",
+      "observed": "DONE · 13.001 PR #191 verified on main at 4b12002cac1ae90b4ac749099442df04b650744c, exit 0",
+      "result": "pass"
+    },
+    {
+      "command": "clean worktree at 5e6196ef (21.001 PR head): pytest tests/test_catalogue_index.py tests/test_cad_catalog_contract.py; vitest partCatalogue+PartCatalogue",
+      "expected": "21.001 catalogue claims reproduce: M8x1.25 filtering, pagination, contract sweep",
+      "observed": "26 passed, 51 subtests; vitest 16 passed. finish.py 223 --replay <21.001 record> = DONE at merge 87d74bdf (previously CHECK on [C2][C3] symbols, then head required-return)",
+      "result": "pass"
+    },
+    {
+      "command": "negative: coverage with paraphrased different criterion text; finish --replay with reviewer == return owner",
+      "expected": "Both are refused: normalisation must not weaken wording or self-approval checks",
+      "observed": "coverage raised ValueError naming [C2] (unit test); supplied replay with reviewer=owner raised ValueError (unit test); live future-revision and pitch-0.8 controls rejected as recorded in review.json files",
+      "result": "pass"
+    },
+    {
+      "command": "python3 -B scripts/finish.py 217 and 224 (new code, live GitHub)",
+      "expected": "Merged-with-working-return PRs route to a linked follow-up, not CHECK/crash wording",
+      "observed": "REPAIR for both, message directs to linked follow-up PR / linked ops PR and forbids editing the merged PR",
+      "result": "pass"
+    }
+  ]
+}

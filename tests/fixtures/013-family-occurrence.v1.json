@@ -1,0 +1,168 @@
+{
+  "codecVersion": 1,
+  "worldFrame": "world",
+  "defaultUnit": "mm",
+  "families": [
+    {
+      "familyId": "FST-ISO4017-M8x30",
+      "definitionRevision": 2,
+      "name": "Hexagon head screw M8x30 (ISO 4017:2022)",
+      "source": {
+        "kind": "mechanical-library",
+        "libraryId": "FST-ISO4017-M8x30",
+        "libraryRevision": "2026-12-07"
+      },
+      "sourceUnit": "mm",
+      "parameters": {
+        "nominal_diameter": {
+          "value": 8,
+          "unit": "mm"
+        },
+        "pitch": {
+          "value": 1.25,
+          "unit": "mm"
+        },
+        "length": {
+          "value": 30,
+          "unit": "mm"
+        },
+        "head_height_k": {
+          "value": 5.3,
+          "unit": "mm"
+        },
+        "head_across_flats_s": {
+          "value": 13,
+          "unit": "mm"
+        }
+      },
+      "material": {
+        "materialId": null,
+        "revision": 1
+      },
+      "contentKey": "fk1-90d37695a73b19ed"
+    },
+    {
+      "familyId": "RECIPE-MOUNTING-PLATE",
+      "definitionRevision": 1,
+      "name": "Mounting plate 120x60x10 (editable recipe)",
+      "source": {
+        "kind": "editable-recipe",
+        "recipeId": "plate.v1",
+        "recipeDigest": "fnv1a64:6a1f9c0d2b7e4358"
+      },
+      "sourceUnit": "mm",
+      "parameters": {
+        "length": {
+          "value": 120,
+          "unit": "mm"
+        },
+        "width": {
+          "value": 60,
+          "unit": "mm"
+        },
+        "thickness": {
+          "value": 0.01,
+          "unit": "m"
+        }
+      },
+      "material": {
+        "materialId": "m1",
+        "revision": 3,
+        "densityKgM3": 7870
+      },
+      "recipe": {
+        "kind": "mounting-plate",
+        "parameters": {
+          "length": {
+            "value": 120,
+            "unit": "mm"
+          },
+          "width": {
+            "value": 60,
+            "unit": "mm"
+          },
+          "thickness": {
+            "value": 0.01,
+            "unit": "m"
+          }
+        },
+        "options": {
+          "hole_pattern": "4x-through"
+        }
+      },
+      "contentKey": "fk1-786b53ee1ff607f7"
+    }
+  ],
+  "occurrences": [
+    {
+      "occurrenceId": "8f14e45f-ceaa-4c5c-9a1d-2f8e5b1c7a10",
+      "familyId": "FST-ISO4017-M8x30",
+      "definitionRevision": 2,
+      "name": "Bolt left",
+      "revision": 1,
+      "transform": {
+        "frame": "world",
+        "unit": "mm",
+        "translation": {
+          "x": 20,
+          "y": 0,
+          "z": 0
+        }
+      },
+      "overrides": {}
+    },
+    {
+      "occurrenceId": "1b4e28ba-2fa1-4f2b-9a5b-6f0e3b7d9c21",
+      "familyId": "FST-ISO4017-M8x30",
+      "definitionRevision": 2,
+      "name": "Bolt right",
+      "revision": 3,
+      "transform": {
+        "frame": "world",
+        "unit": "mm",
+        "translation": {
+          "x": 140,
+          "y": 0,
+          "z": 0
+        },
+        "rotation": {
+          "axis": {
+            "x": 0,
+            "y": 0,
+            "z": 1
+          },
+          "angleDeg": 90
+        }
+      },
+      "overrides": {
+        "material": {
+          "materialId": "m-steel-109",
+          "densityKgM3": 7850
+        },
+        "parameters": {
+          "length": {
+            "value": 40,
+            "unit": "mm"
+          }
+        }
+      }
+    },
+    {
+      "occurrenceId": "7c9e6679-7425-40de-944b-e07fc1f90ae7",
+      "familyId": "RECIPE-MOUNTING-PLATE",
+      "definitionRevision": 1,
+      "name": "Mounting plate instance",
+      "revision": 2,
+      "transform": {
+        "frame": "world",
+        "unit": "mm",
+        "translation": {
+          "x": 0,
+          "y": 0,
+          "z": 12
+        }
+      },
+      "overrides": {}
+    }
+  ]
+}

@@ -1,0 +1,63 @@
+## python3 -B scripts/plan.py --context 12B.001
+{
+  "task": "12B.001",
+  "set": "12B",
+  "title": "Integrate execution batch 12, test the combined changes and prepare the next batch",
+  "owner": "Integration lead",
+  "product_sha": null,
+  "approved_product_sha": "999b7a9db195b078de492828cf5419fbb72f895f",
+  "replay_only": false,
+  "package_source_sha": null,
+  "brief": "agent_plans/sets/12B/12B.001.md",
+  "scope": [
+    "docs/reports/12B.001/"
+  ],
+  "inputs": [
+    "12.001",
+    "12.002",
+    "12.003",
+    "12.004",
+    "12.005"
+  ],
+  "rules": "AGENTS.md",
+  "where": "Perform with AI on your laptop",
+  "report_path": "docs/reports/12B.001/",
+  "checkpoint": "docs/reports/12B.001/return.json",
+  "next": "python3 -B scripts/plan.py --prompt 12B.001",
+  "note": "Check the current return matrix before integration. Preserve the owner record."
+}
+
+## python3 -B scripts/plan.py --context 12.002 (worker context: preview only)
+{
+  "checkpoint": "docs/reports/12.002/return.json",
+  "package_source_sha": null,
+  "overlaps": [],
+  "task": "12.002",
+  "set": 12,
+  "source_set": 12,
+  "title": "Record redistribution rights for each part source",
+  "owner": "Library data engineer",
+  "where": "Repository agent",
+  "product_sha": null,
+  "approved_product_sha": "999b7a9db195b078de492828cf5419fbb72f895f",
+  "replay_only": false,
+  "brief": "agent_plans/sets/12/12.002.md",
+  "scope": [
+    "cad_service/standard_parts.py",
+    "data/knowledge/standards.json",
+    "cad_service/main.py"
+  ],
+  "inputs": [
+    "11.001",
+    "11.002"
+  ],
+  "rules": "AGENTS.md",
+  "report_path": "docs/reports/12.002/",
+  "next": "python3 -B scripts/plan.py --prompt 12.002",
+  "note": "PREVIEW ONLY. Run --next to continue the current batch. The 11B integrator issues the next working revision through the normal reviewed PR."
+}
+
+## python3 -B scripts/plan.py --next (first 3 lines: the dispatcher still routes to batch 11)
+11.001 · Check for local edits and continue this assignment. Preserve local edits and the existing PR. Read the prior return as history. Replace obsolete waiting instructions with the current brief. Continue the assigned checks. For missing hardware or provider access, finish independent checks and record only the remaining cases for the integrator. Never request a missing signoff file from the user.
+Work only on SZM Forge 11.001 in execution batch 11 (legacy source group 11). Do not start a later batch concurrently.
+Start now on the issued development source 6515c4fb1ff9a105d3aaec0c0aec6fb7a806c4bd. The packaged build was made from b820db30d80e690c9a2c93386ebfff835a00dc05. The runtime files match. Continue any existing checkpoint. The unfinished 10B review travels with this work. Never wait for a separate receipt.

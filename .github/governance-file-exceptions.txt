@@ -1,0 +1,14 @@
+# Governance large-file exceptions — one repository-relative path prefix per line.
+# A path listed here is exempt from the >5 MiB warning / >10 MiB failure gate in
+# .github/workflows/repository-governance.yml (scripts/repository_governance_check.py).
+#
+# Every NEW entry must, in the same pull request:
+#   1. carry a justification (minimum 20 characters after "  # ") stating why the
+#      file must live in git and why Git LFS or external storage does not work;
+#   2. obtain maintainer review — a maintainer CODEOWNER approval or the
+#      `maintainer-approved` label applied by a maintainer. The check FAILS
+#      without it, so a PR cannot silently exempt its own large files;
+#   3. be visible: exception use is reported as a warning naming the path and
+#      its justification on every run.
+# Format: path/prefix  # justification (use two spaces before #).
+# There are currently NO active exceptions.

@@ -1,0 +1,45 @@
+ROOT /home/user/szm_forge
+MODULE /home/user/szm_forge/ai_service/assets/permissions.py
+PATCHED no
+PASS A fixture digest owned_model.usda :: manifest=3d2c6d310c8569e1e9c82794a95d486e4d9e3438cdad73e3eef614101dbe54bc actual=3d2c6d310c8569e1e9c82794a95d486e4d9e3438cdad73e3eef614101dbe54bc
+PASS A fixture digest owned_texture.txt :: manifest=0b6f7013b1dcfafc1121aaa112e75ab93445ecbcf54872556291617eb6f76568 actual=0b6f7013b1dcfafc1121aaa112e75ab93445ecbcf54872556291617eb6f76568
+PASS A fixture digest unknown_texture.txt :: manifest=527ddbfb536fbe486b217e0a58f955162c37d029dde8d6fe3d2a638cc6f8b136 actual=527ddbfb536fbe486b217e0a58f955162c37d029dde8d6fe3d2a638cc6f8b136
+PASS B blocked_unknown view :: bundleable=False effective=unknown
+PASS B blocked_unknown modify :: bundleable=False effective=unknown
+PASS B blocked_unknown export :: bundleable=False effective=unknown
+PASS B blocked_unknown redistribute :: bundleable=False effective=unknown
+PASS B blocked_unknown train :: bundleable=False effective=unknown
+PASS B unknown reference retained :: references=['unknown_texture.txt']
+PASS B reason names dependency source :: reasons=[('export', 'dependency', 'unknown_texture.txt')]
+PASS C approved_owned view :: bundleable=True effective=allowed
+PASS C approved_owned modify :: bundleable=True effective=allowed
+PASS C approved_owned export :: bundleable=True effective=allowed
+PASS C approved_owned redistribute :: bundleable=True effective=allowed
+PASS D replacement flips export/redistribution decisions
+PASS D replacement updates notices :: blocked_notices=["export: dependency at 'unknown_texture.txt' is unknown", 'export: effective is unknown (cannot proceed)', "modify: dependency at 'unknown_texture.txt' is unknown", 'modify: effective is unknown (cannot proceed)', "redistribute: dependency at 'unknown_texture.txt' is unknown", 'redistribute: effective is unknown (cannot proceed)', "train: dependency at 'unknown_texture.txt' is unknown", 'train: effective is unknown (cannot proceed)', "view: dependency at 'unknown_texture.txt' is unknown", 'view: effective is unknown (cannot proceed)']
+PASS D replacement updates references
+PASS D notice bundle deterministic
+PASS E negative control naive model-only check catches defect :: naive_model_only=allowed dependency_aware_bundleable=False
+PASS F registry/model rights distinguished :: effective={'view': 'allowed', 'modify': 'allowed', 'export': 'allowed', 'redistribute': 'denied', 'train': 'unknown'}
+PASS F per-action bundling differs
+PASS G provider_packaging parsed as synthetic offline record :: package=consumable_bearing_ball_a01 revision=653d91e182011f357cf1644013cc94ddf194d349 rights={'export': 'unknown', 'modify': 'denied', 'redistribute': 'denied', 'train': 'unknown', 'view': 'allowed'}
+PASS G provider dependency digest is the synthetic zero placeholder (no real payload claimed)
+PASS H unchanged root cache valid :: reason=cached approval matches asset identity and content hash
+PASS H tampered root bytes invalidate cache :: valid=False reason=hash mismatch: actual content hash does not match cached approval
+PASS H changed root sha invalidates cache :: valid=False reason=hash mismatch: cached approval sha256 does not match asset sha256
+DEPS approved=['owned_texture.txt'] blocked=['unknown_texture.txt']
+PASS I1 dep bytes changed + digest recomputed: export/redistribute follow (allowed) rights :: old=0b6f7013b1dcfafc1121aaa112e75ab93445ecbcf54872556291617eb6f76568 new=48b447495d067d2aae7b5e5294d775fd549c699db8f42d4a79ac236d67360984 export=True redistribute=True
+DEFECT I1 dep-only digest change invalidates cached approval :: valid=True reason=cached approval matches asset identity and content hash
+PASS I2 nested unknown dependency blocks export/redistribute, reference retained :: export=unknown/False redistribute=unknown/False references=['owned_texture.txt', 'unknown_texture.txt']
+DEFECT I2 added nested dependency invalidates cached approval :: valid=True reason=cached approval matches asset identity and content hash
+PASS I3 replacement with unknown texture blocks export/redistribute :: export=unknown/False redistribute=unknown/False
+DEFECT I3 replaced dependency invalidates cached approval :: valid=True reason=cached approval matches asset identity and content hash
+OBSERVATION I4 stale manifest digest: verify_content_hash(mutated_bytes)=False evaluate_bundle alone (no bytes supplied) bundleable=True evaluate_bundle is a manifest evaluator; byte checking is verify_content_hash/check_cached_approval(actual_bytes)
+PASS J cache record reopened in fresh process gives same verdict :: child=['CHILD valid=true reason=cached approval matches asset identity and content hash'] parent_valid=True
+PASS K missing dependency rights stay unknown
+PASS K invalid rights value coerced to unknown, never allowed :: effective=unknown
+OBSERVATION K2 malformed dependency sha256: diagnostics=["invalid sha256 for dependency 'owned_texture.txt': 'REPLACE_WITH_64_LOWERCASE_HEX'"] effective_export=allowed bundleable=True (diagnostic recorded; rights-based decision unchanged)
+PASS L invalid action rejected :: ValueError: unknown action 'delete'; expected one of ('view', 'modify', 'export', 'redistribute', 'train')
+PASS L malformed packaging rejected :: ValueError: packaging manifest is not valid JSON: Expecting value: line 1 column 1 (char 0)
+PASS L last good approved fixture still bundles after rejected inputs
+SUMMARY pass=35 fail=0 defect=3 total=38

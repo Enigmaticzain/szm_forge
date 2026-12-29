@@ -1,0 +1,54 @@
+{
+  "task": "21.001",
+  "status": "ready",
+  "base": "46b2c62d51a19dc8f685f383682791225db6dc41",
+  "tested": "e6bb6a476f15b7e904878ed534ac54084c1fdc72",
+  "owner": "Library UI engineer (Arena agent, batch 15)",
+  "summary": "Offline searchable part catalogue. The CAD service builds a local SQLite FTS5 index over flat variant records generated from the same dimension tables the builder reads (catalogue_variants() in cad_service/standard_parts.py), with a LIKE-scan fallback when FTS5 is absent. New-UI PartCatalogue picker queries the index offline and inserts the exact chosen recipe through the existing /cad/standard-part editor. Exact pitch filtering (no silent substitution; FindClosest-style suggestions), deterministic bm25 ranking, revision/coverage/source in the detail panel, paginated results, and a 10,000-variant synthetic fixture benchmark. F08 catalogue-to-build contract regression preserved.",
+  "skills": "szm-feature-reconstruction + explore-codebase: traced the live caller (/cad/standard-parts in cad_service/main.py), the data owner (CATALOG dimension tables in cad_service/standard_parts.py), and the existing tests (tests/test_cad_catalog_contract.py, the F08 guard). Reused the existing /cad/standard-part insertion path verbatim and the existing browser guard standardPartsCatalog.ts. No disconnected implementation was bypassed.",
+  "sources_and_rights": "SQLite FTS5 (fts5FilterMethod/bm25), public domain — used as the cold-index + warm-query engine with a LIKE fallback. FreeCAD_FastenersWB FindClosest (ScrewMaker.py @ 101c030a2d86cd9481f981e7efb92a7313135356, LGPL-2.1) — reused as an explicit suggestion only, never a silent substitution; no FastenersWB code or CSV data imported (FASTENERSWB_TRACE records the trace for provenance only). thread_diameter_pitch from standard_parts.py is the builder's own parser, reused so the index and builder agree on diameter/pitch.",
+  "decisions": "Scope deviation (documented for the integrator): the plan names new ui/src/components/MaterialLibrary.tsx, but that file is the materials browser owned by 13.002 with its own test; repurposing it would break materials. The offline parts catalogue is therefore a new component new ui/src/components/PartCatalogue.tsx + pure module new ui/src/offline/partCatalogue.ts, wired as a new PARTS CATALOGUE tab in KnowledgeWorkspace.tsx; MaterialLibrary.tsx is untouched. The offline index is in-memory and rebuilt on demand (~0.2 s for the real catalogue); file persistence is out of scope. Material filtering indexes the fastener property class where the part catalogue carries one; materials themselves remain in the separate materials library.",
+  "defects": "None observed. The pre-existing F08 (hex-bolt menu offered a size the builder rejected) remains closed: GET /cad/catalog-contract still reports status=pass with 0 failures, and the offline index only advertises variants the contract sweep confirms buildable.",
+  "remaining": "In-memory index is not persisted across process restarts (rebuilds in ~0.2 s on demand). The offline seed is a thin fallback subset, not a second size table. Material filtering covers fastener grades only; the materials library (13.002) is separate and not duplicated.",
+  "next_owner": "Batch 15 integrator (15B) — apply the reviewed diff, replay the combined checks, and verify the merge on main.",
+  "resume": "cd /home/user/szm_forge && git fetch --no-tags origin main && git show FETCH_HEAD:scripts/resume.sh | bash -s -- 21.001  (branch arena/a5828e46-szm-forge, tested e6bb6a476f15b7e904878ed534ac54084c1fdc72)",
+  "rollback": "Revert commit e6bb6a476f15b7e904878ed534ac54084c1fdc72 (and the return commit) to return to base 46b2c62d51a19dc8f685f383682791225db6dc41. No schema or data migration was introduced; the new endpoints are additive.",
+  "checks": [
+    {
+      "command": ".venv-cad/bin/python -B -m pytest tests/test_catalogue_index.py -q",
+      "expected": "[C1] Query offline by alias, unit and size. Check deterministic ranking, no silent substitution, source links and save/reopen of one inserted occurrence. Exercise fallback without FTS5.",
+      "observed": "13/13 passed. Aliases (socket head cap screw -> shcs), unit (mm) and size (6204) queries work offline. Ranking is deterministic (same ids across repeat calls). No silent substitution: query pitch 0.8 returns 0 rows + explicit same-diameter suggestions, never a substituted M8. Detail payload carries revision/coverage/source_url. Save/reopen: M8 hex_bolt built, wrapped in an assembly occurrence, saved via POST /cad/documents and reopened via GET with the occurrence intact (size M8, length 40). FTS5 fallback: engine='like', M8 x 1.25 still excludes M8x1, ranking deterministic.",
+      "result": "pass"
+    },
+    {
+      "command": ".venv-cad/bin/python -B -m pytest tests/test_catalogue_index.py::OfflineCatalogueIndexTests::test_m8_x_1_25_filters_out_same_diameter_fine_pitch tests/test_catalogue_index.py::OfflineCatalogueIndexTests::test_selected_m8_variant_inserts_offline -q",
+      "expected": "[C2] A query for M8 x 1.25 filters out a same-diameter fine-pitch record, and its selected variant can be inserted offline.",
+      "observed": "Query 'M8 x 1.25' returns 6 variants (washer, set_screw, hex_nut, shcs, threaded_rod, hex_bolt), all diameter 8.0 / pitch 1.25; the M8x1 (pitch 1.0) record is absent. The selected Fasteners.hex_bolt.size=M8 variant inserts offline via POST /cad/standard-part -> HTTP 200, status success, computed pitch 1.25, head_standard ISO 4017 / DIN 933 (s=13.0, k=5.3), mesh watertight.",
+      "result": "pass"
+    },
+    {
+      "command": ".venv-cad/bin/python -B -m pytest tests/test_catalogue_index.py::OfflineCatalogueIndexTests::test_fixture_pagination_and_warm_p95 -q",
+      "expected": "[C3] For the synthetic 10,000-record fixture, cap visible rows at the chosen page size; proposed warm p95 target <=250 ms over 100 queries, measured on recorded hardware.",
+      "observed": "10,000-record synthetic fixture (seed 21001). page_size 25 returns exactly 25 rows; page 2 is a disjoint slice. 100 warm queries on Linux-6.1.158+-x86_64-with-glibc2.36 / CPython 3.11.2: cold index 203.8 ms; p50 21.7 ms, p95 71.1 ms, min 3.8 ms, max 100.7 ms. p95 71.1 ms <= 250 ms target (3.5x margin).",
+      "result": "pass"
+    },
+    {
+      "command": ".venv-cad/bin/python -B -m pytest tests/test_catalogue_index.py::OfflineCatalogueIndexTests::test_missing_pitch_returns_suggestions_not_a_substitute tests/test_catalogue_index.py::OfflineCatalogueIndexTests::test_like_fallback_without_fts5 -q",
+      "expected": "[negative] Reject a deliberately invalid case and retain the last good state or result",
+      "observed": "Negative control 1: query with pitch 0.8 (no such M8 pitch) -> 0 results, no substituted M8 row, explicit suggestions of same-diameter (Ø8) alternatives. Negative control 2: FTS5 forced unavailable -> engine='like', the M8 x 1.25 filter still excludes M8x1, and ranking stays deterministic. Last good state retained (real catalogue index rebuilt after the fallback test).",
+      "result": "pass"
+    },
+    {
+      "command": ".venv-cad/bin/python -B -m pytest tests/test_catalogue_index.py tests/test_cad_catalog_contract.py -q",
+      "expected": "Regression: F08 catalogue-to-build contract still passes; no regression to the existing suite.",
+      "observed": "26 passed, 51 subtests passed. GET /cad/catalog-contract reports status=pass, failures=0, all matrix rows build. The offline index only advertises variants the contract sweep confirms buildable.",
+      "result": "pass"
+    },
+    {
+      "command": "cd \"new ui\" && npx vitest run --pool=forks --maxWorkers=1 --no-file-parallelism src/offline/partCatalogue.test.ts src/components/PartCatalogue.test.tsx",
+      "expected": "New-UI picker: render, search, filter, paginate, insert, offline fallback all verified.",
+      "observed": "16/16 passed (12 pure-logic + 4 component). Search lists buildable variants via the FTS5 engine; detail panel shows revision/coverage/source link + exact recipe; Insert posts the exact recipe to /api/cad/standard-part; service-unreachable falls back to the offline seed and still surfaces M8 variants.",
+      "result": "pass"
+    }
+  ]
+}
