@@ -60,6 +60,8 @@ python3 -B scripts/plan.py --prompt N.XXX
 
 ## Find the right place to work
 
+**Route before searching.** Use `python3 -B scripts/repo_nav.py --list`, then `python3 -B scripts/repo_nav.py --area AREA --query SYMBOL` in the product checkout. It reports the exact revision, current entry points and at most 20 matching paths by default. Start with these; expand only along imports, callers and nearest tests. For GitHub-only agents use the scoped paths in the map. Never recursively enumerate the repository as a default discovery step.
+
 Follow the [repository map](docs/development/REPOSITORY_MAP.md) and [architecture contract](docs/engineering/ARCHITECTURE_CONTRACT.md). Trace one action from the running application through its command, authoritative state, calculation, display and saved record. Find the nearest test.
 
 | Area | Inspect first |

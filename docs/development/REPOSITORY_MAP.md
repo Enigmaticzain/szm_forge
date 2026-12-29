@@ -21,6 +21,22 @@ Use [the single plan](../../agent_plans/README.md) on main for assignments. Its 
 
 These are entry points, not proof of a single canonical project authority across all shells. Verify imports, call sites and runtime before changing contracts.
 
+## Fast code navigation (no graph or paid service required)
+
+Choose the subsystem first. From the target product checkout:
+
+```sh
+python3 -B scripts/repo_nav.py --list
+python3 -B scripts/repo_nav.py --area cad
+python3 -B scripts/repo_nav.py --area physics --query thermal --limit 15
+```
+
+The JSON response names the immutable commit, verified entry points, missing paths (important on older revisions), and a bounded list of matching tracked text files. `--ref COMMIT` selects a locally available product revision; it does not switch branches or read dirty edits. On partial clones Git may fetch requested objects. If the tool is in a separate control checkout, run its absolute script path from the product worktree. The tool searches literal text (case-insensitive) and does not produce a call graph or prove that matches are active. Generated output, vendor directories and fixtures are excluded from searches; open a known fixture directly if required. If no match is found, try a second area or a more precise term, not a full-repository fallback.
+
+Read only the relevant entry point and its imports/callers and nearest tests. For a GitHub-only agent, use the same table and scoped directory listings at the issued SHA; never request a recursive tree or thousands of files. Prefer `git grep -n -F -e SYMBOL SHA -- 'specific/path'` for line-level inspection. Check the optional graph's revision before trusting it. Do not index or load `codes/`, external snapshots, archives, generated builds, assets or report histories by default; enter them only for a specific, traced dependency. The Dec 26 governance audit recorded over 182,000 files in `codes/` alone.
+
+In a new lightweight worktree, narrow checkout to only needed product paths if supported by the task and Git client; preserve all tracked source, history and existing worktrees. Never remove third-party paths from Git merely to speed up navigation. Follow the current map and actual build dependencies if scope expands.
+
 ## Fast task discovery
 
 `python3 -B scripts/plan.py --context N.XXX` prints the selected assignment’s working SHA, approved baseline, scope, inputs and brief path as JSON. Every set is available. Use `--set N` for a complete batch and run one batch at a time. Use the same `--base FULL_HANDOFF_SHA` across agents when working from a newer combined handoff. Run `--prompt N.XXX` for the actual implementation requirements. Search within the listed scope first (for example `git grep -n -F 'symbol' -- 'new ui/src/offline'` in the issued product worktree). Follow imports/call sites only as needed; do not scan the entire repository by default.

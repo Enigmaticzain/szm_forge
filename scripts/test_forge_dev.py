@@ -7,6 +7,7 @@ import unittest
 from unittest.mock import patch
 
 from scripts import forge_dev
+from scripts.test_repo_nav import RepoNavigationTests  # Run navigation regressions in existing developer-tooling CI.
 
 
 class ForgeDevTests(unittest.TestCase):
