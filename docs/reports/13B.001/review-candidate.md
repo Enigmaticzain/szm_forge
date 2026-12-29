@@ -10,7 +10,7 @@ The [second independent review](https://github.com/Enigmaticzain/szm_forge/pull/
 
 ## Independent checks for the data integrity repair
 
-The audited head was `0694217bbef534ad255565e99a968381119d3de2`. Its [return](evidence/return-0694217b.json) preserves earlier results and limitations. The current implementation and its tests end at `4992029f06c288a63c57dedd419d7e44ec690817`. Read the current `tested` and submitted SHA separately. The integration lead owns these repairs. This checklist supplies reproduction instructions for a different reviewer on the submitted head.
+The audited head was `0694217bbef534ad255565e99a968381119d3de2`. Its [return](evidence/return-0694217b.json) preserves earlier results and limitations. The current implementation and its tests end at `0c7e77e8a5bdea3b06a38737d535f88fbd1e072f`. Read the current `tested` and submitted SHA separately. The integration lead owns these repairs. This checklist supplies reproduction instructions for a different reviewer on the submitted head.
 
 ### Findings on the audited candidate
 
@@ -32,6 +32,15 @@ Use the new targeted tests with the audited implementation in a disposable check
 | [12](https://github.com/Enigmaticzain/szm_forge/pull/216#discussion_r5085573372) | High, 13.003. The last reference reappeared from recovery. | In the persistence tests advance 500 ms after deletion. Verify failed writes retain the old bytes, deliberate removal survives remount and an untouched mount does not write. |
 | [13](https://github.com/Enigmaticzain/szm_forge/pull/216#discussion_r5085573388) | High, 13.003. A preset retained a proxy without its receipt. | Drop that occurrence, related joints and binding together. Preserve the unrelated solid. Reject reopening a marked proxy stripped of its receipt. |
 | [14](https://github.com/Enigmaticzain/szm_forge/pull/216#discussion_r5085573396) | High, 13B.001. Unlisted origins reached the local proxy. | `server.test.js` sends simple requests and preflights. Denied origins get 403 with zero forwards. Allow default local UIs, the packaged loopback port, and services without Origin. A comma-separated `SZM_AI_CORS_ORIGINS` replaces defaults. Only a sole `*` opts in to all origins. Use explicit trusted origins in deployment. |
+
+### Follow-up from independent review of c618f957
+
+The independent AI reviewer reproduced C2 on the submitted head and withheld approval after two additional high-severity failures. Both are now dedicated regressions. Repeat them without advancing autosave timers first.
+
+1. In `partEvidenceView.test.tsx` duplicate A, undo the duplication, edit B's occurrence density to 7,999 kg/m³ and redo. Before repair, B lost its override. Verify the duplicate and receipt reappear while the complete live B record remains equal. Scene history now restores only removed bindings, keeping live records for the other rows.
+2. In `ProjectContext.persistence.test.tsx` bind a synthetic result to a 10 mm cube at 7,999 kg/m³. Change only the older file's scene to X size 100 mm and clear material. The first inspection used to return 7,999 kg/m³, 0.07999 kg and a current result. Require unavailable density and mass and a stale result both on file open and on recovery. Assert a single revision increment. Decode and validate scene-linked definitions before first use. Keep standalone CAD definitions intact.
+
+The [withheld submission](https://github.com/Enigmaticzain/szm_forge/blob/c618f957f8a7b16e7d19afa84b2e1d5e97742fae/docs/reports/13B.001/return.json) remains historical evidence. Never reuse its verdict. An independent reviewer must repeat the current product proof before the combined stamp and repeat C2 on the report-only submission. The structured record on current main requires a `criteria` array with `tag` equal to `C2`, `procedure`, `expected`, `observed` and `verdict`.
 
 ### Historical result proof
 
@@ -106,7 +115,7 @@ From a clean full-history checkout, fetch the current main and PR head. Use a de
 ```bash
 set -eu
 git fetch origin main arena/491067c5-szm-forge
-product=4992029f06c288a63c57dedd419d7e44ec690817
+product=0c7e77e8a5bdea3b06a38737d535f88fbd1e072f
 arch=20c50ff7546f9a5c2827d0c0a9fadb0d7f0a2d98
 lib=801bf36b86515243906c2b69841bfa2b20013f2d
 head=$(git rev-parse origin/arena/491067c5-szm-forge)
