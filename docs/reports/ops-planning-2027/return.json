@@ -2,14 +2,14 @@
   "task": "ops-planning-2027",
   "status": "working",
   "base": "d460619d3b59452c34334a6e7846a3cb313b80fb",
-  "tested": "72c0712ef9400143c13208897ce028ada4ad4db1",
+  "tested": "c974dbba11b07061b3580b10ba5e660aebd09498",
   "owner": "Codex planning coordinator",
-  "summary": "Continued PR #156 from 3d7129215. Preserved all 10,980 assignments and 38,586 dependencies without regenerating the collection. Tested the submitted #236 correction against the current blocked #216 checkpoint with and without #235. Added three-page history verification, recovery from interrupted verification, cost comparisons and external evidence checks. Ready for independent planning review. Annual production remains disabled.",
+  "summary": "Linked the annual guide and operating prerequisites from the root README on the existing planning PR. Incorporated main through 56e54fc0. The planning library and dated snapshots are unchanged. Earlier checkpoint follows. Continued PR #156 from 3d7129215. Preserved all 10,980 assignments and 38,586 dependencies without regenerating the collection. Tested the submitted #236 correction against the current blocked #216 checkpoint with and without #235. Added three-page history verification, recovery from interrupted verification, cost comparisons and external evidence checks. Ready for independent planning review. Annual production remains disabled.",
   "skills": "Nine annual Forge guides and ten additional portable workflows were exercised offline by a fresh replacement. Independent recovery covered every linked brief, corruption and deterministic rebuild. See replacement/independent.md for the boundary of the synthetic checks.",
   "sources_and_rights": "Reviewed #157, #158, #160 and the #234 combined candidate at the pins in progress.json. The register covers 127 distinct GitHub repository URLs across overlapping discovery, annual file and specialist inventories, 20 dataset records and eight model leads. 3,067 action holds and three commercial incompatibilities. No code import, training or distribution rights granted. Six additional comparisons at #158 801bf36b8 remain advisory. See combined/SUPPLEMENT.md.",
   "decisions": "Reuse authenticated immutable replays only after fresh branch, ownership, review, permission, CI and dependency checks. Preserve one active set, independent approval and all 48 historical handoffs. Gate activation on protected main, qualified 57B and a separate migration. No launch, dispatch, review decision, merge or ownership change here.",
   "defects": "The old dispatcher recognized the published 12B report where the receiver did not. Maintenance PR #236 is unadopted. The repaired #216 checkpoint c89d4d75d remains blocked. Preserve #191, #190 and #193. Require authentic worker receipts, C2 replay and independent review of the next combined revision. Direct #160 conflicts with main. Use the separate #234 comparison. Main was unprotected and the scan retained 19 warnings.",
-  "remaining": "48 documented planning outcomes, 12 partial and three blocked. Use progress.json receiving_checkpoint and closure/README.md. Independent review, engineering results, device and supplier evidence, witnessed installation, owner administration, historical handoffs and accepted weekly output remain outstanding. Best forecast at the original service times and stated limits is 1,360 core completions per year. No production performance is certified.",
+  "remaining": "The captured operating snapshot predates the current receiving fixes. Use live main for actual sequencing. The README links await reviewed planning integration. 48 documented planning outcomes, 12 partial and three blocked. Use progress.json receiving_checkpoint and closure/README.md. Independent review, engineering results, device and supplier evidence, witnessed installation, owner administration, historical handoffs and accepted weekly output remain outstanding. Best forecast at the original service times and stated limits is 1,360 core completions per year. No production performance is certified.",
   "next_owner": "Independent maintainers for #156 and #236. Existing integrator and independent reviewer for #216. Designated worker owners for #190 and #193 only after a controlled release. Owner for protection and any later activation.",
   "resume": "python3 -B scripts/plan.py --annual operate",
   "rollback": "Stop admission. Preserve original branches, receipts, failed head and private journal. Recheck the verified lineage and approvals from a new trusted checkout per OPERATIONS.md. Keep annual dispatch disabled.",
@@ -330,6 +330,12 @@
       "command": "python3 -B scripts/security/security_check.py scan --fail-on error && python3 -B -m unittest discover -s tests/security",
       "expected": "Recheck the virtual main combination per OPERATIONS.md",
       "observed": "Isolated tree 7d5642d594bea971b900daf01c244ec86bd4aa5e excluding vendored codes. Zero errors, 19 warnings, 94 tests passed. Scope guard returned no findings for 717 changed paths.",
+      "result": "pass"
+    },
+    {
+      "command": "Check both README links and git diff b624142bc HEAD -- agent_plans/annual. Run python3 -B scripts/plan.py --annual verify and --annual operate, then --annual operate --task 68.001.",
+      "expected": "Both guide targets exist, planning data unchanged and annual issuance disabled.",
+      "observed": "Both links resolved. No annual plan differences. Verification exited 0 with 10,980 records, 532 gates, 19,424,869 generated bytes and zero files changed. Both operating queries returned disabled with no eligible IDs. No launch was attempted. The main-relative repository guard passed on 718 paths.",
       "result": "pass"
     }
   ]
