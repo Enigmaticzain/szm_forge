@@ -64,7 +64,7 @@ jobs:
         with:
           persist-credentials: false  # least privilege: CI never pushes
       - name: Set up Node.js
-        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020  # actions/setup-node v4 (SHA-pinned)
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce  # actions/setup-node v4 (SHA-pinned)
         with:
           node-version: 22
       - name: Install Dependencies
