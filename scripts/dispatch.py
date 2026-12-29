@@ -27,7 +27,7 @@ def anchor(git_ok):
     return SOURCE
 
 
-def base_accepted(issued, base, repo=None):
+def base_accepted(issued, base, repo=None, *, task=None):
     """True when *base* honestly contains the issued product.
 
     Workers normally branch from current main. After a batch integrates,
@@ -40,6 +40,10 @@ def base_accepted(issued, base, repo=None):
     whose entire diff is under ``docs/reports/``; anything else stays
     wrong-base. Fails closed when history is unavailable.
     """
+    # The known 12B publication has a narrower receiving policy than the
+    # general discovery rule. Apply it to both local and remote worker rows.
+    if issued == returns.SET13_INPUT or base == returns.SET13_PUBLICATION:
+        return returns.worker_input({"base": base, "task": task}, issued, repo)
     if issued == base:
         return True
     try:
@@ -113,7 +117,7 @@ def remote_status(item, receipts=None, pr=None, repo=None):
         if result.returncode:
             return Status("inspect", f"No readable {returns.path(key)} at {sha}.")
         row = returns.validate(returns.parse(result.stdout), key)
-        if not base_accepted(base, row["base"], repo):
+        if not base_accepted(base, row["base"], repo, task=key):
             return Status("wrong-base", f"The return uses base {row['base']}. The issued base is {base}.")
         if row["status"] == "blocked" and pr:
             returns.check_source(key, pr.source, pr.target)
@@ -153,7 +157,7 @@ def snapshot(root, n, keys, base, *, live=False, receipts=None, repo=None):
         try:
             found = returns.pull_requests()
         except (OSError, ValueError, subprocess.SubprocessError):
-            print("GitHub unavailable. Using local returns. Check open PRs before assigning.", file=sys.stderr)
+            print("GitHub unavailable. Local preview only. Verify live PRs before claiming or publishing.", file=sys.stderr)
     if repo is None and (Path(root) / ".git").exists():
         repo = root
     rows = {}
@@ -163,7 +167,7 @@ def snapshot(root, n, keys, base, *, live=False, receipts=None, repo=None):
         status = "check-local"
         if file.is_file():
             row = returns.validate(returns.parse(file.read_bytes()), key)
-            status = row["status"] if base_accepted(base, row["base"], repo) else "wrong-base"
+            status = row["status"] if base_accepted(base, row["base"], repo, task=key) else "wrong-base"
             if status == "ready":
                 status = "published"
         prs = [pr if isinstance(pr, returns.PullRequest) else returns.PullRequest(*pr) for pr in found.get(key, [])]
@@ -257,14 +261,13 @@ RECOVER = {
     "refresh-evidence": "Keep existing results and complete the missing criteria on this PR",
     "unowned": "Claim this assignment, continue this PR and stamp the tested result again. Its ready return "
                "has no recorded ownership",
-    "wrong-branch": "This PR is not the recorded submission. Open or continue the PR of the recorded branch. To submit "
-                    "from this branch instead, claim the assignment for it, retest and stamp. Close neither PR without "
-                    "the owner",
+    "wrong-branch": "Compare the recorded branch with this PR. Preserve both tips and reconcile with the integrator "
+                    "on one existing PR before retesting and stamping. Do not open a replacement",
     "untested-changes": "Keep the later commits, retest this head, claim the assignment for this branch and stamp it "
                         "again. The recorded evidence does not cover the current head",
     "unverified": "The evidence could not be read, so nothing is decided. Restore GitHub, history or ledger access and "
                   "run dispatch again. Do not repeat or restamp the work",
-    "wrong-source": "Open the PR from the claimed branch of this repository into main",
+    "wrong-source": "Have a maintainer reconcile the source or target on the existing PR before launch",
     "wrong-base": "Reconcile this result with the issued base before it can be combined",
     "refused": "Keep the results and repair this PR until its required-return check passes",
     "draft": "The evidence is complete. Mark this PR ready for review, or set the return to working",
@@ -311,9 +314,9 @@ def summary(label, keys, rows, product, warning=""):
         action = {"blocked": "Resume and retest", "check-local": "Check local work and start",
                   "working": "Continue current PR", "unowned": "Claim, continue current PR and stamp again",
                   "integrate": "Integrate and review",
-                  "wrong-branch": "Continue the PR of the recorded branch", "untested-changes": "Retest and stamp again",
+                  "wrong-branch": "Reconcile the recorded branch with this PR", "untested-changes": "Retest and stamp again",
                   "unverified": "Restore access and dispatch again", "draft": "Mark the PR ready for review",
-                  "wrong-source": "Reopen from the claimed branch into main",
+                  "wrong-source": "Reconcile the source or target with a maintainer",
                   "refused": "Repair until the PR check passes"}.get(row["state"], row["state"])
         lines.append(f"| {key} | {action} | {urls} |")
     held = [owner_text(key, row) for key, row in rows.items() if row["state"] == "claimed"]

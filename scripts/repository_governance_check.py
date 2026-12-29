@@ -125,7 +125,8 @@ def map_pull(raw: dict) -> dict:
 # --------------------------------------------------------------------------
 
 def parse_assignment(title: str):
-    match = ASSIGNMENT_RE.match(title or "")
+    match = ASSIGNMENT_RE.match(title or "") or re.match(
+        r"^(?:Plan +)?([1-9][0-9]*B?\.[0-9]{3})(?=[:\s]|$)", title or "", re.IGNORECASE)
     return match.group(1) if match else None
 
 
@@ -161,7 +162,7 @@ def duplicate_findings(title, number, base_ref, created_at, pulls):
             continue
         other_created = _parse_ts(other.get("created_at") or "")
         if this_created is not None and other_created is not None \
-                and other_created >= this_created:
+                and (other_created, other["number"]) > (this_created, number):
             warnings.append(
                 f"Assignment [{assignment}] same-base duplicate {ref} was opened "
                 "after this PR -- this PR is the earlier claim; the later PR will fail")

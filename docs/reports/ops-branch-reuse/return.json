@@ -1,0 +1,60 @@
+{
+  "task": "ops-branch-reuse",
+  "status": "ready",
+  "base": "ff73ca64526cb29b796ae9584efe8f7393f80638",
+  "tested": "dabf1a3b3a5fcc704071f23f5535f0ef11e2b14f",
+  "owner": "Codex, repository maintenance for SZM Forge",
+  "summary": "Resume the single authoritative assignment PR. Check leading legacy IDs, break same-second ties by PR number, enforce canonical instructions in both report stubs, and validate Dependabot updates separately inside the existing return gate. Group routine patches per directory and cap routine PRs at two per entry. Compare a PR merge to its actual first parent after verifying its second parent.",
+  "skills": "Traced the CLI, live PR discovery, claim, recovery and finish paths using source inspection and Git diffs. Replayed the pre-fix failure and reviewed the affected tests. Graph tools were unavailable.",
+  "sources_and_rights": "Existing SZM Forge code and instructions at ff73ca64526cb29b796ae9584efe8f7393f80638, plus read-only GitHub PR metadata. No new dependencies or third-party content.",
+  "decisions": "Keep the current plan, ownership, guard and required-return mechanisms. Use only the GitHub bot account for the dependency route and fail closed on mixed scopes or unrecognized changes. No settings, permissions, action pins, security exemptions or automatic merges. The base revision runs the return policy so existing bot PRs need fresh events after integration.",
+  "defects": "Before the change an alternate branch could reserve a live assignment. The prompt even offered a replacement PR. The original code also wrote a claim with competing PRs or unavailable discovery. Reproduced in three isolated tests. The first suite run lacked linked plan documents in the local fixture. Restored those unmodified documents and reran both groups successfully. All 21 current dependency PRs failed the human title rule. On older PRs the event base predates the security directory on main. The synthetic merge first parent is current main, verified on #141, #158 and #218. Two report-folder provider instructions lacked the canonical link. A negative test initially used escaped text instead of NUL separators and was corrected before the final run.",
+  "remaining": "Independent maintainer review and GitHub checks on this revision. The launcher cannot stop provider-created refs, races after discovery or unlabelled work. Review package contents and lockfiles independently. Action upgrades #195–199 need security pin review. #208 conflicts with Tailwind. No product build, installed replay or security acceptance is claimed here.",
+  "next_owner": "Separate maintainer to replay both groups, inspect the dependency path and CI, then authorized integrator to verify main, refresh affected PRs and record cleanup.",
+  "resume": "git fetch --no-tags origin fix/agent-branch-reuse && git diff --stat ff73ca64526cb29b796ae9584efe8f7393f80638...FETCH_HEAD (inspect in a clean checkout, then run the listed tests on the fetched head)",
+  "rollback": "Revert the policy and report together in a reviewed change. The archive tags and PR dispositions are independent of this policy.",
+  "checks": [
+    {
+      "command": "python3 -B -m unittest scripts.test_ownership_dispatch scripts.test_eligibility scripts.test_submissions scripts.test_ownership",
+      "expected": "All tests pass, including negative controls.",
+      "observed": "111 tests passed in Python 3.12.14 on the updated policy worktree.",
+      "result": "pass"
+    },
+    {
+      "command": "python3 -B -m unittest scripts.test_dispatch scripts.test_plan scripts.test_returns scripts.test_set_cycle scripts.test_finish scripts.test_claims scripts.test_repository_governance_check scripts.test_agent_handoff scripts.test_repo_guard",
+      "expected": "All tests pass, including negative controls.",
+      "observed": "129 tests passed including negative bot controls, duplicate ties and nested provider checks.",
+      "result": "pass"
+    },
+    {
+      "command": "python3 -B scripts/plan.py --check-plan && python3 -B scripts/plan.py --check",
+      "expected": "Plan structure and generated artifacts remain valid.",
+      "observed": "Both commands passed in the full-history sparse checkout, 252 workers and 48 integration handoffs.",
+      "result": "pass"
+    },
+    {
+      "command": "git diff --check origin/main HEAD && python3 -B scripts/repo_guard.py --base origin/main --head HEAD",
+      "expected": "No whitespace or guard findings",
+      "observed": "21 paths checked. Zero findings.",
+      "result": "pass"
+    },
+    {
+      "command": "Read the live PR projection with returns.pull_requests and replay plan.check_launch_branch on the snapshot without creating claims.",
+      "expected": "Require reconciliation for two PRs. Require the existing head on single matches.",
+      "observed": "Original implementation 06ec17f6 before consolidation. 10B.001 (#141 and #142) refused as ambiguous. 13.002 (#190), 15B.001 (#228) and 24.001 (#231) rejected an alternate branch and accepted each original. Worker and integration prompts both included reuse and cleanup instructions. Verified new checklist links.",
+      "result": "pass"
+    },
+    {
+      "command": "Call returns.check_dependency_pr for the GitHub author, repository, branch and exact head of each #195 through #215 using ff73ca64 as main. Parse .github/dependabot.yml.",
+      "expected": "Recognize only the maintained dependency paths. Keep five weekly entries.",
+      "observed": "21 of 21 real Git diffs passed local scope checks with bot identity metadata. Parsed five weekly entries capped at two version PRs per directory. Hosted checks and security approval remain separate.",
+      "result": "pass"
+    },
+    {
+      "command": "Fetch refs/pull/{141,218,158}/merge. Replay the changed hygiene shell step with the main guard and each exact merge SHA in place of HEAD, then supply a wrong second parent.",
+      "expected": "Compare against actual first parent. Reject a different head.",
+      "observed": "17a4ac4b, 04dd563e and 0c45f0dd compared to ff73ca64 with 4, 3 and 197 changed paths respectively and no findings. Wrong head refused in each case. New adapter checks also reject the old uncorrected report stubs.",
+      "result": "pass"
+    }
+  ]
+}

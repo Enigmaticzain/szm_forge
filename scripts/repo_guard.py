@@ -7,13 +7,15 @@ import subprocess
 import sys
 
 APPROVED_NEW_ROOTS = frozenset({"apps", "engine", "services", "resources", "development", "third-party", "desktop-ui", "artifacts", "cad_kernel", "cmake", "CLAUDE.md", "GEMINI.md"})
-ADAPTERS = ("AGENTS.md", "CONTRIBUTING.md", "CLAUDE.md", "GEMINI.md", ".github/copilot-instructions.md", ".cursor/rules/00-szm-forge.mdc", ".kiro/steering/code-review-graph.md", ".continue/rules/szm-forge.md", ".windsurfrules", ".cursorrules", ".agent-skills.md")
+ADAPTERS = ("AGENTS.md", "CONTRIBUTING.md", "CLAUDE.md", "GEMINI.md", ".github/copilot-instructions.md", ".cursor/rules/00-szm-forge.mdc", ".kiro/steering/code-review-graph.md", ".continue/rules/szm-forge.md", ".windsurfrules", ".cursorrules", ".agent-skills.md",
+            "docs/reports/CLAUDE.md", "docs/reports/GEMINI.md")
 CACHE_DIRS = frozenset({"node_modules", "__pycache__", ".venv", ".pytest_cache", ".mypy_cache", ".ruff_cache", "playwright-report", "test-results"})
 SECRET_NAMES = frozenset({".env", "id_rsa", "id_ed25519", "credentials.json", "service-account.json", "kaggle.json"})
 # Provider stubs that exist in identical pairs for tooling that only reads one
 # filename. They must not diverge: divergence is how contradictory agent
 # instructions accumulate. Canonical policy still lives only in AGENTS.md.
-ADAPTER_PAIRS = (("CLAUDE.md", "GEMINI.md"), (".cursorrules", ".windsurfrules"))
+ADAPTER_PAIRS = (("CLAUDE.md", "GEMINI.md"), (".cursorrules", ".windsurfrules"),
+                 ("docs/reports/CLAUDE.md", "docs/reports/GEMINI.md"))
 
 def adapter_pair_problems(contents: dict[str, bytes]) -> list[str]:
     """Flag mirrored provider adapters whose contents have diverged."""

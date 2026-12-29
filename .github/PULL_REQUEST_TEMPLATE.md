@@ -1,3 +1,5 @@
+<!-- Before submitting, check live PRs, branches, claims and prior returns by ID and scope.
+If this task already has a PR, update that PR instead of submitting this form. -->
 ## Continuity
 
 - Start the title with `[ID]` or `[ops-name]`. Link the [committed return](https://github.com/Enigmaticzain/szm_forge/blob/main/docs/reports/README.md) at `docs/reports/ID/return.json` on this branch.
@@ -7,9 +9,12 @@
 
 ## Finish on main
 
+- [ ] I checked the [live branch and PR checklist](https://github.com/Enigmaticzain/szm_forge/blob/main/docs/development/REPOSITORY_GOVERNANCE.md#branch-and-pr-checklist) and linked any overlapping work.
 - [ ] Match each requirement to its check, including an invalid case and regression evidence. Fix failures and retest here.
 - [ ] Name the independent reviewer and link the exact replayed head, results and resolved findings.
 - [ ] Follow the [delivery procedure](https://github.com/Enigmaticzain/szm_forge/blob/main/docs/reports/README.md#finish-on-main). Keep this PR with its owner through main verification.
+
+After verification, the authorized integrator records the branch tip, merge or successor, and cleanup result here. For retained work, give the reason, next owner and resume condition.
 
 ## Task and scope
 
