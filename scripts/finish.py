@@ -115,8 +115,18 @@ def nodes(connection):
     return connection["nodes"]
 
 
-def ci(commit, merged):
+OPS_CHECKS = {"pr-governance": "Repository governance",
+              "Repository security policy": "Security gate",
+              "Security regression tests": "Security gate",
+              "Dependency diff (pull requests)": "Security gate"}
+
+
+def ci(commit, merged, *, maintenance=False):
     required = BASE_CHECKS | ({FULL} if merged else {"required-return"})
+    workflows = WORKFLOWS
+    if maintenance and not merged:
+        workflows = {**WORKFLOWS, **OPS_CHECKS}
+        required |= OPS_CHECKS.keys()
     found, waiting, failed = set(), set(), set()
     rollup = commit.get("statusCheckRollup")
     for result in nodes(rollup["contexts"]) if rollup else []:
@@ -135,7 +145,7 @@ def ci(commit, merged):
                 continue
             if name == "Publish verified tag release" and workflow == "Full App Build & Release" and verdict == "SKIPPED":
                 continue
-            if run.get("event") == ("push" if merged else "pull_request") and verdict == "SUCCESS" and WORKFLOWS.get(name) == workflow:
+            if run.get("event") == ("push" if merged else "pull_request") and verdict == "SUCCESS" and workflows.get(name) == workflow:
                 found.add(name)
         if verdict == "PENDING":
             waiting.add(name)
@@ -235,15 +245,21 @@ def candidate(task, number, pr, main, data):
     returns.require(returns.git("rev-parse", "HEAD") == main == returns.git("rev-parse", "origin/main")
                     and not returns.git("status", "--porcelain"), "Refresh the clean CONTROL checkout with resume.sh.")
     plan.verify_checkout()
+    prs = returns.pull_requests().get(task, [])
+    returns.require([(num, head) for num, head, _ in prs] == [(number, pr["headRefOid"])],
+                    "Conflicting or stale submissions. Reconcile on one PR.")
+    if task.startswith("ops-"):
+        # Maintenance has no numbered batch or worker claim. Revalidate the
+        # committed submission with current policy before any write.
+        returns.obtain(pr["headRefOid"])
+        returns.require(submitted(main, pr) == data, "Maintenance return changed.")
+        return
     jobs, record = plan.load()
     trail = plan.working_products(jobs)
     packet = plan.context_packet(task, jobs, record, products=trail)
     n = int(str(packet["set"]).rstrip("B"))
     returns.require(n == max(trail) + 1 and packet["product_sha"] == data["base"],
                     "Outside the active batch or wrong working base. Reconcile with the integration lead.")
-    prs = returns.pull_requests().get(task, [])
-    returns.require([(num, head) for num, head, _ in prs] == [(number, pr["headRefOid"])],
-                    "Conflicting or stale submissions. Reconcile on one PR.")
     ownership_clear(task, plan.cycle.execution_batches(jobs)[n] if task.endswith("B.001") else ())
     returns.obtain(pr["headRefOid"])
     submitted(main, pr)
@@ -270,6 +286,8 @@ def settle(number):
     """Close the claim of an assignment that was just verified on main. Never changes the verdict."""
     try:
         task = returns.TITLE.match(inspect(number)[1]["title"])[1]
+        if task.startswith("ops-"):
+            return ""
         manager = claims.open_manager(plan.CHECKOUT)
         if manager.store.get(task) is None:
             return ""
@@ -279,11 +297,15 @@ def settle(number):
         return f"The ownership claim is still open. Run claims.py reconcile --published ID. {exc}"
 
 
-def follow(number, integrate=None, replay=None, *, expected=None):
+def follow(number, integrate=None, replay=None, *, expected=None, owner_authorized=None):
     repo, pr, task, viewer = inspect(number)
     main = repo["ref"]["target"]["oid"]
     sha = pr["headRefOid"]
     returns.require(not (integrate or expected) or (integrate or expected) == sha, f"Head changed to {sha}. Retest and review this revision.")
+    maintenance = task.startswith("ops-")
+    if owner_authorized is not None:
+        returns.require(maintenance and owner_authorized == sha and replay is not None,
+                        "Owner authorization needs an ops PR, exact head and independent --replay.")
     if pr["state"] == "MERGED":
         commit = pr["mergeCommit"]
         if not commit or not on_main(commit["oid"], main):
@@ -305,7 +327,7 @@ def follow(number, integrate=None, replay=None, *, expected=None):
                               "Do not edit the merged PR. Complete it with a linked follow-up PR "
                               "(allowed while the published return is not ready) or, for a published "
                               "ready return, a linked ops PR carrying the remaining evidence.")
-        if not task.startswith("ops-"):
+        if not maintenance or commit["messageBody"].startswith(PREFIX):
             head = pr["commits"]["nodes"][0]["commit"]
             returns.require(head["oid"] == sha, "Unexpected PR revision after merge.")
             review = None
@@ -354,7 +376,7 @@ def follow(number, integrate=None, replay=None, *, expected=None):
         return "REPAIR", "Resolve conflicts on this PR and retest."
     commit = pr["commits"]["nodes"][0]["commit"]
     returns.require(commit["oid"] == sha, "Stale check data. Inspect the current PR head.")
-    result = ci(commit, False)
+    result = ci(commit, False, maintenance=maintenance)
     if result:
         return result
     try:
@@ -366,8 +388,9 @@ def follow(number, integrate=None, replay=None, *, expected=None):
     note = None
     if replay is not None:
         returns.require(viewer == REPO.split("/")[0] and repo["viewerPermission"] == "ADMIN"
-                        and (pr["author"] or {}).get("login") == viewer and not task.startswith("ops-"),
-                        "Shared-login review is limited to internal owner-account assignments.")
+                        and (pr["author"] or {}).get("login") == viewer and (not maintenance or owner_authorized == sha)
+                        and (pr["headRepository"] or {}).get("nameWithOwner") == REPO,
+                        "Use the internal owner account and explicit --owner-authorized HEAD for maintenance.")
         note = replay_record(replay, task, sha, data["owner"], returns.review_tags(data))
     result = approval(pr, sha, bool(note), task=task, owner=data["owner"],
                       review_tags=returns.review_tags(data))
@@ -375,13 +398,15 @@ def follow(number, integrate=None, replay=None, *, expected=None):
         return result
     if pr["mergeable"] != "MERGEABLE" or pr["mergeStateStatus"] != "CLEAN":
         return "ROUTE", "Inspect merge restrictions and base changes. Preserve repository protection."
-    if task.startswith("ops-") or repo["viewerPermission"] not in WRITE:
+    if (maintenance and owner_authorized != sha) or repo["viewerPermission"] not in WRITE:
         return "ROUTE", "A maintainer must integrate this PR. Continue tracking the same number."
     if not integrate:
+        if maintenance:
+            return "ELIGIBLE", f"Keep the trusted replay and owner authorization. Add --integrate {sha} --watch."
         return "ELIGIBLE", f"Delegated integrator may run finish.py {number} --integrate {sha} --watch"
     candidate(task, number, pr, main, data)
     # Re-read everything immediately before the write. GitHub enforces head CAS and branch rules.
-    state, _ = follow(number, replay=replay, expected=sha)
+    state, _ = follow(number, replay=replay, expected=sha, owner_authorized=owner_authorized)
     returns.require(state == "ELIGIBLE", f"State changed to {state}. Inspect before retrying.")
     returns.require(api(f"repos/{REPO}/git/ref/heads/main")["object"]["sha"] == main,
                     "Main advanced. Refresh CONTROL and recheck the proposed merge.")
@@ -396,6 +421,8 @@ def main():
     parser.add_argument("number", type=int, help="GitHub PR number")
     parser.add_argument("--integrate", metavar="REVIEWED_HEAD", help="Delegated integrator only. Preserve reviewed history.")
     parser.add_argument("--replay", type=Path, help="Shared login only. Independent reviewer JSON from a trusted channel outside the PR")
+    parser.add_argument("--owner-authorized", metavar="REVIEWED_HEAD",
+                        help="Attest the owner's explicit authorization for this maintenance head. Requires --replay")
     parser.add_argument("--watch", action="store_true", help="Poll CI and review for up to one hour")
     parser.add_argument("--attempts", type=int, default=91, help="Maximum polls, including the initial inspection")
     args = parser.parse_args()
@@ -407,7 +434,7 @@ def main():
     replay = returns.parse(args.replay.read_bytes()) if args.replay else None
     os.chdir(Path(__file__).resolve().parents[1])
     for attempt in range(args.attempts):
-        state, message = follow(args.number, args.integrate, replay)
+        state, message = follow(args.number, args.integrate, replay, owner_authorized=args.owner_authorized)
         print(f"{state} · {message}", flush=True)
         if state == "DONE":
             note = settle(args.number)

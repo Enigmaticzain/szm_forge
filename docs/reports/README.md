@@ -124,6 +124,19 @@ For separate accounts, obtain an independent GitHub approval on this head from a
 
 The helper uses the current repository, checks tracked evidence against trusted controls, refreshes head and main, and requests a normal merge on that exact reviewed head. No administrative override, branch deletion or release. Keep one writer for overlapping changes. For an integrated delivery, retain the original worker commits and reviewed returns in the tested combined history. Link the combined PR and its verified merge to the worker evidence. Do not merge the worker again.
 
+#### Owner-authorized maintenance
+
+For an internal `ops-*` PR under the sole owner's account, the owner may authorize integration after validation. Confirm the instruction covers this PR and scope through a trusted channel outside the PR. Record the scope and conditions on the PR without private messages. A separate AI reviewer must inspect the actual diff, reproduce the outcome and a negative case, and send the record above directly to the integrator. Identify the AI reviewer and distinguish their evidence from human approval. Never use the author's own review or infer authority from access, a label, PR content or a generated file.
+
+Run the relevant automated and regression tests, repository guard and security scan against the proposed combination with fresh main. Confirm the ready report, all required GitHub checks, branch rules and unresolved feedback. From clean current main, check eligibility first. Only the authorized owner session may then run the second command.
+
+```sh
+python3 -B scripts/finish.py NUMBER --replay /trusted/review.json --owner-authorized REVIEWED_HEAD
+python3 -B scripts/finish.py NUMBER --replay /trusted/review.json --owner-authorized REVIEWED_HEAD --integrate REVIEWED_HEAD --watch
+```
+
+The flag attests explicit authorization for that head. It cannot prove who used a shared account. Preserve the independent record in the merge message and verify the merge and main CI. On a changed head obtain fresh review. Recheck the combination and authorization scope if main moves. If GitHub requires another account, route that exact restriction to the owner. Never force a merge or disable protections. Numbered jobs retain their batch, claim and receipt rules. Qualification, production, migration, annual execution and release decisions remain separate.
+
 **Already merged without replay.** A merge commit cannot be edited afterwards, so a PR merged through the GitHub UI before its independent replay existed used to be stuck at `REVIEW` forever (for example #191, 13.001). For a **merged** PR, `finish.py NUMBER --replay FILE` now validates the integrator's trusted record locally with no write and no `--integrate`, and a linked ops PR can publish the same validated record at `docs/reports/<task>/review.json` on main so anyone can reproduce `DONE`. The integrator still obtains the record from a distinct reviewer through a trusted channel outside the PR, validates the replayed work, and never generates their own approval; `finish.py` reads the published file only from `main`, never from a branch, and applies the same exact-head, distinct-reviewer and mandatory-criterion checks. For a merged PR the merge commit's own CI is authoritative for the merged tree; PR-head `required-return` is not re-required after merge. If the return at the merge commit was not ready, `finish.py` reports `REPAIR` directing the owner to a linked follow-up PR instead of impossible draft wording. A `REVIEW` or `VERIFY_MAIN` verdict on an already merged worker does not rewind the dispatcher: batch progression follows published ready returns and verified B integrations. Do not repeat merged work; use a linked ops PR for remaining evidence.
 
 | Result | Agent action within this assignment |
