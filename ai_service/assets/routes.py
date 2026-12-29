@@ -110,9 +110,12 @@ class TransferPreviewRequest(BaseModel):
 
 
 def _resolve_target(body: AssetRequest, *, must_exist: bool) -> tuple[Path, Optional[Path]]:
-    target = _safe_path(body.path, must_exist=must_exist)
-    assert target is not None
     approved = _safe_path(body.approved_root, must_exist=True)
+    # Catalogue rows are relative to the resolved query root. An absolute
+    # path remains subject to both workspace and approved-root confinement.
+    path = str(approved / body.path) if approved is not None and body.path else body.path
+    target = _safe_path(path, must_exist=must_exist)
+    assert target is not None
     if approved is not None and not approved.is_dir():
         raise HTTPException(status_code=422, detail="approved_root is not a directory")
     if approved is not None and not target.is_relative_to(approved):

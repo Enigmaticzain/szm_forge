@@ -477,6 +477,7 @@ export interface SceneShapeRow {
   name: string;
   type?: string;
   position: Vec3;
+  rotation?: Placement['rotation'];
   size: Vec3;
   bendAngle?: number;
   bendAxis?: 'x' | 'y' | 'z';
@@ -542,7 +543,8 @@ export function contractFromSceneShapes(
       definitionId: `def-${row.id}`,
       name: row.name,
       revision: 1,
-      placement: { frame: worldFrame, unit, translation: { ...row.position } },
+      placement: { frame: worldFrame, unit, translation: { ...row.position },
+        ...(row.rotation && { rotation: structuredClone(row.rotation) }) },
     });
   }
   return {
@@ -642,7 +644,10 @@ export function reconcileContractWithBodyShapes(
     const translation = { ...row.position };
     const inSync = placement.unit === definition.unit
       && placement.frame === contract.worldFrame
-      && placement.rotation === undefined
+      && placement.rotation?.angleDeg === row.rotation?.angleDeg
+      && placement.rotation?.axis.x === row.rotation?.axis.x
+      && placement.rotation?.axis.y === row.rotation?.axis.y
+      && placement.rotation?.axis.z === row.rotation?.axis.z
       && placement.translation.x === translation.x
       && placement.translation.y === translation.y
       && placement.translation.z === translation.z;
@@ -651,7 +656,8 @@ export function reconcileContractWithBodyShapes(
       occurrences.push({
         ...occurrence,
         revision: requireRevision(occurrence.revision + 1, 'occurrence.revision'),
-        placement: { frame: contract.worldFrame, unit: definition.unit, translation },
+        placement: { frame: contract.worldFrame, unit: definition.unit, translation,
+          ...(row.rotation && { rotation: structuredClone(row.rotation) }) },
       });
     } else {
       occurrences.push(occurrence);

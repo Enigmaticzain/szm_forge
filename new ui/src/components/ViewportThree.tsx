@@ -1,3 +1,4 @@
+import { sceneOrientation } from '../offline/viewportUnits';
 /**
  * True 3D viewport using Three.js (aligned with codes/three.js-dev + backend scene.json).
  */
@@ -340,6 +341,7 @@ export const ViewportThree: React.FC<Props> = ({
 
             const mesh = new THREE.Mesh(geo, mat);
             mesh.position.set(display.position.x, display.position.y, display.position.z);
+            mesh.quaternion.copy(sceneOrientation(obj.rotation));
             mesh.scale.set(1, 1, 1);
 
             scene.add(mesh);

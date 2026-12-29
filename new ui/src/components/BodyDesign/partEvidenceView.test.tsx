@@ -7,6 +7,12 @@ import { ComponentDesignView } from './ComponentDesignView';
 import type { SceneObject } from './InteractivePartEditor';
 import type { PartEvidenceShape, PartMaterial } from './partEvidence';
 
+import { ProjectProvider, useProject } from '../../store/ProjectContext';
+import { contractFromSceneShapes } from '../../offline/partContract';
+import { encodeProjectFile } from '../../offline/projectPersistence';
+import { createAssetRefsProject, decodeAssetRecord } from '../../offline/assetRefs';
+import fixture from '../../../../docs/reports/13.003/owned_fixture.json';
+
 vi.mock('./InteractivePartEditor', () => ({
   InteractivePartEditor: ({ objects, onSelect }: { objects: SceneObject[]; onSelect: (id: string | null) => void }) => (
     <div data-testid="viewport">
@@ -114,4 +120,71 @@ describe('selection inspector part evidence', () => {
     expect(await within(evidence()).findByText(/CAD service unavailable/i)).toBeInTheDocument();
     expect(within(evidence()).queryByText('7.8 g')).not.toBeInTheDocument();
   });
+});
+
+it('discards inherited evidence immediately and resets a draft across material and row changes', () => {
+  const parts = [cube(), cube({ id: 'B', name: 'Cube B' })] as SceneObject[];
+  const partContract = contractFromSceneShapes(parts);
+  partContract.definitions[0].material.selection = {
+    materialId: steel.id, temperatureC: 20, densityOverride: {
+      unit: 'kg/m³', value: 7999, source: 'Previous test alloy', sourceRevision: '1',
+      temperatureRangeC: [0, 100], registerRevision: null, evidence: 'synthetic-estimate',
+    },
+  };
+  const file = encodeProjectFile({ bodyParts: parts, partContract, project: null,
+    members: [], bodyJoints: [], parts: [], customMaterials: [] });
+  localStorage.setItem('szm_forge_project_v1', file);
+  const fetcher = vi.fn<typeof fetch>(() => new Promise(() => {}));
+  function View() {
+    const project = useProject();
+    return <ComponentDesignView parts={project.bodyParts} setParts={project.setBodyParts}
+      materials={[steel, { id: 'al', name: 'Aluminium', density: 2700 }]} evidenceFetcher={fetcher} />;
+  }
+  try {
+    render(<ProjectProvider><View /></ProjectProvider>);
+    const pick = (name: string) => fireEvent.click(screen.getByRole('button', { name }));
+    pick('Pick Cube A');
+    expect(evidence()).toHaveTextContent('7999 kg/m³');
+    const field = () => screen.getByRole('spinbutton', { name: 'Density', hidden: true });
+    fireEvent.change(field(), { target: { value: '7998' } });
+    fireEvent.change(screen.getByLabelText('Material'), { target: { value: 'al' } });
+    expect(evidence()).toHaveTextContent('2700 kg/m³');
+    expect(field()).toHaveValue(null);
+    fireEvent.change(field(), { target: { value: '2800' } });
+    pick('Pick Cube B');
+    expect(field()).toHaveValue(null);
+  } finally { localStorage.clear(); }
+});
+
+it('edits, undoes and redoes a staged pose through the visible controls', () => {
+  const receiptId = 'd'.repeat(32);
+  const record = decodeAssetRecord(fixture);
+  record.occurrences = [{ id: 'A', path: '/A', prototype: 'cube', parent: null,
+    translation_m: [0, 0, 0], rotation_xyzw: [0, 0, 0, 1], scale: [1, 1, 1] }];
+  const assetRefs = createAssetRefsProject([{ id: record.package_id, record, receiptId }]);
+  const file = encodeProjectFile({ bodyParts: [cube() as SceneObject], assetRefs, project: null,
+    members: [], bodyJoints: [], parts: [], customMaterials: [] });
+  localStorage.setItem('szm_forge_project_v1', file);
+  const fetcher = vi.fn<typeof fetch>(() => new Promise(() => {}));
+  function View() {
+    const project = useProject();
+    return <>
+      <ComponentDesignView parts={project.bodyParts} setParts={project.setBodyParts}
+        materials={[steel]} evidenceFetcher={fetcher} />
+      <output data-testid="saved">{project.exportProjectFile()}</output>
+    </>;
+  }
+  try {
+    render(<ProjectProvider><View /></ProjectProvider>);
+    const pose = () => JSON.parse(screen.getByTestId('saved').textContent!).assetRefs.assets[0].occurrences[0];
+    fireEvent.click(screen.getByRole('button', { name: 'Pick Cube A' }));
+    fireEvent.change(screen.getByLabelText('POS X'), { target: { value: '100' } });
+    fireEvent.change(screen.getByLabelText('Rotation (degrees)'), { target: { value: '90' } });
+    expect(pose().translation_m).toEqual([0.1, 0, 0]);
+    expect(pose().rotation_xyzw[2]).toBeCloseTo(Math.SQRT1_2, 12);
+    fireEvent.click(screen.getByTitle('Undo'));
+    expect(pose().rotation_xyzw).toEqual([0, 0, 0, 1]);
+    fireEvent.click(screen.getByTitle('Redo'));
+    expect(pose().rotation_xyzw[3]).toBeCloseTo(Math.SQRT1_2, 12);
+  } finally { localStorage.clear(); }
 });

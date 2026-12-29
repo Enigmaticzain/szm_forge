@@ -77,7 +77,7 @@ test.beforeEach(async ({ page }) => {
       ];
       const text = String(post.text ?? '');
       await fulfill(route, {
-        entries: text ? entries.filter(e => e.package_id.toLowerCase().includes(text.toLowerCase())) : entries,
+        root: '/catalogue', entries: text ? entries.filter(e => e.package_id.toLowerCase().includes(text.toLowerCase())) : entries,
       });
     } else if (url.pathname.endsWith('/inspect')) {
       await fulfill(route, post.path === RESTRICTED.path ? RESTRICTED : BEARING);

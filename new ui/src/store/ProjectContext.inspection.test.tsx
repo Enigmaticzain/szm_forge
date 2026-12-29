@@ -375,6 +375,7 @@ describe('10.007 · ported inspector contract (previous-contract replay)', () =>
     expect(rMm.local.volumeM3).toBeCloseTo(1e-6, 12);
     expect(rM.local.volumeM3).toBeCloseTo(1e-6, 12);
     expect(rMm.local.massKg).toBeCloseTo(0.0078, 12); // 7.8 g at 7800 kg/m³
+    if (rMm.local.massKg === null) throw Error('Known-density cube is missing mass');
     expect(rM.local.massKg).toBeCloseTo(rMm.local.massKg, 12);
     // Estimates are distinctly labeled (F25) even without live data.
     expect(rMm.valueSources).toEqual({ local: 'estimate', world: 'estimate', mass: 'estimate', bom: 'estimate' });
@@ -794,6 +795,7 @@ describe('10.007 · prove: second rotated occurrence vs the live response', () =
     const afterFailure = result.current.inspect({ occurrenceId: secondMember })!;
     // Estimates and selection survive the failure intact.
     expect(afterFailure.occurrenceId).toBe(before.occurrenceId);
+    if (before.local.massKg === null) throw Error('Known-density member is missing mass');
     expect(afterFailure.local.massKg).toBeCloseTo(before.local.massKg, 12);
 
     // Failing control 2: rejected input — wrong revision and unknown occurrence.
@@ -822,6 +824,7 @@ describe('10.007 · prove: second rotated occurrence vs the live response', () =
     expect(result.current.occurrences).toHaveLength(2);
     expect(result.current.selectedOccurrenceId).toBe(secondMember); // navigation survives
     const after = result.current.inspect({ occurrenceId: secondMember })!;
+    if (before.local.massKg === null) throw Error('Expected a known member mass');
     expect(after.local.massKg).toBeCloseTo(before.local.massKg, 12);
     expect(after.world.min.x).toBeCloseTo(before.world.min.x, 9);
     // Reopening is an edit: the old live response can no longer be revision-matched.

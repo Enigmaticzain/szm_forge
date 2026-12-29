@@ -77,7 +77,7 @@ const ModernApp: React.FC = () => {
     gearboxStudy,
     exportProjectFile,
     openProjectFile,
-    assetRefs,
+    assetRefs, partContract, customMaterials, sketch,
     registerAssetOccurrence,
     removeAssetOccurrence,
     bodyParts,
@@ -452,6 +452,7 @@ const ModernApp: React.FC = () => {
         ...prev,
         {
           id: request.occurrenceId,
+          assetReceiptId: request.receiptId,
           name: `${request.preview.package_id} (${request.occurrenceId})`,
           type: 'box' as const,
           lengthUnit: 'm' as const,
@@ -474,11 +475,14 @@ const ModernApp: React.FC = () => {
   const handleLibraryUndo = useCallback(
     (occurrenceId: string) => {
       removeAssetOccurrence(occurrenceId);
-      setBodyParts(prev => prev.filter(part => part.id !== occurrenceId));
       setLibraryInsertions(prev => prev.filter(id => id !== occurrenceId));
     },
-    [removeAssetOccurrence, setBodyParts],
+    [removeAssetOccurrence],
   );
+
+  const projectRevision = useMemo(() => ({
+    project, members, bodyParts, bodyJoints, partContract, customMaterials, sketch, gearboxStudy, assetRefs,
+  }), [project, members, bodyParts, bodyJoints, partContract, customMaterials, sketch, gearboxStudy, assetRefs]);
 
   const knownOccurrenceIds = useMemo(() => Array.from(new Set([
     ...bodyParts.map(part => part.id),
@@ -799,6 +803,8 @@ const ModernApp: React.FC = () => {
       </div>
       {showLibraryShelf ? (
         <LibraryShelf
+          key={projectViewVersion}
+          projectRevision={projectRevision}
           onInsert={handleLibraryInsert}
           onUndoInsert={handleLibraryUndo}
           canUndo={libraryInsertions.length > 0}
@@ -1213,7 +1219,7 @@ const AssemblyInspector: React.FC = () => {
               value={`${fmtMm(report.local.size.x)} × ${fmtMm(report.local.size.y)} × ${fmtMm(report.local.size.z)}`}
             />
             <Row label="Volume" value={`${report.local.volumeM3.toExponential(3)} m³`} />
-            <Row label="Mass" value={fmtKg(report.local.massKg)} highlight />
+            <Row label="Mass" value={report.local.massKg === null ? 'Unavailable' : fmtKg(report.local.massKg)} highlight />
           </Section>
 
           <Section icon={<Ruler size={9} className="text-forge-cyan" />} title="WORLD (TRANSFORMED) · ESTIMATE">
@@ -1228,7 +1234,7 @@ const AssemblyInspector: React.FC = () => {
 
           <Section icon={<Palette size={9} className="text-forge-purple" />} title="MATERIAL · ESTIMATE">
             <Row label="Name" value={report.materialName} />
-            <Row label="Density" value={`${report.densityKgM3.toLocaleString()} kg/m³`} />
+            <Row label="Density" value={report.densityKgM3 === null ? 'Unknown' : `${report.densityKgM3.toLocaleString()} kg/m³`} />
           </Section>
 
           <Section icon={<Link2 size={9} className="text-forge-teal" />} title="LIVE (SERVICE) · REVISION-MATCHED">

@@ -1,3 +1,4 @@
+import { sceneOrientation } from '../../offline/viewportUnits';
 import React, { useEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
 import { TransformControls } from 'three/examples/jsm/controls/TransformControls.js';
@@ -794,7 +795,7 @@ export const InteractiveAssemblyEditor: React.FC<Props> = ({
             if (meshB && partB) {
                 const rest = toDisplayVec(partB.position, resolveLengthUnit(partB).unit);
                 meshB.position.set(rest.x, rest.y, rest.z);
-                meshB.rotation.set(0, 0, 0);
+                meshB.quaternion.copy(sceneOrientation(partB.rotation));
             }
           }
         });
@@ -920,6 +921,7 @@ export const InteractiveAssemblyEditor: React.FC<Props> = ({
       const authoredPosition = positionOverrides.get(part.id) ?? part.position;
       const displayPos = toDisplayVec(authoredPosition, positionOverrides.has(part.id) ? 'mm' : resolveLengthUnit(part).unit);
       mesh.position.set(displayPos.x, displayPos.y, displayPos.z);
+      mesh.quaternion.copy(sceneOrientation(part.rotation));
       mesh.scale.set(1, 1, 1);
 
       // Highlight selected objects

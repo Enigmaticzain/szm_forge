@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useLayoutEffect, useRef, useState } from 'react';
 import type { AssetRefsProject } from '../../offline/assetRefs';
 
 export interface ServiceTransferItem {
@@ -75,7 +75,7 @@ export const ProjectTransferPreview: React.FC<Props> = ({ project, fetcher = def
   const requestVersion = useRef(0);
   const hasAssets = Boolean(project?.assets.length);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     // A preview belongs to one project revision.  Never carry it across an
     // open/new/reset operation; a failed refresh of the same revision is
     // handled below and deliberately retains the last good result.
@@ -83,6 +83,7 @@ export const ProjectTransferPreview: React.FC<Props> = ({ project, fetcher = def
     setBusy(false);
     setPreview(null);
     setError(null);
+    return () => { requestVersion.current++; };
   }, [project]);
 
   const runPreview = async () => {

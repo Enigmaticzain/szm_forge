@@ -1,3 +1,4 @@
+import { sceneOrientation } from '../../offline/viewportUnits';
 import React, { useCallback, useEffect, useRef } from 'react';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
@@ -70,6 +71,8 @@ interface DeformTarget {
 }
 
 export interface SceneObject {
+  assetReceiptId?: string;
+  rotation?: import('../../offline/partContract').Placement['rotation'];
   id: string;
   name: string;
   type: ShapeType;
@@ -931,6 +934,7 @@ export const InteractivePartEditor: React.FC<Props> = ({
         // renders at scale 1 because the unit scale is baked into the geometry.
         const displayPos = toDisplayVec(obj.position, resolveLengthUnit(obj).unit);
         mesh.position.set(displayPos.x, displayPos.y, displayPos.z);
+        mesh.quaternion.copy(sceneOrientation(obj.rotation));
         mesh.scale.set(1, 1, 1);
       }
       

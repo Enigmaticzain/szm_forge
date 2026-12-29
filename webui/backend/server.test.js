@@ -472,7 +472,9 @@ describe('network-enabled sketch routes', () => {
 
 describe('local browser origin policy', () => {
   test.each(['https://unlisted.example', 'http://localhost:5173.invalid', 'null'])('rejects %s before forwarding', async origin => {
-    const forward = jest.spyOn(axios, 'request').mockRejectedValue(new Error('unexpected upstream request'));
+    const adapter = axios.defaults.adapter;
+    const forward = jest.fn().mockRejectedValue(new Error('unexpected upstream request'));
+    axios.defaults.adapter = forward;
     try {
       for (const method of ['get', 'post', 'options']) {
         const res = await request(app)[method]('/api/assets/receipts').set('Origin', origin);
@@ -481,7 +483,7 @@ describe('local browser origin policy', () => {
       }
       expect(forward).not.toHaveBeenCalled();
     } finally {
-      forward.mockRestore();
+      axios.defaults.adapter = adapter;
     }
   });
 
@@ -490,5 +492,26 @@ describe('local browser origin policy', () => {
       .set('Origin', origin).set('Access-Control-Request-Method', 'POST');
     expect(res.status).toBe(204);
     expect(res.headers['access-control-allow-origin']).toBe(origin);
+  });
+
+  test.each([
+    ['', 'http://127.0.0.1:18331', 204],
+    ['https://forge.example, https://host.example', 'https://host.example', 204],
+    ['https://forge.example', 'http://localhost:3000', 403],
+    ['*, https://forge.example', 'https://unlisted.example', 403],
+    ['*', 'https://unlisted.example', 204],
+  ])('configured origins %s with %s', async (config, origin, status) => {
+    const old = process.env;
+    try {
+      process.env = { ...old, PORT: '18331', SZM_AI_CORS_ORIGINS: config, PERSIST_STATE: '0' };
+      let configured;
+      jest.isolateModules(() => { configured = require('./server').app; });
+      const res = await request(configured).options('/api/assets/transfer-preview')
+        .set('Origin', origin).set('Access-Control-Request-Method', 'POST');
+      expect(res.status).toBe(status);
+      expect(res.headers['access-control-allow-origin']).toBe(status === 204 ? origin : undefined);
+    } finally {
+      process.env = old;
+    }
   });
 });

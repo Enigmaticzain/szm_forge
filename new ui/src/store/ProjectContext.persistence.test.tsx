@@ -3,7 +3,7 @@ import React from 'react';
 import { render, renderHook, screen, cleanup, act } from '@testing-library/react';
 import '@testing-library/jest-dom/vitest';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { ProjectProvider, useProject } from './ProjectContext';
+import { buildAssemblyReportRequest, ProjectProvider, useProject } from './ProjectContext';
 import { decodeProjectFile, encodeProjectFile, persistProject } from '../offline/projectPersistence';
 import { decodePartContract } from '../offline/partContract';
 import * as structuralApi from '../services/structuralApi';
@@ -499,4 +499,155 @@ it('persists a receipt-bound occurrence through reopen and removes only that occ
   act(() => result.current.removeAssetOccurrence('occ-live'));
   expect(result.current.assetRefs).toBeNull();
   expect(decodeProjectFile(result.current.exportProjectFile()).assetRefs).toBeUndefined();
+});
+
+const receiptId = 'b'.repeat(32);
+const libraryRow = (id: string): SceneObject => ({
+  id, name: id, type: 'box', lengthUnit: 'm', position: { x: 0, y: 0, z: 0 },
+  size: { x: 0.01, y: 0.01, z: 0.01 },
+});
+const register = (project: ReturnType<typeof useProject>, id: string) =>
+  project.registerAssetOccurrence(decodeAssetRecord(ownedAssetFixture), receiptId, {
+    id, path: '/' + id, prototype: 'cube', parent: null, translation_m: [0, 0, 0],
+    rotation_xyzw: [0, 0, 0, 1], scale: [1, 1, 1],
+  });
+
+it('commits refs-only deletion including a failed write and a subsequent intentional empty edit', () => {
+  vi.useFakeTimers();
+  try {
+    const key = 'szm_forge_project_v1';
+    const { result, unmount } = renderHook(useProject, { wrapper: ProjectProvider });
+    const tick = () => act(() => { vi.advanceTimersByTime(500); });
+    act(() => register(result.current, 'left'));
+    tick();
+    const saved = localStorage.getItem(key)!;
+    expect(decodeProjectFile(saved).assetRefs).toBeDefined();
+    const write = vi.spyOn(Storage.prototype, 'setItem').mockImplementationOnce(() => { throw Error('full'); });
+    act(() => result.current.removeAssetOccurrence('left'));
+    tick();
+    write.mockRestore();
+    expect(result.current.persistStatus.error).toMatch(/full/);
+    expect(localStorage.getItem(key)).toBe(saved);
+    act(() => register(result.current, 'right'));
+    act(() => result.current.removeAssetOccurrence('right'));
+    tick();
+    unmount();
+    expect(renderHook(useProject, { wrapper: ProjectProvider }).result.current.assetRefs).toBeNull();
+    expect(decodeProjectFile(localStorage.getItem(key)!).assetRefs).toBeUndefined();
+  } finally {
+    vi.restoreAllMocks();
+    vi.useRealTimers();
+  }
+});
+
+it('tracks 100 mm, assembly rotation, delete, undo and redo without moving a sibling', () => {
+  const { result } = renderHook(useProject, { wrapper: ProjectProvider });
+  const rows = [libraryRow('left'), libraryRow('right')];
+  act(() => {
+    rows.forEach(row => register(result.current, row.id));
+    result.current.setBodyParts(rows);
+  });
+  const placed = () => result.current.assetRefs!.assets[0].occurrences;
+  const sibling = structuredClone(placed()[1]);
+  act(() => result.current.setBodyParts(([a, b]) => [{ ...a, position: { x: 0.1, y: 0, z: 0 } }, b]));
+  expect(placed()[0].translation_m).toEqual([0.1, 0, 0]);
+  act(() => result.current.updateOccurrenceTransform('occ-left', {
+    frame: 'world', unit: 'mm', translation: { x: 100, y: -20, z: 5 },
+    rotation: { axis: { x: 0, y: 0, z: 2 }, angleDeg: 90 },
+  }));
+  const file = result.current.exportProjectFile();
+  act(() => result.current.openProjectFile(file));
+  const pose = placed()[0];
+  expect(pose.translation_m).toEqual([0.1, -0.02, 0.005]);
+  // Rz(pi/2) sends the local +X basis to +Y.
+  expect(pose.rotation_xyzw[2]).toBeCloseTo(Math.SQRT1_2, 12);
+  expect(pose.rotation_xyzw[3]).toBeCloseTo(Math.SQRT1_2, 12);
+  expect(result.current.occurrences[0].placement.rotationDeg.z).toBeCloseTo(90, 10);
+  expect(placed()[1]).toEqual(sibling);
+  const previous = result.current.bodyParts;
+  const removed = previous.slice(1);
+  act(() => result.current.setBodyParts(removed));
+  expect(placed()).toEqual([sibling]);
+  act(() => result.current.setBodyParts(previous));
+  expect(placed()).toEqual([pose, sibling]);
+  act(() => result.current.setBodyParts(removed));
+  expect(placed()).toEqual([sibling]);
+});
+
+it('resets placed library rows and dependent joints with a preset', async () => {
+  const { result } = renderHook(useProject, { wrapper: ProjectProvider });
+  act(() => {
+    register(result.current, 'part');
+    result.current.setBodyParts([libraryRow('part'), extrudedPart]);
+    result.current.setBodyJoints([{ id: 'joint', type: 'glue', size: 1, partAId: 'part',
+      partBId: extrudedPart.id, position: { x: 0, y: 0, z: 0 } }]);
+  });
+  const solver = vi.spyOn(structuralApi, 'solveStructuralBackend').mockResolvedValue({ ok: true, parts: [] });
+  try {
+    await act(async () => result.current.loadPreset('table', 'MAT-STEEL-STRUCT', 200));
+    const saved = decodeProjectFile(result.current.exportProjectFile());
+    expect(saved.bodyParts.map(row => row.id)).toEqual([extrudedPart.id]);
+    expect(saved.assetRefs).toBeUndefined();
+    expect(saved.bodyJoints).toEqual([]);
+  } finally { solver.mockRestore(); }
+});
+
+it('keeps the last snapshot until new-project save succeeds and cancels a deleted snapshot timer', async () => {
+  vi.useFakeTimers();
+  try {
+    const key = 'szm_forge_project_v1';
+    const { result } = renderHook(useProject, { wrapper: ProjectProvider });
+    act(() => register(result.current, 'first'));
+    act(() => { vi.advanceTimersByTime(500); });
+    const saved = localStorage.getItem(key);
+    const write = vi.spyOn(Storage.prototype, 'setItem').mockImplementationOnce(() => { throw Error('full'); });
+    await act(async () => result.current.newProject('Next'));
+    write.mockRestore();
+    expect(localStorage.getItem(key)).toBe(saved);
+    expect(result.current.assetRefs).toBeTruthy();
+    await act(async () => result.current.newProject('Next'));
+    expect(decodeProjectFile(localStorage.getItem(key)!).project?.projectName).toBe('Next');
+    act(() => result.current.clearSavedProject());
+    act(() => { vi.advanceTimersByTime(500); });
+    expect(localStorage.getItem(key)).toBeNull();
+  } finally { vi.useRealTimers(); }
+});
+
+it('propagates only supported occurrence densities to the assembly, BOM and current service request', () => {
+  const { result } = renderHook(useProject, { wrapper: ProjectProvider });
+  const rows = ['one', 'two', 'missing'].map(id => ({ ...libraryRow(id), materialId: 'm1' }));
+  act(() => result.current.setBodyParts(rows));
+  const density = (value: number) => ({
+    materialId: 'm1', temperatureC: 20,
+    densityOverride: { unit: 'kg/m³' as const, value, sourceRevision: 'r1', source: 'synthetic',
+      registerRevision: null, evidence: 'synthetic-estimate' as const, temperatureRangeC: [15, 25] as [number, number] },
+  });
+  act(() => {
+    result.current.setOccurrenceMaterialOverride('occ-one', density(7850));
+    result.current.setOccurrenceMaterialOverride('occ-two', density(2700));
+    result.current.setOccurrenceMaterialOverride('occ-missing', { ...density(2700), temperatureC: 30 });
+  });
+  const before = result.current.assemblyRevision;
+  act(() => result.current.setBodyParts(old => old.map(row => ({ ...row, name: 'new label' }))));
+  expect(result.current.assemblyRevision).toBe(before);
+  act(() => result.current.openProjectFile(result.current.exportProjectFile()));
+  const masses = rows.map(row => result.current.inspect({ occurrenceId: 'body:' + row.id })!.local.massKg);
+  expect(masses[0]).toBeCloseTo(0.00785, 12);
+  expect(masses[1]).toBeCloseTo(0.00270, 12);
+  expect(masses[2]).toBeNull();
+  expect(result.current.bomRows.map(row => row.unitMassKg)).toEqual(masses);
+  expect(buildAssemblyReportRequest(result.current.occurrences, () => undefined).request.item_densities)
+    .toEqual([{ index: 0, density_kg_m3: 7850 }, { index: 1, density_kg_m3: 2700 }]);
+});
+
+it('does not reopen a marked proxy stripped of its receipt', () => {
+  const { result } = renderHook(useProject, { wrapper: ProjectProvider });
+  act(() => {
+    register(result.current, 'placed');
+    result.current.setBodyParts([{ ...libraryRow('placed'), assetReceiptId: receiptId }]);
+  });
+  const saved = JSON.parse(result.current.exportProjectFile());
+  delete saved.assetRefs;
+  expect(() => result.current.openProjectFile(JSON.stringify(saved))).toThrow(/receipt/);
+  expect(result.current.assetRefs?.assets[0].receiptId).toBe(receiptId);
 });

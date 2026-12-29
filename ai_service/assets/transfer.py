@@ -279,7 +279,7 @@ def _check_ref_identity(ref: Mapping[str, Any], record: Mapping[str, Any]) -> No
     package_id = ref.get("packageId")
     if package_id != record["package_id"] or ref.get("sha256") != record["sha256"]:
         raise ValueError("asset/receipt package or content-hash identity conflict")
-    for key in ("provider", "revision", "path"):
+    for key in ("provider", "revision", "path", "source"):
         value = ref.get(key)
         if value == record[key]:
             continue
@@ -297,7 +297,8 @@ def _check_dependencies(saved: Any, authoritative: list[dict[str, Any]]) -> None
             raise ValueError("asset dependency must be an object")
         path = _path(node.get("path"), "dependency.path")
         expected = remaining.pop(path, None)
-        if expected is None or node.get("sha256") != expected["sha256"]:
+        if (expected is None or node.get("sha256") != expected["sha256"]
+                or node.get("revision") != expected.get("revision")):
             raise ValueError("asset/receipt dependency identity conflict")
         _check_dependencies(node.get("dependencies", []), expected["dependencies"])
     if remaining:
@@ -318,6 +319,14 @@ def _check_solves(solves: list[Any], records: dict[str, dict[str, Any]]) -> None
         asset_id = _string(solve.get("assetId"), f"solves[{index}].assetId")
         if asset_id not in records:
             raise ValueError(f"solve {solve_id!r} references an unknown asset")
+        if "sourceDigest" in solve and not is_valid_sha256(solve["sourceDigest"]):
+            raise ValueError("invalid source digest")
+        if "occurrenceId" in solve or "studyDigest" in solve:
+            ids = {row["id"] for row in records[asset_id]["occurrences"]}
+            occurrence = _string(solve.get("occurrenceId"), "solve occurrence")
+            if (occurrence not in ids or not is_valid_sha256(solve.get("studyDigest"))
+                    or not is_valid_sha256(solve.get("sourceDigest"))):
+                raise ValueError("invalid occurrence study binding")
         inputs = _validate_bindings(solve.get("inputs"), f"solves[{index}].inputs")
         if asset_id not in bindings:
             bindings[asset_id] = create_solve_binding(records[asset_id], solve_id)

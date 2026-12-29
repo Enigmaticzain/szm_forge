@@ -13,6 +13,8 @@
  * browser profile without a platform crypto provider.
  */
 
+import type { PartContract } from './partContract';
+
 export const ASSET_REFS_CONTRACT_VERSION = 1;
 
 export const ASSET_ACTIONS = ['view', 'modify', 'export', 'redistribute', 'train'] as const;
@@ -137,6 +139,10 @@ export interface PersistedSolveBinding {
   inputs: AssetInputBinding[];
   /** SHA-256 of the canonical input list; binds a result to the complete tree. */
   inputDigest: string;
+  /** Missing from older byte-only bindings. Never upgrade on read. */
+  sourceDigest?: string;
+  occurrenceId?: string;
+  studyDigest?: string;
 }
 
 export interface AssetRefsProject {
@@ -773,10 +779,56 @@ export function combinedAssetInputDigest(ref: AssetRef): string {
   return digestAssetInputs(assetInputBindings(ref));
 }
 
+function sourceDigest(ref: AssetRef, occurrenceId?: string): string {
+  const edges: string[][] = [];
+  function visit(parent: string, nodes: AssetDependency[]) {
+    for (const node of nodes) {
+      edges.push([parent, node.path, node.revision ?? '']);
+      visit(node.path, node.dependencies ?? []);
+    }
+  }
+  visit(ref.path, ref.dependencies);
+  edges.sort((a, b) => a[1] < b[1] ? -1 : a[1] > b[1] ? 1 : 0);
+  return sha256Hex(new TextEncoder().encode(JSON.stringify([
+    ref.provider, ref.packageId, ref.path, ref.revision, ref.variant,
+    ref.source.metres_per_unit, ref.source.up, ref.source.hand, edges, occurrenceId,
+  ])));
+}
+
+/** Input evidence supplied by the study owner, never inferred from current bytes.
+ * The solver manifest digest covers parameters, configuration, boundary conditions,
+ * mesh and imported evidence. The contract and placement belong to this project. */
+export interface OccurrenceStudy {
+  occurrenceId: string;
+  contract: PartContract;
+  solver: string;
+  version: string;
+  manifestDigest: string;
+}
+
+function studyDigest(ref: AssetRef, study: OccurrenceStudy): string {
+  const pose = ref.occurrences.find(o => o.id === study.occurrenceId);
+  const instance = study.contract.occurrences.find(o => o.instanceId === 'occ-' + study.occurrenceId);
+  const definition = study.contract.definitions.find(d => d.definitionId === instance?.definitionId);
+  if (!pose || !instance || !definition || definition.source.kind !== 'legacy-scene-object'
+    || definition.source.shapeId !== study.occurrenceId) fail('Study requires a bound scene occurrence.');
+  // An explicit replacement is independent of changes to the recipe material.
+  const material = instance.materialOverride === undefined ? definition.material : instance.materialOverride;
+  const inputs = [
+    requiredString(study.solver, 'solver'), requiredString(study.version, 'solver version'),
+    sha256(study.manifestDigest, 'solver manifest digest'), definition.definitionId,
+    definition.shapeRevision, definition.source.fingerprint, definition.unit, definition.frame,
+    material, instance.placement.frame, pose.id, pose.parent, pose.prototype, pose.variant,
+    pose.translation_m, pose.rotation_xyzw, pose.scale,
+  ];
+  return sha256Hex(new TextEncoder().encode(JSON.stringify(inputs)));
+}
+
 export function createSolveBinding(
   solveId: string,
   assetId: string,
   ref: AssetRef,
+  study?: OccurrenceStudy,
 ): PersistedSolveBinding {
   const normalizedAssetId = requiredString(assetId, 'assetId');
   if (ref.id !== normalizedAssetId) fail('assetId does not match the referenced asset ID.');
@@ -786,6 +838,8 @@ export function createSolveBinding(
     assetId: normalizedAssetId,
     inputs,
     inputDigest: digestAssetInputs(inputs),
+    sourceDigest: sourceDigest(ref, study?.occurrenceId),
+    ...(study && { occurrenceId: study.occurrenceId, studyDigest: studyDigest(ref, study) }),
   };
 }
 
@@ -875,7 +929,16 @@ export function decodeAssetRefsProject(value: unknown): AssetRefsProject {
     if (inputDigest !== digestAssetInputs(inputs)) {
       fail(`solve "${solveId}" inputDigest does not match its inputs.`);
     }
-    return { solveId, assetId, inputs, inputDigest };
+    const binding: PersistedSolveBinding = { solveId, assetId, inputs, inputDigest };
+    if (entry.sourceDigest !== undefined) binding.sourceDigest = sha256(entry.sourceDigest, 'sourceDigest');
+    if (entry.occurrenceId !== undefined || entry.studyDigest !== undefined) {
+      binding.occurrenceId = requiredString(entry.occurrenceId, 'occurrenceId');
+      binding.studyDigest = sha256(entry.studyDigest, 'studyDigest');
+      if (!assets.find(a => a.id === assetId)?.occurrences.some(o => o.id === binding.occurrenceId)) {
+        fail('Unknown solve occurrence.');
+      }
+    }
+    return binding;
   });
   return { contractVersion: ASSET_REFS_CONTRACT_VERSION, assets, solves };
 }
@@ -942,7 +1005,7 @@ export function removeAssetOccurrence(
   if (touched.size === 0) return project;
   const remaining = assets.filter(asset => asset.occurrences.length > 0 || !touched.has(asset.id));
   const assetIds = new Set(remaining.map(asset => asset.id));
-  const solves = project.solves.filter(solve => assetIds.has(solve.assetId));
+  const solves = project.solves.filter(solve => assetIds.has(solve.assetId) && solve.occurrenceId !== occurrenceId);
   if (remaining.length === 0 && solves.length === 0) return null;
   return decodeAssetRefsProject({ ...project, assets: remaining, solves });
 }
@@ -1046,6 +1109,7 @@ export async function previewProjectTransfer(
             kind,
             rights: node.rights,
           }, options.signal);
+          throwIfCancelled(options.signal);
         } catch (error) {
           if (options.signal?.aborted) throwIfCancelled(options.signal);
           const message = error instanceof Error ? error.message : String(error);
@@ -1137,6 +1201,7 @@ function observedMap(
 export function assessSolveBindings(
   project: AssetRefsProject,
   observed: ReadonlyMap<string, AssetBytes> | readonly ObservedAssetPayload[],
+  studies: ReadonlyMap<string, OccurrenceStudy> = new Map(),
 ): SolveAssessment[] {
   const validated = decodeAssetRefsProject(project);
   const payloads = observedMap(observed);
@@ -1146,9 +1211,23 @@ export function assessSolveBindings(
     const reasons: string[] = [];
     const currentInputDigest = asset ? combinedAssetInputDigest(asset) : null;
     if (!asset) reasons.push('asset reference is unavailable');
-    else if (!inputBindingsEqual(solve.inputs, assetInputBindings(asset))
+    else if (!solve.sourceDigest) reasons.push('historical identity unavailable, recompute');
+    else if (solve.sourceDigest !== sourceDigest(asset, solve.occurrenceId)
+      || !inputBindingsEqual(solve.inputs, assetInputBindings(asset))
       || solve.inputDigest !== currentInputDigest) {
       reasons.push('approved asset/dependency binding changed');
+    }
+    const study = studies.get(solve.solveId);
+    if (study || solve.occurrenceId) {
+      if (!asset || !study || !solve.studyDigest || study.occurrenceId !== solve.occurrenceId) {
+        reasons.push('occurrence study evidence unavailable, recompute');
+      } else {
+        try {
+          if (solve.studyDigest !== studyDigest(asset, study)) reasons.push('occurrence study inputs changed');
+        } catch {
+          reasons.push('invalid occurrence study evidence');
+        }
+      }
     }
     for (const input of solve.inputs) {
       const bytes = payloads.get(input.path);

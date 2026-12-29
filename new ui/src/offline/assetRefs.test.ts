@@ -267,3 +267,27 @@ describe('receipt-bound placed occurrences', () => {
     expect(encodeAssetRefsProject(reopened)).toBe(before);
   });
 });
+
+it('refuses cancellation even when the last resolver returns matching bytes', async () => {
+  const record = allowedOwned();
+  record.dependencies = [];
+  const controller = new AbortController();
+  await expect(previewProjectTransfer(projectFor(record), async () => {
+    controller.abort();
+    return payloadsFor(record).get(record.path);
+  }, { signal: controller.signal })).rejects.toThrow(/cancelled/);
+});
+
+it('requires historical source identity across reopen even for equal bytes', () => {
+  const record = allowedOwned();
+  const project = projectFor(record);
+  const payloads = payloadsFor(record);
+  const assess = () => assessSolveBindings(decodeAssetRefsProject(JSON.parse(encodeAssetRefsProject(project))), payloads);
+  project.assets[0].diagnostics.push('display only');
+  expect(assess().every(row => row.valid)).toBe(true);
+  project.assets[0].revision = 'r2';
+  expect(assess().every(row => !row.valid)).toBe(true);
+  project.assets[0].revision = record.revision;
+  project.assets[0].source.metres_per_unit = 1;
+  expect(assess().every(row => !row.valid)).toBe(true);
+});

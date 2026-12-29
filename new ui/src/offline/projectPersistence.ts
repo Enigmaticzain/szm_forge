@@ -17,6 +17,7 @@ import {
   validateFamilyDocument,
   type FamilyDocument,
 } from './familyOccurrence';
+import { synchronizeAssetPoses } from './viewportUnits';
 import { decodeAssetRefsProject, type AssetRefsProject } from './assetRefs';
 import type { SceneObject } from '../components/BodyDesign/InteractivePartEditor';
 import type { Joint } from '../components/BodyDesign/BodyDesignLayout';
@@ -44,6 +45,8 @@ export interface PersistedSceneObject {
   name: string;
   type: SceneObject['type'];
   lengthUnit?: SceneObject['lengthUnit'];
+  assetReceiptId?: string;
+  rotation?: SceneObject['rotation'];
   position: { x: number; y: number; z: number };
   size: { x: number; y: number; z: number };
   bendAngle?: number;
@@ -150,6 +153,8 @@ function serializeSceneObject(
     name: obj.name,
     type: obj.type,
     lengthUnit: obj.lengthUnit,
+    assetReceiptId: obj.assetReceiptId,
+    rotation: obj.rotation,
     position: { ...obj.position },
     size: { ...obj.size },
     materialId: obj.materialId,
@@ -178,6 +183,8 @@ function deserializeSceneObject(
     name: p.name,
     type: p.type,
     lengthUnit: p.lengthUnit,
+    assetReceiptId: p.assetReceiptId,
+    rotation: p.rotation,
     position: p.position ?? { x: 0, y: 0, z: 0 },
     size: p.size ?? { x: 0.1, y: 0.1, z: 0.1 },
     bendAngle: p.bendAngle,
@@ -242,7 +249,7 @@ function buildPayload(input: PersistInput) {
   if (input.assetRefs != null) {
     // Validate before JSON serialization/storage; invalid future sections must
     // leave the previous recovery snapshot untouched.
-    payload.assetRefs = decodeAssetRefsProject(input.assetRefs);
+    payload.assetRefs = synchronizeAssetPoses(decodeAssetRefsProject(input.assetRefs), input.bodyParts);
   }
   return { payload, droppedGeometry };
 }
@@ -684,6 +691,9 @@ function decodeProject(raw: string, strict: boolean): LoadResult {
     && hasFields(row.position, [], coordinates) && hasFields(row.size, [], coordinates)
     && (row.materialId === undefined || typeof row.materialId === 'string')
     && (row.lengthUnit === undefined || row.lengthUnit === 'm' || row.lengthUnit === 'mm')
+    && (row.rotation === undefined || (isRecord(row.rotation) && Number.isFinite(row.rotation.angleDeg)
+      && hasFields(row.rotation.axis, [], coordinates)
+      && coordinates.some(axis => (row.rotation as SceneObject['rotation'])!.axis[axis] !== 0)))
     && (row.bendAngle === undefined || Number.isFinite(row.bendAngle))
     && (row.bendAxis === undefined || coordinates.some(axis => axis === row.bendAxis))
     && (row.customGeometryJson === undefined || isRecord(row.customGeometryJson))
@@ -741,7 +751,18 @@ function decodeProject(raw: string, strict: boolean): LoadResult {
   const warnings: string[] = [];
   const bodyParts = validated.bodyParts.map(part => deserializeSceneObject(part, warnings, strict));
   if (strict && warnings.length) throw new Error(warnings.join(' '));
-  return { data: { ...validated, bodyParts }, warnings };
+  const data = { ...validated, bodyParts };
+  const receipts = new Map(data.assetRefs?.assets.flatMap(asset =>
+    asset.occurrences.map(occ => [occ.id, asset.receiptId] as const)));
+  for (const row of bodyParts) {
+    const receipt = receipts.get(row.id);
+    if (row.assetReceiptId !== undefined && (!receipt || receipt !== row.assetReceiptId)) {
+      throw new Error(`Missing or mismatched asset receipt for ${row.id}.`);
+    }
+    if (receipt) row.assetReceiptId = receipt;
+  }
+  if (data.assetRefs) data.assetRefs = synchronizeAssetPoses(data.assetRefs, bodyParts);
+  return { data, warnings };
 }
 
 function validatedSnapshot(input: PersistInput, dropped: string[]) {

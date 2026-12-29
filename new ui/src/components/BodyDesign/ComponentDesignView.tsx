@@ -10,6 +10,7 @@ import {
   resolveLengthUnit,
   mixedUnitBooleanGate,
 } from '../../offline/viewportUnits';
+import { assetRecordFromRef } from '../../offline/assetRefs';
 import { materialSelectionForOccurrence } from '../../offline/partContract';
 import { inspectPartMass, isPartMaterialSelection } from '../../offline/materials';
 import { DEFAULT_MATERIALS, useProject } from '../../store/ProjectContext';
@@ -332,6 +333,13 @@ export const ComponentDesignView: React.FC<Props> = ({ parts: objects, setParts:
       customGeometry: selectedObj.customGeometry ? selectedObj.customGeometry.clone() : undefined
     };
 
+    const asset = project?.assetRefs?.assets.find(ref => ref.occurrences.some(o => o.id === selectedId));
+    if (project && asset?.receiptId) {
+      const original = asset.occurrences.find(o => o.id === selectedId)!;
+      project.registerAssetOccurrence(assetRecordFromRef(asset), asset.receiptId, {
+        ...original, id, path: '/' + id,
+      });
+    }
     handleSetObjects(prev => [...prev, newObj]);
     setSelectedId(id);
     setBooleanToolMode(false);
@@ -352,8 +360,12 @@ export const ComponentDesignView: React.FC<Props> = ({ parts: objects, setParts:
 
   const instanceId = selectedId ? `occ-${selectedId}` : null;
   const occurrence = project?.partContract?.occurrences.find(row => row.instanceId === instanceId);
-  const selectedOverride = occurrence?.materialOverride;
-  const materialSelection = instanceId ? materialSelectionForOccurrence(project?.partContract ?? null, instanceId) : undefined;
+  const override = occurrence?.materialOverride;
+  const selectedOverride = override?.materialId === selectedObject?.materialId ? override : undefined;
+  useEffect(() => { setMaterialInputError(null); }, [selectedId, selectedObject?.materialId]);
+  const resolvedMaterial = instanceId ? materialSelectionForOccurrence(project?.partContract ?? null, instanceId) : undefined;
+  const materialSelection = override !== undefined || resolvedMaterial?.materialId === selectedObject?.materialId
+    ? resolvedMaterial : undefined;
   const measuredMass = materialSelection === undefined ? null : inspectPartMass(null, materialSelection).mass;
   const measured = measuredMass?.kind === 'measured' ? measuredMass : null;
   const evidenceShape = selectedObject ? { ...selectedObject, materialSelection } : null;
@@ -823,7 +835,7 @@ export const ComponentDesignView: React.FC<Props> = ({ parts: objects, setParts:
                 {project && instanceId && selectedObject.materialId && (
                   <details key={instanceId} className="mb-2">
                     <summary>Occurrence density override</summary>
-                    <form key={JSON.stringify(selectedOverride)} onSubmit={applyDensityOverride} className="grid gap-1">
+                    <form key={JSON.stringify([instanceId, selectedObject.materialId, selectedOverride])} onSubmit={applyDensityOverride} className="grid gap-1">
                       <label>Density <input name="density" type="number" step="any" defaultValue={selectedOverride?.densityOverride?.value} required /></label>
                       <label>Unit <select name="unit" defaultValue={selectedOverride?.densityOverride?.unit}><option>kg/m³</option><option>g/cm³</option></select></label>
                       <label>Density evidence <select name="evidence" defaultValue={selectedOverride?.densityOverride?.evidence}><option value="synthetic-estimate">Synthetic estimate</option><option value="supplier-measurement">Supplier measurement</option></select></label>
@@ -837,6 +849,11 @@ export const ComponentDesignView: React.FC<Props> = ({ parts: objects, setParts:
                       {materialInputError && <p role="alert">{materialInputError}</p>}
                     </form>
                   </details>
+                )}
+                {project && instanceId && !selectedObject.materialId && override !== undefined && (
+                  <button type="button" onClick={() => project.setOccurrenceMaterialOverride(instanceId, undefined)}>
+                    Inherit recipe material
+                  </button>
                 )}
                 {!selectedUnit?.known && (
                   <label className="flex flex-col gap-1 mb-2">
@@ -858,7 +875,7 @@ export const ComponentDesignView: React.FC<Props> = ({ parts: objects, setParts:
                   <div className={visibleEvidence.status === 'ready' ? 'text-forge-green' : 'text-forge-yellow'}>{visibleEvidence.message}</div>
                   <div className="flex justify-between gap-2"><span>Volume</span><span className="text-forge-text">{visibleEvidence.volume ? `${formatPartEvidenceNumber(visibleEvidence.volume.value)} mm³` : '—'}</span></div>
                   {measured && <div>Measured supplier mass: {formatPartEvidenceNumber(measured.kg)} kg ({measured.property.source}, {measured.property.sourceRevision})</div>}
-                  {selectedOverride !== undefined && <div>Active occurrence override: {selectedOverride?.materialId ?? 'No material'}</div>}
+                  {override !== undefined && <div>Active occurrence override: {override?.materialId ?? 'No material'}</div>}
                   <div className="flex justify-between gap-2"><span>{visibleEvidence.mass ? 'Calculated mass' : 'Calculated mass unavailable'}</span><span className="text-forge-text" title={visibleEvidence.raw?.massKg != null ? `CAD API: ${visibleEvidence.raw.massKg} kg` : undefined}>{visibleEvidence.mass ? `${formatPartEvidenceNumber(visibleEvidence.mass.value)} g` : '—'}</span></div>
                   <div>Density: <span className="text-forge-text">{visibleEvidence.density.value === null ? 'Unavailable' : `${formatPartEvidenceNumber(visibleEvidence.density.value)} kg/m³`}</span></div>
                   <div>Density source: <span className="text-forge-text">{visibleEvidence.densitySource ?? 'Not available'}</span></div>
@@ -926,6 +943,18 @@ export const ComponentDesignView: React.FC<Props> = ({ parts: objects, setParts:
 
 
             <div className="text-[8px] font-mono text-forge-text-muted mb-2 mt-4 border-b border-forge-border pb-1">POSITION ({inspectorUnit === 'mm' ? 'mm' : 'mm — unit not recorded'})</div>
+            {project?.assetRefs?.assets.some(asset => asset.receiptId && asset.occurrences.some(o => o.id === selectedId)) && (
+              <label className="flex justify-between text-[10px]">Rotation (°)
+                <input type="number" aria-label="Rotation (degrees)" className="w-16 bg-forge-dark"
+                  value={selectedObject.rotation?.angleDeg ?? 0}
+                  onChange={event => {
+                    const angleDeg = event.target.valueAsNumber;
+                    if (!Number.isFinite(angleDeg)) return;
+                    handleSetObjects(rows => rows.map(row => row.id === selectedId
+                      ? { ...row, rotation: { axis: row.rotation?.axis ?? { x: 0, y: 0, z: 1 }, angleDeg } } : row));
+                  }} />
+              </label>
+            )}
             <div className="space-y-1.5">
               <div className="flex items-center justify-between">
                 <span className="text-[9px] font-mono text-forge-text-muted">POS X</span>

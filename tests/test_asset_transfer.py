@@ -459,3 +459,25 @@ def test_repeated_path_cannot_override_permissions_or_hash(tmp_path):
     duplicate["sha256"] = "0" * 64
     with pytest.raises(ValueError):
         receipt_asset_record(receipt)
+
+
+def test_catalogue_relative_path_does_not_use_process_directory(tmp_path, monkeypatch):
+    selected = tmp_path / "catalogue"
+    selected.mkdir()
+    monkeypatch.chdir(tmp_path)
+    for root, size in [(tmp_path, 1), (selected, 2)]:
+        (root / "model.sdf").write_text(
+            '<sdf version="1.6"><model name="box"><link name="body"><visual name="v">'
+            f'<geometry><box><size>{size} 1 1</size></box></geometry></visual></link></model></sdf>')
+    app = FastAPI()
+    app.state.asset_registry = AssetRegistry(tmp_path / "store")
+    register_asset_routes(app)
+    client = TestClient(app)
+    catalogue = client.post("/api/assets/query", json={"root": str(selected)}).json()
+    body = {"path": catalogue["entries"][0]["path"], "approved_root": catalogue["root"]}
+    digest = hashlib.sha256((selected / "model.sdf").read_bytes()).hexdigest()
+    for route in ("inspect", "stage"):
+        reply = client.post("/api/assets/" + route, json=body)
+        assert reply.status_code == 200, reply.text
+        assert reply.json()["sha256"] == digest
+        assert client.post("/api/assets/" + route, json=dict(body, path="../model.sdf")).status_code == 403

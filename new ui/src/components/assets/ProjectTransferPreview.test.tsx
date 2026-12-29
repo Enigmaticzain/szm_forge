@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import '@testing-library/jest-dom/vitest';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import ownedFixture from '../../../../docs/reports/13.003/owned_fixture.json';
@@ -74,4 +74,16 @@ describe('ProjectTransferPreview', () => {
     expect(screen.getByRole('button', { name: 'Preview project transfer' })).toBeDisabled();
     expect(fetcher).not.toHaveBeenCalled();
   });
+});
+
+it('discards a successful preview returned after another placement was committed', async () => {
+  let complete!: (value: ServiceTransferPreview) => void;
+  const fetcher = () => new Promise<ServiceTransferPreview>(resolve => { complete = resolve; });
+  const { rerender } = render(<ProjectTransferPreview project={project} fetcher={fetcher} />);
+  fireEvent.click(screen.getByRole('button', { name: 'Preview project transfer' }));
+  const moved = structuredClone(project);
+  moved.assets[0].occurrences[0].translation_m[0] += 0.1;
+  rerender(<ProjectTransferPreview project={moved} fetcher={fetcher} />);
+  await act(async () => complete(preview));
+  expect(screen.queryByLabelText('Transfer items')).toBeNull();
 });

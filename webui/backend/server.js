@@ -15,9 +15,10 @@ const app = express();
 const server = http.createServer(app);
 // Mirror ai_service.main.resolve_cors_origins. Reject requests before parsing
 // or forwarding them, including simple browser POSTs and socket upgrades.
+const PORT = Number(process.env.PORT || 8000);
 const configuredOrigins = (process.env.SZM_AI_CORS_ORIGINS || '').trim();
 const origins = configuredOrigins.split(',').map(value => value.trim()).filter(Boolean);
-const uiOrigins = new Set(origins.length ? origins : [3000, 5173, 8000, 8080].flatMap(port =>
+const uiOrigins = new Set(origins.length ? origins : [3000, 5173, 8000, 8080, PORT].flatMap(port =>
   [`http://localhost:${port}`, `http://127.0.0.1:${port}`]));
 const allowsOrigin = origin => origin === undefined || configuredOrigins === '*' || uiOrigins.has(origin);
 const io = socketIo(server, {
@@ -28,7 +29,6 @@ const io = socketIo(server, {
   },
 });
 
-const PORT = Number(process.env.PORT || 8000);
 // The backend controls a local CAD project; expose it to LAN clients only when
 // the operator explicitly chooses a host interface.
 const HOST = process.env.HOST || '127.0.0.1';
