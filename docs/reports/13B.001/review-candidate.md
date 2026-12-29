@@ -2,6 +2,12 @@
 
 The [independent review](https://github.com/Enigmaticzain/szm_forge/pull/216#issuecomment-8117475346) remains the decision on the earlier submission. This is a new draft for independent replay. The author has not signed it off.
 
+## Current replay after receiving adoption
+
+Use the latest head of this PR. The reviewed maintenance merges are #236, #235 and #247. The [previous return](evidence/return-3c6b6ba2.json) preserves the earlier failed and unrun observations verbatim. The earlier hashes and measurements below describe those checkpoints. Keep the original worker submissions and both ledger receipts intact.
+
+The [second independent review](https://github.com/Enigmaticzain/szm_forge/pull/216#issuecomment-8177083221) found that the server accepted a changed nested hash, duplicate solves, unknown asset IDs and incorrect input digests. Reproduce its six cases on the original head and the current candidate. Expect only valid and retry to read three blobs. The other cases must raise before the first read. Run the focused tests and the live staged transfer below. Check both HTTP endpoints for 422 on each malformed request and 200 on the unchanged retry. Check that two placements can still share a receipt and client rights cannot authorize the restricted mesh.
+
 ## Identify the candidate
 
 | Input | Revision | Use |
@@ -27,7 +33,7 @@ From a clean full-history checkout, fetch the current main and PR head. Use a de
 ```bash
 set -eu
 git fetch origin main arena/491067c5-szm-forge fix/core-integration-2027 research/engineering-intelligence
-product=e7fe9a801061dad7b246957d3afa51b4b9444b8b
+product=b48d44def300ee0d3edef3ac7471009da8c5407d
 arch=20c50ff7546f9a5c2827d0c0a9fadb0d7f0a2d98
 lib=801bf36b86515243906c2b69841bfa2b20013f2d
 head=$(git rev-parse origin/arena/491067c5-szm-forge)
@@ -48,7 +54,7 @@ Inspect the receiving tree. If main has moved, rebuild and replay the receiving 
 
 ## Plate history and receipt checks
 
-Use the actual head in a clean worktree. Run the Bash blocks separately. The current-main worker diagnostic deliberately returns 1. Continue the independent product checks after confirming the two expected input errors. Compare the full selection on both runtimes. From the same repository, replay the baseline in a separate worktree at `c89d4d75de0dfed71af9950aab5ab4522a39ad76`. Its mesh plate file must first fail at HTTP 422 instead of 201. Confirm that the same input still refuses geometry validation on mesh after the fixture repair. Inspect all thirteen patches, the unchanged GET after each rejection and the missing extrusion chain. On exact, check STEP solids, both circular edges and independently fitted STL rims.
+Use the actual head in a clean worktree. Run the Bash blocks separately. On current main the genuine worker diagnostic must now return 0. The historical negative control is described below. Compare the full selection on both runtimes. From the same repository, replay the baseline in a separate worktree at `c89d4d75de0dfed71af9950aab5ab4522a39ad76`. Its mesh plate file must first fail at HTTP 422 instead of 201. Confirm that the same input still refuses geometry validation on mesh after the fixture repair. Inspect all thirteen patches, the unchanged GET after each rejection and the missing extrusion chain. On exact, check STEP solids, both circular edges and independently fitted STL rims.
 
 Verify the published #191 bytes and review. Recheck #190 and #193 with verify_workers.py below. The [worker handover](worker-recovery.md) is complete. The current main control replay reproduces the publication discrepancy. With #236 applied separately, the replay checks real worker bases, Git history and negative controls. Run `python3 -B -m unittest scripts.test_returns.ReceivingInputTests` there too. Neither a local trial nor an author replay supplies 13.003 C2. A different reviewer must replay the combined product from clean state, record actual values and units, the denial/substitution trace and reopening proof, and identify the exact reviewed head. A changed head needs another review.
 
@@ -76,7 +82,7 @@ git fetch --no-tags origin main arena/491067c5-szm-forge arena/64f9eae6-szm-forg
 PYTHONPATH=. python3 -B "$candidate/docs/reports/13B.001/verify_workers.py" "$(git rev-parse origin/arena/491067c5-szm-forge)")
 ```
 
-On main `ff73ca645` expect exit 1 after verifying both receipts, with “Wrong input for 13.001” and “Wrong input for 13.003”. Recheck after authorized adoption. A diagnostic trial can use a disposable detached worktree at the combined product. Merge the pinned #236 and #235 there, then run the same check from that root. The trial accepts all three rows. Supplying the old `947f2248` checkpoint instead rejects unfinished 13.002. Never push the trial, issue work from it or substitute it for the receiving branch.
+On the historical control `ff73ca645` expect exit 1 after verifying both receipts, with “Wrong input for 13.001” and “Wrong input for 13.003”. On main containing #236 and #235 verify all three inputs and reject the unfinished 947f2248 checkpoint. A diagnostic trial can use a disposable detached worktree at the combined product. Merge the pinned #236 and #235 there, then run the same check from that root. The trial accepts all three rows. Supplying the old `947f2248` checkpoint instead rejects unfinished 13.002. Never push the trial, issue work from it or substitute it for the receiving branch.
 
 ### Reproduce the environments
 
@@ -198,7 +204,7 @@ done
 
 ### Landing order and owners
 
-1. **Codex 1 and the control maintainer** should resolve [the receiver discrepancy](https://github.com/Enigmaticzain/szm_forge/pull/216#issuecomment-8145539114). Compare dispatch.base_accepted, returns.carried, returns.require_batch and finish.candidate. Require the same verified report-only ancestry everywhere. Retain rejection of any product delta or unverified lineage. The authenticated #190 and #193 histories are now in the combined product. Recheck their receipts after maintenance adoption.
+1. **Completed on main.** #236 and #235 resolved [the receiver discrepancy](https://github.com/Enigmaticzain/szm_forge/pull/216#issuecomment-8145539114). Compare dispatch.base_accepted, returns.carried, returns.require_batch and finish.candidate. Require the same verified report-only ancestry everywhere. Retain rejection of any product delta or unverified lineage. The authenticated #190 and #193 histories are now in the combined product. Recheck their receipts after maintenance adoption.
 2. **A different maintainer** should replay #216 on the exact receiving revision, including C2 on 13.003. The integrator can then restamp, recheck, and request fresh review of the final head. Keep the PR in draft while blocked. Preserve #190 and #193 until accepted integration is verified.
 3. **The delegated integrator** can land #216 with tested history intact only after approval and green checks. Recheck the product on main. Then refresh #234 against that exact main, repeat both kernels, solver checks, typed arrays, geometry fingerprints, occurrence material override and research replay. Obtain separate authorization for its landing. Do not activate migrations or dispatch a batch as part of this replay.
 4. If #234 lands first, repeat the receiving merge in isolation before updating #216. In either order the shared STEP files must match exactly. The combined part contract must retain both geometry imports, material selection, all checked increments and the new recovery guard. Any changed input reopens verification.
