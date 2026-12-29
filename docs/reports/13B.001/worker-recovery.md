@@ -1,5 +1,7 @@
 # Set 13 worker recovery on the original PRs
 
+**Completed. Do not claim or stamp either worker again for this recovery.** The worker sessions submitted [#190 at 595d22ec](https://github.com/Enigmaticzain/szm_forge/commit/595d22ec92157e129283091f9d31ee81db66f8b8) then [#193 at a7649f10](https://github.com/Enigmaticzain/szm_forge/commit/a7649f1029bb8448a7f245ea44f0390b9fed27fe). Both released. Both branch heads are ancestors of `53ff83260eba509e84698eaa6aa8f28847a1c0e7`. The independent reviewer should use the [combined procedures](review-candidate.md). The commands below document the prior handover from blocked submissions. Their original head guards are intentionally stale.
+
 Use the [handover procedure](../../engineering/TRANSFERABLE_ASSIGNMENTS.md) and [rehearsal on #156](https://github.com/Enigmaticzain/szm_forge/blob/b624142bc6eb05c150ae5959508129865453cd45/docs/reports/ops-planning-2027/legacy/TRANSITION.md). The rehearsal is guidance, not authorization. This record does not assign a worker or authorize a release. The owner must confirm the pause and name each returning worker. Read current main and the shared ledger twice, including at the handoff. An earlier reservation is neither a receipt nor permission to take over.
 
 | Order | PR | Worker branch | Last observed blocked head | Recorded base |
@@ -7,7 +9,7 @@ Use the [handover procedure](../../engineering/TRANSFERABLE_ASSIGNMENTS.md) and 
 | 1 | [#190](https://github.com/Enigmaticzain/szm_forge/pull/190) | arena/64f9eae6-szm-forge | 1c6595c9ca16fec671c3733aaf64ad22ee420059 | 0ce7052bbedc9631c40f22b3e83373360ef70af0 |
 | 2 | [#193](https://github.com/Enigmaticzain/szm_forge/pull/193) | arena/1c4cd734-szm-forge | d2b77084f3e12c5391f723b68d95f7f38f58a4ab | 7eba4da4d17e317cf725381fb25022b128dc5ca4 |
 
-## Reserve one worker
+## Reserve one worker (historical procedure)
 
 Only the integrator can checkpoint and release their own 13B.001 session. A worker starts after that release and explicit designation. Wait for #190 submission and release before #193. Use separate full-history clones with the real GitHub origin and separate private credentials. Do not share keyrings. If the ID is already held, stop for the documented prepare/transfer procedure. Stop on changed input, conflicting claim, unexpected branch or moving head and reconcile with the named owner. Do not create a new PR.
 
