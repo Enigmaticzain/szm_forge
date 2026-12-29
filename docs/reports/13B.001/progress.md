@@ -2,7 +2,11 @@
 
 ## Review repair on 0694217b · 2026-12-29
 
-The historical return is preserved in [evidence](evidence/return-0694217b.json). Reproduced false-positive historical solves, lookups on rejected envelopes, repeated SDF script failures and unlisted origin access. Focused Python and Jest selections passed after repair. Workshop and combined replay in progress. Use `python3 -B scripts/plan.py --resume 13B.001 --live` from clean current main.
+The historical return is preserved in [evidence](evidence/return-0694217b.json). Reproduced false-positive historical solves, lookups on rejected envelopes, repeated SDF script failures and unlisted origin access. The [replay checklist](review-candidate.md) maps the fourteen findings to tests, impact and expected observations. Review the current [return](return.json) for measured results. Keep the independent C2 record separate from the author's checks. Use `python3 -B scripts/plan.py --resume 13B.001 --live` from clean current main.
+
+The implementation ends at `4992029f06c288a63c57dedd419d7e44ec690817`. The changed paths and prior failures are preserved on #216. The independent reviewer should start from the submitted head, verify its report-only delta, run both workflow replays and repeat the full 13.003 [C2] control on that same head. The integration lead checks every thread and required job with `python3 -B scripts/finish.py 216` from clean main. Use the trusted review record and normal finish procedure only on that reviewed SHA. Check the merge on main and run `python3 -B scripts/plan.py --check` and `python3 -B scripts/plan.py --next --live`. Do not start batch 14 or annual execution here.
+
+The first editor repair created an extra revision for ordinary, unbound parts. The unchanged two-box browser test expected material revision 1 and read 2. Keeping the legacy first materialization lazy restored revision 1. A separate browser test read the deliberately empty new project before its member autosave. It now waits for the authored ladder members before reload. An earlier local Playwright launch option was overridden in two specs. Set `SZM_CHROMIUM_PATH` when using system Chromium. A sparse AI checkout initially lacked training fixtures. Restoring those tracked inputs allowed all 201 tests to run. Native configuration initially lacked X11 linker paths, then ran all 13 cases with the system libraries.
 
 ## Recovered worker histories and joint replay · 2026-12-29
 
@@ -36,7 +40,7 @@ GitHub used historical base `7eba4da4` for the direct [#190 check](https://githu
 
 **Next owner actions.** Resume the same #216 branch with the current main control. The integration lead owns the repairs. A separate reviewer must repeat the final head including 13.003 C2, substitution and all negative controls. Check required CI and unresolved threads with `python3 -B scripts/finish.py 216` before integration.
 
-The following checkpoints are historical.
+**Historical record only.** The remaining checkpoints preserve earlier failures and superseded instructions. Use the current replay checklist above.
 
 ## Authorized sequential recovery · 2026-12-28
 

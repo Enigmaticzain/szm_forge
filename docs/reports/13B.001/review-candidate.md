@@ -1,6 +1,6 @@
 # Set 13 independent replay on PR #216
 
-The [independent review](https://github.com/Enigmaticzain/szm_forge/pull/216#issuecomment-8117475346) remains the decision on the earlier submission. This is a new draft for independent replay. The author has not signed it off.
+The [independent review](https://github.com/Enigmaticzain/szm_forge/pull/216#issuecomment-8117475346) remains the decision on the earlier submission. It does not apply to the repaired submission. Obtain a fresh independent replay on the exact submitted head.
 
 ## Current replay after receiving adoption
 
@@ -8,12 +8,85 @@ Use the latest head of this PR. The reviewed maintenance merges are #236, #235 a
 
 The [second independent review](https://github.com/Enigmaticzain/szm_forge/pull/216#issuecomment-8177083221) found that the server accepted a changed nested hash, duplicate solves, unknown asset IDs and incorrect input digests. Reproduce its six cases on the original head and the current candidate. Expect only valid and retry to read three blobs. The other cases must raise before the first read. Run the focused tests and the live staged transfer below. Check both HTTP endpoints for 422 on each malformed request and 200 on the unchanged retry. Check that two placements can still share a receipt and client rights cannot authorize the restricted mesh.
 
+## Independent checks for the data integrity repair
+
+The audited head was `0694217bbef534ad255565e99a968381119d3de2`. Its [return](evidence/return-0694217b.json) preserves earlier results and limitations. The current implementation and its tests end at `4992029f06c288a63c57dedd419d7e44ec690817`. Read the current `tested` and submitted SHA separately. The integration lead owns these repairs. This checklist supplies reproduction instructions for a different reviewer on the submitted head.
+
+### Findings on the audited candidate
+
+Use the new targeted tests with the audited implementation in a disposable checkout to see the failing assertions. Run the same cases on the candidate. The original red run included six Workshop state and cancellation failures, two editor and catalogue failures, five Node failures and 20 failures in the expanded Python selection. Some Python assertions also required the new state field. The three positive verdicts on absent proof were reproduced separately by inspecting `valid`.
+
+| #216 thread | Observed risk and affected work | Deciding replay and expected result |
+|---|---|---|
+| [1](https://github.com/Enigmaticzain/szm_forge/pull/216#discussion_r5085573259) | High, 13.003. Missing inputs, digest or both gave `valid=True`. Same bytes hid changed revision and package. | `test_asset_bundle.py::test_historical_proof` uses the actual three owned files. The nine controls below distinguish missing proof, missing files, corruption and legitimate restoration. |
+| [2](https://github.com/Enigmaticzain/szm_forge/pull/216#discussion_r5085573268) | High, 13.003. A rejected 101-asset preview reached receipt lookup. | `test_asset_transfer.py` checks the envelope before the lookup loop, including invalid versions and list shapes. |
+| [3](https://github.com/Enigmaticzain/szm_forge/pull/216#discussion_r5085573282) | High, 13.003. A repeated script in a real SDF was rejected as a duplicate path. | Stage repeated visuals and require one dependency. Differing siblings or different ancestry must still reject conflicting paths. |
+| [4](https://github.com/Enigmaticzain/szm_forge/pull/216#discussion_r5085573293) | High, 13.003. Structured SDF diagnostics violated the string contract. | Round-trip a diagnostic using JSON, keeping the original in the immutable receipt. |
+| [5](https://github.com/Enigmaticzain/szm_forge/pull/216#discussion_r5085573301) | Medium, 13B.001. A completed receiving repair appeared in the next actions. | Current-main worker verification succeeds. The old checkpoint still fails. See [progress](progress.md) for the historical boundary. |
+| [6](https://github.com/Enigmaticzain/szm_forge/pull/216#discussion_r5085573311) | High, 13B.001. The replay could inherit the user's dashboard state directory. | Inspect the child environment in `replay_staged_transfer.py`. Run it with an isolated parent. The child uses temporary storage and disables persistent state. |
+| [7](https://github.com/Enigmaticzain/szm_forge/pull/216#discussion_r5085573320) | High, 13.003. A relative path could select a different file or finish in a new project. | Stage two same-name candidates from different roots in `test_asset_transfer.py`. Reject traversal. In `LibraryShelf.test.tsx` switch catalogue or project before the stage returns. Verify zero late insertions. |
+| [8](https://github.com/Enigmaticzain/szm_forge/pull/216#discussion_r5085573331) | High, 13.002. An old 7,999 kg/m³ selection survived a recipe change. | `partEvidenceView.test.tsx` shows 2,700 kg/m³ immediately. Preserve intentional instance replacements and clear inherited evidence on a changed definition. |
+| [9](https://github.com/Enigmaticzain/szm_forge/pull/216#discussion_r5085573343) | High, 13.002. A typed density survived the change of material. | The editor test changes the material and occurrence in turn. Both new forms must start without the previous draft. |
+| [10](https://github.com/Enigmaticzain/szm_forge/pull/216#discussion_r5085573352) | High, 13.003. A cancelled final resolver could return a successful preview. | `assetRefs.test.ts` aborts before the resolver returns matching bytes. Require cancellation. Check delayed project responses in `ProjectTransferPreview.test.tsx`. |
+| [11](https://github.com/Enigmaticzain/szm_forge/pull/216#discussion_r5085573360) | High, 13.001 and 13.003. Scene X moved, stored translation remained zero. | Exercise the actual POS X, rotation and Undo/Redo controls in `partEvidenceView.test.tsx` and the assembly move in `ProjectContext.persistence.test.tsx`. Require 0.1 m, an unchanged sibling and matching restored orientation. |
+| [12](https://github.com/Enigmaticzain/szm_forge/pull/216#discussion_r5085573372) | High, 13.003. The last reference reappeared from recovery. | In the persistence tests advance 500 ms after deletion. Verify failed writes retain the old bytes, deliberate removal survives remount and an untouched mount does not write. |
+| [13](https://github.com/Enigmaticzain/szm_forge/pull/216#discussion_r5085573388) | High, 13.003. A preset retained a proxy without its receipt. | Drop that occurrence, related joints and binding together. Preserve the unrelated solid. Reject reopening a marked proxy stripped of its receipt. |
+| [14](https://github.com/Enigmaticzain/szm_forge/pull/216#discussion_r5085573396) | High, 13B.001. Unlisted origins reached the local proxy. | `server.test.js` sends simple requests and preflights. Denied origins get 403 with zero forwards. Allow default local UIs, the packaged loopback port, and services without Origin. A comma-separated `SZM_AI_CORS_ORIGINS` replaces defaults. Only a sole `*` opts in to all origins. Use explicit trusted origins in deployment. |
+
+### Historical result proof
+
+Start with `docs/reports/13.003/owned_fixture.json` and `create_solve_binding`. Only complete, matching proof and restored approved bytes are current. These are results from the application helper, not physical simulation claims.
+
+| Change | Expected assessment |
+|---|---|
+| Full proof and approved bytes | `current` |
+| Remove `inputs`, remove `input_digest`, or remove both | `recompute` in all three runs, missing fields stay absent |
+| Substitute the nested texture | `stale` |
+| Remove the nested texture | `missing_inputs` |
+| Advance the approved asset revision without changing bytes | `stale` |
+| Modify the historical input list without changing its digest | `invalid_evidence` |
+| Restore the original approved bytes with the original binding | `current` |
+
+The ordered byte digest stays compatible with the archive. Separate historical identity includes package, provider, source path, revision, variant, unit scale, up axis, handedness and dependency edges with revisions. Byte-only legacy records lack proof of revision. They require recomputation. Never fill the history from today's catalogue. Malformed or unsupported contract versions are refused before replacement. A transfer preview checks permissions and integrity. It does not qualify a solver.
+
+### Three fresh Workshop processes and both CAD representations
+
+Run the two `replay_workflow.py` commands below. Each run queries, inspects and stages an approved synthetic SDF in a new registry, repeats staging with the same receipt, measures a matching 10 mm CAD box, and exercises the real Workshop provider and file codec in separate processes. The replay supplies explicit 10 mm scene rows for this known geometry. The general shelf renders a placement proxy and does not derive qualified geometry from supplier files. Browser insertion, saving, reopening, denial and failed refresh are exercised separately in `asset-shelf.spec.ts`.
+
+* Reference volume is (0.01 m)³ = 1,000 mm³. Both triangulated and exact B-Rep runs returned 1,000 mm³. At 7,850 and 2,700 kg/m³ the two masses were 0.00785 and 0.00270 kg. At 7,800 kg/m³ only the left mass changed, to 0.00780 kg. A separate replay checks 7.85 g/cm³, unavailable density and HTTP 422 on invalid density.
+* A 100 mm displacement gives (0.1, 0, 0) m. A positive quarter-turn around Z maps +X to +Y and yields xyzw (0, 0, √½, √½), checked to 12 decimal places. Assembly movement separately checks (0.1, −0.02, 0.005) m and a non-unit axis.
+* A display rename leaves both bindings current. Change geometry, placement, mesh, boundary, integration step or imported evidence on one occurrence and require only that result to go stale. A shared load change invalidates both. Missing study evidence cannot verify either. Replace one material, recompute only its synthetic binding and compare the sibling binding exactly.
+* Preview the exported project, build the permitted payload archive, remove the local payload, restore by SHA-256 `cf6341c284b95d1dfe69dd27cb797daddd9588eadf17da4629c99d48b5bdbf1c`, then open the project JSON with those bytes. The ZIP contains the manifest and SDF. Keep the project JSON alongside it. Remove both occurrences, autosave and remount. Verify no proxies, references or contract occurrences remain.
+* Repeat `replay_staged_transfer.py` for the denied/unknown child case. The restored allowed SDF hashes to `eea2e89e3cf1e22004bf28b0434ef2e513fe6daece020769995b8856cb4a74c2`. The unknown mesh must be absent. Independently repeat the nested texture and same-name substitution checks in the owned fixture for **13.003 [C2]**.
+
+### Separate proposal for the #234 reviewer
+
+Current persisted asset bindings prove source and dependency identity. For a scoped occurrence study, Workshop also checks the part definition and shape revision, legacy shape fingerprint, units, frame, effective material evidence, placement, solver/version and a study-owner-supplied manifest digest. The manifest must cover solver inputs, configuration, boundary conditions, mesh and imports. This synthetic fixture exercises that contract. The primitive descriptor alone does not identify arbitrary mesh vertices. A missing study context requires recomputation. No universal solver adapter or data migration is included.
+
+In [#234](https://github.com/Enigmaticzain/szm_forge/pull/234), review producer identity and the late revision check alongside the existing shared revision graph. Proposed follow-up for that owner is to derive the manifest at each solver boundary from actual inputs, including exact mesh and import hashes, and verify the producer and revision again on publication. Reject unsupported evidence formats. Use the missing-context and changed-manifest controls in `workflow.test.tsx` as the executable acceptance cases. Review this separately before any general adoption.
+
+A disposable `git merge-tree --write-tree` against `20c50ff7546f9a5c2827d0c0a9fadb0d7f0a2d98` found overlaps in `ModernApp.tsx`, `partContract.ts`, `ProjectContext.tsx` and `ProjectContext.inspection.test.tsx`. Preserve the geometry fingerprint changes, occurrence material handling, and unknown-mass checks when reconciling #234. The earlier clean tree hashes below are historical. #234 is outside the receiving combination for #216.
+
+### Primary references and rights
+
+Consulted for concepts only. No external implementation, new package or provider payload was imported by this repair. The original workers' notices and source inventories remain in force.
+
+| Primary reference | Relevant concept and project terms |
+|---|---|
+| [FreeCAD DocumentObject](https://github.com/FreeCAD/FreeCAD/blob/main/src/App/DocumentObject.h) | Touched state and dependency recomputation. LGPL-2.1-or-later for this header. |
+| [Open CASCADE BRepGProp](https://dev.opencascade.org/doc/refman/html/class_b_rep_g_prop.html) and [CadQuery Shape](https://cadquery.readthedocs.io/en/latest/classreference.html) | Closed-solid volume and separate density. OCCT LGPL-2.1 with exception, CadQuery Apache-2.0. |
+| [build123d locations](https://build123d.readthedocs.io/en/latest/explanation/location_arithmetic.html) and [OpenUSD instancing](https://openusd.org/release/api/_usd__page__scenegraph_instancing.html) | Local placement versus shared prototypes. Apache-2.0 and [OpenUSD license](https://github.com/PixarAnimationStudios/OpenUSD/blob/release/LICENSE.txt), respectively. |
+| [KiCad project backups](https://docs.kicad.org/9.0/en/kicad/kicad.html) and [SQLite atomic commit](https://www.sqlite.org/atomiccommit.html) | Keep prior valid bytes until a complete replacement succeeds. KiCad application GPL-3.0-or-later, SQLite public domain. Browser storage uses one validated write and provides no database crash guarantee. |
+| [React keyed state](https://react.dev/learn/preserving-and-resetting-state) | Tie form lifetime to occurrence and material identity. React MIT. |
+| [Hypothesis state machines](https://hypothesis.readthedocs.io/en/latest/stateful.html) and [Playwright contexts](https://playwright.dev/docs/browser-contexts) | Deterministic sequences of edits, cancellation and independent profile recovery. MPL-2.0 and Apache-2.0 respectively. |
+
 ## Identify the candidate
 
 | Input | Revision | Use |
 | --- | --- | --- |
+| Current main | `56e54fc069c4c68642a409c432d8a64d0ad6f5e5` | Receiving and control checkout for the repair |
 | Issued 13B input | `0ce7052bbedc9631c40f22b3e83373360ef70af0` | Remains the integration base |
-| Receiving main | `ff73ca64526cb29b796ae9584efe8f7393f80638` | Includes #227 and subsequent controls |
+| Historical receiver | `ff73ca64526cb29b796ae9584efe8f7393f80638` | Includes #227 and subsequent controls |
 | Earlier #216 | `49626091ad992ff7d7ea64bb15790cba5416b7ab` | Preserved parent of the main merge |
 | Failing tree | `c72d95a23408d1a5a88a657786d5130a939644f1` | Main plus the earlier #216 |
 | Earlier permission and recovery repair | `f0cb4272b4c2e10eeb9d3a1442282790afc8f034` | Tree `f63b364b43281ee1b315b04a0af09f58fcf57a9b` |
@@ -32,8 +105,8 @@ From a clean full-history checkout, fetch the current main and PR head. Use a de
 
 ```bash
 set -eu
-git fetch origin main arena/491067c5-szm-forge fix/core-integration-2027 research/engineering-intelligence
-product=b48d44def300ee0d3edef3ac7471009da8c5407d
+git fetch origin main arena/491067c5-szm-forge
+product=4992029f06c288a63c57dedd419d7e44ec690817
 arch=20c50ff7546f9a5c2827d0c0a9fadb0d7f0a2d98
 lib=801bf36b86515243906c2b69841bfa2b20013f2d
 head=$(git rev-parse origin/arena/491067c5-szm-forge)
@@ -46,7 +119,6 @@ git diff --check origin/main..."$head"
 git diff --exit-code origin/main "$head" -- docs/reports/13.001
 test "$(git rev-parse "$head:docs/reports/13.001")" = 9049c46727d0d96bf61681e70af8aae1f80f1ddb
 test "$(git rev-parse "$head:docs/reports/13.001/return.json")" = 3fdca93a7daca4e00628875fb28e945aebc03fb6
-git merge-tree --write-tree "$product" "$arch"
 git merge-tree --write-tree origin/main "$head"
 ```
 
@@ -73,7 +145,7 @@ Verify the published #191 bytes and review. Recheck #190 and #193 with verify_wo
 
 ### Reproduce the recovered worker checks
 
-The combined product with the two authenticated worker histories is `53ff83260eba509e84698eaa6aa8f28847a1c0e7`. Refresh the remote-tracking refs in a full-history clone of this repository. Export CONTROL as the absolute path to a separate clean main checkout. The new head also restores the full #191 directory, checked against the main tree. Run the checker from the control root, with the explicit path to the report from the candidate worktree. It reads the live ledger, checks the original branches, compares published bytes and runs the selected checkout's receiving policy. No reservation, approval or stamp occurs.
+The first combined product with the two authenticated worker histories was `53ff83260eba509e84698eaa6aa8f28847a1c0e7`. Refresh the remote-tracking refs in a full-history clone of this repository. Export CONTROL as the absolute path to a separate clean main checkout. The new head also restores the full #191 directory, checked against the main tree. Run the checker from the control root, with the explicit path to the report from the candidate worktree. It reads the live ledger, checks the original branches, compares published bytes and runs the selected checkout's receiving policy. No reservation, approval or stamp occurs.
 
 ```bash
 candidate="$PWD"
@@ -119,12 +191,14 @@ The optional cross-owner research procedure uses a separate `RESEARCH` interpret
 
 ```bash
 r=docs/reports/13B.001
-export SZM_CAD_DOCUMENT_DIR="$scratch/cad-docs"
+export SZM_CAD_DOCUMENT_DIR="$scratch/cad-docs" PERSIST_STATE=0 SZM_FORGE_DATA_DIR="$scratch/state"
 export PYTHONPATH=.:ai_service OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1
 "$MESH" -B -m pytest -q tests/test_asset_bundle.py tests/test_asset_transfer.py
 "$MESH" -B -m pytest -q -rs tests/test_asset*.py tests/test_{supplier_index,usd_scene,sdf_scene,simready_manifest,mjcf_scene,family_occurrence,traceable_materials}.py tests/security
 "$MESH" -B "$r/replay_staged_transfer.py"
 "$MESH" -B "$r/replay_asset_overlay.py"
+"$MESH" -B "$r/replay_workflow.py"
+"$EXACT" -B "$r/replay_workflow.py"
 python3 -B "$r/replay_receiver.py"
 python3 -B -m unittest scripts.test_plan scripts.test_set_cycle scripts.test_agent_handoff scripts.test_repo_guard scripts.test_forge_dev
 "$EXACT" -B -m cad_service.capability
@@ -150,7 +224,7 @@ Replay the native commands in the #191 report. Compare the 10 mm cube at 7.85 g/
 
 ### Packaged dashboard and native checks
 
-After building both web packages above, run the separate dashboard cases from the repository root. Use an unused local port and a disposable document directory. This session used system Chromium 156.0.8078.79 via a local Playwright launch option. The documented invocation uses the Playwright browser installed for the lockfile.
+After building both web packages above, run the separate dashboard cases from the repository root. Use an unused local port and a disposable document directory. This session used system Chromium 156.0.8078.79 via `SZM_CHROMIUM_PATH` and a temporary Playwright launch option. The documented invocation uses the Playwright browser installed for the lockfile.
 
 ```bash
 for py in "$MESH" "$EXACT"; do
@@ -178,7 +252,7 @@ Use the repository's tracked EnTT checkout, X11 development files, GLM and Eigen
 
 ### Optional cross-owner trial
 
-This is a separate replay recipe. The new combined SHA was checked with merge-tree only against #234. Full research measurements below come from the earlier inputs and confer no credit on this revision. Use another clean disposable directory for the combined tree. Use the separate 46-package interpreter from #158. The research head advanced from `febc50c87879c2da950b908efec2d9b30ccaf668` during testing. The repeated capture and 26 library checks used the later pin in the table. The capture command checks every declared product input against Git. No registered research receipt or migration changes in this procedure.
+This historical recipe predates the four merge conflicts identified above. Do not apply this trial to the receiving branch. Full research measurements below come from the earlier inputs and confer no credit on this revision. Use another clean disposable directory for the combined tree. Use the separate 46-package interpreter from #158. The research head advanced from `febc50c87879c2da950b908efec2d9b30ccaf668` during testing. The repeated capture and 26 library checks used the later pin in the table. The capture command checks every declared product input against Git. No registered research receipt or migration changes in this procedure.
 
 ```bash
 tree=$(git merge-tree --write-tree "$product" "$arch")
@@ -204,7 +278,7 @@ done
 
 ### Landing order and owners
 
-1. **Completed on main.** #236 and #235 resolved [the receiver discrepancy](https://github.com/Enigmaticzain/szm_forge/pull/216#issuecomment-8145539114). Compare dispatch.base_accepted, returns.carried, returns.require_batch and finish.candidate. Require the same verified report-only ancestry everywhere. Retain rejection of any product delta or unverified lineage. The authenticated #190 and #193 histories are now in the combined product. Recheck their receipts after maintenance adoption.
-2. **An independent reviewer** should replay #216 on the exact receiving revision, including C2 on 13.003. The integrator can then restamp, recheck, and request fresh review of the final head. Keep the PR in draft while blocked. Preserve #190 and #193 until accepted integration is verified.
+1. **Completed on main.** #236 and #235 resolved [the receiver discrepancy](https://github.com/Enigmaticzain/szm_forge/pull/216#issuecomment-8145539114). Compare dispatch.base_accepted, returns.carried, returns.require_batch and finish.candidate. Require the same verified report-only ancestry everywhere. Retain rejection of any product delta or unverified lineage. The authenticated #190 and #193 histories are now in the combined product. Use the verified receipts from current main.
+2. **An independent reviewer** should replay #216 on the exact receiving revision, including C2 on 13.003. Keep reviewer evidence outside the PR until the integrator validates it. Any new commit requires fresh review. Preserve #190 and #193 until accepted integration is verified.
 3. **The delegated integrator** can land #216 with tested history intact only after approval and green checks. Recheck the product on main. Then refresh #234 against that exact main, repeat both kernels, solver checks, typed arrays, geometry fingerprints, occurrence material override and research replay. Obtain separate authorization for its landing. Do not activate migrations or dispatch a batch as part of this replay.
 4. If #234 lands first, repeat the receiving merge in isolation before updating #216. In either order the shared STEP files must match exactly. The combined part contract must retain both geometry imports, material selection, all checked increments and the new recovery guard. Any changed input reopens verification.
