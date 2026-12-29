@@ -19,10 +19,13 @@ test.describe('Furniture Workshop Workflow', () => {
     await expect(page.locator('text=Limit sweep').first()).toBeVisible();
     await expect(page.getByText('Rail-Left')).toBeVisible();
 
+    // New project immediately commits a valid empty ladder. Wait for the
+    // later debounced build snapshot before asserting its authored members.
     await expect.poll(() => page.evaluate(() => {
       const raw = localStorage.getItem('szm_forge_project_v1');
-      return raw ? JSON.parse(raw).project?.furnitureType : null;
-    })).toBe('ladder');
+      const saved = raw ? JSON.parse(raw) : null;
+      return saved?.project?.furnitureType === 'ladder' ? saved.members?.length : 0;
+    })).toBeGreaterThan(0);
 
     const savedProject = await page.evaluate(() => {
       const raw = localStorage.getItem('szm_forge_project_v1');
