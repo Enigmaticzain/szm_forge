@@ -1,12 +1,12 @@
 # Continue SZM Forge from GitHub
 
-**Start here if the previous agent is gone.** The project can be run with Git, Python 3.12 and any capable coding agent. GitHub CLI adds live PR discovery. No prior conversation or model subscription is needed.
+**Start here if the previous agent is gone.** The project can be run with Git, Python 3.12 and any capable coding agent. The numbered launcher needs GitHub CLI access to verify live PRs before claiming work. No prior conversation or model subscription is needed.
 
 [Working agreement](../../AGENTS.md) · [Project knowledge and research](../engineering/PROJECT_MEMORY.md) · [Execution plan](../../agent_plans/README.md) · [Open PRs](https://github.com/Enigmaticzain/szm_forge/pulls) · [Defects](../engineering/DEFECTS.md) · [Owner decisions](../../agent_plans/record.json)
 
 ## Give this to a new agent
 
-> Read AGENTS.md and docs/reports/README.md from current main. Check the live board, existing branches, earlier returns and review comments. Continue my assigned ID on its issued revision. If no ID is given, identify the next unclaimed work in the current batch and coordinate one writer per ID. Publish an early checkpoint and keep the report on the same PR current. Verify the actual workflow, record what failed and leave the next safe action. Preserve existing work and never approve your own submission.
+> Read AGENTS.md and docs/reports/README.md from current main. Check the live board, existing branches, earlier returns and review comments. Continue my assigned ID on its issued revision. For scheduled work without an ID, check the current batch. For maintenance, match the purpose and paths before choosing an ops ID. Reuse the same branch and PR across sessions and recheck immediately before publishing. Publish an early checkpoint and keep the report on the same PR current. Verify the actual workflow, record what failed and leave the next safe action. Preserve existing work and never approve your own submission.
 
 ## Find the current work
 
@@ -146,7 +146,7 @@ The flag attests explicit authorization for that head. It cannot prove who used 
 | `ROUTE`, `CHECK` | Refresh controls, verify GitHub access and route exact PR, head, results and next command to the authorized integration agent. Never bypass a protection. |
 | `ELIGIBLE` | Only the delegated integration agent runs the integration command. A new main or head requires a fresh comparison. |
 | `VERIFY_MAIN` | Keep watching the original merge. Do not repeat the merge. |
-| `DONE` | Return the PR link, tested and merge SHAs, verified workflows and limitations. Stop dispatching this ID. Release qualification is independent. |
+| `DONE` | Return the PR link, tested and merge SHAs, verified workflows and limitations. Stop dispatching this ID. The integrator records [branch cleanup or a named blocker](../development/REPOSITORY_GOVERNANCE.md#branch-and-pr-checklist) on the existing PR. Release qualification is independent. |
 
 Only `DONE` exits zero. `--watch` polls every 40 seconds for up to one hour. After an interruption or timeout, inspect the PR again. [Verify delivery on main](../../.github/workflows/verify-delivery.yml) also checks the exact merge after the Linux build and writes a GitHub run summary. It has read-only access. The assignment owner handles any failure. A batch lead checks these results before using the next working revision. A passing main check cannot certify hardware, safety, supplier rights or a release.
 

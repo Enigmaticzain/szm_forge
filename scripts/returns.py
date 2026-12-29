@@ -336,11 +336,64 @@ def check_source(task, source, target):
              f"This {task} PR targets {target}. Select main as its base.")
 
 
+# The 12B product was issued before its report was published by #187.
+# These two existing workers branched from that publication on main.
+SET13_INPUT = "0ce7052bbedc9631c40f22b3e83373360ef70af0"
+SET13_PUBLICATION = "7eba4da4d17e317cf725381fb25022b128dc5ca4"
+SET13_REPORTS = {
+    "12B.001": "60cdf44a1e8c9c588eba498178f86c671831d4ef",
+    "13.001": "3fdca93a7daca4e00628875fb28e945aebc03fb6",
+}
+
+
+def published_input(commit, task, cwd):
+    file = path(task)
+    entry = git("ls-tree", commit, "--", str(file), cwd=cwd)
+    return entry == f"100644 blob {SET13_REPORTS[task]}\t{file}"
+
+
+def worker_input(row, issued, cwd=None):
+    """Share the exact Set 13 exception between dispatch and receiving. Never rewrite a report."""
+    base = row["base"]
+    if base == issued:
+        return base != SET13_PUBLICATION
+    if (issued != SET13_INPUT or base != SET13_PUBLICATION
+            or row["task"] not in ("13.001", "13.003")):
+        return False
+    try:
+        if (git("replace", "-l", cwd=cwd)
+                or Path(git("rev-parse", "--path-format=absolute", "--git-path", "info/grafts", cwd=cwd)).exists()
+                or git("rev-parse", "--is-shallow-repository", cwd=cwd) != "false"):
+            return False
+        report = str(path("12B.001"))
+        return (contains(issued, base, cwd) and contains(base, "refs/remotes/origin/main", cwd)
+                and git("diff-tree", "-r", "--name-only", "--no-renames", "-z", issued, base, "--",
+                        cwd=cwd) == report + "\0"
+                and published_input(base, "12B.001", cwd)
+                and published_input("refs/remotes/origin/main", "12B.001", cwd))
+    except (OSError, ValueError):
+        return False
+
+
 def carried(data, row, cwd=None):
-    """A worker return inside the integration PR has to bring the history that it reports on."""
-    require(row["base"] == data["base"], f"Wrong input for {row['task']}")
+    """Require the worker's tested history and any exceptional input in this exact integration."""
+    key = row["task"]
+    require(worker_input(row, data["base"], cwd), f"Wrong input for {key}")
+    if data.get("task") == "13B.001":
+        require(data["base"] == SET13_INPUT, "13B needs the issued 12B product")
+    if data["base"] == SET13_INPUT:
+        require(data.get("task") == "13B.001" and key in ("13.001", "13.002", "13.003"),
+                f"Wrong receiving assignment for {key}")
+        require(published_input(data["tested"], "12B.001", cwd), "Keep the published 12B input")
+        if key == "13.001":
+            require(published_input("refs/remotes/origin/main", key, cwd)
+                    and published_input(data["tested"], key, cwd), "Keep published 13.001 unchanged")
+        file = str(path(key))
+        require(git("ls-tree", data["tested"], "--", file, cwd=cwd).startswith("100644 blob ")
+                and parse(git("show", f"{data['tested']}:{file}", cwd=cwd)) == row,
+                f"Keep the tested report for {key}")
     for parent, child in ((row["base"], row["tested"]), (row["tested"], data["tested"])):
-        require(contains(parent, child, cwd), f"Keep the tested history for {row['task']} in the combined product.")
+        require(contains(parent, child, cwd), f"Keep the tested history for {key} in the combined product.")
 
 
 def inspect_pr(base, head, title, draft, branch=None, *, source=None, target=None, receipts=None, cwd=None):
@@ -399,6 +452,72 @@ def inspect_pr(base, head, title, draft, branch=None, *, source=None, target=Non
     return own
 
 
+def dependabot(user):
+    # GitHub's immutable account ID, never a title, label or branch alone.
+    return (user.get("id") == 49699333 and user.get("login") == "dependabot[bot]"
+            and user.get("type") == "Bot")
+
+
+def dependency_edit(ecosystem, path, old, new):
+    """Check the scope of a bot edit. Approval, compatibility and security remain separate."""
+    if ecosystem == "npm_and_yarn":
+        require(path in {"package.json", "package-lock.json"}, "Unexpected npm file")
+        before, after = (json.loads(text, object_pairs_hook=unique) for text in (old, new))
+        require(isinstance(before, dict) and isinstance(after, dict), "Expected npm objects")
+        if path == "package-lock.json":
+            require(before.get("name") == after.get("name") and before.get("lockfileVersion") ==
+                    after.get("lockfileVersion") and isinstance(after.get("packages"), dict),
+                    "Invalid lockfile identity")
+            return
+        for group in ("dependencies", "devDependencies", "optionalDependencies", "peerDependencies"):
+            a, b = before.pop(group, {}), after.pop(group, {})
+            require(isinstance(a, dict) and isinstance(b, dict) and a.keys() == b.keys(), "Review additions and removals separately")
+            for name in a:
+                if a[name] != b[name]:
+                    require(isinstance(b[name], str) and re.fullmatch(r"[~^]?\d+\.\d+\.\d+(?:-[\w.-]+)?", b[name]),
+                            "Review non-version npm sources separately")
+        require(before == after, "Unexpected package metadata or script change")
+        return
+    if ecosystem == "pip":
+        require(re.fullmatch(r"(?:requirements(?:-mesh)?|requirements/[\w.-]+)\.txt", path),
+                "Unexpected pip file")
+        version = re.compile(r"([\w.-]+(?:\[[\w,.-]+\])?\s*(?:==|>=|~=)\s*)[\d.]+([ \t]*(?:#.*)?)")
+    else:
+        require(re.fullmatch(r"\.github/workflows/[\w-]+\.ya?ml", path), "Unexpected Actions file")
+        version = re.compile(r"( *(?:- +)?uses: +[\w.-]+/[\w./-]+@)[0-9a-f]{40}( *(?:#.*)?)")
+    for a, b in zip(old.splitlines(), new.splitlines(), strict=True):
+        if a != b:
+            left, right = version.fullmatch(a), version.fullmatch(b)
+            require(left and right and left.groups() == right.groups(), "Expected only version changes")
+
+
+def check_dependency_pr(request, cwd=None):
+    source, target = request["head"], request["base"]
+    require(dependabot(request["user"]) and target["ref"] == "main" and
+            all((ref.get("repo") or {}).get("full_name") == REPO for ref in (source, target)),
+            "Dependabot requires same-repository updates to main")
+    branch = source["ref"]
+    areas = {"github_actions": ("",), "npm_and_yarn": ("new ui/", "webui/"),
+             "pip": ("ai_service/", "cad_service/")}
+    kind = branch.split("/")[1] if branch.startswith("dependabot/") else ""
+    require(kind in areas and branch.count("/") >= 2, "Unknown Dependabot ecosystem")
+    head, base = source["sha"], target["sha"]
+    require(SHA.fullmatch(head) and SHA.fullmatch(base), "Invalid dependency revision")
+    start = git("merge-base", base, head, cwd=cwd)
+    changes = git("diff", "--no-renames", "--name-only", "-z", start, head, "--", cwd=cwd)
+    paths = [p for p in changes.split("\0") if p]
+    roots = [root for root in areas[kind] if all(p.startswith(root) for p in paths)]
+    require(paths and len(roots) == 1, "Expected one dependency directory")
+    for path in paths:
+        contents = []
+        for rev in (start, head):
+            entry = git("ls-tree", rev, "--", ":(literal)" + path, cwd=cwd)
+            require(entry.startswith("100644 blob "), "Expected an existing regular dependency file")
+            contents.append(git("show", f"{rev}:{path}", cwd=cwd))
+        dependency_edit(kind, path.removeprefix(roots[0]), *contents)
+    print(f"Dependabot scope verified on {len(paths)} changed paths. Security checks and review still required.")
+
+
 def check_pr(base, head, title, draft, branch=None, *, source=None, target=None):
     task = inspect_pr(base, head, title, draft, branch, source=source, target=target)["task"]
     print(f"{task} has a checkpoint. Independent review and acceptance remain separate.")
@@ -432,7 +551,17 @@ def require_batch(root, n, workers, previous, published):
         require(file.is_file() and not file.is_symlink(), f"Missing {path(key)} for {n}B")
         raw = file.read_bytes()
         data = validate(parse(raw), key, ready=True)
-        if key in workers:
+        if key == tasks[0]:
+            gate = data
+            if n == 13:
+                require(gate["base"] == previous == SET13_INPUT, "13B needs the issued 12B product")
+                require(contains(gate["tested"], "refs/remotes/origin/main" if published else "HEAD", root),
+                        "Keep the tested 13B revision in the receiving history")
+        elif n == 13:
+            carried(gate, data, root)
+            if key == "13.001":
+                require(raw == main_blobs(root, [path(key)])[0], "Keep published 13.001 unchanged")
+        elif key in workers:
             require(data["base"] == previous, f"{key} report does not use the batch input")
         if published:
             require(on_main[key] == raw, f"Unpublished {key} return")
@@ -686,7 +815,12 @@ def main():
         board(args.number, args.github)
         return
     if args.mode == "pr":
-        request = json.loads(args.event.read_text())["pull_request"]
+        event = json.loads(args.event.read_text())
+        request = event["pull_request"]
+        if dependabot(request.get("user") or {}):
+            require(dependabot(event.get("sender") or {}), "Ask Dependabot to refresh this PR")
+            check_dependency_pr(request)
+            return
         source = request["head"]
         check_pr(request["base"]["sha"], source["sha"], request["title"], request["draft"], source["ref"],
                  source=(source["repo"] or {}).get("full_name", "") if "repo" in source else None,

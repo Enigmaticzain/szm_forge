@@ -9,7 +9,12 @@ updates:
     schedule:
       interval: "weekly"
       day: "monday"
-    open-pull-requests-limit: 5
+    open-pull-requests-limit: 2
+    groups:
+      actions-patches:
+        applies-to: version-updates
+        patterns: ["*"]
+        update-types: ["patch"]
     labels:
       - "security"
   - package-ecosystem: "pip"
@@ -17,7 +22,12 @@ updates:
     schedule:
       interval: "weekly"
       day: "monday"
-    open-pull-requests-limit: 5
+    open-pull-requests-limit: 2
+    groups:
+      ai-patches:
+        applies-to: version-updates
+        patterns: ["*"]
+        update-types: ["patch"]
     labels:
       - "security"
   - package-ecosystem: "pip"
@@ -25,7 +35,12 @@ updates:
     schedule:
       interval: "weekly"
       day: "monday"
-    open-pull-requests-limit: 3
+    open-pull-requests-limit: 2
+    groups:
+      cad-patches:
+        applies-to: version-updates
+        patterns: ["*"]
+        update-types: ["patch"]
     labels:
       - "security"
   - package-ecosystem: "npm"
@@ -33,7 +48,12 @@ updates:
     schedule:
       interval: "weekly"
       day: "monday"
-    open-pull-requests-limit: 5
+    open-pull-requests-limit: 2
+    groups:
+      workshop-patches:
+        applies-to: version-updates
+        patterns: ["*"]
+        update-types: ["patch"]
     labels:
       - "security"
   - package-ecosystem: "npm"
@@ -41,6 +61,11 @@ updates:
     schedule:
       interval: "weekly"
       day: "monday"
-    open-pull-requests-limit: 3
+    open-pull-requests-limit: 2
+    groups:
+      dashboard-patches:
+        applies-to: version-updates
+        patterns: ["*"]
+        update-types: ["patch"]
     labels:
       - "security"

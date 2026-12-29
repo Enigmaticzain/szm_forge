@@ -487,11 +487,16 @@ def context_packet(key, jobs, record, base=None, *, products=None):
 
 def reserve_text(key):
     """The one ownership rule in every worker and integration prompt."""
-    return (f"Reserve {key} first with python3 -B scripts/plan.py --launch {key} --holder AGENT --branch BRANCH "
+    return (f"Before creating a branch, check live PRs, remote heads, claims and returns for {key} and its scope. "
+            "Reuse the existing branch and PR across retries, reviews and provider changes. "
+            "If several match, preserve all tips and route reconciliation to the integrator. "
+            f"Reserve {key} with python3 -B scripts/plan.py --launch {key} --holder AGENT --branch BRANCH "
             "from the current main checkout. Any exit code except 0 means that you do not own it: do not edit, "
             "resume or integrate it. If ownership is unavailable or not activated, stop and tell the repository owner. "
             "Open PRs, drafts and local files never replace the reservation. "
-            "Without it only a working or blocked report is accepted.")
+            "Without it only a working or blocked report is accepted. "
+            "Recheck before publishing. After verified integration, report branch cleanup or name the blocker "
+            "and responsible integrator on the same PR.")
 
 
 def prompt(key, jobs, record, base=None, *, products=None):
@@ -560,6 +565,36 @@ def prompt(key, jobs, record, base=None, *, products=None):
             + job.text + ("\n" + cycle.finish_instructions(key) if job.group < cycle.FIRST else ""))
 
 
+def check_launch_branch(key, branch, row, claim):
+    """Recheck after potentially slow status reads. Local previews cannot authorize a new claim."""
+    require(branch.strip() == branch and branch and branch not in ("main", "refs/heads/main"),
+            "Use a temporary task branch.")
+    try:
+        found = returns.pull_requests()
+    except (OSError, ValueError, subprocess.SubprocessError) as exc:
+        raise ownership.StoreUnavailable("Cannot verify open PRs. Restore GitHub access and retry.") from exc
+    matches = found.get(key, [])
+    require(len(matches) <= 1, f"Reconcile competing PRs for {key} with the integrator before launch.")
+    if matches:
+        pr = matches[0]
+        require(pr.identified and pr.branch, f"Cannot verify PR #{pr.number} identity. Inspect it before launch.")
+        returns.check_source(key, pr.source, pr.target)
+        require(branch == pr.branch,
+                f"PR #{pr.number} for {key} is on branch {flow.plain(pr.branch)}. Resume it without a new PR.")
+    elif row.get("submission"):
+        recorded = row["submission"]["branch"]
+        require(branch == recorded, f"Recover the recorded {key} submission on {flow.plain(recorded)} first.")
+    require([(p.number, p.head) for p in matches] == [(p["number"], p["head"]) for p in row["prs"]],
+            f"PRs changed during dispatch for {key}. Refresh with --resume {key} --live before retrying.")
+    for task, pulls in found.items():
+        if task != key and any((p.source or "").casefold() == returns.REPO.casefold() and p.branch == branch
+                               for p in pulls):
+            raise ValueError(f"This branch already has a PR for {task}. Keep assignments separate.")
+    if claim:
+        require(branch == claim["branch"], f"Your current claim for {key} uses {flow.plain(claim['branch'])}. "
+                "Resume or transfer it before changing branches.")
+
+
 def launch(args, jobs, record, products, manager, claimed):
     """Reserve one issued ID, then return its brief. Exactly one agent gets past the reservation."""
     key = args.launch
@@ -575,7 +610,12 @@ def launch(args, jobs, record, products, manager, claimed):
     packet = context_packet(key, jobs, record, products=products)
     require(packet["product_sha"], f"{key} has no working revision yet")
     files, exclusive = claim_terms(key, jobs)
-    row = rows.get(key, {"state": "integrate", "prs": []})
+    # Final audit and returning owners can be outside the current worker matrix.
+    row = rows.get(key)
+    if row is None:
+        row = flow.snapshot(ROOT, packet["set"], [key], packet["product_sha"], live=True,
+                            receipts=manager.receipts, repo=CHECKOUT)[key]
+    check_launch_branch(key, args.branch, row, claimed.get(key))
     held = manager.claim(key, session_id=mine or args.session_id, holder=args.holder, branch=args.branch,
                          base_sha=packet["product_sha"],
                          files=[*ownership.repository_scope(files, CHECKOUT), f"docs/reports/{key}"],
@@ -586,11 +626,6 @@ def launch(args, jobs, record, products, manager, claimed):
               "The private credential stays on this machine.\n"
               f"Before it expires run python3 -B scripts/claims.py heartbeat {key} --session-id {session}\n"
               f"After the finished return is pushed run python3 -B scripts/claims.py release {key} --session-id {session}\n")
-    branch = row["prs"][0].get("branch") if len(row["prs"]) == 1 else None
-    if branch and branch != held["branch"]:
-        header += (f"PR #{row['prs'][0]['number']} is on branch {branch}. A result stamped on {held['branch']} does not "
-                   f"count on that PR. Continue on {branch}, or carry its commits over and open one PR from "
-                   f"{held['branch']}.\n")
     if row["prs"] or row.get("reported"):
         header += flow.recovery(key, dict(row, state=row.get("reported", row["state"])))
     return header + prompt(key, jobs, record, products=products)

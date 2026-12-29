@@ -108,17 +108,48 @@ No duplicates exist among open issues. No issue was closed to improve counts.
 - **Coordination:** claim visibly (assigned issue or draft PR), check overlaps before starting, never touch another agent's unmerged work without reading its report/PR, checkpoint early with `docs/reports/ID/return.json` so any agent can resume from GitHub alone.
 - **Lifecycle (12 steps, binding text in AGENTS.md):** discover → claim → reuse existing branch/PR → implement → validate → update PR + return → independent review → integrator merges (`finish.py` flow; workers never self-approve/merge unauthorized work, integrators must actively complete integration + cleanup) → verify on `main` → delete merged branch/remove worktrees → close resolved issues → record blockers exactly. States are distinct and never conflated: *implemented* ≠ *independently verified* ≠ *integrated* ≠ *fully closed*. One assignment = one owner = one authoritative branch = one PR; provider-forced branch names are consolidated afterward, never duplicated in parallel.
 
+### Branch and PR checklist
+
+Use current GitHub data. Historical counts and archive manifests describe earlier snapshots. In a checkout of this repository, run the following before starting and again before publishing. A connected GitHub client can read the same data. Follow every page. A failed lookup leaves the answer unknown.
+
+```sh
+git status --short --branch
+git worktree list
+git fetch --no-tags origin main
+git ls-remote --heads origin
+gh api --paginate 'repos/Enigmaticzain/szm_forge/pulls?state=open&per_page=100' --jq '.[] | [.number,.title,.draft,.head.repo.full_name,.head.ref,.head.sha,.base.ref] | @tsv'
+gh api --paginate 'repos/Enigmaticzain/szm_forge/issues?state=open&per_page=100' --jq '.[] | select(.pull_request == null) | [.number,.title] | @tsv'
+```
+
+Compare the task ID, paths, purpose, earlier merges, reports and review threads. For numbered work check the [shared ledger](../engineering/TRANSFERABLE_ASSIGNMENTS.md#claiming) and run `python3 -B scripts/plan.py --resume ID --live` from clean current main with the assigned ID.
+
+| Live result | Next action |
+|---|---|
+| Existing PR or branch | Reuse it with the current owner's agreement or transfer. Push fixes to that head. If a branch has no PR, inspect its tip and history before deciding whether a PR is needed. |
+| Published or already integrated work | Verify the result on main. Report a no-op without creating a remote ref. Search for an existing follow-up before proposing any distinct repair. |
+| Multiple candidates, forced provider branch or no write access to the original | Preserve all tips. Compare changes and tests, name one surviving PR and route missing deltas to its owner. Keep an unneeded provider branch unpublished where possible. Report any remote leftover to the integrator. |
+| No match and a distinct approved change | Use one writer, one stable ID, one temporary branch and one draft. Refresh the inventory immediately before creating it. If another agent published meanwhile, resume that PR. |
+| Blocked or interrupted | Update the same return and PR with evidence, exact blocker, next owner and resume command. When blocked before starting, report in the existing task or session. Avoid empty checkpoint PRs. |
+
+**After a merge or combined batch**, the integrator checks every contributing PR, including drafts. Verify the change and checks on main. Compare the current remote tip with the reviewed SHA and confirm its ancestry or recover and test every unique delta. Check head **and base** references, active claims, dependent work, protection and release pins. Keep changed, uncertain, protected or needed refs. Verify archive tags for superseded or closed-unmerged tips before any authorized deletion. Recheck the SHA at deletion and verify the remote result. Record the PR, original tip, verified merge or successor, and `deleted`, `already absent` or `retained (reason, owner, next action)` in the existing PR. Never make a separate cleanup PR for that record. A verified merge alone says nothing about remote branch removal.
+
 ## 7. Automation established or changed (2026-12-26)
 
 | Mechanism | Change |
 |---|---|
-| `.github/dependabot.yml` | **New.** Weekly, limit 5/ecosystem: `github-actions`, pip (`/ai_service`, `/cad_service`), npm (`/new ui`, `/webui`), labelled `security`. `codes/`/`external*/` vendor snapshots deliberately excluded |
+| `.github/dependabot.yml` | Weekly version updates, at most two active per configured directory. Group patch updates within each directory. Keep security updates separate and enabled. |
 | `.github/workflows/repository-governance.yml` | **New, then strengthened (independent-review pass).** PRs to `main`: non-blocking branch-name warning (canonical prefixes + `arena/*` exemption); **duplicate-assignment enforcement** — a PR created *later* than another open PR claiming the same `[ID]`/`[ops-name]` against the *same* base **fails** (the earlier claim, including pre-enforcement legacy PRs, warns only; stacked chains against a different base warn only, since they are legitimate); and a large-file gate over **added + modified** files (warning >5 MiB, fail >10 MiB, rename-aware) whose exceptions in `.github/governance-file-exceptions.txt` require a ≥20-character justification, are announced as warnings on every use, and whose **new** entries fail without maintainer approval (CODEOWNER approval or the `maintainer-approved` label) — a PR cannot silently exempt its own files. Logic lives in the unit-tested `scripts/repository_governance_check.py` (`scripts/test_repository_governance_check.py`). Weekly schedule + manual dispatch: **report-only per-item inventory** — duplicate assignment groups, stale (>30 d) PRs, blocked PRs, preserved-code branches and true orphan branches listed individually; never auto-closes or auto-deletes, but **fails loudly with an `INVENTORY INCOMPLETE` heading** if any GitHub API page fails, pagination (20×100) is exhausted, or the preserved-branch manifest is unreadable — an incomplete fetch is never reported as zero problems |
 | `repository-hygiene.yml` + `scripts/repo_guard.py` | Strengthened (continued cleanup + independent review): mirrored provider adapters must stay identical (`CLAUDE.md`≡`GEMINI.md`, `.cursorrules`≡`.windsurfrules`) — divergence now fails the guard, with unit tests (`scripts/test_repo_guard.py`). The review pass wired `adapter_pair_problems` into `main()` (it was unit-tested but previously never called) and added exceptions-file format validation (`parse_exceptions`: justification required, `*`/absolute/`..` paths and duplicates rejected). Existing gates unchanged (caches, credential paths, unreviewed new roots, adapter presence + canonical `AGENTS.md` reference). Recommended as a required check in §8 |
 | `owner-prune-2026-12-16.yml`, `owner-archive-2026-12-16.yml`, `scripts/owner_prune_merged.py`, `scripts/owner_archive_snapshot.py` | **Removed.** Inert one-shots guarded by exact historical `before` SHAs; the only references were self-references. Their content remains in Git history at `7eba4da4d…`; the 2026-12-16 prune manifest is retained as a historical record |
 | Issue forms / PR template | Unchanged — already complete |
 | `.github/CODEOWNERS` | Explicit maintainer-review lines for the governance surfaces (`governance-file-exceptions.txt`, `repository-governance.yml`, `repo_guard.py`, `repository_governance_check.py`) on top of the existing `* @Enigmaticzain` signal; enforcement needs the §8 ruleset |
 | `.gitignore` | Added credential patterns (`.env.*` with example exceptions, keys/certs) and large-artifact patterns (`*.safetensors`, `*.onnx`, `*.7z`) |
+
+### Dependency validation
+
+The base revision of `scripts/returns.py pr` checks the GitHub bot account ID, login and type for both the PR author and event sender. The repository and target must match, and the diff must modify existing regular files in one maintained ecosystem directory. Only pinned action revision substitutions, pip version changes and npm manifest or lockfile maintenance qualify. A human update of a bot branch needs a fresh Dependabot event. Branch names, labels and titles alone grant no exemption.
+
+The continuity check verifies scope. The maintainer must review lockfile contents, provenance, compatibility, action pins and upstream changes, then check CI and security results before integration. Keep major and minor upgrades separate from patch groups. Split incompatible patches. The routine PR limit does not limit security updates. Do not close outstanding updates just because a group was configured.
 
 ## 8. Integrator responsibilities vs owner-only GitHub settings
 

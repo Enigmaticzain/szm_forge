@@ -81,11 +81,18 @@ class DuplicateTests(unittest.TestCase):
         self.assertEqual(errors, [])
         self.assertTrue(any("stacked" in w for w in warnings))
 
-    def test_legacy_title_without_bracket_id_not_duplicate(self):
+    def test_leading_legacy_id_reserves_assignment(self):
         pulls = [pull(5, "11.004 legacy no brackets")]
         errors, _ = duplicate_findings("[11.004] new", 9, "main",
                                        "2026-02-01T00:00:00Z", pulls)
-        self.assertEqual(errors, [])
+        self.assertEqual(len(errors), 1)
+
+    def test_same_second_claims_and_legacy_titles(self):
+        self.assertEqual(parse_assignment("Plan 8.002: recovery"), "8.002")
+        self.assertIsNone(parse_assignment("Bump 8.002 to 9.002"))
+        errors, _ = duplicate_findings("[8.002] retry", 2, "main", "2026-01-01T00:00:00Z",
+                                       [pull(1, "8.002: first")])
+        self.assertTrue(errors)
 
     def test_parse_assignment(self):
         self.assertEqual(parse_assignment("[11B.001] x"), "11B.001")
