@@ -1,0 +1,36 @@
+{
+  "task": "ops-agent-navigation",
+  "status": "working",
+  "base": "ff73ca64526cb29b796ae9584efe8f7393f80638",
+  "tested": "4a689d495e85460d830d29af0b53adbd50ffad55",
+  "owner": "Agent navigation maintenance (ChatGPT); maintainer review required",
+  "summary": "Add a read-only, commit-pinned bounded subsystem navigator, connect it to AGENTS.md and the current repository map, and run its fixtures in developer-tooling CI.",
+  "skills": "Scoped repository inspection using the existing repository map, agent portability and governance records. Python stdlib and Git only; no external graph service.",
+  "sources_and_rights": "Existing SZM Forge map, repository layout and governance audit; original Python implementation and fixtures. No third-party code imported.",
+  "decisions": "Keep current architecture and history, no bulk file moves, no root additions. Filename-only literal search within one explicitly selected area; no full-tree fallback. Existing CI discovers tests via scripts.test_forge_dev.",
+  "defects": "Initial subdirectory search fixture failed; fixed by resolving Git worktree root before searching. All 12 tooling unit tests subsequently passed in a local synthetic fixture environment.",
+  "remaining": "Independent maintainer replay and full repository-scope checks are not run. Verify navigation against the candidate checkout, path map accuracy, repo guard, handoff checks and CI. Do not merge without maintainer review.",
+  "next_owner": "Independent maintainer/reviewer, then authorized integrator",
+  "resume": "From a clean candidate worktree: python3 -B -m unittest scripts.test_forge_dev -v; python3 -B scripts/repo_nav.py --area physics --query thermal --limit 15; review full diff and run current repo guard for declared changed paths.",
+  "rollback": "Do not merge until reviewed; if integrated and regression found, revert the single navigation change via reviewed PR.",
+  "checks": [
+    {
+      "command": "python3 -B -m unittest scripts.test_forge_dev -v",
+      "expected": "8 existing tests plus 4 navigation tests pass",
+      "observed": "12 passed in isolated workspace using fetched existing forge_dev.py and the committed proposed test sources",
+      "result": "pass"
+    },
+    {
+      "command": "python3 -B scripts/repo_nav.py --list",
+      "expected": "15 supported areas listed",
+      "observed": "15 areas listed",
+      "result": "pass"
+    },
+    {
+      "command": "Full candidate checkout, repo guard and independent reviewer replay",
+      "expected": "Verified on actual checkout and approved",
+      "observed": "Not run; no full repository checkout in this session",
+      "result": "not-run"
+    }
+  ]
+}
