@@ -22,7 +22,10 @@ from typing import Any, Callable
 from ai_service.assets.bundle import (
     _path,
     _rights,
+    _string,
     _validate_asset,
+    _validate_bindings,
+    create_solve_binding,
     preview_project_transfer,
 )
 from ai_service.assets.permissions import ACTIONS, is_valid_sha256
@@ -276,6 +279,46 @@ def _check_ref_identity(ref: Mapping[str, Any], record: Mapping[str, Any]) -> No
         if value == record[key]:
             continue
         raise ValueError(f"asset/receipt {key} identity conflict")
+    _check_dependencies(ref.get("dependencies", []), record["dependencies"])
+
+
+def _check_dependencies(saved: Any, authoritative: list[dict[str, Any]]) -> None:
+    """Match the whole tree by identity, ignoring client permissions and sibling order."""
+    if not isinstance(saved, list):
+        raise ValueError("asset dependencies must be a list")
+    remaining = {node["path"]: node for node in authoritative}
+    for node in saved:
+        if not isinstance(node, dict):
+            raise ValueError("asset dependency must be an object")
+        path = _path(node.get("path"), "dependency.path")
+        expected = remaining.pop(path, None)
+        if expected is None or node.get("sha256") != expected["sha256"]:
+            raise ValueError("asset/receipt dependency identity conflict")
+        _check_dependencies(node.get("dependencies", []), expected["dependencies"])
+    if remaining:
+        raise ValueError("missing asset/receipt dependency")
+
+
+def _check_solves(solves: list[Any], records: dict[str, dict[str, Any]]) -> None:
+    """Reject malformed and stale bindings before resolving any payload."""
+    seen: set[str] = set()
+    bindings: dict[str, dict[str, Any]] = {}
+    for index, solve in enumerate(solves):
+        if not isinstance(solve, dict):
+            raise ValueError(f"solves[{index}] must be an object")
+        solve_id = _string(solve.get("solveId"), f"solves[{index}].solveId")
+        if solve_id in seen:
+            raise ValueError(f"duplicate solve ID {solve_id!r}")
+        seen.add(solve_id)
+        asset_id = _string(solve.get("assetId"), f"solves[{index}].assetId")
+        if asset_id not in records:
+            raise ValueError(f"solve {solve_id!r} references an unknown asset")
+        inputs = _validate_bindings(solve.get("inputs"), f"solves[{index}].inputs")
+        if asset_id not in bindings:
+            bindings[asset_id] = create_solve_binding(records[asset_id], solve_id)
+        expected = bindings[asset_id]
+        if inputs != expected["inputs"] or solve.get("inputDigest") != expected["input_digest"]:
+            raise ValueError(f"solve {solve_id!r} inputs or inputDigest do not match the asset")
 
 
 class _StagedPayloads(Mapping[str, bytes]):
@@ -356,7 +399,7 @@ def preview_staged_project(
     # Validate the entire project before the first blob lookup. A shared
     # definition has one ref and any number of distinct placements.
     pending = []
-    asset_ids: set[str] = set()
+    records: dict[str, dict[str, Any]] = {}
     identities: set[tuple[str, str]] = set()
     occurrence_ids: set[str] = set()
     for index, ref_value in enumerate(raw_assets):
@@ -366,9 +409,8 @@ def preview_staged_project(
         asset_id = ref.get("id")
         if not isinstance(asset_id, str) or not asset_id.strip():
             raise ValueError(f"assetRefs.assets[{index}].id must be a non-empty string")
-        if asset_id in asset_ids:
+        if asset_id in records:
             raise ValueError(f"duplicate asset ID {asset_id!r}")
-        asset_ids.add(asset_id)
         if "receipt_id" in ref or "package_id" in ref:
             raise ValueError("project references require receiptId and packageId")
         receipt_id = ref.get("receiptId")
@@ -412,8 +454,10 @@ def preview_staged_project(
             if "id" not in occurrence or occurrence["id"] in occurrence_ids:
                 raise ValueError("missing or duplicate project occurrence ID")
             occurrence_ids.add(occurrence["id"])
+        records[asset_id] = record
         pending.append((asset_id, receipt_id, record, payloads, status))
 
+    _check_solves(refs["solves"], records)
     for asset_id, receipt_id, record, payloads, status in pending:
         preview = preview_project_transfer(record, payloads, action=action)
         for item in preview["items"]:

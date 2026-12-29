@@ -18,7 +18,7 @@ import zipfile
 import requests
 import uvicorn
 
-from ai_service.assets.bundle import build_project_archive
+from ai_service.assets.bundle import build_project_archive, create_solve_binding
 from ai_service.assets.registry import ApprovedProvenance, AssetRegistry
 from ai_service.assets.transfer import receipt_asset_record
 
@@ -91,8 +91,8 @@ def replay(root):
                            receiptId=receipt["receipt_id"], rights=grant)
                 ref["dependencies"][0]["rights"] = grant
 
-                def send(assets, status=200, version=1, service=proxy):
-                    refs = dict(contractVersion=version, assets=assets, solves=[])
+                def send(assets, status=200, version=1, service=proxy, solves=None):
+                    refs = dict(contractVersion=version, assets=assets, solves=[] if solves is None else solves)
                     response = requests.post(service + "/api/assets/transfer-preview",
                                              json={"project": {"assetRefs": refs}}, timeout=10)
                     assert response.status_code == status, response.text
@@ -104,6 +104,17 @@ def replay(root):
                 assert [item["path"] for item in preview["items"] if item["bundled"]] == [record["path"]]
                 assert any(row["permission"] == "unknown" and row["referenced"]
                            for row in preview["items"] if row["path"] == mesh.name)
+                binding = create_solve_binding(record, "S")
+                solve = dict(solveId="S", assetId=ref["id"], inputs=binding["inputs"],
+                             inputDigest=binding["input_digest"])
+                changed = dict(ref, dependencies=[dict(ref["dependencies"][0], sha256="f" * 64)])
+                for service in (direct, proxy):
+                    assert send([ref], service=service, solves=[solve]) == preview
+                    send([changed], 422, service=service)
+                    send([ref], 422, service=service, solves=[solve, solve])
+                    send([ref], 422, service=service, solves=[dict(solve, assetId="missing")])
+                    send([ref], 422, service=service, solves=[dict(solve, inputDigest="0" * 64)])
+                    assert send([ref], service=service, solves=[solve]) == preview
                 send([ref, ref], 422)
                 send([dict(ref, occurrences=[placed, placed])], 422)
                 send([dict(ref, receiptId="invalid")], 422)
@@ -124,6 +135,7 @@ def replay(root):
                     assert all(b"solid omitted" not in z.read(name) for name in z.namelist())
                 print(json.dumps(dict(sha256=sha, archive_sha256=hashlib.sha256(archive).hexdigest(),
                                       stage=200, direct=200, proxy=200, duplicate=422, occurrence=422,
+                                      nested=422, duplicate_solve=422, orphan=422, digest=422,
                                       malformed=422, version=422, shared=200, retry="identical",
                                       mesh="unknown, excluded", receipts=reopened.stats()["receipts"])))
             finally:

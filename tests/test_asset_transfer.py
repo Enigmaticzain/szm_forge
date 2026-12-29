@@ -343,5 +343,67 @@ def test_missing_provenance_cannot_be_repaired_by_project_data(tmp_path, field):
     assert calls == ([record["sha256"]] if field == "dependency_owner" else [])
 
 
+@pytest.mark.parametrize("damage", ["digest", "path", "missing", "extra", "duplicate", "reparent"])
+def test_nested_identity_checked_without_solves_before_blob_reads(tmp_path, damage):
+    record = _record()
+    ref = _ref(record)
+    children = ref["dependencies"][0]["dependencies"]
+    if damage == "digest":
+        children[0]["sha256"] = "f" * 64
+    elif damage == "path":
+        children[0]["path"] = "other.png"
+    elif damage == "missing":
+        children.clear()
+    elif damage == "extra":
+        children.append(dict(children[0], path="extra.png"))
+    elif damage == "duplicate":
+        children.append(children[0])
+    else:
+        ref["dependencies"].append(children.pop())
+    calls = []
+    with pytest.raises(ValueError, match="dependency"):
+        _preview(record, _receipt(record, tmp_path), _payload_reader(record, calls), ref)
+    assert not calls
+
+
+def test_solve_bindings_match_asset_and_receipt_before_blob_reads(tmp_path):
+    record = _record()
+    record["dependencies"][0]["dependencies"][0]["rights"]["redistribute"] = "allowed"
+    receipt = _receipt(record, tmp_path)
+    ref = _ref(record)
+    inputs = sorted([{"path": x["path"], "sha256": x["sha256"]}
+                     for x in receipt["required_bytes"]], key=lambda x: x["path"])
+
+    def digest(rows):
+        canonical = json.dumps(rows, separators=(",", ":"), ensure_ascii=False)
+        return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
+
+    solve = dict(solveId="S", assetId=ref["id"], inputs=inputs[::-1], inputDigest=digest(inputs))
+    calls = []
+
+    def preview(solves):
+        return preview_staged_project(
+            dict(contractVersion=1, assets=[ref], solves=solves),
+            receipts={RECEIPT_ID: receipt}, read_blob=_payload_reader(record, calls),
+        )
+
+    original = preview([solve])
+    assert original["bundleable"] and len(calls) == 3
+    calls.clear()
+    for invalid in (
+        [solve, solve], [None], [dict(solve, solveId=" ")], [dict(solve, assetId="missing")],
+        [dict(solve, inputDigest="0" * 64)], [dict(solve, inputs=[])],
+        [dict(solve, inputs=inputs + inputs[:1])],
+        [dict(solve, inputs=inputs[:-1], inputDigest=digest(inputs[:-1]))],
+        [dict(solve, inputs=[dict(inputs[0], path="../bad")])],
+        [dict(solve, inputs=[dict(inputs[0], sha256=None)])],
+    ):
+        with pytest.raises(ValueError):
+            preview(invalid)
+        assert calls == []
+    assert preview([solve, dict(solve, solveId="S2")]) == original
+    assert len(calls) == 3
+
+
 if __name__ == "__main__":
     pytest.main([__file__, "-q"])
