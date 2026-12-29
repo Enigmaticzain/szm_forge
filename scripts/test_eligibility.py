@@ -410,7 +410,7 @@ class RecoveryTests(AgreementCase):
             with self.assertRaisesRegex(ValueError, "Not on origin/main.*11.002.*Keep the file"):
                 plan.verify_checkout()
 
-    def test_launch_names_the_branch_of_the_existing_pr(self):
+    def test_launch_requires_the_existing_pr_branch_before_claiming(self):
         owner, head = self.submitted()
         jobs, record = plan.load()
         manager = claims.ClaimManager(claims.GitStore(str(self.bare)), keyring=claims.FileKeyring(self.folder / "k.json"))
@@ -421,8 +421,14 @@ class RecoveryTests(AgreementCase):
         with inside(self.control), patch.object(plan, "ROOT", self.control), patch.object(plan, "CHECKOUT", self.control), \
                 patch.object(dispatch, "next_work", lambda *a, real=dispatch.next_work, **kw: real(
                     self.control, {11: self.workers}, {10: self.base}, **{k: v for k, v in kw.items() if k != "signed"})):
+            with self.assertRaisesRegex(ValueError, "PR #41.*arena/owner"):
+                plan.launch(Args, jobs, record, {10: self.base}, manager, {})
+            self.assertNotIn(TASK, manager.active_claims())
+            Args.branch = owner.branch
             text = plan.launch(Args, jobs, record, {10: self.base}, manager, {})
-        self.assertIn("PR #41 is on branch arena/owner. A result stamped on arena/new does not count on that PR", text)
+        self.assertEqual(manager.active_claims()[TASK]["pr_number"], 41)
+        self.assertIn("pull/41", text)
+        self.assertNotIn("carry its commits over", text)
         self.assertIn("src/late.cpp", text)
         self.assertEqual(manager.receipts()[TASK]["tested"], owner.evidence()["tested"])
 

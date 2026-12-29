@@ -211,14 +211,59 @@ class PlanDispatchTests(PlanCase):
     def test_recovery_of_an_abandoned_claim_continues_the_same_pr(self):
         clock = time.time() - 10_000
         self.other(clock=lambda: clock).claim("11.001", session_id="gone", holder="agent-gone", branch="arena/gone")
-        prs = {"11.001": [(77, "d" * 40, "url")]}
+        prs = {"11.001": [returns.PullRequest(77, "d" * 40, "url", "arena/gone", returns.REPO,
+                                               "main", True, "[11.001] Resume")]}
         with isolated_reports():
             self.assertIn("Work only on SZM Forge 11.001 ", self.plan("--next", "--live", prs=prs))
-            text = self.plan("--launch", "11.001", "--holder", "me", "--branch", "arena/me", prs=prs)
+            text = self.plan("--launch", "11.001", "--holder", "me", "--branch", "arena/gone", prs=prs)
         self.assertIn("pull/77", text)
+        self.assertEqual(self.other().get("11.001")["branch"], "arena/gone")
         self.assertEqual(self.other().get("11.001")["pr_number"], 77)
         with self.assertRaisesRegex(claims.ClaimError, "stale owner"):
             self.other().heartbeat("11.001", session_id="gone")
+
+    def test_ambiguous_or_unidentified_pr_never_reserves_work(self):
+        def pr(n, source=returns.REPO):
+            return returns.PullRequest(n, "c" * 40, "url", "arena/a", source, "main", True, "[11.001] Task")
+
+        with isolated_reports():
+            for pulls, reason in (([pr(1), pr(2)], "Reconcile"), ([pr(1, "other/fork")], "fork"),
+                                  ([returns.PullRequest(1, "c" * 40, "url")], "identity")):
+                with self.subTest(reason=reason), self.assertRaisesRegex(ValueError, reason):
+                    self.plan("--launch", "11.001", "--holder", "me", "--branch", "arena/a",
+                              prs={"11.001": pulls})
+        self.assertEqual(self.other().store.all(), {})
+
+    def test_preserve_prior_branch_and_recheck_for_changes(self):
+        pr = returns.PullRequest(77, "a" * 40, "url", "arena/original", returns.REPO,
+                                 "main", True, "[11.001] Resume")
+        empty = {"prs": []}
+        with patch.object(returns, "pull_requests", return_value={}) as discover:
+            with self.assertRaisesRegex(ValueError, "temporary task branch"):
+                plan.check_launch_branch("11.001", "main", empty, None)
+            with self.assertRaisesRegex(ValueError, "current claim"):
+                plan.check_launch_branch("11.001", "arena/new", empty, {"branch": pr.branch})
+            submitted = dict(empty, submission={"branch": pr.branch})
+            with self.assertRaisesRegex(ValueError, "recorded"):
+                plan.check_launch_branch("11.001", "arena/new", submitted, None)
+            plan.check_launch_branch("11.001", pr.branch, submitted, None)
+            discover.return_value = {"11.001": [pr]}
+            with self.assertRaisesRegex(ValueError, "already has a PR"):
+                plan.check_launch_branch("11.002", pr.branch, empty, None)
+            with self.assertRaisesRegex(ValueError, "changed during dispatch"):
+                plan.check_launch_branch("11.001", pr.branch, empty, None)
+
+    def test_launch_rechecks_github_even_after_a_local_preview(self):
+        manager = self.other()
+        jobs, record = plan.load()
+
+        class Args:
+            launch, holder, branch, session_id = "11.001", "me", "arena/new", None
+
+        with isolated_reports(), patch.object(returns, "pull_requests", side_effect=OSError("offline")):
+            with self.assertRaisesRegex(claims.StoreUnavailable, "open PRs"):
+                plan.launch(Args, jobs, record, SOURCES, manager, {})
+        self.assertEqual(manager.store.all(), {})
 
     def test_two_processes_launching_one_assignment_have_one_winner(self):
         procs = [subprocess.Popen(
@@ -314,6 +359,7 @@ class ReportAndFinishTests(PlanCase):
         code, text = self.finish_main("DONE")
         self.assertEqual(code, 0)
         self.assertIn("Closed the ownership claim on 11.001", text)
+        self.assertIn("Check live PR heads and bases", text)
         self.assertEqual(sorted(far.store.all()), ["11.002"])
 
     def test_completion_is_still_done_when_the_ledger_is_read_only(self):

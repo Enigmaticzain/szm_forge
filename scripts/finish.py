@@ -413,6 +413,9 @@ def main():
             note = settle(args.number)
             if note:
                 print(note, flush=True)
+            print("Before closing out, have the authorized integrator record the branch tip and cleanup "
+                  "on this PR. Check live PR heads and bases, claims and the current tip. "
+                  "Keep dependent or changed branches and name the next owner. See AGENTS.md.")
             return 0
         if not args.watch or state not in {"WAIT_CI", "VERIFY_MAIN", "REVIEW"} or attempt + 1 == args.attempts:
             return 2

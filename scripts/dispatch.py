@@ -157,7 +157,7 @@ def snapshot(root, n, keys, base, *, live=False, receipts=None, repo=None):
         try:
             found = returns.pull_requests()
         except (OSError, ValueError, subprocess.SubprocessError):
-            print("GitHub unavailable. Using local returns. Check open PRs before assigning.", file=sys.stderr)
+            print("GitHub unavailable. Local preview only. Verify live PRs before claiming or publishing.", file=sys.stderr)
     if repo is None and (Path(root) / ".git").exists():
         repo = root
     rows = {}
@@ -261,14 +261,13 @@ RECOVER = {
     "refresh-evidence": "Keep existing results and complete the missing criteria on this PR",
     "unowned": "Claim this assignment, continue this PR and stamp the tested result again. Its ready return "
                "has no recorded ownership",
-    "wrong-branch": "This PR is not the recorded submission. Open or continue the PR of the recorded branch. To submit "
-                    "from this branch instead, claim the assignment for it, retest and stamp. Close neither PR without "
-                    "the owner",
+    "wrong-branch": "Compare the recorded branch with this PR. Preserve both tips and reconcile with the integrator "
+                    "on one existing PR before retesting and stamping. Do not open a replacement",
     "untested-changes": "Keep the later commits, retest this head, claim the assignment for this branch and stamp it "
                         "again. The recorded evidence does not cover the current head",
     "unverified": "The evidence could not be read, so nothing is decided. Restore GitHub, history or ledger access and "
                   "run dispatch again. Do not repeat or restamp the work",
-    "wrong-source": "Open the PR from the claimed branch of this repository into main",
+    "wrong-source": "Have a maintainer reconcile the source or target on the existing PR before launch",
     "wrong-base": "Reconcile this result with the issued base before it can be combined",
     "refused": "Keep the results and repair this PR until its required-return check passes",
     "draft": "The evidence is complete. Mark this PR ready for review, or set the return to working",
@@ -315,9 +314,9 @@ def summary(label, keys, rows, product, warning=""):
         action = {"blocked": "Resume and retest", "check-local": "Check local work and start",
                   "working": "Continue current PR", "unowned": "Claim, continue current PR and stamp again",
                   "integrate": "Integrate and review",
-                  "wrong-branch": "Continue the PR of the recorded branch", "untested-changes": "Retest and stamp again",
+                  "wrong-branch": "Reconcile the recorded branch with this PR", "untested-changes": "Retest and stamp again",
                   "unverified": "Restore access and dispatch again", "draft": "Mark the PR ready for review",
-                  "wrong-source": "Reopen from the claimed branch into main",
+                  "wrong-source": "Reconcile the source or target with a maintainer",
                   "refused": "Repair until the PR check passes"}.get(row["state"], row["state"])
         lines.append(f"| {key} | {action} | {urls} |")
     held = [owner_text(key, row) for key, row in rows.items() if row["state"] == "claimed"]
