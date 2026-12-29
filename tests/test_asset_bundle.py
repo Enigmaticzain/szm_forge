@@ -214,3 +214,47 @@ def test_hash_mismatch_does_not_destroy_last_good_archive():
     # The previously returned bytes are immutable evidence of the last good
     # archive; the failed candidate did not overwrite them.
     assert TEXTURE in _archive_members(good_archive)
+
+
+@pytest.mark.parametrize("case,expected", [
+    ("approved", "current"), ("missing-inputs", "recompute"), ("missing-digest", "recompute"),
+    ("neither", "recompute"), ("substitution", "stale"), ("missing-file", "missing_inputs"),
+    ("revision", "stale"), ("wrong-binding", "invalid_evidence"), ("restored", "current"),
+    ("wrong-package", "stale"), ("dependency-revision", "stale"), ("units", "stale"),
+    ("display", "current"), ("legacy", "recompute"),
+])
+def test_historical_proof(case, expected):
+    record = _record()
+    payloads = _payloads(record)
+    solve = create_solve_binding(record, "history")
+    if case in ("missing-inputs", "neither"):
+        del solve["inputs"]
+    if case in ("missing-digest", "neither"):
+        del solve["input_digest"]
+    if case == "legacy":
+        solve.pop("identity", None)
+    if case in ("substitution", "restored"):
+        payloads[TEXTURE] = b"replacement"
+    if case == "restored":
+        assert not assess_solve_bindings(record, [solve], payloads)[0]["valid"]
+        payloads[TEXTURE] = (ROOT / TEXTURE).read_bytes()
+    if case == "missing-file":
+        del payloads[TEXTURE]
+    if case == "revision":
+        record["revision"] = "r2"
+    if case == "dependency-revision":
+        record["dependencies"][0]["revision"] = "r2"
+    if case == "units":
+        record["source"]["metres_per_unit"] = 1
+    if case == "display":
+        record["diagnostics"].append("viewer changed")
+    if case == "wrong-binding":
+        solve["inputs"][0]["sha256"] = "0" * 64
+    if case == "wrong-package":
+        solve["package_id"] = "other"
+    before = copy.deepcopy(solve)
+    result, = assess_solve_bindings(record, [solve], payloads)
+    assert result["valid"] == (expected == "current"), result
+    assert result["state"] == expected
+    assert result["input_digest"] == solve.get("input_digest")
+    assert solve == before

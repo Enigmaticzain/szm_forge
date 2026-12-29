@@ -30,7 +30,7 @@ from ai_service.assets.bundle import (
 )
 from ai_service.assets.permissions import ACTIONS, is_valid_sha256
 
-__all__ = ["receipt_asset_record", "preview_staged_project"]
+__all__ = ["receipt_asset_record", "preview_staged_project", "preview_assets"]
 
 
 def _json_object(value: Any, field: str) -> dict[str, Any]:
@@ -112,6 +112,18 @@ def receipt_asset_record(receipt_value: Mapping[str, Any]) -> dict[str, Any]:
     used_paths = {root["path"]}
     path_hashes = {root["path"]: root["sha256"]}
 
+    def siblings(nodes: Any, field: str) -> list[dict[str, Any]]:
+        # SDF emits one reference per visual. Only identical siblings may
+        # collapse. Never lift a child out of its permission ancestry.
+        if not isinstance(nodes, list):
+            raise ValueError(f"{field} must be a list")
+        unique = {}
+        for index, node in enumerate(nodes):
+            key = json.dumps(node, sort_keys=True, ensure_ascii=False)
+            if key not in unique:
+                unique[key] = convert_dependency(node, f"{field}[{index}]")
+        return list(unique.values())
+
     def convert_dependency(node_value: Any, field: str) -> dict[str, Any]:
         if not isinstance(node_value, dict):
             raise ValueError(f"{field} must be an object")
@@ -165,22 +177,10 @@ def receipt_asset_record(receipt_value: Mapping[str, Any]) -> dict[str, Any]:
                 if not isinstance(node_value[key], str):
                     raise ValueError(f"{field}.{key} must be a string")
                 result[key] = node_value[key]
-        nested = node_value.get("dependencies", [])
-        if not isinstance(nested, list):
-            raise ValueError(f"{field}.dependencies must be a list")
-        result["dependencies"] = [
-            convert_dependency(child, f"{field}.dependencies[{index}]")
-            for index, child in enumerate(nested)
-        ]
+        result["dependencies"] = siblings(node_value.get("dependencies", []), f"{field}.dependencies")
         return result
 
-    raw_dependencies = receipt.get("dependencies", [])
-    if not isinstance(raw_dependencies, list):
-        raise ValueError("receipt.dependencies must be a list")
-    dependencies = [
-        convert_dependency(node, f"receipt.dependencies[{index}]")
-        for index, node in enumerate(raw_dependencies)
-    ]
+    dependencies = siblings(receipt.get("dependencies", []), "receipt.dependencies")
     # Required bytes omitted by an adapter (for example a display mesh) remain
     # visible and fail closed instead of disappearing from the transfer plan.
     for entry in files:
@@ -200,6 +200,10 @@ def receipt_asset_record(receipt_value: Mapping[str, Any]) -> dict[str, Any]:
         })
         path_hashes[entry["path"]] = entry["sha256"]
 
+    # Preserve the original structured diagnostics on the immutable receipt.
+    diagnostics = receipt.get("diagnostics", [])
+    if not isinstance(diagnostics, list) or any(not isinstance(d, (str, dict)) for d in diagnostics):
+        raise ValueError("invalid receipt diagnostics")
     restrictions = receipt.get("restrictions")
     record: dict[str, Any] = {
         "provider": receipt.get("provider"),
@@ -213,7 +217,8 @@ def receipt_asset_record(receipt_value: Mapping[str, Any]) -> dict[str, Any]:
         "properties": receipt.get("properties") or {},
         "rights": receipt.get("rights") or _unknown_rights(),
         "eligible": receipt.get("eligible") or {},
-        "diagnostics": receipt.get("diagnostics") or [],
+        "diagnostics": [d if isinstance(d, str) else json.dumps(d, sort_keys=True, ensure_ascii=False)
+                        for d in diagnostics],
     }
     if not isinstance(restrictions, dict):
         raise ValueError("invalid receipt restrictions")
@@ -359,6 +364,20 @@ class _StagedPayloads(Mapping[str, bytes]):
         return len(self._files)
 
 
+def preview_assets(refs: dict[str, Any]) -> list[Any]:
+    """Bound the request before opening any receipt or resolving payloads."""
+    if type(refs.get("contractVersion")) is not int or refs["contractVersion"] != 1:
+        raise ValueError("assetRefs.contractVersion must be 1")
+    raw_assets = refs.get("assets")
+    if not isinstance(raw_assets, list):
+        raise ValueError("assetRefs.assets must be a list")
+    if not isinstance(refs.get("solves"), list):
+        raise ValueError("assetRefs.solves must be a list")
+    if len(raw_assets) > 100:
+        raise ValueError("a transfer preview is limited to 100 assets")
+    return raw_assets
+
+
 def preview_staged_project(
     asset_refs_value: Mapping[str, Any],
     *,
@@ -378,15 +397,7 @@ def preview_staged_project(
     if not callable(read_blob):
         raise TypeError("read_blob must be callable")
     refs = _json_object(asset_refs_value, "assetRefs")
-    if type(refs.get("contractVersion")) is not int or refs["contractVersion"] != 1:
-        raise ValueError("assetRefs.contractVersion must be 1")
-    raw_assets = refs.get("assets")
-    if not isinstance(raw_assets, list):
-        raise ValueError("assetRefs.assets must be a list")
-    if not isinstance(refs.get("solves"), list):
-        raise ValueError("assetRefs.solves must be a list")
-    if len(raw_assets) > 100:
-        raise ValueError("a transfer preview is limited to 100 assets")
+    raw_assets = preview_assets(refs)
     receipt_map = {
         str(receipt_id): _json_object(receipt, f"receipts[{receipt_id}]")
         for receipt_id, receipt in receipts.items()

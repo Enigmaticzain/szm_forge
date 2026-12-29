@@ -469,3 +469,26 @@ describe('network-enabled sketch routes', () => {
     expect(hash(dashboard.text)).not.toBe(hash(workshop.text));
   });
 });
+
+describe('local browser origin policy', () => {
+  test.each(['https://unlisted.example', 'http://localhost:5173.invalid', 'null'])('rejects %s before forwarding', async origin => {
+    const forward = jest.spyOn(axios, 'request').mockRejectedValue(new Error('unexpected upstream request'));
+    try {
+      for (const method of ['get', 'post', 'options']) {
+        const res = await request(app)[method]('/api/assets/receipts').set('Origin', origin);
+        expect(res.headers['access-control-allow-origin']).toBeUndefined();
+        expect(res.status).toBe(403);
+      }
+      expect(forward).not.toHaveBeenCalled();
+    } finally {
+      forward.mockRestore();
+    }
+  });
+
+  test.each(['http://localhost:5173', 'http://127.0.0.1:8000'])('allows UI preflight for %s', async origin => {
+    const res = await request(app).options('/api/assets/transfer-preview')
+      .set('Origin', origin).set('Access-Control-Request-Method', 'POST');
+    expect(res.status).toBe(204);
+    expect(res.headers['access-control-allow-origin']).toBe(origin);
+  });
+});

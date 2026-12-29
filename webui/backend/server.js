@@ -13,9 +13,17 @@ const { createEcsInspector } = require('./ecsInspector');
 
 const app = express();
 const server = http.createServer(app);
+// Mirror ai_service.main.resolve_cors_origins. Reject requests before parsing
+// or forwarding them, including simple browser POSTs and socket upgrades.
+const configuredOrigins = (process.env.SZM_AI_CORS_ORIGINS || '').trim();
+const origins = configuredOrigins.split(',').map(value => value.trim()).filter(Boolean);
+const uiOrigins = new Set(origins.length ? origins : [3000, 5173, 8000, 8080].flatMap(port =>
+  [`http://localhost:${port}`, `http://127.0.0.1:${port}`]));
+const allowsOrigin = origin => origin === undefined || configuredOrigins === '*' || uiOrigins.has(origin);
 const io = socketIo(server, {
+  allowRequest: (req, done) => done(null, allowsOrigin(req.headers.origin)),
   cors: {
-    origin: process.env.CORS_ORIGIN || '*',
+    origin: (origin, done) => done(null, allowsOrigin(origin)),
     methods: ['GET', 'POST', 'DELETE'],
   },
 });
@@ -27,7 +35,11 @@ const HOST = process.env.HOST || '127.0.0.1';
 const AI_SERVICE_URL = process.env.AI_SERVICE_URL || 'http://127.0.0.1:8001';
 const STARTED_AT = Date.now();
 
-app.use(cors());
+app.use((req, res, next) => {
+  if (!allowsOrigin(req.headers.origin)) return res.sendStatus(403);
+  return next();
+});
+app.use(cors({ origin: true }));
 app.use(express.json({ limit: '50mb' }));
 app.use(morgan('dev'));
 

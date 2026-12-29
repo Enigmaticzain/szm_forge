@@ -515,6 +515,21 @@ def _validate_bindings(value: Any, field: str) -> list[dict[str, str]]:
     return sorted(result, key=_binding_sort_key)
 
 
+def _solve_identity(record: dict[str, Any]) -> dict[str, Any]:
+    """Revision, frame and dependency edges are distinct from byte identity."""
+    return {
+        "provider": record["provider"],
+        "revision": record["revision"],
+        "path": record["path"],
+        "variant": record.get("variant"),
+        "source": record["source"],
+        "dependencies": sorted([
+            [parent["path"], child["path"], child.get("revision")]
+            for parent in _walk(record) for child in parent["dependencies"]
+        ]),
+    }
+
+
 def create_solve_binding(asset: dict[str, Any], solve_id: str) -> dict[str, Any]:
     """Create a persistent result binding for one stable solve ID."""
     _string(solve_id, "solve_id")
@@ -525,6 +540,7 @@ def create_solve_binding(asset: dict[str, Any], solve_id: str) -> dict[str, Any]
         "solve_id": solve_id,
         "package_id": record["package_id"],
         "inputs": inputs,
+        "identity": _solve_identity(record),
         "input_digest": hashlib.sha256(canonical.encode("utf-8")).hexdigest(),
     }
 
@@ -547,34 +563,54 @@ def assess_solve_bindings(
     record = _validate_asset(asset)
     current = asset_input_bindings(record)
     current_digest = combined_asset_input_digest(record)
+    identity = _solve_identity(record)
     assessments: list[dict[str, Any]] = []
     for index, solve in enumerate(solves):
         if not isinstance(solve, dict):
             _fail(f"solves[{index}] must be an object")
         solve_id = _string(solve.get("solve_id"), f"solves[{index}].solve_id")
-        inputs = _validate_bindings(solve.get("inputs", current), f"solves[{index}].inputs")
-        canonical = json.dumps(inputs, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
-        input_digest = solve.get("input_digest", hashlib.sha256(canonical.encode("utf-8")).hexdigest())
-        if not is_valid_sha256(input_digest) or input_digest != hashlib.sha256(
-            canonical.encode("utf-8")
-        ).hexdigest():
-            _fail(f"solves[{index}].input_digest does not match inputs")
+        input_digest = solve.get("input_digest")
         reasons: list[str] = []
-        if inputs != current or input_digest != current_digest:
-            reasons.append("approved asset/dependency binding changed")
-        for input_binding in inputs:
-            payload = payloads.get(input_binding["path"])
-            if payload is None:
-                reasons.append(f"{input_binding['path']}: bytes unavailable")
-            elif not isinstance(payload, (bytes, bytearray)):
-                reasons.append(f"{input_binding['path']}: resolver returned non-bytes")
-            elif not verify_content_hash(input_binding["sha256"], bytes(payload)):
-                reasons.append(f"{input_binding['path']}: SHA-256 mismatch")
+        state = "current"
+        missing = [key for key in ("inputs", "input_digest", "package_id", "identity")
+                   if solve.get(key) is None]
+        if missing:
+            state = "recompute"
+            reasons.append("unverified historical evidence: missing " + ", ".join(missing))
+        else:
+            try:
+                inputs = _validate_bindings(solve["inputs"], f"solves[{index}].inputs")
+                canonical = json.dumps(inputs, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
+                if not is_valid_sha256(input_digest) or input_digest != hashlib.sha256(canonical.encode()).hexdigest():
+                    _fail(f"solves[{index}].input_digest does not match inputs")
+            except ValueError as exc:
+                state = "invalid_evidence"
+                reasons.append(str(exc))
+            else:
+                if (inputs != current or input_digest != current_digest
+                        or solve["package_id"] != record["package_id"] or solve["identity"] != identity):
+                    state = "stale"
+                    reasons.append("approved asset/dependency binding changed")
+                for binding in inputs:
+                    path = binding["path"]
+                    payload = payloads.get(path)
+                    if payload is None:
+                        if state != "invalid_evidence":
+                            state = "missing_inputs"
+                        reasons.append(f"{path}: bytes unavailable")
+                    elif not isinstance(payload, (bytes, bytearray)):
+                        state = "invalid_evidence"
+                        reasons.append(f"{path}: resolver returned non-bytes")
+                    elif not verify_content_hash(binding["sha256"], bytes(payload)):
+                        if state == "current":
+                            state = "stale"
+                        reasons.append(f"{path}: SHA-256 mismatch")
         assessments.append(
             {
                 "solve_id": solve_id,
                 "package_id": record["package_id"],
-                "valid": not reasons,
+                "state": state,
+                "valid": state == "current",
                 "reasons": sorted(set(reasons)),
                 "input_digest": input_digest,
                 "current_input_digest": current_digest,

@@ -66,7 +66,8 @@ def replay(root):
         wait_ready(direct)
         node_port = port()
         proxy = f"http://127.0.0.1:{node_port}"
-        env = dict(os.environ, HOST="127.0.0.1", PORT=str(node_port), AI_SERVICE_URL=direct)
+        env = dict(os.environ, HOST="127.0.0.1", PORT=str(node_port), AI_SERVICE_URL=direct,
+                   PERSIST_STATE="0", SZM_FORGE_DATA_DIR=str(root / "node"))
         with subprocess.Popen(["node", "webui/backend/server.js"], env=env) as node:
             try:
                 wait_ready(proxy)

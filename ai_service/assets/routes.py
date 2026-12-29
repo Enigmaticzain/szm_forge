@@ -43,7 +43,7 @@ from pydantic import BaseModel, Field, ValidationError
 
 from ai_service.assets.registry import AssetRegistry, default_registry, validate_exchange
 from ai_service.assets.qualification import audit_package
-from ai_service.assets.transfer import preview_staged_project, receipt_asset_record
+from ai_service.assets.transfer import preview_assets, preview_staged_project, receipt_asset_record
 
 router = APIRouter(prefix="/api/assets", tags=["asset-registry"])
 
@@ -243,28 +243,27 @@ def transfer_preview(body: TransferPreviewRequest, request: Request) -> Dict[str
         refs = body.project.get("assetRefs")
         if not isinstance(refs, dict):
             raise ValueError("project.assetRefs must be an object")
+        raw_assets = preview_assets(refs)
         registry = _registry_for(request)
         receipts: Dict[str, Dict[str, Any]] = {}
-        raw_assets = refs.get("assets")
-        if isinstance(raw_assets, list):
-            for asset in raw_assets:
-                if not isinstance(asset, dict):
-                    continue
-                receipt_id = asset.get("receiptId", asset.get("receipt_id"))
-                if not isinstance(receipt_id, str) or receipt_id in receipts:
-                    continue
-                receipt = registry.receipt(receipt_id)
-                if receipt is None:
-                    continue
-                # A receipt is authoritative only in the store that persisted
-                # it.  Never follow its store_root or any other supplied path.
-                try:
-                    same_store = Path(receipt.get("store_root", "")).resolve() == registry.store.root.resolve()
-                except (OSError, TypeError, ValueError):
-                    same_store = False
-                if not same_store:
-                    raise ValueError("receipt store identity conflict")
-                receipts[receipt_id] = receipt
+        for asset in raw_assets:
+            if not isinstance(asset, dict):
+                continue
+            receipt_id = asset.get("receiptId", asset.get("receipt_id"))
+            if not isinstance(receipt_id, str) or receipt_id in receipts:
+                continue
+            receipt = registry.receipt(receipt_id)
+            if receipt is None:
+                continue
+            # A receipt is authoritative only in the store that persisted
+            # it.  Never follow its store_root or any other supplied path.
+            try:
+                same_store = Path(receipt.get("store_root", "")).resolve() == registry.store.root.resolve()
+            except (OSError, TypeError, ValueError):
+                same_store = False
+            if not same_store:
+                raise ValueError("receipt store identity conflict")
+            receipts[receipt_id] = receipt
         return preview_staged_project(
             refs,
             receipts=receipts,

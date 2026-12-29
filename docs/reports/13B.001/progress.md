@@ -1,8 +1,12 @@
 # 13B.001 integration progress
 
+## Review repair on 0694217b · 2026-12-29
+
+The historical return is preserved in [evidence](evidence/return-0694217b.json). Reproduced false-positive historical solves, lookups on rejected envelopes, repeated SDF script failures and unlisted origin access. Focused Python and Jest selections passed after repair. Workshop and combined replay in progress. Use `python3 -B scripts/plan.py --resume 13B.001 --live` from clean current main.
+
 ## Recovered worker histories and joint replay · 2026-12-29
 
-**PR #216 is a draft for independent review.** The combined product is `53ff83260eba509e84698eaa6aa8f28847a1c0e7` with tree `02395cc1189e35ea8aea3bcf8374070d806b13d9`. Receiving main `ff73ca64526cb29b796ae9584efe8f7393f80638` is an ancestor. At that replay, relative to the paused checkpoint `947f2248` only the original #190 and #193 report files changed. The application and test files match `2640a707`. See the [measurements and full Python version inventory](evidence/plate-retest.json), [replay commands](review-candidate.md) and [completed worker sequence](worker-recovery.md).
+**Earlier checkpoint.** The combined product was `53ff83260eba509e84698eaa6aa8f28847a1c0e7` with tree `02395cc1189e35ea8aea3bcf8374070d806b13d9`. Receiving main `ff73ca64526cb29b796ae9584efe8f7393f80638` is an ancestor. At that replay, relative to the paused checkpoint `947f2248` only the original #190 and #193 report files changed. The application and test files match `2640a707`. See the [measurements and full Python version inventory](evidence/plate-retest.json), [replay commands](review-candidate.md) and [completed worker sequence](worker-recovery.md).
 
 | Assignment | Tested worker revision | Submitted head | Verified state |
 | --- | --- | --- | --- |
@@ -26,11 +30,11 @@ The integration claim was released before the designated workers acted in sequen
 
 ### Receiving decision
 
-The live worker check against main verifies the receipts but returns `Wrong input for 13.001` and `Wrong input for 13.003`. The sole difference between the issued 12B product and `7eba4da4` is the published 12B report. In a detached combination of #236 and #235 with this submission, tree `597054f3bc763f6720080af02cb68ed0be62df2e`, all three inputs verified. The old blocked revision and both missing-receipt controls failed as required. The focused five receiving tests passed. Separate control runs passed 57 baseline and 65 combined maintenance tests. An initial sparse control trial lacked skill files. Restoring the documented paths fixed that setup. No maintenance tree was merged into #216. A separate #234 merge-tree check yielded `567d129b081d056c1d0607ffbe34fd6cb87eb726` without conflicts. The earlier solver and research counts below belong to their earlier inputs.
+Receiving adoption is complete on main 56e54fc0 through #236, #235 and #247. The current control verified all three worker inputs, both ledger receipts and the original published #191 bytes. The earlier wrong-input failures on ff73ca64 and the detached trial remain in the archived returns.
 
 GitHub used historical base `7eba4da4` for the direct [#190 check](https://github.com/Enigmaticzain/szm_forge/actions/runs/52330426591/job/161847784877) and [#193 check](https://github.com/Enigmaticzain/szm_forge/actions/runs/52421172518/job/162157235577). Both workers reported failures of required-return and repository-guard. Their current-main local checks passed. Keep the hosted failures visible. The [paused #216 desktop build](https://github.com/Enigmaticzain/szm_forge/actions/runs/52328513695/job/161841405508) passed on the prior checkpoint only. Evaluate the latest #216 checks independently.
 
-**Next owner actions.** The control maintainer must review and adopt the receiving correction and applicable branch-reuse changes. The separate reviewer owns the fresh replay, including 13.003 C2 and the original negative cases. From clean current main, resume with `python3 -B scripts/plan.py --resume 13B.001 --live` and reserve this same PR branch. Recheck worker heads before changing anything. On changed main, refresh the receiving tree and repeat the affected and combined tests. Keep #191 immutable. Record current findings, stamp only genuinely verified results, obtain fresh review for the final head and use the normal finish procedure. Do not issue a successor until verified integration. Roll back the fixture change through a reviewed revert of `2640a707` if needed. Preserve the worker submissions and failed evidence.
+**Next owner actions.** Resume the same #216 branch with the current main control. The integration lead owns the repairs. A separate reviewer must repeat the final head including 13.003 C2, substitution and all negative controls. Check required CI and unresolved threads with `python3 -B scripts/finish.py 216` before integration.
 
 The following checkpoints are historical.
 

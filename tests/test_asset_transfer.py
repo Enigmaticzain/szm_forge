@@ -407,3 +407,55 @@ def test_solve_bindings_match_asset_and_receipt_before_blob_reads(tmp_path):
 
 if __name__ == "__main__":
     pytest.main([__file__, "-q"])
+
+
+@pytest.mark.parametrize("count,version", [(101, 1), (1001, 1), (1, 2)])
+def test_bad_envelope_never_queries_receipts(tmp_path, monkeypatch, count, version):
+    registry = AssetRegistry(tmp_path / "store")
+    calls = []
+    monkeypatch.setattr(registry, "receipt", calls.append)
+    app = FastAPI()
+    app.state.asset_registry = registry
+    register_asset_routes(app)
+    refs = {"assets": [{"receiptId": f"{i:032x}"} for i in range(count)],
+            "solves": [], "contractVersion": version}
+    response = TestClient(app).post("/api/assets/transfer-preview", json={"project": {"assetRefs": refs}})
+    assert response.status_code == 422
+    assert not calls
+
+
+@pytest.mark.parametrize("shape", ["box", "plane"])
+def test_real_sdf_repeated_script_and_diagnostics(tmp_path, shape):
+    app = FastAPI()
+    app.state.asset_registry = AssetRegistry(tmp_path / "store")
+    register_asset_routes(app)
+    (tmp_path / "material.txt").write_text("synthetic material")
+    visual = (f'<visual name="v"><geometry><{shape}><size>1 1 1</size></{shape}></geometry>'
+              '<material><script><uri>material.txt</uri><name>M</name></script></material></visual>')
+    links = ''.join(f'<link name="{name}">{visual}</link>' for name in ("left", "right"))
+    model = tmp_path / "model.sdf"
+    model.write_text(f'<sdf version="1.6"><model name="pair">{links}</model></sdf>')
+    response = TestClient(app).post("/api/assets/stage", json={"path": str(model), "approved_root": str(tmp_path)})
+    assert response.status_code == 200, response.text
+    receipt = response.json()
+    assert receipt["status"] == "complete"
+    record = receipt.get("asset_record")
+    assert record, receipt.get("asset_record_error")
+    assert [node["path"] for node in record["dependencies"]] == ["material.txt"]
+    if shape == "plane":
+        assert receipt["diagnostics"] and isinstance(receipt["diagnostics"][0], dict)
+        assert json.loads(record["diagnostics"][0]) == receipt["diagnostics"][0]
+
+
+def test_repeated_path_cannot_override_permissions_or_hash(tmp_path):
+    from ai_service.assets.transfer import receipt_asset_record
+    receipt = _receipt(_record(), tmp_path)
+    duplicate = copy.deepcopy(receipt["dependencies"][0])
+    receipt["dependencies"].append(duplicate)
+    assert len(receipt_asset_record(receipt)["dependencies"]) == 1
+    duplicate["rights"]["redistribute"] = "denied"
+    with pytest.raises(ValueError):
+        receipt_asset_record(receipt)
+    duplicate["sha256"] = "0" * 64
+    with pytest.raises(ValueError):
+        receipt_asset_record(receipt)
