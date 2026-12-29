@@ -1,0 +1,36 @@
+{
+  "task": "ops-sole-owner-review",
+  "status": "ready",
+  "base": "ff73ca64526cb29b796ae9584efe8f7393f80638",
+  "tested": "fcaa0d36cb9b7db4cf4ebe1b9864aa7d2803b44e",
+  "owner": "Codex Integration",
+  "summary": "Document the sole owner's maintenance authorization in AGENTS.md, repository governance and reporting guidance. Add an explicit exact-head path and regressions in scripts/finish.py and scripts/test_finish.py.",
+  "skills": "Used Forge secure development and change review to trace the live GitHub check sources, recheck state before writes and exercise refusal paths. Used resource sharing for independent AI replay.",
+  "sources_and_rights": "Existing SZM Forge policy and Python standard library at ff73ca64526cb29b796ae9584efe8f7393f80638. No external code, data, services or new dependencies.",
+  "decisions": "Keep owner authority distinct from the independent review record. Verify the internal owner session, exact replay, security workflows, current return and unique PR. Numbered work retains the existing active batch and ledger checks. This scope does not change GitHub settings, release, qualification or migration authority.",
+  "defects": "The old maintainer route excluded all shared-login maintenance replays. A negative test initially surfaced the less specific authorization error before reporting a changed head. The head comparison now runs first. A sparse fixture was restored before rerunning coverage.",
+  "remaining": "Independent AI review on this head, PR CI and post-merge main verification remain. Shared access cannot establish who wrote evidence. The authorized integrator must verify provenance outside the PR.",
+  "next_owner": "Independent AI reviewer, then the owner-authorized integration agent.",
+  "resume": "Fetch chore/sole-owner-review and main. Run python3 -B -m unittest scripts.test_finish and follow docs/reports/README.md under Owner-authorized maintenance. Recheck the exact diff against main and preserve existing controls.",
+  "rollback": "Revert this scoped change through a reviewed PR. Preserve merge evidence and follow the manual maintainer procedure.",
+  "checks": [
+    {
+      "command": "python3 -B -m unittest scripts.test_finish scripts.test_repository_governance_check scripts.test_repo_guard scripts.test_ci_coverage",
+      "expected": "Pass the gate and coverage suites, including stale authorization, fork, missing security, changed head, competing submission and GitHub review refusals.",
+      "observed": "68 passed, exit 0. Offline writes mocked. No human approvals or live merges used for these tests.",
+      "result": "pass"
+    },
+    {
+      "command": "python3 -B scripts/plan.py --check",
+      "expected": "Keep the sequential plan and qualification gates intact.",
+      "observed": "Exit 0. Verified 252 assignments across 105 sets.",
+      "result": "pass"
+    },
+    {
+      "command": "git diff --check and scripts/repo_guard.py against the branch point, scripts/security/security_check.py scan --fail-on error",
+      "expected": "No whitespace, scope, guard or confirmed security findings.",
+      "observed": "Exit 0. Five implementation paths, zero guard findings. Local sparse security scan had zero errors and warnings. Full CI still required.",
+      "result": "pass"
+    }
+  ]
+}
