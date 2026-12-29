@@ -2,17 +2,17 @@
   "task": "13B.001",
   "status": "blocked",
   "base": "0ce7052bbedc9631c40f22b3e83373360ef70af0",
-  "tested": "2c4629ec0eda68442fc7006cc15fba63610156f1",
-  "owner": "Integration agent (batch 13B)",
-  "summary": "Corrected all 14 mesh fixture failures in tests/test_cad_plate_hole.py on 2640a707. Kept the exact service contract. Combined both authenticated worker histories at 53ff8326 and restored the entire published #191 report tree at e7fe9a80. See progress.md, review-candidate.md and evidence/plate-retest.json for the full application replay. Receiving policy and independent review are outstanding.",
+  "tested": "0f588f5468b662ddb9a2d27f4aca720d11bbc2f9",
+  "owner": "Codex Integration",
+  "summary": "Merged the adopted controls through main 56e54fc0 into the existing 13B branch. Preserved #191 and both live worker histories. Fixed the independent review findings in 7cee954c. The server now checks every dependency identity and solve binding before reading any blob. Historical failures, skipped cases and earlier measurements remain byte-for-byte in evidence/return-3c6b6ba2.json and its source commit 3c6b6ba220f7ad5901298bcf18bdc90283042444.",
   "skills": "Used szm-feature-reconstruction for baseline/live-caller/diff/proof reconciliation and review-changes/refactor-safely for the combined diff. The original worker evidence, proposed patches and fixtures are retained; the combined asset replay uses the real project codec without applying its registration twice.",
   "sources_and_rights": "Worker pinned FreeCAD, Pint, CoolProp, tools-python, SQLite and repository source decisions are preserved in their reports and source_verification.json. No third-party payload is added; owned/synthetic fixtures only. Exact CadQuery/OCP and OCCT dependency notices remain applicable; synthetic material data is not supplier qualification.",
-  "decisions": "Keep the issued input, current main ancestry and the original PR. Restrict history-only requests to document tests. Retain real exact geometry and unsupported-kernel refusal. Require server approval for transfer. The STEP adapter and tests match #234, which remains separate. Carry the original #190 and #193 worker commits in order. Preserve all #191 report bytes. Test #236 and #235 only in an isolated checkout.",
-  "defects": "Earlier findings remain recorded in 49626091ad and progress.md. The pre-fix merge showed five transfer failures, two TS2322 errors and missing duplicate-reference validation. Additional checks exposed client-supplied permissions at staging, multiple receipts for repeated placements, and two autosave writes after an interruption. Added negative tests and verified repairs. Exploratory mesh showed 14 exact-plate setup failures. The receiving validator still rejects the published report-only #191 base. See review-candidate.md and evidence/receiver-retest.json. All 14 now pass on mesh with history-only creation and updates. Before recovery, the exploratory setup failed on the exact default. The current receiving mismatch also affects 13.003. Both ownership receipts verify.",
-  "remaining": "Live main ff73ca645 rejects 13.001 and 13.003 on the 12B report-only descendant. #236 and #235 are open and unadopted. The two direct worker PR checks use historical GitHub base 7eba4da4 and remain red. See progress.md for links and passing local controls. Fresh independent 13.003 [C2] and whole-product review, final-head CI and authorized integration are outstanding. Four optional external Gazebo cases, two expected Workshop failures, one skipped Workshop test and physical-device limits are recorded separately.",
-  "next_owner": "The maintenance owners must resolve receiving and branch reuse. The independent reviewer owns 13.003 [C2] and fresh acceptance of #216. The delegated 13B.001 integrator owns refresh, recheck, authorized landing and cleanup.",
-  "resume": "From clean updated main run python3 -B scripts/plan.py --resume 13B.001 --live. Verify the same PR and reserve arena/491067c5-szm-forge before edits. Run verify_workers.py as in review-candidate.md. Keep #216 draft until the adopted receiver accepts the original inputs. Replay any changed receiving tree, stamp the checked revision and obtain new independent verification of that exact submission. Inspect with python3 -B scripts/finish.py 216. Integrate only after acceptance and green checks. Verify main and the live dispatcher.",
-  "rollback": "Main ff73ca645 and the audited #216 checkpoint c89d4d75 remain in history. A reviewed revert of 2640a707 isolates the plate fixture change. Preserve all worker submissions, historical failures, project recovery data and the independent #191 record. No reset or migration.",
+  "decisions": "Keep the issued 0ce7052b base. Merge the original worker commits and check the actual receipts, with #191 unchanged. The direct worker CI compared against 7eba4da4 and rejected the newer report fields and ten security paths. The actual first-parent diffs on 36dafa68 and 0e237256 cover 8 and 13 paths with zero guard findings. Validate the combined PR on current main and retain the failed observations. No separate worker merges. The receipt controls permissions. Input matching uses the same sorted UTF-8 path and hash pairs as the archive helper.",
+  "defects": "See the archived return, progress.md, evidence/plate-retest.json and evidence/receiver-retest.json. All fourteen original fixture failures are resolved. The old control rejected 13.001 and 13.003 after authenticating the receipts. #236 and #235 are adopted and verified. On 5d89ad1 the second review's four invalid project cases each read three blobs and returned success. After repair these reject before any read. The first local backend run lacked both tracked dist entry points and returned 404. Restoring those files made all 13 tests pass. Earlier sparse runs also lacked two 12.005 fixtures. Both have been restored and tested.",
+  "remaining": "Resolve the current Workshop failures, complete browser checks, then stamp a ready return and obtain independent review of that exact head and successful CI. Four external provider inputs and physical-device qualification remain separate. This submission does not authorize dispatch or release.",
+  "next_owner": "13B integration owner with a separate final-head reviewer. Preserve #190, #193 and this branch through main verification.",
+  "resume": "Run python3 -B scripts/plan.py --resume 13B.001 --live from current main. Reuse #216 and its existing reservation, recheck review-candidate.md against the latest head, verify original worker receipts and obtain independent final-head replay including 13.003 [C2]. Inspect python3 -B scripts/finish.py 216 and finish only after required CI and review.",
+  "rollback": "Use a reviewed revert of the integration merge if needed. Isolate 7cee954c for the staged preview fix or 2640a707 for the history fixture. Preserve worker submissions, review history, archived failures, project bytes and receipts. Keep qualification, migrations and annual execution separate.",
   "checks": [
     {
       "command": "cd \"new ui\" && npx vitest run src/store/ProjectContext.persistence.test.tsx src/offline/projectPersistence.test.ts src/offline/familyOccurrence.test.ts src/offline/assetRefs.test.ts src/offline/materialBinding.test.ts --pool=forks --maxWorkers=1 --no-file-parallelism; PYTHONPATH=. python3 -B -m pytest family/document/asset selection; focused g++ family and mechanical tests",
@@ -29,38 +29,26 @@
     {
       "command": "python3 -B -m pytest -q tests/test_asset_bundle.py tests/test_asset_transfer.py and the expanded adapter and security selection in review-candidate.md. Run replay_asset_overlay.py and replay_staged_transfer.py.",
       "expected": "[13.003] Replay 13.003 on the combined product and link the measured result",
-      "observed": "19 passed including the original 9. Broader selection 564 passed, four optional provider skips. Overlay 34 plus write/read passed. Authorized ZIP restored by digest. Restricted bytes absent, changed payload invalidates solves. Independent C2 remains open.",
+      "observed": "26 transfer and archive tests passed. Broader asset and security selection 571 passed, 78 subtests passed and four optional provider tests skipped. Overlay 34 passed with separate-process storage and reopen. The authorized SDF was restored by SHA-256. Restricted mesh bytes stayed excluded.",
       "result": "pass"
     },
     {
       "command": "See review-candidate.md for the exact CAD, mesh, native, frontend, browser, solver, research and control commands.",
       "expected": "[combined] Pass the combined workflow, regressions and applicable build/device checks",
-      "observed": "Historical checkpoint. Workshop suite across 65 files recorded 553 passed, 2 expected fail, 1 skipped. Chromium with the real manifold sidecar recorded 22 passed, 3 skipped. Dashboard 9, Jest 13, controls 115, exact 342 and mesh workflow 227 passed. Combined exact 586 and mesh 575 passed, solver and engineering 364. All 108 experiments passed on both #158 heads, with 0 carried and 89 recorded negative passes. The 113 input hashes and observations agreed, and 46 package manifests matched. The updated library passed 26 more checks. Broader mesh diagnosis and platform limits in progress.md.",
-      "result": "pass"
+      "observed": "Family 41 and mechanical 425 native checks passed. Dashboard 9 tests, backend 13 tests, dashboard build and both type checks passed. Workshop suite reported failures in comparison, placement and part evidence while other suites were running. Isolate and repeat before ready. Earlier measurements remain archived.",
+      "result": "fail"
     },
     {
       "command": "Run ProjectContext.persistence.test.tsx, project-file.spec.ts, asset-shelf.spec.ts and replay_staged_transfer.py as in review-candidate.md.",
       "expected": "[negative] Reject a deliberately invalid case and retain the last good state or result",
-      "observed": "Rejected duplicate asset and occurrence, malformed receipt and future version with 422. Two legitimate placements worked. Last-good bytes, placements, rights and solves retained. Single autosave attempt after failure, followed by successful deliberate edit.",
+      "observed": "Valid request and retry each read three blobs. Duplicate solve, unknown asset, wrong digest and nested mismatch all rejected before reading any blob. Also rejected missing, extra, duplicated and reparented dependencies, a stale but internally consistent partial binding, and invalid input paths. Two distinct placements can still share one receipt.",
       "result": "pass"
     },
     {
       "command": "PYTHONPATH=.:ai_service python3 -B docs/reports/13B.001/replay_staged_transfer.py",
       "expected": "[handoff] Expose the 13.003 send-project preview through the normal application workflow without bypassing asset permissions",
-      "observed": "Real Node and FastAPI, one server-approved root and one unknown mesh, one receipt and two blobs. Stage, direct and proxied preview 200. Invalid imports 422 and identical retry. Reopened server record produced filtered archive.",
+      "observed": "Direct FastAPI and Node proxy each returned 200, 422, 422, 422, 422, 200 for valid, duplicate solve, dangling asset, wrong digest, changed child and retry. One receipt, two placements, identical retry. Archive restored model SHA eea2e89e3cf1e22004bf28b0434ef2e513fe6daece020769995b8856cb4a74c2 without the restricted mesh.",
       "result": "pass"
-    },
-    {
-      "command": "PYTHONPATH=. python3 -B docs/reports/13B.001/replay_receiver.py and independent procedures in review-candidate.md",
-      "expected": "Independent review and authorized receiving validation before integration",
-      "observed": "Historical checkpoint. Synthetic matching inputs select 14 offline. The published #191 base is rejected by require_batch. No actual issue, authorization or independent signoff.",
-      "result": "not-run"
-    },
-    {
-      "command": "Exploratory full exact-file selection under mesh, then replay_mesh_history.py",
-      "expected": "Separate solid-dependent fixture setup from history checks without granting unsupported capabilities",
-      "observed": "Historical checkpoint. 14 original fixture setup failures on mesh. All pass unchanged on exact. Supplementary history-only replay verifies refusal and 13 invalid edits. CAD test owner follow-up required.",
-      "result": "fail"
     },
     {
       "command": "Run tests/test_cad_plate_hole.py separately on mesh and exact, then the full CAD list in review-candidate.md on mesh.",
@@ -71,32 +59,26 @@
     {
       "command": "Run the two CAD selections, service probes, history and cube commands in review-candidate.md on 53ff8326, then repeat the plate file, replay_mesh_history.py and tests/test_family_occurrence.py on the tested evidence commit.",
       "expected": "Real CPython 3.12 kernels, no fabricated plate geometry and unchanged records on rejection.",
-      "observed": "Exit 0 except the required mesh exact-capability refusal (2). Mesh 312 passed, 31 exact-only skips and 331 subtests. Exact 356 passed, one mesh-only skip and 336 subtests. On both revisions mesh plate 17 passed and nine skipped, exact 40 passed. The evidence commit also passed 16 family checks. Missing extrusion blocked the datum and hole. All 13 invalid edits preserved the previous document. Measurement and units are in evidence/plate-retest.json.",
-      "result": "pass"
-    },
-    {
-      "command": "Run the product suites, packaged dashboard and native commands in review-candidate.md at 53ff8326. Compare all non-report paths to the tested commit.",
-      "expected": "Repeat the application regressions after carrying both authenticated histories.",
-      "observed": "Exit 0. Matches 2640a707 outside reports. Real transfer and retry identical, one receipt for two placements, malformed and duplicate inputs rejected. Asset tests 19 focused and 564 broader with four optional Gazebo skips. AI 201, controls 57, family 41, mechanical 425, CTest 13. Both type checks and builds passed. Workshop 553 passed, two expected failures and one skip. Dashboard 9 and backend 13 passed. Chromium 22 passed and three packaged cases skipped, then 3/3 dashboard passed separately on each kernel. See combined_replay in evidence/plate-retest.json.",
+      "observed": "Exact plate 40 passed. Mesh plate 17 passed, 9 exact-only skips. Exact CAD 356 passed, 1 skipped and 336 subtests passed. Mesh CAD 312 passed, 31 skipped and 331 subtests passed. Mesh capability correctly refused exact support with exit 2. No CAD source changes after these runs.",
       "result": "pass"
     },
     {
       "command": "From the separate control checkout run verify_workers.py against the tested SHA. Compare the entire docs/reports/13.001 tree to origin/main. Repeat on the isolated #236 and #235 trial and try the obsolete 947f2248 input.",
       "expected": "Carry both worker receipts on their original branches, preserve #191 and reject unfinished inputs.",
-      "observed": "Both live receipts and all published bytes verified. Tree 9049c46727d0d96bf61681e70af8aae1f80f1ddb equals main. The combined maintenance trial exited 0. The obsolete input exited 1 at unfinished 13.002. Five receiving tests passed. No control adoption or approval inferred.",
+      "observed": "Live main verified the original submissions on #190 and #193. Complete published #191 tree 9049c46727d0d96bf61681e70af8aae1f80f1ddb matches main. Unfinished 947f2248 rejected at 13.002. No worker return edits.",
       "result": "pass"
     },
     {
-      "command": "Run the same verify_workers.py check from main ff73ca645 as documented in review-candidate.md.",
-      "expected": "The adopted receiver and live dispatcher accept the same genuine inputs.",
-      "observed": "Exit 1 after receipt verification. Wrong input for 13.001 and 13.003. The only changed path since the issued input at the worker base is the 12B return. Await control adoption, then recheck.",
-      "result": "fail"
+      "command": "From current control run PYTHONPATH=. python3 -B /path/to/candidate/docs/reports/13B.001/verify_workers.py TESTED_SHA and python3 -B -m unittest scripts.test_returns.ReceivingInputTests",
+      "expected": "The adopted receiver accepts the genuine worker inputs and rejects wrong history or edited inputs.",
+      "observed": "All three accepted on main after #236 and #235. Five receiving regression tests passed. Live dispatch still tracks 13B until combined acceptance.",
+      "result": "pass"
     },
     {
-      "command": "Separate reviewer replays the exact submitted head using review-candidate.md and 13.003 [C2]. Then inspect with python3 -B scripts/finish.py 216.",
-      "expected": "Independent replay, accepted receiving checks, green CI and delegated integration on the reviewed head.",
-      "observed": "The author cannot issue this acceptance. Keep the draft and both worker branches. Recheck the newly submitted head after any changes.",
-      "result": "not-run"
+      "command": "Replay tests/test_asset_bundle.py and tests/test_asset_transfer.py, assetRefs, combined overlay and staged transfer per review-candidate.md.",
+      "expected": "[C2] A different reviewer repeats the proof on the combined SHA from clean state. Compare actual numbers and units to the stated reference. Record the first failing assertion and a trace or measured output.",
+      "observed": "Codex AI / product_review independently replayed def4b6bf. 26 Python, 109 TypeScript and 34 overlay checks passed. Digest 8475173037b3231834eb0db3615a7a20eb09e87b6a5ce74567603ab6e5ec94fc. Translations [0.1,0,0] and [0.2,0,0] m with scales [1,1,1] and [2,1,1] and identity rotations matched report.md. Denied texture excluded and substitution invalidated both solves. The only subsequent change before stamping corrected the review guide. A fresh exact-head review is required for integration.",
+      "result": "pass"
     }
   ]
 }
