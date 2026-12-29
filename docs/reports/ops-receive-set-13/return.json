@@ -1,0 +1,48 @@
+{
+  "task": "ops-receive-set-13",
+  "status": "ready",
+  "base": "ff73ca64526cb29b796ae9584efe8f7393f80638",
+  "tested": "ff1be1d81601c3d4f2efb01e04795499a97fc835",
+  "owner": "Codex planning operations maintainer",
+  "summary": "Separate control correction for #156 and #216 on ff73ca645. Dispatch and receiving now share one narrow rule for the published 12B input, without editing any product, accepted return or assignment. This submission is ready for separate maintainer review.",
+  "skills": "Traced live control and return validation from dispatch to finish with the repository recovery and secure development procedures. Reproduced the divergence on the actual published 13.001 report before applying the correction.",
+  "sources_and_rights": "Repository-owned Python and tests. Standard library and local Git objects. No new dependencies or external payloads.",
+  "decisions": "Accept the exact #187 publication only for 13.001 and 13.003 when the issued product is 0ce7052bbedc9631c40f22b3e83373360ef70af0. Require full ancestry, one changed report, original 12B and 13.001 blobs and the actual worker history and report on the tested gate. Preserve #233 discovery outside this case. No changes to claims, CI, finish or security policy.",
+  "defects": "Receiving previously rejected the immutable 13.001 report after #233 accepted the base. Corrected on this branch. #216 product and asset review remain separate. Neither the tests nor a closed PR supplies a receiving decision.",
+  "remaining": "Independent maintainer must replay against current main, check #235 overlap and obtain hosted CI before any merge. Re-run #216 on the real receiving tree after the Set 13 owner resolves its independent review. No live actions taken.",
+  "next_owner": "Independent maintainer, then authorized integrator of #216",
+  "resume": "python3 -B -m unittest scripts.test_returns.ReceivingInputTests",
+  "rollback": "Keep issuance on hold. Preserve published 12B, 13.001, receipts and original branch tips. Revert through a separately reviewed maintenance PR if necessary.",
+  "checks": [
+    {
+      "command": "python3 -B -m unittest scripts.test_returns.ReceivingInputTests",
+      "expected": "Accept only the intended report publication and genuine receiving history",
+      "observed": "Five tests passed with local historical objects and isolated refs. Wrong base, tasks, ancestry, extra changes, Git replacement, substituted reports and stale receiving history refused.",
+      "result": "pass"
+    },
+    {
+      "command": "python3 -B -m unittest scripts.test_dispatch scripts.test_finish scripts.test_returns scripts.test_plan scripts.test_set_cycle scripts.test_forge_dev scripts.test_agent_handoff scripts.test_claims scripts.test_health_dashboard scripts.test_ci_coverage scripts.test_repository_governance_check",
+      "expected": "Pass baseline controls with fix and repeat on #235 combination",
+      "observed": "126 passed on correction alone. 134 passed on isolated tree be09e27cff58d253f897c0eeffc2ed1dc08cefec combining #235 at 7e08cd0c855d67b1e683a99923334b4b0b10ecdc. No live claims.",
+      "result": "pass"
+    },
+    {
+      "command": "python3 -B -m unittest scripts.test_ownership scripts.test_ownership_dispatch scripts.test_submissions scripts.test_eligibility",
+      "expected": "Pass baseline controls with fix and repeat on #235 combination",
+      "observed": "108 passed on correction alone. 111 passed on isolated tree be09e27cff58d253f897c0eeffc2ed1dc08cefec combining #235 at 7e08cd0c855d67b1e683a99923334b4b0b10ecdc. No live claims.",
+      "result": "pass"
+    },
+    {
+      "command": "python3 -B scripts/plan.py --check",
+      "expected": "Preserve existing plan",
+      "observed": "252 historical workers, 57 worker batches and 48 integration handoffs verified structurally.",
+      "result": "pass"
+    },
+    {
+      "command": "python3 -B scripts/repo_guard.py --base ff73ca645 --head HEAD --scope scripts/dispatch.py --scope scripts/returns.py --scope scripts/test_returns.py --scope docs/reports/ops-receive-set-13",
+      "expected": "Stay in maintenance scope",
+      "observed": "Three source and test paths at the tested commit, zero findings.",
+      "result": "pass"
+    }
+  ]
+}
