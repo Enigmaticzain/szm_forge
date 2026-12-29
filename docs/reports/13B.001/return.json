@@ -1,17 +1,17 @@
 {
   "task": "13B.001",
-  "status": "working",
+  "status": "ready",
   "base": "0ce7052bbedc9631c40f22b3e83373360ef70af0",
-  "tested": "04aa667880eb5e99e35f24af37e9a89a7199c7b8",
+  "tested": "fb5d8607d332ede76571f65674a0399b3ed2ba90",
   "owner": "Codex Integration",
   "summary": "Repaired the fourteen findings on #216. Asset verification now requires historical proof. Catalogue insertion, scene placement, material evidence, autosave, preset cleanup and transfer stay consistent across recovery. Current main accepted all three worker inputs. See review-candidate.md for the test matrix and progress.md for history.",
   "skills": "Applied szm-feature-reconstruction, resource-sharing, explore, debug, refactor-safely and review-changes. Traced registered routes and UI callers using repository search, reproduced on the audited product and checked both CAD modes with isolated stores. The code graph tool was unavailable.",
   "sources_and_rights": "See review-candidate.md for primary documentation and licenses, plus the original worker source inventories. Only owned or synthetic bytes and densities. No new external assets or packages. Existing OCCT and CadQuery notices retained. Test densities and synthetic bindings are not qualification.",
   "decisions": "Preserved issued base and worker commits, published #191 evidence and the two authenticated receipts. Applied receiving controls on 56e54fc0. Keep protected evidence byte-identical. Require original inputs, digest and revision proof. Preserve occurrence overrides and truthful missing mass. Use one validated recovery write. Keep #234 separate. No provider, architecture, qualification, migration, release or annual activation.",
-  "defects": "See the archived return, progress.md, evidence/plate-retest.json and evidence/receiver-retest.json. All fourteen original fixture failures are resolved. The old control rejected 13.001 and 13.003 after authenticating the receipts. #236 and #235 are adopted and verified. On 5d89ad1 the second review's four invalid project cases each read three blobs and returned success. After repair these reject before any read. The first local backend run lacked both tracked dist entry points and returned 404. Restoring those files made all 13 tests pass. Earlier sparse runs also lacked two 12.005 fixtures. Both have been restored and tested. Draft b24b9152 preserves the combined failure. Nine Workshop cases reached the 5000 ms timeout under concurrent load. On the identical product, running the unmodified suite separately passed in 152.81 seconds. No timeout or assertion was relaxed. On 0694217b missing inputs, digest or both and changed revisions returned valid. Rejected requests still read receipts. Repeated SDF references blocked insertion. Unlisted browser origins received wildcard permission. See review-candidate.md for individual findings and progress.md for the failed first attempts. X stayed 0 m after moving 100 mm. Late insertion and aborted previews succeeded. Deletion resurrected references and presets left orphan rows. An old 7999 kg/m³ selection survived a recipe change. A first repair counted revision 2 instead of 1. Preserve lazy initialization for unbound projects. The empty ladder write raced its build snapshot. Poll the authored members. Local Playwright specs overriding launchOptions require SZM_CHROMIUM_PATH.",
-  "remaining": "Complete browser replay with SZM_CHROMIUM_PATH, record the result, then obtain independent [C2] and wait for fresh hosted checks and review disposition.",
-  "next_owner": "Codex Integration on the original #216 branch",
-  "resume": "Run python3 -B scripts/plan.py --resume 13B.001 --live on current main and inspect progress.md. Continue the same PR.",
+  "defects": "See the archived return, progress.md, evidence/plate-retest.json and evidence/receiver-retest.json. All fourteen original fixture failures are resolved. The old control rejected 13.001 and 13.003 after authenticating the receipts. #236 and #235 are adopted and verified. On 5d89ad1 the second review's four invalid project cases each read three blobs and returned success. After repair these reject before any read. The first local backend run lacked both tracked dist entry points and returned 404. Restoring those files made all 13 tests pass. Earlier sparse runs also lacked two 12.005 fixtures. Both have been restored and tested. Draft b24b9152 preserves the combined failure. Nine Workshop cases reached the 5000 ms timeout under concurrent load. On the identical product, running the unmodified suite separately passed in 152.81 seconds. No timeout or assertion was relaxed. On 0694217b missing inputs, digest or both and changed revisions returned valid. Rejected requests still read receipts. Repeated SDF references blocked insertion. Unlisted browser origins received wildcard permission. See review-candidate.md for individual findings and progress.md for the failed first attempts. X stayed 0 m after moving 100 mm. Late insertion and aborted previews succeeded. Deletion resurrected references and presets left orphan rows. An old 7999 kg/m³ selection survived a recipe change. A first repair counted revision 2 instead of 1. Preserve lazy initialization for unbound projects. The empty ladder write raced its build snapshot. Poll the authored members. Local Playwright specs overriding launchOptions require SZM_CHROMIUM_PATH. Hosted run 52556293403 on the earlier 4f54ecba checkpoint timed out waiting for 36,000 mm³ on loopback port 18300. The app now allows the configured packaged loopback port in its local default. Custom allowlists remain explicit. Local production smoke passed on that port. The integration checker required the additional worker C2 replay before the ready stamp.",
+  "remaining": "Independent 13.003 [C2] and full review on the submitted head, disposition of outstanding discussions, hosted checks and normal authorized integration. External Gazebo fixtures, device qualification and the separate #234 proposal are outside this product. Preserve the existing expected failures and skips as limitations.",
+  "next_owner": "Distinct independent reviewer for C2 followed by the delegated 13B.001 integrator on #216",
+  "resume": "From clean current main run python3 -B scripts/finish.py 216. Follow review-candidate.md on the submitted SHA. Validate the reviewer's structured criteria record outside the repository before using --replay with the documented finish procedure.",
   "rollback": "Use a reviewed revert of the integration merge if needed. Isolate 39b8f840 for service boundaries, 58c9534a for scene and evidence handling, 4992029f for the browser wait. Keep worker history, receipts, previous project bytes and review records. Legacy solves without proof must stay unverified.",
   "checks": [
     {
@@ -35,8 +35,8 @@
     {
       "command": "Run the native family and mechanical probes, both web builds and type checks, dashboard catalog and Jest, Workshop npm test, Playwright with the mesh service and both installed dashboard trials in review-candidate.md.",
       "expected": "[combined] Pass the combined workflow, regressions and applicable build/device checks",
-      "observed": "Both TypeScript checks and both production builds passed. Dashboard catalog 9, backend 23, Workshop 566 passed with two existing expected mixed-unit failures and one skip. Native CTest 13/13, AI 201. Three installed dashboard cases passed independently on mesh and exact. Full browser replay in progress.",
-      "result": "not-run"
+      "observed": "Both TypeScript checks and both production builds passed. Dashboard catalog 9, backend 23, Workshop 566 passed with two existing expected mixed-unit failures and one skip. Native CTest 13/13, AI 201. Three installed dashboard cases passed independently on mesh and exact. Chromium 156.0.8078.79 with SZM_CHROMIUM_PATH passed all 22 Workshop cases with no retries, three separate dashboard cases skipped there. Fresh-profile BOM 0.0156 kg to 0.0105 kg, stable gearbox ID, 240 to 360 RPM. Hiding Save failed at N1 as intended. The single Workshop skip was the live service probe, then run separately on both kernels with all 14 inspector tests passing in each.",
+      "result": "pass"
     },
     {
       "command": "Run ProjectContext.persistence.test.tsx, project-file.spec.ts, asset-shelf.spec.ts and replay_staged_transfer.py as in review-candidate.md.",
@@ -63,7 +63,7 @@
       "result": "pass"
     },
     {
-      "command": "Run verify_workers.py from current control against 04aa6678 and historical 947f2248. Compare git rev-parse HEAD:docs/reports/13.001 with origin/main.",
+      "command": "Run verify_workers.py from current control against fb5d8607 and historical 947f2248. Compare git rev-parse HEAD:docs/reports/13.001 with origin/main.",
       "expected": "Carry both worker receipts on their original branches, preserve #191 and reject unfinished inputs.",
       "observed": "13.001 published directory 9049c46727d0d96bf61681e70af8aae1f80f1ddb matches main. Current control verified 13.002 and 13.003 against original branch histories and ledger. Negative 947f2248 refused as unfinished 13.002.",
       "result": "pass"
@@ -71,14 +71,14 @@
     {
       "command": "From current control run PYTHONPATH=. python3 -B /path/to/candidate/docs/reports/13B.001/verify_workers.py TESTED_SHA and python3 -B -m unittest scripts.test_returns.ReceivingInputTests",
       "expected": "The adopted receiver accepts the genuine worker inputs and rejects wrong history or edited inputs.",
-      "observed": "Current main verified all three inputs at 04aa6678. All five ReceivingInputTests passed. Broader control suite passed 63. The isolated historical failure remains archived.",
+      "observed": "Current main verified all three inputs at 04aa6678 and fb5d8607. All five ReceivingInputTests passed. Broader control suite passed 63. The isolated historical failure remains archived. An additional run of scripts.test_finish and scripts.test_returns passed all 42 tests.",
       "result": "pass"
     },
     {
       "command": "Run the 13.003 [C2] instructions in review-candidate.md from a fresh checkout. Repeat asset bundle and transfer, overlay, staged transfer, assetRefs and both workflow runs.",
       "expected": "[C2] A different reviewer repeats the proof on the combined SHA from clean state. Compare actual numbers and units to the stated reference. Record the first failing assertion and a trace or measured output.",
-      "observed": "Reserved for a different reviewer on the submitted SHA. Repeat [C2] with the owned texture, same-name substitution, pose preservation, denied archive and permitted hash restoration. Replay both workflows and record units and measurements in the trusted structured record.",
-      "result": "not-run"
+      "observed": "Independent AI reviewer Codex / independent_c2, clean detached fb5d8607d332ede76571f65674a0399b3ed2ba90, CPython 3.12.14, isolated stores. No failing C2 assertion. Python 47, assetRefs 11, overlay 34 plus separate write/read. Independent file digest 8475173037b3231834eb0db3615a7a20eb09e87b6a5ce74567603ab6e5ec94fc. Denied and substituted ZIPs excluded the texture and marker. Pose [0.1,0,0] m with identity rotation and unit scale survived. Substitution made both solves stale. Restoring approved bytes recovered both and the identical four-entry ZIP d6a6a64aacfa85fa38211bb257ec58b400832a577fc3697461dfde97ae3584bb. Stage, proxy, direct and shared returned 200. Eight malformed cases returned 422. Three missing-proof controls required recomputation. Both kernels 1000.0 mm³ and 0.00785/0.00270/0.00780 kg at 7850/2700/7800 kg/m³. 100 mm became 0.1 m, +90° Z gave xyzw (0,0,√½,√½). Only the edited study became stale. Recovery remounted empty. This tested-product observation requires a fresh structured C2 review on the submitted head for integration.",
+      "result": "pass"
     },
     {
       "command": "Run scripts/security/security_check.py scan --fail-on error and the current-main repository guard.",
@@ -97,6 +97,23 @@
       "expected": "Shared source, separate material and study inputs, approved archive, independent reopening and empty recovery.",
       "observed": "Both kernels and three fresh Workshop processes per run. 100 mm became 0.1 m, Z 90 degrees gave xyzw (0, 0, 0.70710678, 0.70710678). Mass 0.00785 to 0.00780 kg. Sibling 0.00270 kg unchanged. Verified current/current, stale/current, recomputed current/current. Restored permitted SDF cf6341c284b95d1dfe69dd27cb797daddd9588eadf17da4629c99d48b5bdbf1c plus project JSON. Last deletion persisted through remount. Synthetic input study only.",
       "result": "pass"
+    },
+    {
+      "command": "Set SZM_DASHBOARD_DIST and SZM_WORKSHOP3D_DIST to the two production builds and serve Node on 127.0.0.1 port 18300. With the exact CAD service, run SZM_PACKAGED_WEB_URL=http://127.0.0.1:18300 CHROMIUM_PATH=/usr/bin/chromium node \"new ui/scripts/smoke_packaged_web.mjs\". Set SZM_CAD_TEST_PYTHON for each kernel and run bash ../scripts/with_cad_service.sh npx vitest run src/store/ProjectContext.inspection.test.tsx from new ui.",
+      "expected": "Packaged loopback origin can extrude the 100 × 60 × 6 mm sketch. Inspector confirms the real mass and bounds.",
+      "observed": "Both HTML entry points 200. POST sketch returned 0.000036 m³ (36,000 mm³), zero same-origin asset errors. Live inspection passed 14/14 on mesh and 14/14 on exact. Hosted bundle verification is separate.",
+      "result": "pass"
     }
-  ]
+  ],
+  "ownership": {
+    "assignment": "13B.001",
+    "session_id": "session-1c1f8a900bb94f83bf4b205c072468ec",
+    "holder": "Codex Integration",
+    "branch": "arena/491067c5-szm-forge",
+    "base": "0ce7052bbedc9631c40f22b3e83373360ef70af0",
+    "tested": "fb5d8607d332ede76571f65674a0399b3ed2ba90",
+    "receipt": "9afc0baf5efe4aaaa6be24916a7bc301",
+    "recorded_at": 1798563921,
+    "replaces": "b24b9152c6939c41cf510296acd30423b1541435"
+  }
 }
