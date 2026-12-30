@@ -1,5 +1,12 @@
 # 13B.001 integration progress
 
+## Combined replay after the catalogue repair · 2026-12-30
+
+The implementation ends at `7c42a43585892b59c0de0b39197fb768106c4d5c`. Draft `354ae5f8` records the catalogue repair. Independent review found an outdated product comparison in the checklist. Use the anchor above and read the current tested and submitted revisions separately. Verify both against the worker ledger. The original `0c7e77e8` control predates the family and catalogue changes.
+
+The receiving checkout verified [#191](https://github.com/Enigmaticzain/szm_forge/pull/191) byte-for-byte, verified both worker receipts and refused `947f2248` as unfinished. The PR whitespace check against receiving main passed. Comparing the historical issued base with the combined revision also includes seven whitespace findings from main. The complete output matched the issued-base-to-main comparison byte-for-byte. The existing speaker notes, #191 evidence and historical proposed diffs remain unchanged.
+
+
 ## Material-only recovery · 2026-12-30
 
 An independent AI reviewer found a fourth single-section case at `9b545ecc`. On that revision I opened a v1 file containing just a custom alloy (5,900 kg/m³), reloaded and chose Open example. Chromium showed Save disabled. The recovery copy went from one custom alloy to no materials and two example bodies without prompting. The file on disk stayed intact. A separate new-material edit vanished after 500 ms and remount, and changing just a default density left Save disabled. Both new Vitest cases failed before the fix (24 passed).

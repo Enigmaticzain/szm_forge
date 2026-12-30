@@ -122,12 +122,12 @@ Consulted for concepts only. No external implementation, new package or provider
 | #158 | `801bf36b86515243906c2b69841bfa2b20013f2d` | Unmodified research files, disposable export only |
 | #156 and #235 | `b624142bc6eb05c150ae5959508129865453cd45` and `7e08cd0c855d67b1e683a99923334b4b0b10ecdc` | Planning and ownership context only |
 
-From a clean full-history checkout, fetch the current main and PR head. Use a detached checkout of the latter. Record the actual remote head and compare it again before recording a decision. Stop if the tested product changed.
+For the ready submission, fetch current main and the PR head in a clean full-history checkout. The product anchor includes the family and catalogue fixes. The tested commit may add reports. Only the return may change between testing and submission. Use a detached checkout of the latter. Record the actual remote head and compare it again before recording a decision. Stop if the tested product changed.
 
 ```bash
 set -eu
 git fetch origin main arena/491067c5-szm-forge
-product=0c7e77e8a5bdea3b06a38737d535f88fbd1e072f
+product=7c42a43585892b59c0de0b39197fb768106c4d5c
 arch=20c50ff7546f9a5c2827d0c0a9fadb0d7f0a2d98
 lib=801bf36b86515243906c2b69841bfa2b20013f2d
 head=$(git rev-parse origin/arena/491067c5-szm-forge)
@@ -172,7 +172,10 @@ The first combined product with the two authenticated worker histories was `53ff
 candidate="$PWD"
 (cd "$CONTROL" &&
 git fetch --no-tags origin main arena/491067c5-szm-forge arena/64f9eae6-szm-forge arena/1c4cd734-szm-forge &&
-PYTHONPATH=. python3 -B "$candidate/docs/reports/13B.001/verify_workers.py" "$(git rev-parse origin/arena/491067c5-szm-forge)")
+head=$(git rev-parse origin/arena/491067c5-szm-forge) &&
+tested=$(git show "$head:docs/reports/13B.001/return.json" | python3 -c 'import sys,json; print(json.load(sys.stdin)["tested"])') &&
+PYTHONPATH=. python3 -B "$candidate/docs/reports/13B.001/verify_workers.py" "$tested" &&
+PYTHONPATH=. python3 -B "$candidate/docs/reports/13B.001/verify_workers.py" "$head")
 ```
 
 On the historical control `ff73ca645` expect exit 1 after verifying both receipts, with “Wrong input for 13.001” and “Wrong input for 13.003”. On main containing #236 and #235 verify all three inputs and reject the unfinished 947f2248 checkpoint. A diagnostic trial can use a disposable detached worktree at the combined product. Merge the pinned #236 and #235 there, then run the same check from that root. The trial accepts all three rows. Supplying the old `947f2248` checkpoint instead rejects unfinished 13.002. Never push the trial, issue work from it or substitute it for the receiving branch.
