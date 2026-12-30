@@ -1,0 +1,369 @@
+{
+ "claims": {
+  "24.001": {
+   "assignment": "24.001",
+   "base_sha": "b0167bd74efd5bb6f5355da0f3859b9585ab0fbc",
+   "branch": "arena/b1ec391e-szm-forge",
+   "claimed_at": 1798346234.5547063,
+   "expires_at": 1798351164.3620596,
+   "files": [
+    "CMakeLists.txt",
+    "docs/reports/24.001",
+    "new ui/src/components/CombinedAssemblyWorkspace.tsx",
+    "src/Assembly/AssemblyGraph.cpp",
+    "src/Assembly/AssemblyGraph.hpp",
+    "src/Assembly/KinematicSolver.cpp",
+    "src/Assembly/KinematicSolver.hpp",
+    "tests/test_assembly_constraint_diagnostics.cpp"
+   ],
+   "heartbeat_at": 1798347564.3620596,
+   "holder": "arena-24.001-owner",
+   "pr_number": 231,
+   "session_id": "session-d60c40fd77484763821a985f47068677",
+   "verifier": "sha256:6d188bcc52e7b94aa9beb902ce0ec9325859608f3a3db10c4affd66e00f155bc"
+  }
+ },
+ "journal": [
+  {
+   "assignment": "24.001",
+   "at": 1798346234.5547063,
+   "kind": "claim",
+   "op": "10493a18082f42789b7d874bbb0f243f",
+   "session_id": "session-d60c40fd77484763821a985f47068677"
+  },
+  {
+   "assignment": "24.001",
+   "at": 1798346240.224009,
+   "kind": "submit",
+   "op": "c58760311298455ca7c8026252c1848a",
+   "session_id": "session-d60c40fd77484763821a985f47068677"
+  },
+  {
+   "assignment": "24.001",
+   "at": 1798347564.3620596,
+   "kind": "heartbeat",
+   "op": "0ed3a6c8b0da4f42bfd1ed915a4fec65",
+   "session_id": "session-d60c40fd77484763821a985f47068677"
+  },
+  {
+   "assignment": "13B.001",
+   "at": 1798424787.9126759,
+   "kind": "claim",
+   "op": "02aeebc53c3740efa9367a22e3494cc5",
+   "session_id": "session-d4b5682fb01340d08b0277828a392287"
+  },
+  {
+   "assignment": "13B.001",
+   "at": 1798449088.7330408,
+   "kind": "claim",
+   "op": "590c64414fd5414ba54c132239bb800f",
+   "session_id": "session-1b29bb16ec9444f490732945f0b2f12e"
+  },
+  {
+   "assignment": "13B.001",
+   "at": 1798450631.758442,
+   "kind": "release",
+   "op": "b47c80ca1a92498abea5d5edc791d272",
+   "session_id": "session-1b29bb16ec9444f490732945f0b2f12e"
+  },
+  {
+   "assignment": "13B.001",
+   "at": 1798471505.549248,
+   "kind": "claim",
+   "op": "60ebe5e9092a47e1ab64a0667a8e3b38",
+   "session_id": "session-4bba9bed1ed944e290206550c1beb242"
+  },
+  {
+   "assignment": "13B.001",
+   "at": 1798472495.350844,
+   "kind": "release",
+   "op": "5b17d11c875447688cf19034d7a853c5",
+   "session_id": "session-4bba9bed1ed944e290206550c1beb242"
+  },
+  {
+   "assignment": "13.002",
+   "at": 1798472597.6199102,
+   "kind": "claim",
+   "op": "45fa4983bfc443fa98c75f6fe45fc28b",
+   "session_id": "session-f2070c0587cc4f82ad4d8c0e5f5e90be"
+  },
+  {
+   "assignment": "13.002",
+   "at": 1798472989.2308433,
+   "kind": "submit",
+   "op": "2280a5c4358c49df8bc281e10d8beb4a",
+   "session_id": "session-f2070c0587cc4f82ad4d8c0e5f5e90be"
+  },
+  {
+   "assignment": "13.002",
+   "at": 1798473031.0483892,
+   "kind": "release",
+   "op": "5a5df854756d4b7e93032c161feca5d5",
+   "session_id": "session-f2070c0587cc4f82ad4d8c0e5f5e90be"
+  },
+  {
+   "assignment": "13.003",
+   "at": 1798473157.3866374,
+   "kind": "claim",
+   "op": "41ac33687e3043648a8d646934c14b2e",
+   "session_id": "session-0470d557b53d4850882563c9f192529a"
+  },
+  {
+   "assignment": "13.003",
+   "at": 1798505649.9995046,
+   "kind": "claim",
+   "op": "85e35ec20162400cb013dd3e709d1e9c",
+   "session_id": "session-8fea744c0a504e2ab267ed11a668602a"
+  },
+  {
+   "assignment": "13.003",
+   "at": 1798505822.1486185,
+   "kind": "submit",
+   "op": "9f32de4e6ee841b6ae2206867a5709d4",
+   "session_id": "session-8fea744c0a504e2ab267ed11a668602a"
+  },
+  {
+   "assignment": "13.003",
+   "at": 1798505889.8465543,
+   "kind": "release",
+   "op": "903003e363df4225a2228ef8f8679a52",
+   "session_id": "session-8fea744c0a504e2ab267ed11a668602a"
+  },
+  {
+   "assignment": "13B.001",
+   "at": 1798505931.4665518,
+   "kind": "claim",
+   "op": "e3dccaf072294a0aa4e53f7a86e5cf49",
+   "session_id": "session-d1234917b51a41d6870de44ae0b5570c"
+  },
+  {
+   "assignment": "13B.001",
+   "at": 1798507260.2564373,
+   "kind": "release",
+   "op": "0c1d18570c1b43e889fd93e4bea0e8a7",
+   "session_id": "session-d1234917b51a41d6870de44ae0b5570c"
+  },
+  {
+   "assignment": "13B.001",
+   "at": 1798510301.7806265,
+   "kind": "claim",
+   "op": "cdedb58720db46c58dea1705f231b82f",
+   "session_id": "session-3c7bfc3388ec4356bc4102186338b8cc"
+  },
+  {
+   "assignment": "13B.001",
+   "at": 1798526771.8726335,
+   "kind": "claim",
+   "op": "b1797d7aadf1493c8964553e18e4c216",
+   "session_id": "session-8892c084b85149cfb9b801a09dbe4465"
+  },
+  {
+   "assignment": "13B.001",
+   "at": 1798528898.1185257,
+   "kind": "heartbeat",
+   "op": "1fff3c7bffc94c9a8e5b75eea2d596d7",
+   "session_id": "session-8892c084b85149cfb9b801a09dbe4465"
+  },
+  {
+   "assignment": "13B.001",
+   "at": 1798544833.5017748,
+   "kind": "claim",
+   "op": "2c88768438d04bd3999077bd32d89281",
+   "session_id": "session-b13f09aaeae34f2e843a31405e03417b"
+  },
+  {
+   "assignment": "13B.001",
+   "at": 1798544863.4648445,
+   "kind": "submit",
+   "op": "35bbc92334e243bbac460b2c6700f566",
+   "session_id": "session-b13f09aaeae34f2e843a31405e03417b"
+  },
+  {
+   "assignment": "13B.001",
+   "at": 1798559007.6595197,
+   "kind": "claim",
+   "op": "efad3956f6684b7c8678e5524b28bcbd",
+   "session_id": "session-9ac4eab846564a3bbb94cab9040ed419"
+  },
+  {
+   "assignment": "13B.001",
+   "at": 1798562895.8211362,
+   "kind": "claim",
+   "op": "c460d148bc7e49a8a6e4ea159db3e529",
+   "session_id": "session-1c1f8a900bb94f83bf4b205c072468ec"
+  },
+  {
+   "assignment": "13B.001",
+   "at": 1798563921.9940817,
+   "kind": "submit",
+   "op": "9309df66138a46f9830ab6bf93d379c6",
+   "session_id": "session-1c1f8a900bb94f83bf4b205c072468ec"
+  },
+  {
+   "assignment": "13B.001",
+   "at": 1798564363.939878,
+   "kind": "heartbeat",
+   "op": "e6e3757423c44ced80fb5cf5dfc92c71",
+   "session_id": "session-1c1f8a900bb94f83bf4b205c072468ec"
+  },
+  {
+   "assignment": "13B.001",
+   "at": 1798597431.4566355,
+   "kind": "claim",
+   "op": "c94ee7fe357043aeae97484b6e81bb3a",
+   "session_id": "session-e3c5cad9b4d8490b9376b4bdd378d565"
+  },
+  {
+   "assignment": "13B.001",
+   "at": 1798597472.3156059,
+   "kind": "submit",
+   "op": "79b626f4d0f346ffaa1203916da35729",
+   "session_id": "session-e3c5cad9b4d8490b9376b4bdd378d565"
+  },
+  {
+   "assignment": "13B.001",
+   "at": 1798597530.9913626,
+   "kind": "release",
+   "op": "0263e724ce6f4bb18599633499556151",
+   "session_id": "session-e3c5cad9b4d8490b9376b4bdd378d565"
+  },
+  {
+   "assignment": "13B.001",
+   "at": 1798597778.5304735,
+   "kind": "claim",
+   "op": "ccc9fb9cdf2545f4a09913276c88b13e",
+   "session_id": "session-790ca88a83ae4043b2de2dfd7dfbb889"
+  },
+  {
+   "assignment": "13B.001",
+   "at": 1798615558.5152884,
+   "kind": "claim",
+   "op": "d7289789619045058d9890e78ff09c45",
+   "session_id": "session-7c643c9306934bf99251d8e16a1ce66f"
+  },
+  {
+   "assignment": "13B.001",
+   "at": 1798615699.4826999,
+   "kind": "heartbeat",
+   "op": "43f2307525124da6b1cd8e1ddfb677fe",
+   "session_id": "session-7c643c9306934bf99251d8e16a1ce66f"
+  },
+  {
+   "assignment": "13B.001",
+   "at": 1798616040.5738902,
+   "kind": "heartbeat",
+   "op": "ec4a2d4d16c443878edd8d0166da00fa",
+   "session_id": "session-7c643c9306934bf99251d8e16a1ce66f"
+  },
+  {
+   "assignment": "13B.001",
+   "at": 1798616395.8931277,
+   "kind": "heartbeat",
+   "op": "cefb746140314d1eaf471f84df19a992",
+   "session_id": "session-7c643c9306934bf99251d8e16a1ce66f"
+  },
+  {
+   "assignment": "13B.001",
+   "at": 1798634326.3442855,
+   "kind": "claim",
+   "op": "708cc33a88a44129a63d7d4213e7ebed",
+   "session_id": "session-187a399e065542ba9e6087ccdb015535"
+  },
+  {
+   "assignment": "13B.001",
+   "at": 1798634882.51548,
+   "kind": "submit",
+   "op": "70619d2a5f684f81afb54c3388322845",
+   "session_id": "session-187a399e065542ba9e6087ccdb015535"
+  },
+  {
+   "assignment": "13B.001",
+   "at": 1798634917.1957264,
+   "kind": "release",
+   "op": "bffb59e94a944666866b55f2ec0750cd",
+   "session_id": "session-187a399e065542ba9e6087ccdb015535"
+  },
+  {
+   "assignment": "13B.001",
+   "at": 1798636082.7423933,
+   "kind": "claim",
+   "op": "b8b7b777d9cf43e78e65ce04950b2c46",
+   "session_id": "session-1dc08decb6b64eaab38e990f98382468"
+  },
+  {
+   "assignment": "13B.001",
+   "at": 1798636317.8709838,
+   "kind": "heartbeat",
+   "op": "687ba69b0622407abaea55b468ed804d",
+   "session_id": "session-1dc08decb6b64eaab38e990f98382468"
+  },
+  {
+   "assignment": "13B.001",
+   "at": 1798652547.193235,
+   "kind": "claim",
+   "op": "2ebcafc51de144d29d66a0e63ff3590c",
+   "session_id": "session-6401125c171147e497edde6277f6678a"
+  },
+  {
+   "assignment": "13B.001",
+   "at": 1798653130.919008,
+   "kind": "submit",
+   "op": "7c01107f99314f399a9384e66cc483ba",
+   "session_id": "session-6401125c171147e497edde6277f6678a"
+  },
+  {
+   "assignment": "13B.001",
+   "at": 1798653166.9160862,
+   "kind": "release",
+   "op": "063d8ed389ae4836a4f1fdced75a9093",
+   "session_id": "session-6401125c171147e497edde6277f6678a"
+  }
+ ],
+ "receipts": {
+  "13.002": {
+   "assignment": "13.002",
+   "base": "0ce7052bbedc9631c40f22b3e83373360ef70af0",
+   "branch": "arena/64f9eae6-szm-forge",
+   "holder": "Forge-Materials-13.002",
+   "receipt": "4f5d65a6450c484586f87af8d1d5e683",
+   "recorded_at": 1798472989,
+   "replaces": null,
+   "session_id": "session-f2070c0587cc4f82ad4d8c0e5f5e90be",
+   "tested": "1c6595c9ca16fec671c3733aaf64ad22ee420059"
+  },
+  "13.003": {
+   "assignment": "13.003",
+   "base": "7eba4da4d17e317cf725381fb25022b128dc5ca4",
+   "branch": "arena/1c4cd734-szm-forge",
+   "holder": "Forge-Assets-13.003",
+   "receipt": "cc279f12746140d993ce421c3b096e34",
+   "recorded_at": 1798505822,
+   "replaces": null,
+   "session_id": "session-8fea744c0a504e2ab267ed11a668602a",
+   "tested": "d2b77084f3e12c5391f723b68d95f7f38f58a4ab"
+  },
+  "13B.001": {
+   "assignment": "13B.001",
+   "base": "0ce7052bbedc9631c40f22b3e83373360ef70af0",
+   "branch": "arena/491067c5-szm-forge",
+   "holder": "Codex Integration",
+   "receipt": "585eb862e78449988976604abc2529d7",
+   "recorded_at": 1798653130,
+   "replaces": "42032a16c0b86a565439b66383303e03f65c7aae",
+   "session_id": "session-6401125c171147e497edde6277f6678a",
+   "tested": "f6b546021c9867f46e2c7caabcc4b21e1a46ddd8"
+  },
+  "24.001": {
+   "assignment": "24.001",
+   "base": "b0167bd74efd5bb6f5355da0f3859b9585ab0fbc",
+   "branch": "arena/b1ec391e-szm-forge",
+   "holder": "arena-24.001-owner",
+   "receipt": "75fe92a5f56442dab69a7d610a4a83ab",
+   "recorded_at": 1798346240,
+   "replaces": null,
+   "session_id": "session-d60c40fd77484763821a985f47068677",
+   "tested": "9d909c3a299a37ff79669778cdf8983f76009897"
+  }
+ },
+ "schema": "szm-ownership/2"
+}
