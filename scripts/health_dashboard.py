@@ -24,9 +24,10 @@ import json
 from pathlib import Path
 import re
 import subprocess
-import sys
+from typing import TYPE_CHECKING
+from urllib.parse import unquote
 
-if __package__:
+if TYPE_CHECKING or __package__:
     from . import returns
 else:
     import returns
@@ -97,12 +98,12 @@ def broken_links(root):
             continue
         for md in sorted(folder.rglob("*.md")):
             for target in LINK_RE.findall(md.read_text(encoding="utf-8", errors="ignore")):
-                if target.startswith(("http://", "https://", "mailto:", "#")) or "://" in target:
+                if target.startswith(("http://", "https://", "mailto:", "#", "//")) or "://" in target:
                     continue
-                from urllib.parse import unquote
-                target_path = unquote(target.split("#", 1)[0])
-                if target_path and not (md.parent / target_path).exists():
-                    broken.append({"file": str(md.relative_to(root)), "target": target})
+                # Only the file path is needed. Queries and fragments can contain credentials.
+                path = target.partition("#")[0].partition("?")[0]
+                if path and not (md.parent / unquote(path)).exists():
+                    broken.append({"file": str(md.relative_to(root)), "target": path})
     return broken
 
 
@@ -132,7 +133,7 @@ def return_counts(root):
             try:
                 data = returns.parse(file.read_bytes())
             except Exception as exc:  # unreadable return is itself a finding
-                details.append({"file": str(file.relative_to(root)), "error": str(exc)})
+                details.append({"file": str(file.relative_to(root)), "error": type(exc).__name__})
                 continue
             counts[data.get("status", "unknown")] = counts.get(data.get("status", "unknown"), 0) + 1
             details.append({"task": data.get("task"), "status": data.get("status"),
@@ -156,7 +157,7 @@ def ownership_report(root, *, claims_path=None, shared=False):
     """Live and stale claims without credentials. None when ownership was not requested."""
     if not claims_path and not shared:
         return None
-    if __package__:
+    if TYPE_CHECKING or __package__:
         from . import claims
     else:
         import claims
@@ -166,9 +167,17 @@ def ownership_report(root, *, claims_path=None, shared=False):
         everything = manager.public()
         active = manager.active_claims()
     except claims.StoreError as exc:
-        return {"error": str(exc), "active": [], "abandoned": [], "all": {}}
-    return {"store": store.label, "notice": claims.notice(store), "active": sorted(active),
-            "abandoned": sorted(set(everything) - set(active)), "all": everything}
+        return {"error": type(exc).__name__, "active": [], "abandoned": [], "all": {}}
+    # Keep the dashboard independent of session identifiers and Git remote URLs.
+    summary = {task: {"pr_number": claim["pr_number"], "expires_at": claim["expires_at"]}
+               for task, claim in everything.items()}
+    notice = ""
+    if not store.shared:
+        notice = "Ownership uses a local test ledger. Other environments cannot see it."
+    elif store.inactive:
+        notice = "Shared ownership is inactive. No assignment may start, resume or be submitted."
+    return {"store": "origin" if store.shared else "local", "notice": notice, "active": sorted(active),
+            "abandoned": sorted(set(everything) - set(active)), "all": summary}
 
 
 def collect(root, *, github=False, claims_path=None, shared_claims=False):

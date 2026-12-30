@@ -13,7 +13,20 @@ must not be able to drive them.
 | `ai_service/external_engine_bridge.py` | `SZM_BRIDGE_HOST` default `0.0.0.0` | default `127.0.0.1`; containers opt in explicitly |
 | DXF import route | parsed any uploaded text | `cad_service/input_guard.py` bound + executable-content rejection before parsing |
 
-Regression tests: `tests/security/test_service_boundaries.py`.
+Regression tests live in `tests/security/test_service_boundaries.py` and
+`tests/security/test_credentials.py`.
+
+## AI service accounts
+
+The prototype keeps users and projects in process memory. Registration uses
+PBKDF2-HMAC-SHA256 with 600,000 iterations and a fresh 16-byte salt per password.
+Restarting the process clears those records, so there is no on-disk migration.
+
+When `SZM_JWT_SECRET` is unset or empty, the service generates a temporary signing
+key at startup. Sessions issued with that key expire on restart. For a stable key,
+provide a randomly generated secret with at least 32 bytes of entropy through the
+deployment's secret manager. Rotating the key invalidates existing tokens.
+Sharing a key across workers does not synchronize their accounts or projects.
 
 ## Rules
 

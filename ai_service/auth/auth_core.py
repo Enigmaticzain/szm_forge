@@ -1,34 +1,42 @@
 """JWT authentication utilities for SZM Forge AI Service."""
-import os
+import base64
 import hashlib
 import hmac
 import json
+import os
+import re
+import secrets
 import time
-import base64
-from typing import Optional, Dict, Any
+from typing import Any, Dict, Optional
 
-SECRET_KEY = os.getenv("SZM_JWT_SECRET", "szm-forge-dev-secret-change-in-production")
+SECRET_KEY = os.getenv("SZM_JWT_SECRET") or secrets.token_urlsafe(32)
 TOKEN_EXPIRE_SECONDS = int(os.getenv("SZM_JWT_EXPIRE", "86400"))  # 24h
+_PASSWORD_ROUNDS = 600_000
+_PASSWORD_PREFIX = f"pbkdf2_sha256${_PASSWORD_ROUNDS}$"
 
 # ── In-memory user store (replace with DB in production) ──────────────────────
 # { username: { "password_hash": str, "projects": [str] } }
 _users: Dict[str, Dict[str, Any]] = {}
 
 
+def _derive_password(password: str, salt: bytes) -> bytes:
+    return hashlib.pbkdf2_hmac("sha256", password.encode("utf-8"), salt, _PASSWORD_ROUNDS)
+
+
 def _hash_password(password: str) -> str:
-    salt = os.urandom(16).hex()
-    h = hmac.new(salt.encode(), password.encode(), hashlib.sha256).hexdigest()
-    return f"{salt}:{h}"
+    salt = secrets.token_bytes(16)
+    return f"{_PASSWORD_PREFIX}{salt.hex()}${_derive_password(password, salt).hex()}"
 
 
 def _verify_password(password: str, stored: str) -> bool:
-    try:
-        salt, h = stored.split(":", 1)
-        return hmac.compare_digest(
-            hmac.new(salt.encode(), password.encode(), hashlib.sha256).hexdigest(), h
-        )
-    except Exception:
+    # Only the current in-memory format is valid. Never take a work factor from input.
+    if not isinstance(stored, str) or not stored.startswith(_PASSWORD_PREFIX):
         return False
+    match = re.fullmatch(r"([0-9a-f]{32})\$([0-9a-f]{64})", stored[len(_PASSWORD_PREFIX):])
+    if not match:
+        return False
+    salt, digest = map(bytes.fromhex, match.groups())
+    return hmac.compare_digest(_derive_password(password, salt), digest)
 
 
 def _b64url(data: bytes) -> str:
@@ -74,8 +82,9 @@ def register_user(username: str, password: str) -> bool:
     """Returns False if username already taken."""
     if username in _users:
         return False
-    _users[username] = {"password_hash": _hash_password(password), "projects": []}
-    return True
+    # Another registration may have finished while the password was being derived.
+    user = {"password_hash": _hash_password(password), "projects": []}
+    return _users.setdefault(username, user) is user
 
 
 def authenticate_user(username: str, password: str) -> bool:

@@ -15,7 +15,6 @@ import tempfile
 import threading
 import time
 import unittest
-from unittest.mock import patch
 
 from scripts import claims
 
@@ -262,10 +261,11 @@ class FailureKindTests(RemoteCase):
 
     def test_damaged_ledger_is_never_read_as_free(self):
         work = self.remote.checkout("w")
-        good = self.manager().claim("11.001", holder="a", branch="a")
+        self.manager().claim("11.001", holder="a", branch="a")
         state = self.remote.ledger()
         leaked = json.loads(json.dumps(state))
-        leaked["claims"]["11.001"]["token"] = good["token"]
+        # An unexpected field alone invalidates the record. Never persist a live claim token.
+        leaked["claims"]["11.001"]["token"] = "synthetic-invalid-field"
         for content in ("{", "[]", json.dumps({**state, "schema": "other/9"}), json.dumps(leaked)):
             (work / claims.LEDGER_FILE).write_text(content)
             git("add", claims.LEDGER_FILE, cwd=work)

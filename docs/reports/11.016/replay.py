@@ -53,7 +53,7 @@ def record(layer: str, name: str, expected: str, observed: str, ok: bool) -> Non
         "layer": layer, "name": name, "expected": expected,
         "observed": observed, "result": "pass" if ok else "fail",
     })
-    print(f"{'PASS' if ok else 'FAIL'} [{layer}] {name}: {observed}")
+    print(f"{'PASS' if ok else 'FAIL'} [{layer}] {name}")
 
 
 def fmt_mm(vec_m) -> str:
@@ -93,6 +93,8 @@ def parser_layer() -> None:
     tree = ET.parse(FIXTURE)
     root_el = tree.getroot()
     compiler = root_el.find("compiler")
+    if compiler is None:
+        raise ValueError("The replay fixture must declare its compiler angle")
     record("parser_only", "compiler_declares_radians",
            "compiler angle=radian",
            f"angle={compiler.get('angle')!r} autolimits={compiler.get('autolimits')!r}",
@@ -127,7 +129,7 @@ def parser_layer() -> None:
            f"type={el.get('type')} limited={el.get('limited')} range={el.get('range')}",
            el.get("range") == "-1 1" and el.get("limited") == "true")
 
-    authored = {name: float(el_.get("mass")) for name, el_ in inertials.items()}
+    authored = {name: float(el_.attrib["mass"]) for name, el_ in inertials.items()}
     geom_mass_attr = {n: float(g.get("mass", "0") or 0) for n, g in geoms.items()}
     authored_total = sum(authored.values())
     MEASUREMENTS["parser_only"] = {
@@ -223,7 +225,7 @@ def adapter_layer(mujoco_version: str) -> dict:
 
     # link2 end point via adapter world frames (shoulder 90 + elbow 1.0 rad).
     scene = cases["shoulder90_elbow1.0"]
-    link2 = next(l for l in scene["links"] if l["name"] == "link2")
+    link2 = next(link for link in scene["links"] if link["name"] == "link2")
     end_local = [LINK_LEN_M, 0.0, 0.0]
     end_world = [a + b for a, b in zip(
         link2["world_frame"]["position_m"],
@@ -248,7 +250,7 @@ def adapter_layer(mujoco_version: str) -> dict:
                for q in ({"shoulder": math.pi / 2}, {"shoulder": -math.pi / 2},
                          {"elbow": 1.0}, {"elbow": -1.0})))
 
-    masses = {l["name"]: l["inertia"] for l in scene["links"]}
+    masses = {link["name"]: link["inertia"] for link in scene["links"]}
     authored_total = sum(v["mass_kg"] for v in masses.values() if v["mass_kg"] is not None)
     MEASUREMENTS["adapter_live"]["authored_total_kg"] = authored_total
     MEASUREMENTS["adapter_live"]["inertia"] = masses
@@ -351,11 +353,11 @@ def negative_layer() -> None:
         except exc_type as exc:
             ok = needle in str(exc)
             record("negative", label, f"rejected with {exc_type.__name__} containing {needle!r}",
-                   f"{type(exc).__name__}: {exc}", ok)
+                   f"{type(exc).__name__}, expected text matched={ok}", ok)
             return
         except Exception as exc:  # wrong exception type is a failure, recorded
             record("negative", label, f"rejected with {exc_type.__name__}",
-                   f"WRONG {type(exc).__name__}: {exc}", False)
+                   f"WRONG {type(exc).__name__}", False)
             return
         record("negative", label, f"rejected with {exc_type.__name__}",
                "ACCEPTED (no exception) -- control failure", False)
@@ -471,7 +473,7 @@ def main() -> int:
                    "MuJoCo importable in full mode; otherwise live layers unavailable",
                    "ModuleNotFoundError for mujoco; parser results above are NOT live evidence",
                    False)
-        if live_available:
+        else:
             adapter_layer(mujoco_version)
             direct_layer()
             negative_layer()

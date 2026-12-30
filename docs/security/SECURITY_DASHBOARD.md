@@ -36,11 +36,16 @@ python3 -m unittest discover -s tests/security -p 'test_*.py'
 | Supply-chain intel | Shai-Hulud/CHAINDROP/TanStack indicator comparison across active lockfiles | implemented; **no matching evidence** in inspected material |
 | AI models/datasets | registry schema + seal/verify tooling, format and pickle rejection, `trust_remote_code` enforcement | implemented; no assets registered yet |
 | AI agents | portable skill, hook/MCP allowlists, prompt-injection rules, identity rules | implemented |
-| Local services | loopback defaults, origin allowlists, DXF import guard, IPC schemas | implemented; SZM_AI Electron baseline unverified |
+| Local services | loopback defaults, origin allowlists, DXF import guard, IPC schemas, [AI service account handling](LOCAL_SERVICE_SECURITY.md#ai-service-accounts) | implemented in Forge. SZM_AI Electron baseline unverified |
 | Project files/assets | archive/project/model inspectors + tests | implemented; importer wiring currently only on the DXF route |
 | Release pipeline | manifest + inventory + signature staging, publish-job verification, tamper test | staging implemented; **production signing enrolment owner-only** |
 | OS architecture | specification + threat model + requirements | proposed |
 | Incident response | playbook + credential rotation checklist | implemented (unexercised) |
+
+The health dashboard lists matching files and finding types. Its JSON ownership
+summary keeps the assignment, PR number and expiry. Use `python3 scripts/claims.py list`
+to inspect the full public claims locally. The 11.016 replay prints check names and
+outcomes. Pass `--json` with a local output path to inspect measurements.
 
 ## Open items
 
