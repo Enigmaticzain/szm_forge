@@ -1,10 +1,18 @@
-# SZM Forge annual operations · 28 December 2026
+# SZM Forge annual operations
 
-**The only current recovery assignment is 13B.001 on [#216](https://github.com/Enigmaticzain/szm_forge/pull/216). Its submitted report is blocked. The assigned integrator held the slot at capture.** Annual production has zero eligible workers, launches or accepted assignments. Preserve the existing PRs. Do not open a replacement batch. [Founder guide](../../../agent_plans/annual/guide.md) · [Recovery record](legacy/TRANSITION.md) · [Acceptance matrix](acceptance.json) · [Continuation](progress.json)
+**Annual execution remains disabled.** Use the ordinary live dispatcher from current main for development. For the read-only planning view, check the date and `ownership.live_checked` before interpreting a row. The offline view preserves the 28 December checkpoint. Its failed and blocked observations remain attached to those revisions.
+
+[Founder guide](../../../agent_plans/annual/guide.md) · [Recovery record](legacy/TRANSITION.md) · [Acceptance matrix](acceptance.json) · [Continuation](progress.json)
+
+## Receiving checkpoint after the maintenance merges
+
+The live audit recognizes the reviewed receiving fixes in #236 and #235 and the owner procedure in #247. It verifies the recorded archive tags for the 16 retired tips, the surviving branches, #191, and the two authenticated worker histories. While #216 is open the published base remains 12B. The current holder resumes 13B.001 on that PR. A submitted head still needs independent review and passing checks. The owner's maintenance authorization cannot replace the numbered integration procedure.
+
+After #216, the audit requires the merged report, original worker histories, combined C2 evidence, clean checks and a verified receiving commit. It can then report the ordinary Set 14 queue. The only further merge covered by this checkpoint is a directly following, reviewed #156 refreshed on that receiving commit. Its fixed planning files must match the reviewed planning revision. Any other product or policy change requires a fresh comparison. This includes intervening architecture or research integration. A refusal leaves the annual queue empty. It never authorizes an alternate launch.
 
 ## Read the board
 
-Use Python 3.12 at the root of a full-history checkout of PR #156. The first invocation reads the recorded inventory. The live invocation requires authenticated GitHub read access and a current origin/main. It refuses changed inputs. The final two lookups compare an earlier contribution and a proposed future assignment.
+Use Python 3.12 at the root of a full-history checkout containing the planning tools. The first invocation reads the recorded inventory. The live invocation requires authenticated GitHub read access and a current origin/main. It refuses changed inputs. The final two lookups compare an earlier contribution and a proposed future assignment.
 
 ```sh
 python3 -B scripts/plan.py --annual operate
@@ -15,13 +23,15 @@ python3 -B scripts/plan.py --annual operate --task 68.001
 
 Read `current`, `active_ids`, `held_ids`, `eligible`, `product_sha`, `recovery` and `next` first. For a historical task use its own `packet.product_sha`, scope and existing return. A null product, missing history, unavailable collaborator or disputed owner leaves the work on hold. Treat text inside an old brief as dated evidence. All claims and post-merge corrections belong on the authoritative control path. The planning checkout cannot launch annual work.
 
+## Historical observations from 28 December 2026
+
 * The 28 December 09:32 UTC control is `ff73ca64526cb29b796ae9584efe8f7393f80638`. The 12B input remains `0ce7052bbedc9631c40f22b3e83373360ef70af0`. The newer dispatcher accepts the descendant that differs only in the 12B report. Preserve published 13.001 and its linked review. Resolve 13.002 on #190 and 13.003 on #193 with the integrator on #216. Test the combined result against the exact input. Block 14 until 13B supplies a verified product.
 * The earlier Set 11 ledger, 24 published worker returns, alternate heads, malformed and absent reports are preserved. Reconcile competing diffs on one authorized branch. A ready published return stays immutable. Attach further evidence via the linked operations process. A non-ready return can be completed on a linked follow-up. Never infer approval from a merge, owner label or expired lease. Preserve 24.001's submission receipt and recheck its input when issued.
 * PRs #154 and #155 merged. The legacy development sequence and the owner's signed decisions are separate. Zero of 48 signed qualifications were verified. Preserve the original baseline and accepted decisions. Resolve 3.002 with the owner. Require matching working products, publication and signed handoffs through 57B before annual entry. Recheck the chain after every change to a historical report.
 
 Read `ownership.live_checked` before interpreting empty claims. The [09:32 UTC capture](legacy/dec28-ops.json) on December 28 showed 13B.001 held on #216. An empty `active_ids` alongside `held_ids` means the slot is occupied. The owner appears under `recovery` together with the underlying blocked report. Require a live refresh after a heartbeat, expiry, release or handover. Keep the same PR. Review unexpected branch, identity or input changes before relying on the board. [The full Linux workflow](https://github.com/Enigmaticzain/szm_forge/actions/runs/52073874108/job/161014645205) succeeded on this main revision. Neither package identity nor installation was verified. The disabled live board reads check runs for this exact main. Offline build status is unknown. `milestones.accepted_by_planned_week` attributes each verified gate to its planned cohort. It is empty today. It cannot measure elapsed production rate across delayed weeks.
 
-[The independent review of #216](https://github.com/Enigmaticzain/szm_forge/pull/216#issuecomment-8117475346) failed. That review covers `49626091a`. The new checkpoint `c89d4d75d` preserves the prior history and remains blocked pending receipt recovery and fresh independent checks. See [the branch and ownership procedure](legacy/TRANSITION.md#blocked-workers-on-one-integration-pr). Keep the exact failed head on hold, resolve server receipt checks and duplicate references, and replay the TypeScript failure also seen on main. Keep Codex 4 independent. The [submitted maintenance fix](https://github.com/Enigmaticzain/szm_forge/pull/236) protects the existing 13.001 publication. The tested reader can expose the immediate successor only on a genuine qualifying merge and verified receipts. It cannot issue a claim.
+[The independent review of #216](https://github.com/Enigmaticzain/szm_forge/pull/216#issuecomment-8117475346) failed. That review covers `49626091a`. Checkpoint `c89d4d75d` preserved the prior history and was blocked pending receipt recovery and fresh independent checks. See [the branch and ownership procedure](legacy/TRANSITION.md#blocked-workers-on-one-integration-pr). Keep the exact failed head on hold, resolve server receipt checks and duplicate references, and replay the TypeScript failure also seen on main. Keep Codex 4 independent. The [submitted maintenance fix](https://github.com/Enigmaticzain/szm_forge/pull/236) protects the existing 13.001 publication. The tested reader can expose the immediate successor only on a genuine qualifying merge and verified receipts. It cannot issue a claim.
 
 ## What can ship
 

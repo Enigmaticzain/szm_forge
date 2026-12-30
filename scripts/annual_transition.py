@@ -236,10 +236,12 @@ def remote_inventory(*, recorded=None):
     query = ('.[] | [.number,.head.sha,.head.ref,.base.ref,.draft,.title,.head.repo.full_name,'
              '.state,.closed_at,.merged_at] | @json')
     lines = run('gh', 'api', '--paginate', f'repos/{repo}/pulls?state=all&per_page=100', '--jq', query)
-    pulls = {}
+    pulls, titles = {}, {}
     for line in lines.splitlines():
         number, head, branch, target, draft, title, source, state, when, merged = json.loads(line)
         require(source == repo and str(number) not in pulls, f'Check PR source and identity #{number}')
+        if number in (190, 193, 216):
+            titles[str(number)] = title
         match = plan.returns.TITLE.match(title) or re.search(r'(?<![\w.])(\d+B?\.\d{3})(?![\d.])', title)
         pulls[str(number)] = dict(head=head, branch=branch, target=target, draft=draft, state=state,
                                   task=match[1] if match else None, closed_at=when, merged_at=merged)
@@ -277,7 +279,7 @@ def remote_inventory(*, recorded=None):
     return dict(main=heads['main'], heads=heads, pulls=pulls, main_protected=settings['protected'],
                 status_enforcement=settings['protection']['required_status_checks']['enforcement_level'],
                 rules=[r['type'] for r in api('rules/branches/main')], ledger=ledger[0], claims=active,
-                expired=expired, receipts=receipts)
+                expired=expired, receipts=receipts, **({'titles': titles} if '247' in pulls else {}))
 
 
 # Review pins are control code, never inferred approval or eligibility.
@@ -285,11 +287,16 @@ CORRECTION = 'ff1be1d81601c3d4f2efb01e04795499a97fc835'
 REUSE = '7e08cd0c855d67b1e683a99923334b4b0b10ecdc'
 SUBMISSION = '364353a95621fe79927d197e252227661a716b80'
 COMBINED = '81db83b510e11a8faeb5084ed08f2e32cc9549da'
+OWNER_CONTROL = '56e54fc069c4c68642a409c432d8a64d0ad6f5e5'
+PLANNING = '2c6cdd66d1caa928f0e60f554591837ef35bd69a'
+REPAIRED = '9b545eccaf2286acd080bb583d9e8f5877098c94'
 MAINTENANCE = {'235': REUSE, '236': SUBMISSION}
 MODULES = ('dispatch', 'returns', 'claims', 'finish', 'set_cycle', 'plan')
 POLICY_PATHS = ['scripts/'+module+'.py' for module in MODULES] + [
     'SECURITY.md', 'agent_plans/sets', 'agent_plans/record.json', '.github/workflows']
 PROFILES = {
+    'f1607d0cc5f79a05c696077795c3123a12510a300c746fb85bafb3ad2efa8761': OWNER_CONTROL,
+    'b5551d29499199ad13333f505e38943476b198247dd6cd47b66f41f68c2051d2': PLANNING,
     '42a533ad68c2bc96ec653edc76143df541d5c03510f52e21bb6a57bd2fafa4bf': CONTROL,
     'b6343bc15466c4d78c9f612bcfaddd0d622f60e7d51ae53730910942b35110c7': CORRECTION,
     '4d7c3291396c9437c45e770bd07c860e6b1ed5d86c62a16ea5fbb618f4bf0e66': REUSE,
@@ -319,7 +326,7 @@ def reviewed_control(main):
             and not Path(control_git('rev-parse','--path-format=absolute','--git-path',
                                      'info/grafts').decode().strip()).exists(),
             'Require original main ancestry')
-    return profile(main) in (CORRECTION, COMBINED)
+    return profile(main) in (CORRECTION, COMBINED, OWNER_CONTROL, PLANNING)
 
 
 def control_patch():
@@ -419,14 +426,14 @@ def control_evidence(jobs, main, *, remote=None, recorded=None):
                 handoffs={str(k): v for k, v in signed.items()}, current=stage, published=main_returns, **replay)
 
 
-def progress(previous, snapshot, jobs, *, receiving=None):
+def progress(previous, snapshot, jobs, *, receiving=None, verified_recovery=False):
     """Distinguish integrated reports, superseded work, live recovery and out-of-order merges."""
     pulls, heads = snapshot['pulls'], snapshot['heads']
     require(snapshot['main'] == heads['main'], 'Recheck main')
     updated = '236' in pulls
     gate_id = '13B.001'
     claims = snapshot['claims']
-    if not receiving:
+    if not receiving and not verified_recovery:
         if updated:
             # A lease is evidence of an occupied slot only. The underlying
             # submission must independently match the recorded PR and return.
@@ -454,7 +461,7 @@ def progress(previous, snapshot, jobs, *, receiving=None):
         specialist = {num: change['heads'][num] for num in specialist}
     if updated:
         specialist['158'] = annual.handoff.RESEARCH_MERGE
-        if not receiving:
+        if not receiving and not verified_recovery:
             require(pulls['216']['head'] == RECOVERY_13B and pulls['216']['state'] == 'open'
                     and pulls['216']['draft'] and pulls['216']['task'] == gate_id,
                     'Reconcile changed 13B checkpoint')
@@ -499,6 +506,15 @@ def progress(previous, snapshot, jobs, *, receiving=None):
                 'Invalid Set 14 continuation')
         ids.update(batches[14])
         ids.update(snapshot['dispatch'])
+    elif verified_recovery:
+        require(last == 12 and current == '13B' and snapshot['handoffs'] == {}
+                and current_ids == ([] if gate_id in claims else [gate_id])
+                and snapshot['dispatch'] == {
+                    '13.001': 'published', '13.002': 'ready', '13.003': 'ready',
+                    gate_id: 'claimed' if gate_id in claims else (
+                        'draft' if pulls['216']['draft'] and snapshot['reports']['216']['status'] == 'ready'
+                        else snapshot['reports']['216']['status'])},
+                'Reconcile live 13B recovery before relying on this board')
     else:
         require(current == f'{last+1}B' and snapshot['handoffs'] == {}, 'Review changed development or qualification')
         require(current_ids == ([] if claims else [current + '.001']) and snapshot['dispatch'] == {
@@ -524,7 +540,7 @@ def progress(previous, snapshot, jobs, *, receiving=None):
         if tracked[num]['head'] == item['head']:
             require(snapshot['reports'][num]['return_blob'] == item['return_blob'], f'Restore report #{num}')
     for key, receipt in snapshot['receipts'].items():
-        if receiving and key != '24.001':
+        if (receiving or verified_recovery) and key != '24.001':
             continue  # The live receipt is checked against the submission in receiving_evidence or dispatch.
         require(len(active[key]) == 1 and all(active[key][0][k] == receipt[k] for k in ('branch', 'base', 'tested')),
                 f'Review {key} receipt')
@@ -532,7 +548,8 @@ def progress(previous, snapshot, jobs, *, receiving=None):
         if state == 'published':
             require(published_rows[key]['status'] == 'ready' and not active[key], f'Recheck published {key}')
         elif not receiving:
-            reported = 'blocked' if state == 'claimed' else state
+            reported = snapshot['reports']['216']['status'] if verified_recovery and key == gate_id else (
+                'blocked' if state == 'claimed' else state)
             require(len(active[key]) == 1 and active[key][0]['status'] == reported, f'Recheck open {key}')
     actions = {}
     for key, rows in active.items():
@@ -633,11 +650,12 @@ def receiving_evidence(snapshot, remote, jobs, recorded):
                 'Require the #216 receiving commit on main')
         parents = validator.git('show', '-s', '--format=%P', commit, cwd=plan.ROOT).split()
         require(len(parents) == 2 and parents[1] == head and reviewed_control(parents[0])
-                and profile(parents[0]) == profile(main)
+                and profile(parents[0]) == (OWNER_CONTROL if profile(main) == PLANNING else profile(main))
                 and plan.git_ok('merge-base', '--is-ancestor', SUBMISSION, parents[0])
-                and (profile(main) != COMBINED or plan.git_ok('merge-base', '--is-ancestor', REUSE, parents[0]))
+                and (profile(main) == CORRECTION or plan.git_ok('merge-base', '--is-ancestor', REUSE, parents[0]))
                 and plan.git_ok('diff', '--quiet', head, commit, '--')
-                and plan.git_ok('diff', '--quiet', commit, main, '--', '.', ':!docs/reports'),
+                and (planning_successor(finish, remote, commit) if profile(main) == PLANNING
+                     else plan.git_ok('diff', '--quiet', commit, main, '--', '.', ':!docs/reports')),
                 'Reconcile receiving tree, control or subsequent product changes')
         candidate = merged['commits']['nodes'][0]['commit']
         require(candidate['oid'] == head and finish.ci(candidate, False) is None, 'Recheck #216 CI')
@@ -681,9 +699,21 @@ def receiving_evidence(snapshot, remote, jobs, recorded):
                 tags = validator.review_tags(dict(checks=expected))
                 if tags:
                     # 13.003/C2 requires a distinct replay of the combined revision.
-                    review = read_review(validator, worker, main)
-                    require(review['head'] in (tested, head), f'Replay {worker} on the combined input')
-                    validator.validate_independent_record(review, worker, review['head'], row['owner'], tags)
+                    if profile(main) in (OWNER_CONTROL, PLANNING):
+                        # finish.follow already checked the merged gate, author and trusted replay.
+                        # Its combined C2 belongs to 13B.001 on this head, never to a different worker.
+                        verify_combined_rows(validator, expected, gate_data)
+                        require_owner_merge(finish, merged)
+                        body = merged['mergeCommit']['messageBody']
+                        require(body.startswith(finish.PREFIX), 'Require the merged C2 record')
+                        review = validator.parse(body[len(finish.PREFIX):])
+                        validator.validate_independent_record(review, gate, head, gate_data['owner'], tags)
+                        require(review['reviewer'].strip().casefold() != row['owner'].strip().casefold(),
+                                'Require independent worker replay')
+                    else:
+                        review = read_review(validator, worker, main)
+                        require(review['head'] in (tested, head), f'Replay {worker} on the combined input')
+                        validator.validate_independent_record(review, worker, review['head'], row['owner'], tags)
         return dict(number=216, head=head, merge=commit, tested=tested, main=main, finish=state)
 
 
@@ -777,10 +807,191 @@ def received(snapshot, remote, jobs, recorded):
     return updated
 
 
+def require_owner_merge(finish, merged):
+    owner = finish.REPO.split('/')[0]
+    require(all((merged.get(key) or {}).get('login') == owner for key in ('author', 'mergedBy'))
+            and (merged.get('headRepository') or {}).get('nameWithOwner') == finish.REPO,
+            'Require the owner-authenticated internal merge for the combined replay')
+
+
+def verify_combined_rows(validator, expected, gate):
+    for row in expected:
+        if validator.REVIEWER_ROW.match(row['expected']):
+            require(sum(r['expected'] == row['expected'] and r['result'] == 'pass'
+                        for r in gate['checks']) == 1, 'Require the exact worker replay criterion')
+
+
+def planning_successor(finish, remote, received_commit):
+    """Only a verified, direct planning merge may follow receipt in this audit."""
+    pr, main = remote['pulls']['156'], remote['main']
+    parents = control_git('show', '-s', '--format=%P', main).decode().split()
+    require(pr['state'] == 'closed' and pr['merged_at'] and not pr['draft']
+            and parents == [received_commit, pr['head']]
+            and plan.git_ok('merge-base', '--is-ancestor', received_commit, pr['head'])
+            and plan.git_ok('diff', '--quiet', pr['head'], main, '--')
+            and plan.git_ok('diff', '--quiet', PLANNING, main, '--', 'agent_plans/annual')
+            and plan.git_ok('diff', '--quiet', received_commit, main, '--', 'src', 'new ui', 'webui',
+                            'cad_kernel', 'cad_service', 'ai_service', 'tests'),
+            'Reconcile the planning merge and its product boundary')
+    changed = control_git('diff', '--no-renames', '--name-only', '-z', received_commit, main).decode().split('\0')
+    planned = set(control_git('diff', '--no-renames', '--name-only', '-z', OWNER_CONTROL, PLANNING)
+                  .decode().split('\0'))
+    mutable = {'scripts/annual_transition.py', 'scripts/test_annual_transition.py',
+               'docs/reports/ops-planning-2027/return.json', 'docs/reports/ops-planning-2027/OPERATIONS.md'}
+    fixed = sorted(planned - mutable - {''})
+    require(set(changed) <= planned and fixed
+            and plan.git_ok('diff', '--quiet', PLANNING, main, '--', *fixed)
+            and control_git('show', '-s', '--format=%b', main).startswith(finish.PREFIX.encode()),
+            'Verify the reviewed planning scope and independent replay')
+    if __package__:
+        from . import annual_runtime
+    else:
+        import annual_runtime
+    repo, merged, task, _ = finish.inspect(156)
+    require_owner_merge(finish, merged)
+    candidate = merged['commits']['nodes'][0]['commit']
+    commit = merged['mergeCommit']
+    require(task == 'ops-planning-2027' and merged['state'] == 'MERGED' and not merged['isDraft']
+            and merged['headRefName'] == pr['branch'] and merged['headRefOid'] == pr['head']
+            and repo['ref']['target']['oid'] == main and commit['oid'] == main
+            and commit['messageBody'].startswith(finish.PREFIX)
+            and candidate['oid'] == pr['head'] and finish.ci(candidate, False, maintenance=True) is None,
+            'Require the verified planning head and merge on main')
+    annual_runtime.secure_checks(finish, candidate, False)
+    annual_runtime.secure_checks(finish, commit, True)
+    state, detail = finish.follow(156, expected=pr['head'])
+    require(state == 'DONE', f'Hold #156 for {state}. {detail}')
+    return True
+
+
+def check_inventory(snapshot, remote):
+    """Check the known branch retirements, replacements and unaffected PRs independently."""
+    pulls = remote['pulls']
+    require(all(remote[k] == snapshot[k] for k in ('main_protected', 'rules', 'status_enforcement')),
+            'Reconcile changed repository protection')
+    require(snapshot['pulls'].keys() <= pulls.keys(), 'Restore missing PR history')
+    require(maintenance(snapshot, remote) == {'235', '236'}, 'Require both receiving corrections')
+    owner = pulls['247']
+    require(owner['task'] == 'ops-sole-owner-review' and owner['state'] == 'closed'
+            and owner['target'] == 'main' and not owner['draft'] and owner['merged_at']
+            and owner['head'] == control_git('rev-parse', OWNER_CONTROL+'^2').decode().strip()
+            and plan.git_ok('merge-base', '--is-ancestor', OWNER_CONTROL, remote['main']),
+            'Verify sole-owner adoption on main')
+    retired = {'78','79','80','81','82','83','85','88','92','94','95','98','102','103','104','105'}
+    superseded = {'195','196','197','198','199','206','208','209','213','214'}
+    archives = {ref: sha for sha, ref in (line.split() for line in control_git(
+        'ls-remote', '--tags', 'origin', 'refs/tags/archive/2026-12-29/*').decode().splitlines())}
+    for num, old in snapshot['pulls'].items():
+        pr = pulls[num]
+        if num in MAINTENANCE:
+            continue
+        if num in retired | superseded:
+            require(old['state'] == 'open' and pr['closed_at'] and not pr['merged_at']
+                    and pr == old | dict(state='closed', closed_at=pr['closed_at'])
+                    and old['branch'] not in remote['heads'], f'Check withdrawn PR #{num}')
+            if num in retired:
+                ref = 'refs/tags/archive/2026-12-29/' + old['branch'].replace('/', '-')
+                require(archives.get(ref) == old['head'], f'Restore archived tip #{num}')
+            continue
+        if num in ('156', '190', '193', '216'):
+            require(all(pr[k] == old[k] for k in ('branch', 'task', 'target')),
+                    f'Check PR identity #{num}')
+        else:
+            require(old == pr, f'Reconcile PR #{num}')
+    for num in pulls.keys() - snapshot['pulls'].keys() - {'247'}:
+        pr = pulls[num]
+        require(pr['state'] == 'open' and pr['target'] == 'main' and not pr['merged_at']
+                and ((pr['task'] or '').startswith('ops-') or
+                     (pr['task'] is None and pr['branch'].startswith('dependabot/'))),
+                f'Reconcile additional PR #{num}')
+    expected = {'main': remote['main']}
+    for num, pr in pulls.items():
+        if pr['state'] == 'open' or (num in {'156','190','193','216','235','236','247'}
+                                     and pr['branch'] in remote['heads']):
+            require(pr['branch'] not in expected, f'Check duplicate branch #{num}')
+            expected[pr['branch']] = pr['head']
+    require(expected == remote['heads'], 'Reconcile branch tips')
+    for num, base in (('216', REPAIRED), ('156', PLANNING)):
+        head = pulls[num]['head']
+        plan.returns.obtain(head, plan.ROOT)
+        require(plan.git_ok('merge-base','--is-ancestor',base,head), f'Preserve reviewed history #{num}')
+
+
+def owner_checkpoint(snapshot, remote, jobs, recorded):
+    """Read the disabled board at the owner-control checkpoint or its verified Set 13 successor."""
+    check_inventory(snapshot, remote)
+    main, pulls = remote['main'], remote['pulls']
+    require(reviewed_control(main) and profile(main) in (OWNER_CONTROL, PLANNING),
+            'Reconcile current dispatch controls')
+    require(remote['receipts'].get('24.001') == snapshot['receipts']['24.001'],
+            'Reconcile #231 receipt')
+    gate = '13B.001'
+    proof = None
+    if pulls['216']['merged_at']:
+        proof = receiving_evidence(snapshot, remote, jobs, recorded)
+        require(bool(pulls['156']['merged_at']) == (profile(main) == PLANNING),
+                'Review planning adoption against received main')
+    else:
+        require(main == OWNER_CONTROL and all(pulls[n]['state'] == 'open' for n in ('156','190','193','216'))
+                and set(remote['claims']) <= {gate} and set(remote['expired']) <= {gate,'24.001'}
+                and set(remote['receipts']) == {'24.001','13.002','13.003',gate},
+                'Reconcile pre-receiving main and ledger')
+        claim = remote['claims'].get(gate)
+        if claim:
+            require(claim['assignment'] == gate and claim['holder'].strip() and claim['pr_number'] == 216
+                    and claim['branch'] == pulls['216']['branch']
+                    and claim['base_sha'] == snapshot['working_products']['12']
+                    and claim['expires_at'] + 120 > time.time(), 'Check the live 13B lease')
+    reports = snapshot['reports'].copy()
+    with current_tools(revision=main) as dispatcher:
+        validator = dispatcher.returns
+        for num in ('216', '190', '193'):
+            pr = pulls[num]
+            key = pr['task']
+            validator.obtain(pr['head'], plan.ROOT)
+            path = validator.path(key)
+            blob = validator.git('rev-parse', f"{pr['head']}:{path}", cwd=plan.ROOT)
+            raw = validator.git('cat-file', 'blob', blob, cwd=plan.ROOT)
+            reports[num] = summary(key, raw, blob, validator)
+            if not proof:
+                row = validator.inspect_pr(main, pr['head'], remote['titles'][num], pr['draft'], pr['branch'],
+                                           source=validator.REPO, target=pr['target'], receipts=recorded, cwd=plan.ROOT)
+                if num == '216':
+                    gate_data = row
+                    require(row['base'] == snapshot['working_products']['12'], 'Check the integration base')
+                else:
+                    require(not pr['draft'] and row['status'] == 'ready'
+                            and plan.git_ok('merge-base', '--is-ancestor', pr['head'], gate_data['tested']),
+                            f'Verify worker history #{num}')
+                    validator.carried(gate_data, row, plan.ROOT)
+    evidence = control_evidence(jobs, main, remote=remote, recorded=recorded)
+    products = snapshot['working_products'].copy()
+    if proof:
+        products['13'] = proof['tested']
+    require(evidence['working_products'] == products and evidence['handoffs'] == snapshot['handoffs']
+            and all(evidence['published'].get(k) == row for k, row in snapshot['published'].items()),
+            'Preserve published results and handoffs')
+    observed = remote | evidence | dict(reports=reports, read_utc=datetime.now(timezone.utc).isoformat())
+    previous = reconcile(read(HERE / 'current.json'), read(HERE / 'set11.json'))
+    result = progress(previous, observed, jobs, receiving=proof, verified_recovery=not proof)
+    for key, rows in snapshot['prior'].items():
+        for row in rows:
+            if row not in result['prior'][key]:
+                result['prior'][key].append(row)
+    for num in ('190', '193', '216'):
+        old = snapshot['pulls'][num]
+        result['prior'][old['task']].append(dict(number=int(num), **old, **snapshot['reports'][num]))
+    return result
+
+
 def check_remote(snapshot, jobs):
     """Keep the original audit frozen and return a fresh read-only continuation."""
     recorded = {}
     remote = remote_inventory(recorded=recorded)
+    if '247' in remote['pulls']:
+        result = owner_checkpoint(snapshot, remote, jobs, recorded)
+        require(remote_inventory() == remote, 'Inventory moved during the current audit')
+        return result
     own = snapshot['pulls']['156']['branch']
 
     def normalize(inventory):

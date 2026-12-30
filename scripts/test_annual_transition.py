@@ -358,3 +358,117 @@ class TransitionTests(unittest.TestCase):
                             draft=False, merged_at='fixture'), patch.object(plan,'git_ok',return_value=False), \
                     self.assertRaisesRegex(ValueError, 'merge #235'):
                 transition.check_remote(snap, self.jobs)
+
+
+class OwnerCheckpointTests(unittest.TestCase):
+    """No live credentials, approvals or real reservations in these checks."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.jobs, _ = plan.load()
+        cls.snapshot = transition.latest()
+        cls.previous = transition.reconcile(transition.read(transition.HERE / 'current.json'),
+                                            transition.read(transition.HERE / 'set11.json'))
+
+    def recovery(self):
+        snap = copy.deepcopy(self.snapshot)
+        snap['pulls']['216']['head'] = snap['heads'][snap['pulls']['216']['branch']] = transition.REPAIRED
+        for num, state in [('190', 'ready'), ('193', 'ready'), ('216', 'working')]:
+            snap['reports'][num]['status'] = state
+            snap['pulls'][num]['draft'] = state == 'working'
+        snap['dispatch'].update({'13.002': 'ready', '13.003': 'ready', '13B.001': 'claimed'})
+        return snap
+
+    def test_reconciled_dispatch_is_read_only_and_preserves_earlier_reports(self):
+        snap = self.recovery()
+        initial = copy.deepcopy(self.snapshot)
+        updated = transition.progress(self.previous, snap, self.jobs, verified_recovery=True)
+        self.assertEqual(updated['current'], '13B')
+        self.assertEqual(updated['current_ids'], [])
+        self.assertIsNone(updated['receiving'])
+        self.assertEqual(self.snapshot, initial)
+        snap['claims'].clear()
+        snap['current_ids'] = ['13B.001']
+        snap['dispatch']['13B.001'] = 'working'
+        transition.progress(self.previous, snap, self.jobs, verified_recovery=True)
+        snap['reports']['216']['status'] = 'ready'
+        snap['dispatch']['13B.001'] = 'draft'
+        transition.progress(self.previous, snap, self.jobs, verified_recovery=True)
+        snap['pulls']['216']['draft'] = False
+        snap['dispatch']['13B.001'] = 'ready'
+        transition.progress(self.previous, snap, self.jobs, verified_recovery=True)
+        for invalid in (['13.003'], ['14.001'], ['68.001'], []):
+            with self.subTest(invalid=invalid), self.assertRaises(ValueError):
+                transition.progress(self.previous, snap | {'current_ids': invalid}, self.jobs, verified_recovery=True)
+        with self.assertRaises(ValueError):
+            transition.progress(self.previous, snap, self.jobs)
+
+    def test_invalid_inventory_stops_before_dispatch(self):
+        snap = self.snapshot
+        for key, bad in [('main_protected', not snap['main_protected']), ('rules', ['changed']),
+                         ('status_enforcement', 'changed'), ('pulls', {})]:
+            with self.subTest(key=key), self.assertRaises(ValueError):
+                transition.check_inventory(snap, snap | {key:bad})
+
+    def test_current_audit_rejects_a_race(self):
+        changed = dict(pulls={'247':{}}, ledger='old')
+        with patch.object(transition, 'owner_checkpoint', return_value={}), \
+             patch.object(transition, 'remote_inventory', side_effect=[changed, changed | {'ledger':'new'}]), \
+             self.assertRaisesRegex(ValueError, 'Inventory moved'):
+            transition.check_remote(self.snapshot, self.jobs)
+
+    def test_current_policy_must_still_match_exact_reviewed_tree(self):
+        with patch.object(transition, 'control_git', return_value=b'edited policy'):
+            with self.assertRaisesRegex(ValueError, 'changed main policy'):
+                transition.profile(transition.OWNER_CONTROL)
+            with self.assertRaisesRegex(ValueError, 'changed main policy'):
+                transition.profile(transition.PLANNING)
+
+    def test_planning_successor_holds_on_missing_evidence_or_changed_product(self):
+        from scripts import finish
+        head, received = 'a'*40, 'c'*40
+        pr = dict(head=head, state='closed', merged_at='fixture', draft=False)
+        remote = dict(pulls={'156':pr}, main='b'*40)
+        parents = (received+' '+head).encode()
+        for why, inputs, product in [
+                ('product boundary', [b'wrong parents'], True),
+                ('product boundary', [parents], False),
+                ('planning scope', [parents, b'src/unrelated.cpp', b'README.md'], True),
+                ('planning scope', [parents, b'README.md', b'README.md', b'no review'], True)]:
+            with self.subTest(why=why), patch.object(transition, 'control_git', side_effect=inputs), \
+                 patch.object(plan, 'git_ok', return_value=product), patch.object(finish,'follow') as follow, \
+                 self.assertRaisesRegex(ValueError, why):
+                transition.planning_successor(finish, remote, received)
+            follow.assert_not_called()
+
+    def test_gate_needs_the_worker_criterion_not_just_its_tag(self):
+        expected = returns.rows_for(returns.checklist('13.003'))
+        row = next(row for row in expected if row['expected'].startswith('[C2]'))
+        complete = row | dict(result='pass')
+        transition.verify_combined_rows(returns, expected, dict(checks=[complete]))
+        for rows in ([], [row], [complete, complete], [complete | dict(expected='[C2] A different reviewer skips it')]):
+            with self.subTest(rows=rows), self.assertRaisesRegex(ValueError, 'exact worker replay'):
+                transition.verify_combined_rows(returns, expected, dict(checks=rows))
+
+    def test_merge_body_requires_verified_owner_and_repository(self):
+        from scripts import finish
+        owner = dict(login=finish.REPO.split('/')[0])
+        internal = dict(author=owner, mergedBy=owner, headRepository=dict(nameWithOwner=finish.REPO))
+        transition.require_owner_merge(finish, internal)
+        for key in ('author', 'mergedBy', 'headRepository'):
+            for bad in (None, {'login':'another-account', 'nameWithOwner':'other/fork'}):
+                with self.subTest(key=key), self.assertRaisesRegex(ValueError,'owner-authenticated'):
+                    transition.require_owner_merge(finish, internal | {key:bad})
+
+    def test_planning_runtime_cannot_change_under_the_same_path(self):
+        from scripts import finish
+        head, received = 'a'*40, 'c'*40
+        remote = dict(pulls={'156':dict(head=head, state='closed', merged_at='fixture', draft=False)},
+                      main='b'*40)
+        paths = b'scripts/annual_runtime.py\x00scripts/annual_transition.py\x00'
+        calls = [(received+' '+head).encode(), paths, paths]
+        with patch.object(transition, 'control_git', side_effect=calls), \
+             patch.object(plan, 'git_ok', side_effect=lambda *args: 'scripts/annual_runtime.py' not in args), \
+             patch.object(finish, 'inspect') as inspect, self.assertRaisesRegex(ValueError, 'planning scope'):
+            transition.planning_successor(finish, remote, received)
+        inspect.assert_not_called()
