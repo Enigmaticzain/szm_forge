@@ -2,6 +2,13 @@
 
 The [independent review](https://github.com/Enigmaticzain/szm_forge/pull/216#issuecomment-8117475346) remains the decision on the earlier submission. It does not apply to the repaired submission. Obtain a fresh independent replay on the exact submitted head.
 
+## Inherited density and BOM replay
+
+1. Run `ProjectContext.persistence.test.tsx` and `partEvidenceView.test.tsx` with Vitest. For three 10 mm cubes A, B and C, use inherited m1, inherited m2 and an explicit 2,700 kg/m³ override of m1. Bind all three synthetic studies. Changing a display name and colour must preserve all three. Change only m1 density from 7,870 to 3,520 kg/m³, save and reopen. A must change from 0.00787 to 0.00352 kg and go stale. B and C must stay current at 0.00281 and 0.00270 kg. A second reopen must preserve the revisions. Reject 0 and −1 kg/m³ before changing recovery.
+2. For m1 boxes of 10 × 10 × 10 and 20 × 10 × 10 mm verify 0.02361 kg total. Give the long box an explicit m2 selection of 2,800 kg/m³ and reopen. The inspector must show 0.00560 kg and the Material BOM must show Al 7075-T6. Clear the override to explicit null. Expect Unassigned and no mass.
+
+The scene adapter now records the effective inherited density and a key for source and other engineering properties on the existing material reference. A decoded historical ID alone cannot authenticate the current catalogue. Explicit occurrence selections remain independent of recipe changes. Catalogue numbers here are test estimates.
+
 ## Catalogue-only recovery
 
 At `9b545ecc`, a catalogue alone could be lost. Add a custom alloy in an otherwise empty project and wait for autosave. Reopen, save to file, open the example and cancel the prompt. Reload again. Verify the custom material is present, that no example bodies were added, and that a density-only edit under an existing ID also activates Save. The untouched defaults must leave recovery alone. Use `ProjectContext.persistence.test.tsx` and the material catalogue case in `project-file.spec.ts`. Repeat the cases below as well. The tested and submitted revisions are separate.
@@ -127,7 +134,7 @@ For the ready submission, fetch current main and the PR head in a clean full-his
 ```bash
 set -eu
 git fetch origin main arena/491067c5-szm-forge
-product=7c42a43585892b59c0de0b39197fb768106c4d5c
+product=5b6bbaa002c7b2ffdf61d4f4632a9f7cf14aa929
 arch=20c50ff7546f9a5c2827d0c0a9fadb0d7f0a2d98
 lib=801bf36b86515243906c2b69841bfa2b20013f2d
 head=$(git rev-parse origin/arena/491067c5-szm-forge)

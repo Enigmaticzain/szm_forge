@@ -1,5 +1,14 @@
 # 13B.001 integration progress
 
+## Inherited material properties and estimated BOM · 2026-12-30
+
+On `354ae5f8` independent AI review passed the 13.003 C2 payload controls but withheld combined acceptance. A changed catalogue row left two solves current even though one mass changed. The reviewer also measured 0 and −0.000001 kg after loading invalid densities. A 10 mm cube and a 20 × 10 × 10 mm box were counted as two equal cubes. The estimated total was 0.01574 kg instead of 0.02361 kg. The material list displayed steel for an explicit aluminium override and for an unassigned occurrence.
+
+The integrator reproduced these failures against the same product at `818d66eb`. The added three-study case first returned [true, true, true] after changing just the first inherited density. Both invalid catalogue rows opened. After correcting grouping, the separate display assertion still read AISI 1020 Steel. Commit `5b6bbaa002c7b2ffdf61d4f4632a9f7cf14aa929` fixes these cases. All 94 focused tests passed. See the replay procedure for the new expected values. The earlier Chromium run was stopped for this repair. Repeat the complete suite on the new candidate.
+
+The independent reviewer must repeat both the accepted and rejected cases on the exact submission. The historical notes below refer to their own checkpoints.
+
+
 ## Combined replay after the catalogue repair · 2026-12-30
 
 The implementation ends at `7c42a43585892b59c0de0b39197fb768106c4d5c`. Draft `354ae5f8` records the catalogue repair. Independent review found an outdated product comparison in the checklist. Use the anchor above and read the current tested and submitted revisions separately. Verify both against the worker ledger. The original `0c7e77e8` control predates the family and catalogue changes.
