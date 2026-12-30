@@ -1,0 +1,54 @@
+{
+  "task": "ops-service-credentials",
+  "status": "working",
+  "base": "56e54fc069c4c68642a409c432d8a64d0ad6f5e5",
+  "tested": "1262e4da1d2a8a8fcf3350795239726e5fb12201",
+  "owner": "Codex AI maintenance author",
+  "summary": "Update service credential handling and diagnostic output on fix/service-credentials. Cover registration and login, the dashboard, the ownership fixture and the 11.016 replay. Preserve engineering measurements and the original evidence files. Target main.",
+  "skills": "Forge feature reconstruction and debugging traced FastAPI registration and login to the existing account store. Git search replaced the unavailable code graph. Forge secure development guided synthetic tests and the policy scan.",
+  "sources_and_rights": "Existing Forge source at the recorded base plus Python 3.12 standard library APIs. No third-party code copied or runtime dependencies added. The optional replay uses the existing Forge fixture and MuJoCo 4.2.0 in a disposable environment.",
+  "decisions": "Use a standard password derivation function and keep the account store in memory. Document signing key lifetime. Keep check outcomes visible and detailed measurements in the explicit JSON report. Limit the dashboard ownership summary to PR and expiry per assignment.",
+  "defects": "The baseline failed four new local expectations. The focused suite passes on the candidate. No change to solver measurements was observed.",
+  "remaining": "Draft only. Confirm hosted checks and the next authorized code scan, obtain independent review on the exact head and retain this branch while review is open. No changes to repository settings, workflows or dependencies. Full product builds were not run locally.",
+  "next_owner": "Codex AI maintenance author for follow-up on this draft. A different AI reviewer should replay the exact head before any integration decision.",
+  "resume": "git switch fix/service-credentials && python3 -B -m unittest discover -s tests/security -p 'test_*.py' && python3 -B scripts/security/security_check.py scan --fail-on error",
+  "rollback": "Before integration keep the draft unmerged. For an integrated regression, review a revert of the implementation commit, retain a configured signing key and restart the service. In-memory users and projects do not survive a restart.",
+  "checks": [
+    {
+      "command": "python3 -B -m unittest discover -s tests/security -p 'test_*.py'",
+      "expected": "Pass credential, output and existing defensive tests, including malformed records, wrong passwords, duplicate registrations and synthetic report inputs.",
+      "observed": "Exit 0. All 102 tests passed on Python 3.12.14.",
+      "result": "pass"
+    },
+    {
+      "command": "python3 -B -m unittest scripts.test_ownership scripts.test_health_dashboard scripts.test_claims scripts.test_ownership_dispatch",
+      "expected": "Reject damaged ledgers, preserve read-only dashboard behavior and ownership coordination.",
+      "observed": "Exit 0. All 70 tests passed.",
+      "result": "pass"
+    },
+    {
+      "command": "Mount ai_service.auth.auth_routes.router in FastAPI TestClient. Exercise /auth/me, register twice, login with incorrect and correct credentials, inspect identity, create/list/delete a sample project and check an expired token.",
+      "expected": "Expected status codes 401, 200, 409, 401, 200, 200, 200, 200, 200, 401 with project round trip.",
+      "observed": "Exit 0. All ten responses matched, including the project body and final empty list.",
+      "result": "pass"
+    },
+    {
+      "command": "python3 -B docs/reports/11.016/replay.py --parser-only and python3 -B docs/reports/11.016/replay.py with MuJoCo 4.2.0. Compare --json output to the base.",
+      "expected": "Preserve names, outcomes and measurements with more concise logs.",
+      "observed": "Exit 0 for both. Parser 13/13 and live 44/44. Measurements and check outcomes identical to the base.",
+      "result": "pass"
+    },
+    {
+      "command": "python3 -B scripts/security/security_check.py scan --fail-on error && python3 -B scripts/security/security_check.py shai-hulud",
+      "expected": "No policy errors or new warnings. Check seven active lockfiles.",
+      "observed": "Exit 0. Zero errors, same 19 warnings and 59 informational items as the baseline. No indicator matches in seven active lockfiles.",
+      "result": "pass"
+    },
+    {
+      "command": "Run ruff check and mypy --config-file ai_service/pyproject.toml --explicit-package-bases --follow-imports=silent on the five changed Python files.",
+      "expected": "Lint and type checks pass.",
+      "observed": "Exit 0. Ruff 0.14.10 and mypy 1.19.1 passed after import cleanup and explicit XML and optional dependency handling.",
+      "result": "pass"
+    }
+  ]
+}
