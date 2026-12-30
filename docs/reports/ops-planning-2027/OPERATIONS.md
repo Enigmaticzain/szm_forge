@@ -6,13 +6,16 @@
 
 ## Give an agent the brief and checklist
 
-For a planning rehearsal, replace the example with a worker or integration ID and give the agent the complete output. This appends the operating checklist to the preview without changing the reviewed assignments. Issuance, ownership and acceptance still follow the [control procedure](#future-controlled-adoption).
+Every annual preview now includes the technology decision, measured result and branch instructions. Replace the example with a worker or integration ID and give the agent the complete output. See the [results guide](../../engineering/annual/RESULTS.md) for the searchable report and evidence helper. Issuance, ownership and acceptance still follow the [control procedure](#future-controlled-adoption).
 
 ```sh
-id=78.002
-manual=docs/reports/ops-planning-2027/OPERATIONS.md
-python3 -B scripts/plan.py --annual prompt "$id" &&
-  sed -n '/^## Agent checklist$/,/^<!-- end checklist -->$/p' "$manual"
+python3 -B scripts/plan.py --annual prompt 78.002
+python3 -B scripts/plan.py --annual results --html > ../forge-results.html
+```
+
+The [case map](../../engineering/annual/technology.csv) provides an operation to try even when specialist research is missing. The [trial record](technology-trials.json) distinguishes local measurements from annual delivery. The [updated transport rehearsal](rehearsal-reuse.json) uses 163 checks per full group, including one new mandatory row for each worker and B. Approvals and coverage in the rehearsal are synthetic.
+
+## Agent checklist$/,/^<!-- end checklist -->$/p' "$manual"
 ```
 
 ## Agent checklist

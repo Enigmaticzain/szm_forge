@@ -12,9 +12,9 @@ import re
 import sys
 
 if __package__:
-    from . import plan, returns, annual_handoff as handoff, annual_semantics as semantics
+    from . import annual_tools as tools, plan, returns, annual_handoff as handoff, annual_semantics as semantics
 else:
-    import plan, returns, annual_handoff as handoff, annual_semantics as semantics
+    import annual_tools as tools, plan, returns, annual_handoff as handoff, annual_semantics as semantics
 
 ROOT = Path(__file__).resolve().parents[1]
 BASE = ROOT / "agent_plans/annual"
@@ -318,6 +318,8 @@ def generate():
             for case, label, control in replays.pop(r['id'], []):
                 require(r['phase']==10 and case==r['requirement'], f'Misdirected replay {label}')
                 r['action'] += f' Replay {label} from docs/engineering/annual/DEFECTS.md. {control}'
+        for row in group:
+            row['operation'] = tools.operation(row)
         return group
     n, prior = 68, '57B.001'
     for w, route in enumerate(routes(), 1):
@@ -573,12 +575,12 @@ def operating(r):
         extra = """
 Use an isolated profile on the actual device with permission and a verified backup. Record OS, devices, driver, launcher, resolved executable and visible version. Compare the manifest and loaded hashes, disconnect provider services, replay, roll back and verify the original project. Missing hardware leaves this gate blocked.
 """
-    return '\n'+handoff.notes(r['set'], r['week'], 'B.' in r['id'])+'\n\n'+(BASE/'protocol.txt').read_text()+extra
+    return '\n'+tools.instructions(r)+'\n'+handoff.notes(r['set'], r['week'], 'B.' in r['id'])+'\n\n'+(BASE/'protocol.txt').read_text()+extra
 
 
 def integrate(group):
     g = group[-1]
-    matrix = '\n'.join(f"### {x['id']} · {x['title']}\n\n{x['role']} · {semantics.instruction(x)} {x['witness']} {x.get('selection', {}).get('text', '')} Replay {x['method']} → {x['target']}. Challenge · {x['negative']}.\n" for x in group[:-1])
+    matrix = '\n'.join(f"### {x['id']} · {x['title']}\n\n{x['role']} · Evaluate {tools.describe(x)}. {semantics.instruction(x)} {x['witness']} {x.get('selection', {}).get('text', '')} Replay {x['method']} → {x['target']}. Challenge · {x['negative']}.\n" for x in group[:-1])
     policy = (BASE/'integration.txt').read_text()
     policy += f'\nInspect the research matrix at {handoff.RESEARCH_HEAD}. Recheck every selection on this candidate.\n'
     if g['set'] in (70,71,72,73):
@@ -673,6 +675,8 @@ def validate_prompts(groups):
             gate = r is group[-1]
             brief = integrate(group) if gate else worker(r)
             k = r['id']
+            require(brief.count('[reuse] '+tools.criterion(r))==1 and
+                    r['operation']==tools.operation(r), 'Missing technology decision '+k)
             check_commands(r,group,brief)
             checks = returns.requirements(k, brief)
             require(len(checks)==(len(group)+1 if gate else 6), k)
@@ -696,6 +700,12 @@ def cli(argv):
         else:
             import annual_runtime
         return annual_runtime.cli(argv[1:])
+    if argv[:1] in (['results'], ['evidence'], ['probe']):
+        if __package__:
+            from . import annual_results
+        else:
+            import annual_results
+        return annual_results.cli(argv, list(generate()))
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('action',choices=['status','audit','handoff','handoff-live','generate','verify','prompt','set','find','inspect'])
     parser.add_argument('key',nargs='?')
@@ -719,16 +729,20 @@ def cli(argv):
     elif args.action == 'find':
         require(args.key, 'Supply a requirement, feature title, source or defect')
         for r in by_id.values():
-            if 'title' in r and args.key.casefold() in ' '.join([r['title'],r['requirement'],r['defect'],r['action'],*r['pins']]).casefold():
+            if 'title' in r and args.key.casefold() in ' '.join([r['title'],r['requirement'],r['defect'],r['action'],tools.describe(r),*r['pins']]).casefold():
                 print(r['id'], r['environment'], r['title'], r['role'])
     elif args.action=='set':
         require(args.key and args.key.isdigit() and 68<=int(args.key)<=599, 'Use 68 through 599')
-        print(page(groups[int(args.key)-68]))
+        group = groups[int(args.key)-68]
+        print(page(group))
+        print('## Existing technology to evaluate')
+        for row in group:
+            print(f"- {row['id']} · {tools.describe(row)}")
     else:
         require(args.key in by_id, 'Unknown annual ID')
         row = by_id[args.key]
         group = groups[row['set']-68]
         if args.action=='inspect':
-            print(json.dumps(row, indent=2, ensure_ascii=False))
+            print(json.dumps(dict(row, technology=tools.describe(row)), indent=2, ensure_ascii=False))
         else:
             print(integrate(group) if row is group[-1] else worker(row))

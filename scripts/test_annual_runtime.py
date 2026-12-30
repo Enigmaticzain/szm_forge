@@ -9,7 +9,7 @@ import tempfile
 import unittest
 from unittest.mock import Mock, patch
 
-from scripts import annual, annual_runtime as rt, annual_transition as transition, plan
+from scripts import annual, annual_results, annual_runtime as rt, annual_transition as transition, plan, returns
 
 
 def pr(number=88, **changes):
@@ -72,7 +72,8 @@ class Operator(unittest.TestCase):
             raw = (root/rt.ISSUES/'68.json').read_bytes()
             self.assertEqual(index,{'68.json':sha256(raw).hexdigest()})
             rows = json.loads(raw)
-            self.assertEqual(sum(map(len,rows.values())),142)
+            self.assertEqual(sum(map(len,rows.values())),163)
+            self.assertTrue(all('[reuse]' in checks for checks in rows.values()))
             self.assertEqual(rows['68.001']['[C2]'], self.group[0]['witness'])
             self.assertTrue(all(f'[{k}]' in rows[self.gate] for k in self.keys))
 
@@ -303,6 +304,118 @@ class Operator(unittest.TestCase):
                 finish.api.side_effect=[changed]
                 with self.assertRaises(ValueError):
                     rt.protection(finish)
+
+
+class Results(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.group = next(annual.generate())
+        cls.row = cls.group[0]
+        cls.expected = rt.criteria(cls.group,cls.row)
+        cls.task = cls.row['id']
+
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.root = Path(tmp.name)
+        self.read = lambda *args: returns.git(*args,cwd=self.root)
+        self.read('init','-q','-b','main')
+        self.read('config','user.name','Fixture')
+        self.read('config','user.email','fixture@example.invalid')
+        self.read('commit','--allow-empty','-qm','Base')
+        base = self.read('rev-parse','HEAD')
+        self.path = self.root/returns.path(self.task)
+        self.path.parent.mkdir(parents=True)
+        self.artifact = self.path.with_name('observed.txt')
+        self.artifact.write_text('R7 remained read-only after a fork. A cycle was refused.\n')
+        self.tested = self.commit()
+        self.args = Namespace(mode='extend',technology='Fixture',version='2.1',entry='Project.fork',
+                              alternative='New graph engine',before='One R7 project',after='Two distinct keys',
+                              rejection='Cycle refused',artifact=self.artifact.name,command='run-fixture --fork',
+                              source='Local fixture only',choice='Reuse tested ancestry check')
+        result = annual_results.make_check(self.row,self.args,self.tested,self.read)
+        self.data = returns.template(self.task,base,self.tested)
+        self.data.update(dict.fromkeys(returns.TEXT,'Fixture report'))
+        self.data.update(status='ready',sources_and_rights=result['sources_and_rights'],decisions=result['decisions'])
+        self.data['checks'] = [c | dict(command='exercise fixture',observed='checked in fixture',result='pass')
+                               for c in returns.rows_for(self.expected) if not c['expected'].startswith('[reuse] ')]
+        self.data['checks'].append(result['check'])
+
+    def commit(self):
+        self.read('add','docs')
+        self.read('commit','-qm','Disposable observation')
+        return self.read('rev-parse','HEAD')
+
+    def publish(self):
+        self.path.write_text(json.dumps(self.data))
+        rev = self.commit()
+        self.read('update-ref','refs/remotes/origin/main',rev)
+        with patch.object(plan,'ROOT',self.root):
+            return annual_results.collect([self.group])
+
+    def test_received_and_changed_evidence(self):
+        self.data['decisions'] = 'Compared with </script><script>alert(1)</script>'
+        snap = self.publish()
+        self.assertEqual(snap['counts'],dict(reported=1,planned=20))
+        self.assertEqual(snap['assignments'][0]['after'],'Two distinct keys')
+        self.assertEqual(snap['probes'],[])
+        self.assertNotIn('</script><script>',annual_results.dashboard(snap))
+        self.artifact.write_text('Rewritten after testing')
+        self.assertEqual(self.publish()['counts'],dict(invalid=1,planned=20))
+        self.data['status']='blocked'
+        self.assertEqual(self.publish()['counts'],dict(blocked=1,planned=20))
+
+    def test_submission_rechecks_the_trusted_criterion_and_file(self):
+        title = f'[{self.task}] fixture'
+        branch = returns.PullRequest(1,self.tested,'','topic',rt.REPO,'main',False,title)
+        with patch.object(plan,'ROOT',self.root), patch.object(returns,'inspect_pr',return_value=self.data):
+            def submit():
+                return rt.submission(self.group,self.row,self.data['base'],branch,{})
+            self.assertEqual(submit(),self.data)
+            check = self.data['checks'][-1]
+            observed = json.loads(check['observed'])
+            for bad in (dict(blob='0'*40),dict(mode='review'),dict(artifact='../evidence'),dict(version='TODO'),
+                        dict(after='Cycle refused'),dict(alternative='Fixture'),dict(entry=''),dict(extra='x')):
+                check['observed'] = json.dumps(observed | bad)
+                with self.subTest(bad=bad), self.assertRaises(ValueError):
+                    submit()
+            check['observed'] = json.dumps(observed)
+            self.data['checks'].append(check)
+            with self.assertRaises(ValueError):
+                submit()
+            self.data['checks'] = self.data['checks'][:-2]
+            with self.assertRaises(ValueError):
+                submit()
+
+    def test_cannot_credit_a_probe_or_untracked_result(self):
+        for bad in (dict(artifact='return.json'),dict(mode='integration'),dict(command='python plan.py --annual probe all'),
+                    dict(source='none'),dict(choice='tbd'),dict(artifact='missing.txt'),dict(artifact='../report.md')):
+            params = Namespace(**(vars(self.args) | bad))
+            with self.subTest(bad=bad), self.assertRaises(ValueError):
+                annual_results.make_check(self.row,params,self.tested,self.read)
+        self.artifact.write_text('')
+        with self.assertRaises(ValueError):
+            annual_results.make_check(self.row,self.args,self.commit(),self.read)
+        self.artifact.unlink()
+        self.artifact.symlink_to('elsewhere')
+        with self.assertRaises(ValueError):
+            annual_results.make_check(self.row,self.args,self.commit(),self.read)
+
+    def test_mapping_and_optional_dependencies(self):
+        tools = annual.tools
+        self.assertEqual(len(tools.routes()),1040)
+        for row in self.group:
+            self.assertIn(row['operation'],tools.TOOLS)
+        self.assertEqual(tools.role(self.group[-1]),'integration')
+        self.assertEqual(tools.role(self.row | dict(phase=10)),'review')
+        self.assertTrue(tools.run('dag')['passed'])
+        with patch.object(tools,'import_module',side_effect=ImportError('missing optional library')):
+            self.assertFalse(tools.trials(['dag'])[0]['passed'])
+        bad = self.root/'bad.csv'
+        lines = tools.MAP.read_text(encoding='utf-8').splitlines()
+        bad.write_text('\n'.join(lines[:-1]+[lines[1]]))
+        with patch.object(tools,'MAP',bad), self.assertRaises(ValueError):
+            tools.routes.__wrapped__()
 
 
 if __name__=='__main__':

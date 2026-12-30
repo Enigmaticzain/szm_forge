@@ -48,6 +48,13 @@ def change(src, old, new):
 
 def adapter(name, src):
     if name == 'returns':
+        # Ship the same validator inside the base-only CI script. No import from the PR head.
+        from inspect import getsource
+        import importlib.util
+        spec = importlib.util.spec_from_file_location('annual_tools', ROOT/'scripts/annual_tools.py')
+        tools = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(tools)
+        src = change(src, 'def checklist(task):',getsource(tools.verify_result)+'\n\ndef checklist(task):')
         src = change(src, 'def checklist(task):', CRITERIA + 'def checklist(task):')
         src = change(src, '    file = root / "agent_plans/sets"', '''    annual = annual_criteria(task, lambda path: (root / path).read_text(encoding="utf-8"))
     if annual:
@@ -60,7 +67,10 @@ def adapter(name, src):
     if not task.startswith("ops-") and not trusted(task):
         folder''')
         src = change(src, 'coverage(data, requirements(key, read("show", f"{base}:{criteria}")))',
-                     'coverage(data, trusted(key) or requirements(key, read("show", f"{base}:{criteria}")))')
+                     '''annual_checks = trusted(key)
+            coverage(data, annual_checks or requirements(key, read("show", f"{base}:{criteria}")))
+            if annual_checks:
+                verify_result(data, annual_checks, read)''')
     elif name == 'finish':
         if 'owner=None, review_tags=()):' in src:
             src = change(src, 'owner=None, review_tags=()):', 'owner=None, review_tags=(), permissions=None):')

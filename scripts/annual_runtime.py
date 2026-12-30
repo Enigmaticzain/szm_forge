@@ -29,9 +29,15 @@ def brief(group, row):
     return annual.integrate(group) if row == group[-1] else annual.worker(row)
 
 
+def criteria(group, row):
+    checks = returns.requirements(row['id'], brief(group,row))
+    checks['[reuse]'] = annual.tools.criterion(row)
+    return checks
+
+
 def issue(group):
     # A base-only PR check needs criteria, never imports code from a proposed change.
-    return {row['id']: returns.requirements(row['id'], brief(group, row)) for row in group}
+    return {row['id']: criteria(group,row) for row in group}
 
 
 def manifest(groups, out=None):
@@ -204,7 +210,9 @@ def submission(group, row, base, pr, receipts):
     data = returns.inspect_pr(base, pr.head, pr.title, False, pr.branch, source=pr.source,
                               target=pr.target, receipts=receipts, cwd=plan.ROOT)
     require(data['task'] == key and data['base'] == base, f'{key} stale input')
-    returns.coverage(data, returns.requirements(key, brief(group, row)))
+    expected = criteria(group,row)
+    returns.coverage(data, expected)
+    annual.tools.verify_result(data, expected, git)
     check_scope(group, row, base, pr.head)
     return data
 
@@ -268,9 +276,11 @@ def state(group, base, pulls, active, receipts, review):
             else:
                 try:
                     if key == gate:
-                        combined(group, base, pulls, receipts)
+                        data = combined(group, base, pulls, receipts)
                     else:
-                        submission(group, row, base, pr, receipts)
+                        data = submission(group, row, base, pr, receipts)
+                    detail['result'] = next((json.loads(c['observed']) for c in data['checks']
+                                             if c['expected'].startswith('[reuse] ')), None)
                     verdict, note = review(pr.number, expected=pr.head)
                     if verdict=='ELIGIBLE' and key!=gate:
                         note = f'Carry this exact head into {gate}. Never merge a worker separately'

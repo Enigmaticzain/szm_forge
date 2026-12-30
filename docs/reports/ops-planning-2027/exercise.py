@@ -331,6 +331,7 @@ def exercise(root, tools, source, interpreter):
                             git('checkout',tip,'--',path)
                 pulls[key]=[returns.PullRequest(number,base,'',branch,rt.REPO,'main',True,f'[{key}] fixture')]
                 write(rt.bundle_path(key),rt.encoded(rt.bundle(group,base,pulls)))
+                write(returns.path(key).with_name('fixture.txt'),b'Synthetic combined trial only. No credit.\n')
                 git('add','-A')
                 tested = git('commit-tree',git('write-tree'),'-p',base,*parents,'-m','Disposable combination')
                 git('checkout','-q','--detach',tested)
@@ -361,6 +362,12 @@ def exercise(root, tools, source, interpreter):
             checks = returns.rows_for(rt.issue(group)[key])
             for check in checks:
                 check.update(command='Synthetic fixture',observed='Shape only, no product credit',result='pass')
+            criterion = next(c for c in checks if c['expected'].startswith('[reuse] '))
+            evidence = returns.path(key).with_name('fixture.txt')
+            criterion['observed'] = json.dumps(dict(
+                mode='integration' if is_gate else 'extend', technology='Synthetic fixture', version='1',
+                entry='disposable transport', alternative='synthetic comparison', before='untested fixture', after='fixture transported',
+                rejection='stale input refused', artifact=evidence.name, blob=git('rev-parse',tested+':'+str(evidence))))
             results['transport_rows'] += len(checks)
             data.update(status='ready',ownership=receipt,checks=checks)
             write(returns.path(key),rt.encoded(data))

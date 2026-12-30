@@ -1,0 +1,1041 @@
+case,title,operation
+W01-01,Project lineage,dag
+W01-02,Occurrence identity,key
+W01-03,Revision comparison,diff
+W01-04,Quantity entry,units
+W01-05,Coordinate lineage,rot
+W01-06,Variant inheritance,merge
+W01-07,Dependency inspection,dag
+W01-08,Cycle isolation,dag
+W01-09,Incremental rebuild,dag
+W01-10,Atomic edits,db
+W01-11,Branching undo,db
+W01-12,Revision-aware selection,key
+W01-13,Schema migration,schema
+W01-14,Forward compatibility,schema
+W01-15,Snapshot integrity,hash
+W01-16,Concurrent document edits,db
+W01-17,Calculation provenance,trace
+W01-18,Extension transactions,db
+W01-19,Background cancellation,cancel
+W01-20,Cache pressure,cache
+W02-01,Thread designation,parse
+W02-02,Helix lead,helix
+W02-03,Thread handedness,helix
+W02-04,Basic pitch diameter,length
+W02-05,Minor diameter distinction,length
+W02-06,Crest truncation,length
+W02-07,Root blend,fillet
+W02-08,Thread runout,loft
+W02-09,Shank transition,loft
+W02-10,Hex head access,distance
+W02-11,Recess wall,thickness
+W02-12,Engagement interval,interval
+W02-13,Mate compatibility,schema
+W02-14,Functional gauge limits,interval
+W02-15,Finish allowance,interval
+W02-16,Bolt solid mass,volume
+W02-17,Tightening estimate,scalar
+W02-18,Joint load partition,solve
+W02-19,Proof load screen,interval
+W02-20,Fastener drawing linkage,draw
+W03-01,Catalogue family contracts,schema
+W03-02,Supplier cross-reference,key
+W03-03,Source revision pinning,hash
+W03-04,Redistribution entitlement,policy
+W03-05,Property confidence,stats
+W03-06,Material condition key,key
+W03-07,Density normalization,units
+W03-08,Strength dictionary,schema
+W03-09,Temperature interpolation,interp
+W03-10,Material axis mapping,rot
+W03-11,Process traceability,trace
+W03-12,Hardness scale fidelity,schema
+W03-13,Surface texture metadata,schema
+W03-14,Friction context,schema
+W03-15,Corrosion exposure envelope,interval
+W03-16,Uncertainty propagation,cov
+W03-17,Specification supersession,dag
+W03-18,Duplicate property arbitration,join
+W03-19,Substitution impact preview,diff
+W03-20,Catalogue delta import,merge
+W04-01,Review anchors,key
+W04-02,Decision supersession,trace
+W04-03,Document role matrix,policy
+W04-04,Offline change queue,db
+W04-05,Geometry merge conflict,diff
+W04-06,Disjoint proposal merge,merge
+W04-07,Recovery journal,db
+W04-08,Autosave rotation,backup
+W04-09,Portable project closure,archive
+W04-10,Support bundle privacy,redact
+W04-11,Source build identity,hash
+W04-12,Artifact attestation,hash
+W04-13,Dependency inventory,packages
+W04-14,Clean installation,archive
+W04-15,Upgrade rehearsal,backup
+W04-16,Release rollback,backup
+W04-17,Safe uninstallation,paths
+W04-18,Independent rebuild comparison,diff
+W04-19,Interruptible handoff,cancel
+W04-20,Release approval gate,policy
+W05-01,Planar datum sketch,sketch
+W05-02,Endpoint inference,near
+W05-03,Coincident point constraint,fit
+W05-04,Horizontal and vertical locks,fit
+W05-05,Parallel offset lines,fit
+W05-06,Perpendicular construction,fit
+W05-07,Equal radius family,fit
+W05-08,Arc tangency,fit
+W05-09,Concentric profiles,fit
+W05-10,Mirror symmetry,rot
+W05-11,Midpoint linkage,fit
+W05-12,Signed angular dimension,angle
+W05-13,Dimension expressions,algebra
+W05-14,Construction filtering,wire
+W05-15,Contour nesting,polygon
+W05-16,Profile intersection repair,wire
+W05-17,Parametric sketch trim,wire
+W05-18,Free motion visualization,svd
+W05-19,Constraint conflict explanation,rank
+W05-20,Interactive drag continuity,fit
+W06-01,Symmetric pad,pad
+W06-02,Blind pocket,pocket
+W06-03,Through-all bore,drill
+W06-04,Annular revolve,revolve
+W06-05,Sector revolve,revolve
+W06-06,Pipe sweep,sweep
+W06-07,Profile transport,rot
+W06-08,Conical loft,loft
+W06-09,Corner rounding,fillet
+W06-10,Unequal chamfer,chamfer
+W06-11,Open shell,shell
+W06-12,Mold draft,loft
+W06-13,Linear feature pattern,pattern
+W06-14,Circular bolt pattern,polar
+W06-15,Mirrored boss,mirror
+W06-16,Solid fusion,boolean
+W06-17,Intersection body,boolean
+W06-18,Counterbore feature,drill
+W06-19,Countersink feature,drill
+W06-20,Reinforcing rib,pad
+W07-01,Face ancestry,key
+W07-02,Split-face remapping,near
+W07-03,Merged edge references,key
+W07-04,History insertion,dag
+W07-05,Suppression propagation,dag
+W07-06,Feature reorder safety,dag
+W07-07,Direct face offset,shell
+W07-08,Hole relocation,drill
+W07-09,Blend removal,fillet
+W07-10,Gap stitching,wire
+W07-11,Nonmanifold diagnosis,validity
+W07-12,Sliver triage,area
+W07-13,Rational arc editing,spline
+W07-14,Spline knot insertion,spline
+W07-15,Surface continuity map,deriv
+W07-16,Trimmed surface holes,wire
+W07-17,Datum plane regeneration,rot
+W07-18,Boolean tolerance audit,distance
+W07-19,Failed feature isolation,dag
+W07-20,Kernel equivalence audit,volume
+W08-01,STEP solid exchange,step
+W08-02,STEP assembly occurrences,step
+W08-03,DXF scale control,draw
+W08-04,STL approximation bounds,mesh
+W08-05,USD scene convention,rot
+W08-06,glTF axis conversion,rot
+W08-07,Exchange metadata sidecar,schema
+W08-08,Shortest solid distance,distance
+W08-09,Oriented extent,bounds
+W08-10,Cylinder fit measurement,fit
+W08-11,Section property extraction,area
+W08-12,Composite centroid,center
+W08-13,Parallel-axis transfer,inertia
+W08-14,Projection conventions,rot
+W08-15,Hidden-line extraction,project
+W08-16,Associative dimension chain,draw
+W08-17,Limits drawing,interval
+W08-18,Position tolerance screen,norm
+W08-19,Print scale verification,draw
+W08-20,Inspection export lineage,trace
+W09-01,Stepped shaft profile,revolve
+W09-02,Shoulder relief,fillet
+W09-03,Keyway section,pocket
+W09-04,Spur shaft torque,scalar
+W09-05,Journal shear screen,interval
+W09-06,Torsional compliance,scalar
+W09-07,Bearing envelope search,search
+W09-08,Inner ring fit,interval
+W09-09,Shoulder fillet compatibility,distance
+W09-10,Bearing reaction split,solve
+W09-11,Locating support,rank
+W09-12,Thermal float allowance,length
+W09-13,Equivalent bearing load,mean
+W09-14,Ball bearing life,life
+W09-15,Seal surface speed,angular
+W09-16,Radial lip interference,interval
+W09-17,O-ring gland squeeze,interval
+W09-18,Coupling angular offset,angle
+W09-19,Retaining ring stack,interval
+W09-20,Shaft service path,distance
+W10-01,Spur pitch circles,length
+W10-02,Involute flank,profile
+W10-03,Pressure angle geometry,angle
+W10-04,Tooth thickness,length
+W10-05,Root and tip envelopes,length
+W10-06,Undercut screening,interval
+W10-07,Working pressure angle,root
+W10-08,Contact ratio,scalar
+W10-09,Mesh backlash,interval
+W10-10,Helical conversion,angle
+W10-11,Helical thrust,scalar
+W10-12,Gear separating load,scalar
+W10-13,Stage ratio chain,ratio
+W10-14,Loss allocation,mean
+W10-15,Hunting tooth sequence,integer
+W10-16,Mesh phase indexing,angular
+W10-17,Reverted train layout,fit
+W10-18,Gear face overlap,interval
+W10-19,Lewis estimate,interval
+W10-20,Gear case clearance,distance
+W11-01,Fixed component datum,rot
+W11-02,Concentric mate,axis
+W11-03,Flush planar mate,fit
+W11-04,Sliding rail,axis
+W11-05,Revolute joint,axis
+W11-06,Spherical pivot,axis
+W11-07,Centered width mate,fit
+W11-08,Distance limit stops,interval
+W11-09,Gear mate closure,ratio
+W11-10,Rack and pinion,ratio
+W11-11,Screw constraint,helix
+W11-12,Constraint redundancy,rank
+W11-13,Unresolved reference recovery,key
+W11-14,Contact classification,distance
+W11-15,Minimum running clearance,distance
+W11-16,Worst-case stack,interval
+W11-17,Statistical assembly spread,cov
+W11-18,Nested bill of materials,dag
+W11-19,Exploded sequence,rot
+W11-20,Assembly order constraints,dag
+W12-01,Link frame chain,rot
+W12-02,Inverse arm branches,root
+W12-03,Workspace annulus,interval
+W12-04,Joint branch continuity,unwrap
+W12-05,Tool center calibration,fit
+W12-06,Planar velocity map,deriv
+W12-07,Singularity warning,svd
+W12-08,Damped inverse,fit
+W12-09,Arm static load,solve
+W12-10,Cubic joint trajectory,cubic
+W12-11,Quintic motion law,spline
+W12-12,Trapezoidal move,interp
+W12-13,Synchronized axes,interp
+W12-14,Slider crank closure,root
+W12-15,Four-bar assembly modes,root
+W12-16,Cam follower rise,spline
+W12-17,Swept collision detection,distance
+W12-18,Link self-clearance,distance
+W12-19,Gripper attachment state,key
+W12-20,Motion trace replay,interp
+W13-01,Gearbox design brief,schema
+W13-02,Ratio candidate search,search
+W13-03,Intermediate key sizing,interval
+W13-04,Bearing load envelope,interval
+W13-05,Housing bore alignment,axis
+W13-06,Axial shim selection,interval
+W13-07,Case split interference,distance
+W13-08,Lubricant fill estimate,volume
+W13-09,Splash immersion,volume
+W13-10,Breather headspace,volume
+W13-11,Power balance closure,balance
+W13-12,Duty speed schedule,interp
+W13-13,Stage mesh signatures,fft
+W13-14,Gearbox center of gravity,center
+W13-15,Access tool envelope,distance
+W13-16,Service spares breakdown,dag
+W13-17,Gear drawing release,draw
+W13-18,Configuration effectivity,key
+W13-19,Installed gearbox replay,archive
+W13-20,Release evidence closure,trace
+W14-01,Scaled linear solve,solve
+W14-02,Condition diagnostic,svd
+W14-03,Sparse equilibrium solve,sparse
+W14-04,Bracketed root solver,root
+W14-05,Nonlinear system continuation,root
+W14-06,Adaptive quadrature,quad
+W14-07,Runge–Kutta stepping,ode
+W14-08,Implicit decay integrator,ode
+W14-09,Bounded minimization,optimum
+W14-10,Sensitivity step study,deriv
+W14-11,Monotone interpolation,interp
+W14-12,Structured plate mesh,mesh
+W14-13,Tetrahedral orientation,det
+W14-14,Element shape quality,mesh
+W14-15,Conforming refinement,mesh
+W14-16,Boundary tag transfer,key
+W14-17,Mesh connectivity audit,dag
+W14-18,Nodal field recovery,interp
+W14-19,Grid convergence estimator,fit
+W14-20,Solver restart compatibility,backup
+W15-01,Truss element stiffness,sparse
+W15-02,Parallel load sharing,solve
+W15-03,Thermal restraint stress,scalar
+W15-04,Cantilever flexure,sparse
+W15-05,Distributed beam loading,sparse
+W15-06,Bending stress distribution,scalar
+W15-07,Transverse shear profile,scalar
+W15-08,Hollow shaft torsion,scalar
+W15-09,Principal plane stress,eigen
+W15-10,Distortion energy screen,norm
+W15-11,Plane stress patch,sparse
+W15-12,Plane strain confinement,sparse
+W15-13,Gravity body load,center
+W15-14,Consistent pressure mapping,quad
+W15-15,Unilateral stop contact,root
+W15-16,Coulomb slip threshold,interval
+W15-17,Euler column stability,eigen
+W15-18,Thin cylinder membrane,scalar
+W15-19,Strain energy recovery,quad
+W15-20,Stress singularity detection,fit
+W16-01,Elastic constant derivation,algebra
+W16-02,Engineering to true stress,scalar
+W16-03,Offset yield extraction,root
+W16-04,Bilinear hardening,interp
+W16-05,Plastic return mapping,root
+W16-06,Notch fracture screen,interval
+W16-07,Paris growth increment,quad
+W16-08,Fatigue curve lookup,interp
+W16-09,Cumulative damage,balance
+W16-10,Steady creep,scalar
+W16-11,Wear volume estimate,life
+W16-12,Uniform corrosion loss,length
+W16-13,Phase fraction lever rule,solve
+W16-14,Diffusion depth,root
+W16-15,Transformation kinetics,ode
+W16-16,Heat cycle compliance,interp
+W16-17,Grain intercept estimate,stats
+W16-18,Composite stiffness bounds,interval
+W16-19,Laminate thermal mismatch,solve
+W16-20,Material selection frontier,pareto
+W17-01,Single mode frequency,eigen
+W17-02,Static mount sag,solve
+W17-03,Viscous damping ratio,scalar
+W17-04,Free decay envelope,ode
+W17-05,Log decrement fit,fit
+W17-06,Forced response amplitude,signal
+W17-07,Base transmissibility,signal
+W17-08,Isolation target sizing,root
+W17-09,Rotating imbalance force,scalar
+W17-10,Coupled modes,eigen
+W17-11,Mass normalization,norm
+W17-12,Modal participation,dot
+W17-13,Mode correlation,dot
+W17-14,Rayleigh damping fit,fit
+W17-15,Transient shock response,ode
+W17-16,Newmark energy balance,quad
+W17-17,Spectrum amplitude calibration,fft
+W17-18,Random vibration integration,quad
+W17-19,Instrument tilt mode,angle
+W17-20,Mount acceptance sweep,search
+W18-01,Pipe connectivity extraction,dag
+W18-02,Gravity pressure datum,scalar
+W18-03,Viscous capillary solver,scalar
+W18-04,Rough tube resistance,root
+W18-05,Fitting loss attribution,balance
+W18-06,Parallel branch balancing,root
+W18-07,Pump operating intersection,root
+W18-08,Pump affinity rescaling,ratio
+W18-09,Suction reserve warning,interval
+W18-10,Pump staging alternatives,search
+W18-11,Nonreturn valve state,event
+W18-12,Accumulator discharge budget,ode
+W18-13,Cylinder thrust envelope,scalar
+W18-14,Actuator flow synchronization,solve
+W18-15,Hydraulic compliance transient,ode
+W18-16,Relief path dissipation,balance
+W18-17,Reservoir depletion event,event
+W18-18,Orifice metering map,interp
+W18-19,Rapid closure screening,scalar
+W18-20,Leak isolation replay,dag
+W19-01,Composite slab conduction,solve
+W19-02,Cylindrical insulation sizing,root
+W19-03,Interface contact resistance,scalar
+W19-04,Orthotropic spreader mapping,rot
+W19-05,Internally heated board,sparse
+W19-06,Convection boundary fitting,fit
+W19-07,Enclosure radiation exchange,solve
+W19-08,View factor conservation,balance
+W19-09,Straight fin efficiency,scalar
+W19-10,Lumped cooldown eligibility,interval
+W19-11,Phase change storage,quad
+W19-12,Conductivity interpolation,interp
+W19-13,Heat source projection,interp
+W19-14,Thermostat cycling,event
+W19-15,Thermal expansion clearance,length
+W19-16,Cooling path partition,solve
+W19-17,Thermocouple response correction,signal
+W19-18,Transient penetration depth,root
+W19-19,Heat sink mass trade,optimum
+W19-20,Thermal hotspot persistence,interp
+W20-01,Duct volume extraction,volume
+W20-02,Hydraulic inlet scaling,scalar
+W20-03,CFD regime gate,interval
+W20-04,Boundary layer extrusion,mesh
+W20-05,Wall resolution estimator,length
+W20-06,Fan pressure jump,interp
+W20-07,Fan torque demand,scalar
+W20-08,Fully developed inlet,quad
+W20-09,Channel viscous reference,scalar
+W20-10,Advection boundedness,interval
+W20-11,Pressure correction gauge,sparse
+W20-12,Turbulence inlet synthesis,stats
+W20-13,Diffuser pressure recovery,balance
+W20-14,Reverse flow zoning,event
+W20-15,Duct mixing scalar,mean
+W20-16,Bend separation locator,deriv
+W20-17,Flow straightener penalty,balance
+W20-18,Exit uniformity index,stats
+W20-19,Duct grid extrapolation,fit
+W20-20,Fan stall branch warning,root
+W21-01,Counterflow thermal duty,balance
+W21-02,Equal approach limit,scalar
+W21-03,Parallel exchanger effectiveness,scalar
+W21-04,Balanced counterflow sizing,root
+W21-05,Crossflow radiator map,interp
+W21-06,Tube bank fouling,scalar
+W21-07,Coolant mixture lookup,interp
+W21-08,Radiator bypass control,event
+W21-09,Boiling margin tracker,interval
+W21-10,Expansion tank sizing,volume
+W21-11,Vehicle ram air,scalar
+W21-12,Shutter airflow control,event
+W21-13,Coolant starvation detection,event
+W21-14,Radiator fan scheduling,optimum
+W21-15,Afterrun thermal soak,ode
+W21-16,Segmented radiator distribution,sparse
+W21-17,Heat balance reconciliation,balance
+W21-18,Altitude cooling derate,ratio
+W21-19,Exchanger conductance diagnosis,fit
+W21-20,Cooling cycle endurance,quad
+W22-01,DC network operating point,solve
+W22-02,Armature current evolution,ode
+W22-03,Motor torque speed map,interp
+W22-04,Three phase real power,angle
+W22-05,Pole pair synchronization,ratio
+W22-06,Rotating current coordinates,rot
+W22-07,Magnet torque component,scalar
+W22-08,Current circle limiter,norm
+W22-09,Back EMF voltage ceiling,interval
+W22-10,PWM buck drive,signal
+W22-11,Inverter switching loss,quad
+W22-12,Winding thermal resistance shift,interp
+W22-13,Iron loss separation,fit
+W22-14,Ideal gear reflection,ratio
+W22-15,Transmission efficiency cascade,ratio
+W22-16,Rotor acceleration trajectory,ode
+W22-17,Regenerative clipping,interval
+W22-18,Current regulator windup,event
+W22-19,Electrical angle alignment,unwrap
+W22-20,Drive cycle RMS load,mean
+W23-01,Effort flow adapters,units
+W23-02,Coupling dependency graph,dag
+W23-03,Algebraic loop iteration,root
+W23-04,Adaptive interface relaxation,fit
+W23-05,Multirate power transfer,quad
+W23-06,Cross-mesh heat mapping,interp
+W23-07,Conservative force distribution,solve
+W23-08,Kinematic power duality,dot
+W23-09,Thermoelastic restraint,solve
+W23-10,Hydraulic piston coupling,scalar
+W23-11,Fan motor equilibrium,root
+W23-12,Electrothermal runaway boundary,root
+W23-13,Temperature derating response,interp
+W23-14,Viscous heating feedback,root
+W23-15,Thermal gap conductance switch,event
+W23-16,Co-simulation rollback,backup
+W23-17,Interface event ordering,events
+W23-18,Partition energy drift,balance
+W23-19,Coupled initial consistency,solve
+W23-20,Delayed sensor feedback,signal
+W24-01,Runge Kutta event restart,ode
+W24-02,Embedded step acceptance,interval
+W24-03,Stiff decay fallback,ode
+W24-04,Trapezoidal oscillation warning,eigen
+W24-05,BDF history management,ode
+W24-06,Symplectic oscillator,ode
+W24-07,Newmark structural response,ode
+W24-08,Event localization,root
+W24-09,Restitution restart,event
+W24-10,Dense output reconstruction,interp
+W24-11,Discontinuous excitation splitting,event
+W24-12,Constraint drift correction,fit
+W24-13,Implicit Newton convergence,root
+W24-14,Jacobian consistency monitor,deriv
+W24-15,Spatial diffusion stability,eigen
+W24-16,Time refinement estimator,fit
+W24-17,Scaled residual acceptance,norm
+W24-18,Cycle steady-state detection,signal
+W24-19,Adaptive checkpoint replay,backup
+W24-20,Transient extrema capture,peaks
+W25-01,Factorial experiment builder,grid
+W25-02,Blocked randomization,sample
+W25-03,Orthogonal contrast analysis,dot
+W25-04,Central composite design,grid
+W25-05,Paired experiment comparison,stats
+W25-06,Replicate variance partition,stats
+W25-07,Spectral response extraction,fft
+W25-08,Transfer function identification,signal
+W25-09,Time delay alignment,corr
+W25-10,Static parameter identification,fit
+W25-11,Sensor outlier review,robust
+W25-12,Modal basis reduction,eigen
+W25-13,Static condensation,solve
+W25-14,Snapshot proper orthogonal decomposition,svd
+W25-15,Projection reconstruction error,norm
+W25-16,Balanced state removal,svd
+W25-17,Reduced model passivity,eigen
+W25-18,Step response metrics,signal
+W25-19,Experiment resource selection,optimum
+W25-20,Failed sweep recovery,db
+W26-01,Battery series parallel synthesis,grid
+W26-02,Pack power feasibility,root
+W26-03,Charge state tracking,quad
+W26-04,Battery polarization state,ode
+W26-05,Battery temperature limits,interval
+W26-06,Road load force budget,balance
+W26-07,Grade launch torque,scalar
+W26-08,Wheel slip reference,ratio
+W26-09,Traction allocation,optimum
+W26-10,Speed trace feasibility,interval
+W26-11,Accessory demand conversion,ratio
+W26-12,Drivetrain loss ledger,balance
+W26-13,Traction cooling allocation,solve
+W26-14,Heat limited limp mode,event
+W26-15,Regeneration descent budget,quad
+W26-16,Route energy intensity,quad
+W26-17,Range reserve comparison,interval
+W26-18,Brake blending thermal load,quad
+W26-19,Cycle energy audit,balance
+W26-20,EV package replay,archive
+W27-01,Revision scoped indexing,index
+W27-02,Assembly graph retrieval,dag
+W27-03,Quantity aware matching,units
+W27-04,Material property grounding,join
+W27-05,Standard edition resolution,key
+W27-06,Metadata permission filtering,policy
+W27-07,Hybrid evidence ranking,ranker
+W27-08,Geometry similarity search,near
+W27-09,Constraint context capture,schema
+W27-10,Evidence chunk reconstruction,index
+W27-11,Result freshness filtering,key
+W27-12,Conflicting claims display,join
+W27-13,Query intent disambiguation,ranker
+W27-14,Drawing region attribution,bounds
+W27-15,BOM occurrence retrieval,dag
+W27-16,Supplier evidence expiry,date
+W27-17,Context budget packing,optimum
+W27-18,Offline cache invalidation,cache
+W27-19,Unsupported answer abstention,policy
+W27-20,Citation roundtrip export,trace
+W28-01,Closed tool schemas,schema
+W28-02,Dimension checking for calls,units
+W28-03,Tool capability discovery,schema
+W28-04,Evidence bound arguments,key
+W28-05,Permission constrained routing,policy
+W28-06,Read only previews,diff
+W28-07,Approval scope binding,key
+W28-08,Idempotent mutation receipt,db
+W28-09,Atomic action groups,db
+W28-10,Concurrent edit arbitration,db
+W28-11,Undoable tool history,db
+W28-12,Execution budget guard,clock
+W28-13,Cancellation propagation,cancel
+W28-14,Tool result validation,schema
+W28-15,Imported instruction isolation,schema
+W28-16,Artifact access mediation,paths
+W28-17,Simulation prerequisite gate,dag
+W28-18,Bounded repair loop,events
+W28-19,Offline provider policy,policy
+W28-20,Safety review escalation,trace
+W29-01,Requirement slot extraction,parse
+W29-02,Fractional inch interpretation,fraction
+W29-03,Datum relative placement,rot
+W29-04,Concentric entity binding,axis
+W29-05,Symmetric hole intent,mirror
+W29-06,Linear pattern semantics,pattern
+W29-07,Circular pattern closure,polar
+W29-08,Rounded slot synthesis,sketch
+W29-09,Countersink depth inference,angle
+W29-10,Thread specification parsing,parse
+W29-11,Sketch profile closure,wire
+W29-12,Image scale recovery,fit
+W29-13,Drawing tolerance extraction,parse
+W29-14,Feature order planning,dag
+W29-15,Relative edit grounding,key
+W29-16,Negative constraint preservation,schema
+W29-17,Assembly mate intent,axis
+W29-18,Design feasibility clarification,interval
+W29-19,CAD measurement feedback,bounds
+W29-20,Parametric language replay,schema
+W30-01,Corpus lineage graph,dag
+W30-02,Use specific rights audit,policy
+W30-03,Geometry family deduplication,near
+W30-04,Revision leakage guard,split
+W30-05,Prompt duplicate detection,text
+W30-06,Frozen benchmark registry,hash
+W30-07,Dimensional accuracy scoring,units
+W30-08,Constraint preservation scoring,rank
+W30-09,Tool sequence equivalence,diff
+W30-10,Grounded citation scoring,index
+W30-11,Missing input recognition,schema
+W30-12,Unsupported solver challenge,policy
+W30-13,Critical action veto,policy
+W30-14,Design quality rubric,stats
+W30-15,Annotation agreement,stats
+W30-16,Paired model comparison,stats
+W30-17,Failure replay minimization,diff
+W30-18,Contamination quarantine,split
+W30-19,Per-domain evaluation dashboard,join
+W30-20,Benchmark reproducibility comparison,diff
+W31-01,Local model preflight,packages
+W31-02,Tokenizer compatibility probe,text
+W31-03,KV cache budgeting,size
+W31-04,Quantization fidelity comparison,norm
+W31-05,Task complexity routing,ranker
+W31-06,Prefix cache isolation,cache
+W31-07,Streaming structured output,schema
+W31-08,Inference batch padding,padseq
+W31-09,Generation stopping controls,parse
+W31-10,Interactive latency profiling,clock
+W31-11,Inference throughput accounting,clock
+W31-12,Adapter parameter budget,size
+W31-13,Training label masks,padseq
+W31-14,Gradient accumulation normalization,mean
+W31-15,Learning rate restart,interp
+W31-16,Training checkpoint continuity,backup
+W31-17,Early stopping recovery,event
+W31-18,Compute quota enforcement,clock
+W31-19,Model artifact compatibility,hash
+W31-20,Fallback quality gating,interval
+W32-01,Objective normalization,norm
+W32-02,Bounded scalar sizing,optimum
+W32-03,Discrete stock selection,grid
+W32-04,Constrained allocation,optimum
+W32-05,Integer part packing,milp
+W32-06,Pareto front extraction,pareto
+W32-07,Dominated hypervolume,quad
+W32-08,Epsilon constraint sweep,optimum
+W32-09,Trust region update,optimum
+W32-10,Projected gradient search,deriv
+W32-11,Derivative free pattern search,optimum
+W32-12,Global multistart exploration,sample
+W32-13,Topology volume constraint,interval
+W32-14,Manufacturing repair projection,optimum
+W32-15,Surrogate acquisition score,ranker
+W32-16,Evaluation memoization,cache
+W32-17,Unsuccessful design handling,events
+W32-18,Optimization budget stop,clock
+W32-19,Independent finalist replay,diff
+W32-20,Design branch application,db
+W33-01,Tolerance interval propagation,interval
+W33-02,Independent stack variance,cov
+W33-03,Correlated response uncertainty,cov
+W33-04,Distribution moment calibration,stats
+W33-05,Latin hypercube stratification,lhs
+W33-06,Monte Carlo sampling error,sample
+W33-07,First order reliability estimate,stats
+W33-08,Rare event confidence bound,stats
+W33-09,Quantile convention tracking,quantile
+W33-10,Local elasticity ranking,deriv
+W33-11,Variance decomposition,cov
+W33-12,Interaction sensitivity,grid
+W33-13,Morris screening,grid
+W33-14,Correlated sensor bias,cov
+W33-15,Bootstrap statistic replay,sample
+W33-16,Weighted scenario risk,mean
+W33-17,Upper tail loss,quantile
+W33-18,Robust design ranking,pareto
+W33-19,Uncertainty budget allocation,optimum
+W33-20,Evidence limited extrapolation,interval
+W34-01,Training-only normalization,split
+W34-02,Quadratic response surface,fit
+W34-03,Ridge regularization reference,fit
+W34-04,Gaussian process posterior,gp
+W34-05,Radial basis interpolation,interp
+W34-06,Ensemble spread monitor,stats
+W34-07,Split conformal intervals,quantile
+W34-08,Geometric domain screening,near
+W34-09,Monotonicity constraint audit,deriv
+W34-10,Physics residual filter,norm
+W34-11,Field interpolation comparison,interp
+W34-12,Neural operator resolution test,mesh
+W34-13,Latent prediction benchmark,norm
+W34-14,World model rollout audit,ode
+W34-15,Multi-fidelity correction,fit
+W34-16,Active learning selection,ranker
+W34-17,Calibration coverage audit,stats
+W34-18,Latency crossover analysis,clock
+W34-19,Surrogate revision binding,key
+W34-20,Reference fallback orchestration,event
+W35-01,Suspension hardpoint import,schema
+W35-02,Control arm closure,root
+W35-03,Camber extraction,angle
+W35-04,Toe change tracking,angle
+W35-05,Caster axis measurement,axis
+W35-06,Scrub radius calculation,length
+W35-07,Instant center construction,solve
+W35-08,Spring motion ratio,deriv
+W35-09,Wheel stiffness transformation,scalar
+W35-10,Static corner sag,solve
+W35-11,Progressive bump stop,interp
+W35-12,Asymmetric damper dissipation,quad
+W35-13,Quarter car eigenmodes,eigen
+W35-14,Road bump excitation,ode
+W35-15,Tire contact loss,event
+W35-16,Antiroll bar coupling,solve
+W35-17,Wheel envelope clearance,distance
+W35-18,Ride comfort comparison,signal
+W35-19,Suspension Pareto screening,pareto
+W35-20,Held-out corner qualification,split
+W36-01,Sensor mount registration,rot
+W36-02,Channel schema import,schema
+W36-03,Timestamp normalization,date
+W36-04,Encoder wrap recovery,unwrap
+W36-05,Clock drift compensation,fit
+W36-06,Packet reorder buffer,events
+W36-07,Telemetry deduplication,key
+W36-08,Stream overload behavior,cache
+W36-09,Missing interval detector,diff
+W36-10,Stale sensor indicator,clock
+W36-11,Asynchronous channel join,join
+W36-12,Anti-alias decimator,resample
+W36-13,Streaming vibration RMS,mean
+W36-14,Tach pulse conversion,angular
+W36-15,Saturation mask,interval
+W36-16,Trigger capture,events
+W36-17,Chunked acquisition archive,db
+W36-18,Replay speed control,clock
+W36-19,Synchronized timeline seek,search
+W36-20,Signal overview rendering,peaks
+W37-01,Calibration certificate binding,hash
+W37-02,Linear voltage calibration,fit
+W37-03,Nonlinear response inversion,root
+W37-04,Cross-axis correction,solve
+W37-05,Temperature drift removal,interp
+W37-06,Calibration uncertainty propagation,cov
+W37-07,Reference delay estimator,corr
+W37-08,Outlier audit,robust
+W37-09,Coastdown parameter fit,fit
+W37-10,Thermal time constant identification,fit
+W37-11,Twin state prediction,ode
+W37-12,Scalar measurement fusion,cov
+W37-13,Innovation consistency gate,stats
+W37-14,State observability indicator,rank
+W37-15,Twin run partitioner,split
+W37-16,Residual comparison panel,norm
+W37-17,Parameter identifiability warning,svd
+W37-18,Bounded parameter adaptation,optimum
+W37-19,Twin divergence recovery,event
+W37-20,Calibration impact preview,dag
+W38-01,Duty cycle segmentation,event
+W38-02,Revolution accumulation,quad
+W38-03,Stress extrema extraction,peaks
+W38-04,Rainflow cycle histogram,peaks
+W38-05,Alternating stress correction,scalar
+W38-06,Fatigue load block inversion,root
+W38-07,Cumulative fatigue ledger,balance
+W38-08,Variable load bearing equivalent,mean
+W38-09,Basic bearing rating life,life
+W38-10,Sliding wear estimate,life
+W38-11,Temperature acceleration factor,scalar
+W38-12,Lubricant condition trend,fit
+W38-13,Remaining duty projection,ratio
+W38-14,Survival curve estimator,survival
+W38-15,Weibull maintenance percentile,survival
+W38-16,Competing failure risks,survival
+W38-17,Life sensitivity ranking,deriv
+W38-18,Uncertainty envelope for life,sample
+W38-19,Replacement lineage,key
+W38-20,Failure backtest calibration,split
+W39-01,Shaft order spectrum,fft
+W39-02,Bearing defect frequency,angular
+W39-03,Envelope fault extraction,signal
+W39-04,Rotor phase tracking,unwrap
+W39-05,Runup resonance map,fft
+W39-06,Fault hypothesis comparison,ranker
+W39-07,Alarm persistence filter,events
+W39-08,Condition change detector,event
+W39-09,Failure mode register,schema
+W39-10,Fault tree quantifier,dag
+W39-11,Inspection interval planner,optimum
+W39-12,Maintenance window allocator,milp
+W39-13,Spare parts reservation,db
+W39-14,Work order evidence,trace
+W39-15,Downtime attribution,events
+W39-16,Service cost comparison,balance
+W39-17,Post-service improvement,stats
+W39-18,Maintenance replay bundle,archive
+W39-19,Quarterly twin evidence matrix,join
+W39-20,Independent rotor acceptance,diff
+W40-01,Orthographic projection layout,project
+W40-02,Hidden edge extraction,project
+W40-03,Section cut topology,section
+W40-04,Section hatch clipping,polygon
+W40-05,Detail viewport scale,draw
+W40-06,Auxiliary true shape,rot
+W40-07,Associative length dimension,draw
+W40-08,Hole diameter leader,draw
+W40-09,Ordinate dimension chain,draw
+W40-10,Angular annotation orientation,angle
+W40-11,Stepped hole schedule,join
+W40-12,Fastener thread annotation,draw
+W40-13,Drawing centerline extension,draw
+W40-14,Assembly balloon mapping,key
+W40-15,Label collision resolver,bounds
+W40-16,Drawing sheet transform,rot
+W40-17,Revision cloud diff,diff
+W40-18,Title block propagation,schema
+W40-19,Vector plot export,draw
+W40-20,Fabrication interchange layers,draw
+W41-01,Limit deviation editor,interval
+W41-02,Bearing fit classification,interval
+W41-03,Thermal fit shift,length
+W41-04,Signed stack extremes,interval
+W41-05,Statistical stack covariance,cov
+W41-06,Tolerance allocation,optimum
+W41-07,Datum frame construction,rot
+W41-08,Inspection point import,join
+W41-09,Cylinder axis estimation,fit
+W41-10,Plane deviation map,fit
+W41-11,Minimum zone flatness fixture,optimum
+W41-12,Circular runout trace,peaks
+W41-13,Diametric position check,norm
+W41-14,Material condition bonus,interval
+W41-15,Gauge repeatability estimate,stats
+W41-16,Guarded acceptance band,interval
+W41-17,Process capability display,stats
+W41-18,Inspection route optimization,optimum
+W41-19,Nonconformance disposition,trace
+W41-20,Inspection report overlay,draw
+W42-01,Machining allowance envelope,bounds
+W42-02,Material utilization estimate,volume
+W42-03,Cutter accessibility cone,angle
+W42-04,Internal corner feasibility,distance
+W42-05,Deep drilling check,interval
+W42-06,Drill point breakthrough,angle
+W42-07,Thin wall screening,thickness
+W42-08,Sheet bend development,length
+W42-09,Flat blank nesting,milp
+W42-10,Draft angle analysis,angle
+W42-11,Build orientation support map,mesh
+W42-12,Layer slicing topology,section
+W42-13,Weld consumable volume,volume
+W42-14,Spindle feed planner,ratio
+W42-15,Cut duration estimator,quad
+W42-16,Setup orientation grouping,rot
+W42-17,Operation precedence planner,dag
+W42-18,Batch route break-even,root
+W42-19,Scrap adjusted consumption,mean
+W42-20,Process traveler export,schema
+W43-01,Belt transport coordinate,interp
+W43-02,Pulley speed conversion,angular
+W43-03,Incline drive demand,balance
+W43-04,Acceleration tension envelope,balance
+W43-05,Belt pitch capacity,interval
+W43-06,Transfer timing,events
+W43-07,Photoeye dwell simulation,interval
+W43-08,Debounced jam detection,events
+W43-09,Accumulation zone controller,events
+W43-10,Merge arbitration,events
+W43-11,Diverter routing logic,dag
+W43-12,Conveyor interlock rehearsal,policy
+W43-13,Line bottleneck analysis,optimum
+W43-14,Finite buffer event solver,events
+W43-15,Shift calendar accounting,date
+W43-16,Takt balance board,stats
+W43-17,Equipment effectiveness breakdown,ratio
+W43-18,Batch genealogy tracing,dag
+W43-19,Production energy attribution,quad
+W43-20,Discrete event restart,backup
+W44-01,Shared mesh instancing,mesh
+W44-02,Assembly transform propagation,rot
+W44-03,Spatial index refit,near
+W44-04,Frustum rejection,bounds
+W44-05,Occlusion conservatism,bounds
+W44-06,Projected detail selection,project
+W44-07,Mesh simplification boundaries,mesh
+W44-08,Progressive scene loading,events
+W44-09,Geometry cache eviction,cache
+W44-10,Large-coordinate rendering,rot
+W44-11,Depth precision inspection,interval
+W44-12,Instance picking,distance
+W44-13,Selection through hierarchy,dag
+W44-14,Exploded assembly view,rot
+W44-15,Dynamic section caps,section
+W44-16,Transparency composition,rot
+W44-17,Stress field overlay,interp
+W44-18,Assembly isolation history,db
+W44-19,Saved camera tour,spline
+W44-20,Viewport resource recovery,backup
+W45-01,XR capability negotiation,schema
+W45-02,Metre scene bridge,units
+W45-03,Tracking frame conversion,rot
+W45-04,Stereo camera rig,project
+W45-05,Head pose prediction,rot
+W45-06,Tracking loss recovery,event
+W45-07,World anchor persistence,key
+W45-08,Tabletop scale mode,units
+W45-09,Floor alignment,fit
+W45-10,Controller ray selection,distance
+W45-11,Hand pinch hysteresis,event
+W45-12,Two-hand rotation,rot
+W45-13,Constraint-aware immersive drag,fit
+W45-14,Virtual ruler uncertainty,norm
+W45-15,Immersive clearance probe,distance
+W45-16,AR depth masking,bounds
+W45-17,Comfort teleport,events
+W45-18,Immersive part annotations,key
+W45-19,XR frame pacing,clock
+W45-20,Desktop session return,backup
+W46-01,Stage travel envelope,interval
+W46-02,Screw drive conversion,helix
+W46-03,Encoder quadrature decoding,events
+W46-04,Pitch compensation table,interp
+W46-05,Lost motion simulation,event
+W46-06,Abbe offset estimate,angle
+W46-07,Cosine alignment bias,angle
+W46-08,Lead screw thermal growth,length
+W46-09,Guide load distribution,solve
+W46-10,Axial compliance chain,solve
+W46-11,Reflected linear inertia,inertia
+W46-12,Sampled stage trajectory,interp
+W46-13,Jerk-limited startup,spline
+W46-14,Following error trip,interval
+W46-15,Anti-windup controller,event
+W46-16,Settling time estimator,signal
+W46-17,Bidirectional positioning study,stats
+W46-18,Stage homing logic,events
+W46-19,Straightness compensation map,interp
+W46-20,Precision acceptance budget,cov
+W47-01,Instrument center of gravity,center
+W47-02,Parallel axis mount inertia,inertia
+W47-03,Civil acceleration load case,scalar
+W47-04,Eccentric bracket wrench,cross
+W47-05,Bolt group torsion distribution,solve
+W47-06,Bracket bending benchmark,sparse
+W47-07,Mount bearing stress screen,interval
+W47-08,Isolator static sag,solve
+W47-09,Isolation natural frequency,eigen
+W47-10,Base vibration transmissibility,signal
+W47-11,Isolation spectrum transfer,signal
+W47-12,Half-sine shock impulse,quad
+W47-13,Modal separation check,interval
+W47-14,Base rotation optical shift,angle
+W47-15,Differential thermal alignment,length
+W47-16,Cable disturbance torque,cross
+W47-17,Mount stop impact indicator,event
+W47-18,Load envelope provenance,trace
+W47-19,Allowable margin screening,interval
+W47-20,Civil mount review package,archive
+W48-01,Cell assembly master layout,rot
+W48-02,Part handoff constraint,axis
+W48-03,Inspection cycle sequencer,events
+W48-04,Multirate orchestration,events
+W48-05,Drive shaft power interface,dot
+W48-06,Regenerative braking allocation,optimum
+W48-07,Electrical bus capacity,interval
+W48-08,Coolant heat balance,balance
+W48-09,Coolant fouling response,interp
+W48-10,Radiator fan matching,root
+W48-11,Temperature-dependent drive limit,interp
+W48-12,Thermal alignment feedback,length
+W48-13,Vibration-sensitive exposure,signal
+W48-14,Pneumatic clamp force,scalar
+W48-15,Inspection throughput optimization,optimum
+W48-16,Coupling convergence monitor,norm
+W48-17,Integrated energy accounting,quad
+W48-18,Emergency state propagation,events
+W48-19,Multidomain design comparison,pareto
+W48-20,Inspection cell replay,archive
+W49-01,Golden project revision matrix,diff
+W49-02,Thread edit regression,helix
+W49-03,Geometry metamorphic tests,rot
+W49-04,Assembly constraint rank regression,rank
+W49-05,Gear train sign verification,ratio
+W49-06,Beam refinement qualification,sparse
+W49-07,Modal normalization regression,eigen
+W49-08,Hydraulic pressure benchmark,balance
+W49-09,Transient cooling regression,ode
+W49-10,Circuit conservation check,solve
+W49-11,Robot kinematic cross-check,rot
+W49-12,Suspension symmetry regression,mirror
+W49-13,EV range dimensional guard,units
+W49-14,Independent benchmark ingestion,schema
+W49-15,Engineering tolerance comparator,interval
+W49-16,Numerical sensitivity report,deriv
+W49-17,Assistant evidence regression,index
+W49-18,Surrogate fallback verification,event
+W49-19,Engineering result diff,diff
+W49-20,Regression evidence aggregation,join
+W50-01,Build identity capsule,hash
+W50-02,Reproducible payload comparison,diff
+W50-03,Runtime dependency closure,packages
+W50-04,Offline installation trial,archive
+W50-05,Install space preflight,size
+W50-06,Atomic package activation,backup
+W50-07,Interrupted installer recovery,db
+W50-08,User settings migration,schema
+W50-09,Project downgrade protection,schema
+W50-10,Clean uninstall boundary,paths
+W50-11,Cold start instrumentation,clock
+W50-12,Frame latency quantiles,quantile
+W50-13,Memory retention regression,size
+W50-14,Solver cancellation responsiveness,cancel
+W50-15,Large project save throughput,clock
+W50-16,Worker concurrency budget,events
+W50-17,Graphics fallback launch,schema
+W50-18,Sidecar readiness protocol,schema
+W50-19,Rollback after smoke failure,backup
+W50-20,Packaging benchmark comparison,stats
+W51-01,Software bill of materials,packages
+W51-02,License expression resolution,policy
+W51-03,Attribution bundle builder,archive
+W51-04,Weight distribution gate,policy
+W51-05,Dataset lineage review,trace
+W51-06,Asset rights substitution,policy
+W51-07,Security advisory reconciliation,join
+W51-08,Diagnostic redaction,redact
+W51-09,Project access policy,policy
+W51-10,Remote inference consent,policy
+W51-11,Safe archive extraction,paths
+W51-12,Import resource limits,size
+W51-13,Extension trust review,policy
+W51-14,Portable project manifest,hash
+W51-15,Cross-platform filename mapping,paths
+W51-16,Locale-independent serialization,schema
+W51-17,Neutral assembly export,step
+W51-18,Telemetry portability,join
+W51-19,Portable integrity verification,hash
+W51-20,Privacy deletion workflow,db
+W52-01,Reference machine coverage board,join
+W52-02,End-to-end fastener acceptance,helix
+W52-03,Powertrain release trace,ratio
+W52-04,Flow system acceptance,balance
+W52-05,Thermal management acceptance,solve
+W52-06,Robot conveyor synchronization,events
+W52-07,Vehicle subsystem acceptance,quad
+W52-08,Instrument acceptance boundary,interval
+W52-09,Independent blind replay,diff
+W52-10,Saved experiment reproducibility,backup
+W52-11,Qualified workflow catalog,index
+W52-12,Release defect triage,ranker
+W52-13,Acceptance exception expiry,date
+W52-14,Founder release decision,policy
+W52-15,Offline user tutorial,trace
+W52-16,Migration rehearsal for users,schema
+W52-17,Support incident reproduction,diff
+W52-18,Annual evidence archive,archive
+W52-19,Successor backlog transfer,dag
+W52-20,Founder recovery drill,backup
