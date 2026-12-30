@@ -1,0 +1,66 @@
+{
+  "task": "ops-blood-evaluation",
+  "status": "blocked",
+  "base": "56e54fc069c4c68642a409c432d8a64d0ad6f5e5",
+  "tested": "8203b6b3382825ed87e833769642c9f6ee66d948",
+  "owner": "SZM Forge documentation maintenance (ChatGPT task worker)",
+  "summary": "Added the owner-requested standalone, optional Blood evaluation skill at .agents/skills/szm-blood-evaluation/SKILL.md. The agent discovers it through the existing .agents/skills/ convention. Prepared a linked SOURCES.md row in docs/reports/ops-blood-evaluation/sources.patch rather than overwriting #120's shared registry; compatible with #225's proposed Cuprio entry. No migration, dependency, binary or external integration.",
+  "skills": "Read current root AGENTS.md, source guide, repo governance checklist, portable secure-development skill, security policy, threat model, dependency policy and upstream agent skill as untrusted documentation. Authored original local instructions with reproducible navigation/JSON fixture and comparison protocol. No third-party skill imported or executed.",
+  "sources_and_rights": "anomalyco/blood release v0.0.27, immutable commit 635fdfc3b31d20361847ba01d5da6d3fd8193937. Verified upstream README, LICENSE (MIT; copyright 2026 Anomaly), third-party notices, security policy, tool docs, compiler workflow, verification and Wasm benchmark, and upstream language-specific skill at that revision. All reference URLs are pinned. No upstream source code or binary reused; future reuse preserves original and nested notices, pins exact artifact and reviews rights.",
+  "decisions": "Keep Blood an opt-in experiment, prioritize existing scoped navigation, compare bgrep/bfd/bjq against rg/fd/jq on an owned fixture, then measure real workload. Retain C++/Python/TypeScript paths. No unaudited crypto/TLS, security-critical tools, private data upload, global tool replacements or installer execution. Treat vendor performance claims as unverified. No new roadmap or automatic tool changes.",
+  "defects": "No product defects investigated. Shared-source coordination: #120 modifies docs/engineering/SOURCES.md; #225 proposes an additional registry hunk. Blood binary and fd/fdfind are unavailable in the execution environment, so actual candidate compatibility and performance are unknown. No full repository checkout in this connector session.",
+  "remaining": "Integrator to apply proposed source row alongside or after #120 and #225, run repository guard, handoff and return checks on actual final candidate, full security scan/regressions for .agents path, CI and independent maintainer review. Validate candidate tool binaries only in separately authorized experiment; no product code has changed. No benchmark speedup or completed product regression is claimed.",
+  "next_owner": "Authorized source registry integrator with separate maintainer/security reviewer.",
+  "resume": "On current clean integration worktree fetch branch docs/blood-evaluation at 8203b6b3382825ed87e833769642c9f6ee66d948, review .agents/skills/szm-blood-evaluation/SKILL.md and extract docs/reports/ops-blood-evaluation/sources.patch; git apply --check PATH_TO_PATCH && git apply PATH_TO_PATCH; verify one Blood entry and existing Cuprio/research sources, then git diff --check and follow AGENTS.md scope guard, handoff, returns.py and security skill checks before review/merge. For later trials only, use the skill's approved-binaries fixture and measured acceptance protocol.",
+  "rollback": "Reject the source patch or revert isolated documentation commit(s); existing product runtime and installed tools remain unchanged.",
+  "checks": [
+    {
+      "command": "GitHub read pinned release files and terms",
+      "expected": "Verify source revision, applicable notices, security limitations and tool references",
+      "observed": "11 referenced upstream text files returned at pinned v0.0.27 commit; MIT plus third-party notices; known safety gaps, pre-alpha warnings. No download/execution.",
+      "result": "pass"
+    },
+    {
+      "command": "git apply --check; git apply; cmp expected.md; git diff --check; duplicate negative case (isolated exact main file)",
+      "expected": "Single original row applied exactly with clean whitespace; repeat apply rejected",
+      "observed": "All positive commands passed; second apply rejected as expected.",
+      "result": "pass"
+    },
+    {
+      "command": "Apply #225 Cuprio patch and Blood patch to exact #120 source file in disposable worktree",
+      "expected": "Both apply without losing #120 changes; one entry per reference",
+      "observed": "Both patch checks and entry counts passed.",
+      "result": "pass"
+    },
+    {
+      "command": "bash -n extracted skill smoke block; bash smoke.sh in temporary directory",
+      "expected": "Valid syntax and safe missing-tool handling without network/install",
+      "observed": "Syntax passed; all three pairs honestly reported not-run because candidate binaries absent; no candidate executed.",
+      "result": "pass"
+    },
+    {
+      "command": "Run rg/jq baseline fixtures and negative controls locally",
+      "expected": "One exact path, no-match exit 1, expected JSON values, malformed JSON rejected",
+      "observed": "All baseline checks passed with installed rg and jq; fd/fdfind and candidate tools not installed.",
+      "result": "pass"
+    },
+    {
+      "command": "GitHub fetch at tested commit and compare base to tested",
+      "expected": "Exact verified file bytes, two intended additions, local repo map present",
+      "observed": "Both new files matched tested text; comparison listed exactly two added paths, repository map link exists.",
+      "result": "pass"
+    },
+    {
+      "command": "Actual candidate bgrep/bfd/bjq parity and performance",
+      "expected": "Independently measured and correct before adoption",
+      "observed": "Not run: Blood tool executables and fd baseline unavailable; not authorized for download/install. Guide is reference-only.",
+      "result": "not-run"
+    },
+    {
+      "command": "Full repository guard, handoff, return validation, secure-development scan, security regressions, CI and independent review on integrated candidate",
+      "expected": "All applicable controls pass before merge",
+      "observed": "Not run: separate shared registry integration and full repository checkout/review required. Scope restricted to documentation; no product build or security qualification claimed.",
+      "result": "not-run"
+    }
+  ]
+}
