@@ -2,16 +2,16 @@
   "task": "ops-planning-2027",
   "status": "working",
   "base": "d460619d3b59452c34334a6e7846a3cb313b80fb",
-  "tested": "515eb55d69c5018819c797c7806af63b87e94e51",
+  "tested": "035f904e5fa260919278444a033b2bfbe1942309",
   "owner": "Codex planning coordinator",
-  "summary": "Added a worker and integrator checklist to OPERATIONS.md on #156. The command appends the checklist to previews. The frozen assignments, dispatcher, product and settings are unchanged. Annual execution stays disabled. Prior checkpoint follows. Updated the disabled live planning view to check the adopted receiving controls, original history, worker receipts and branch retirements. The root README links the guide and prerequisites. The annual library and historical observations are unchanged. Previous summary follows. Linked the annual guide and operating prerequisites from the root README on the existing planning PR. Incorporated main through 56e54fc0. The planning library and dated snapshots are unchanged. Earlier checkpoint follows. Continued PR #156 from 3d7129215. Preserved all 10,980 assignments and 38,586 dependencies without regenerating the collection. Tested the submitted #236 correction against the current blocked #216 checkpoint with and without #235. Added three-page history verification, recovery from interrupted verification, cost comparisons and external evidence checks. Ready for independent planning review. Annual production remains disabled.",
+  "summary": "Every one of the 10,980 annual briefs now names a reusable operation. Trusted issues, the operator and the offline adapter require a measured, file-backed result. The searchable results view separates proposed APIs, local trials and published reports. See docs/engineering/annual/RESULTS.md. No change to product code, frozen annual cards, branch settings or activation. Earlier checkpoint follows. Added a worker and integrator checklist to OPERATIONS.md on #156. The command appends the checklist to previews. The frozen assignments, dispatcher, product and settings are unchanged. Annual execution stays disabled. Prior checkpoint follows. Updated the disabled live planning view to check the adopted receiving controls, original history, worker receipts and branch retirements. The root README links the guide and prerequisites. The annual library and historical observations are unchanged. Previous summary follows. Linked the annual guide and operating prerequisites from the root README on the existing planning PR. Incorporated main through 56e54fc0. The planning library and dated snapshots are unchanged. Earlier checkpoint follows. Continued PR #156 from 3d7129215. Preserved all 10,980 assignments and 38,586 dependencies without regenerating the collection. Tested the submitted #236 correction against the current blocked #216 checkpoint with and without #235. Added three-page history verification, recovery from interrupted verification, cost comparisons and external evidence checks. Ready for independent planning review. Annual production remains disabled.",
   "skills": "Nine annual Forge guides and ten additional portable workflows were exercised offline by a fresh replacement. Independent recovery covered every linked brief, corruption and deterministic rebuild. See replacement/independent.md for the boundary of the synthetic checks.",
-  "sources_and_rights": "Rebuilt the current case, source and rights joins. 320 cases have a named specialist implementation, 130 more have an annual comparison only, and 590 have neither. A reference is a lead only. No new grants. Reviewed #157, #158, #160 and the #234 combined candidate at the pins in progress.json. The register covers 127 distinct GitHub repository URLs across overlapping discovery, annual file and specialist inventories, 20 dataset records and eight model leads. 3,067 action holds and three commercial incompatibilities. No code import, training or distribution rights granted. Six additional comparisons at #158 801bf36b8 remain advisory. See combined/SUPPLEMENT.md.",
-  "decisions": "Reuse authenticated immutable replays only after fresh branch, ownership, review, permission, CI and dependency checks. Preserve one active set, independent approval and all 48 historical handoffs. Gate activation on protected main, qualified 57B and a separate migration. No launch, dispatch, review decision, merge or ownership change here. Kept the recorded Dec 28 inventory offline. The new live path verifies the #247 control and 16 exact archive tags. After #216 it requires authenticated combined evidence. A direct subsequent #156 merge needs a separate verified review, checks, unchanged product and pinned planning controls.",
+  "sources_and_rights": "The 111 local examples use existing Python packages. See technology-trials.json for versions and observations. A runnable operation does not establish feature fit, change a specialist hold or grant redistribution rights. Rebuilt the current case, source and rights joins. 320 cases have a named specialist implementation, 130 more have an annual comparison only, and 590 have neither. A reference is a lead only. No new grants. Reviewed #157, #158, #160 and the #234 combined candidate at the pins in progress.json. The register covers 127 distinct GitHub repository URLs across overlapping discovery, annual file and specialist inventories, 20 dataset records and eight model leads. 3,067 action holds and three commercial incompatibilities. No code import, training or distribution rights granted. Six additional comparisons at #158 801bf36b8 remain advisory. See combined/SUPPLEMENT.md.",
+  "decisions": "The case map carries one starting choice through ten stages. Monthly checks and integrations have role-specific requirements. The original policy profile and annual card checks remain fixed. Pin 98b38faa adds the new planning files to receiving comparison. Independent replay is required on the submitted head. Reuse authenticated immutable replays only after fresh branch, ownership, review, permission, CI and dependency checks. Preserve one active set, independent approval and all 48 historical handoffs. Gate activation on protected main, qualified 57B and a separate migration. No launch, dispatch, review decision, merge or ownership change here. Kept the recorded Dec 28 inventory offline. The new live path verifies the #247 control and 16 exact archive tags. After #216 it requires authenticated combined evidence. A direct subsequent #156 merge needs a separate verified review, checks, unchanged product and pinned planning controls.",
   "defects": "The REA adapter default points to a machine-specific CLI. Explicit verified entry worked on an owned test build. See the checklist for portable use. Historical observations follow. The old dispatcher recognized the published 12B report where the receiver did not. Maintenance PR #236 is unadopted. The repaired #216 checkpoint c89d4d75d remains blocked. Preserve #191, #190 and #193. Require authentic worker receipts, C2 replay and independent review of the next combined revision. Direct #160 conflicts with main. Use the separate #234 comparison. Main was unprotected and the scan retained 19 warnings. Before repair, the live audit stopped at “Review changed pre-receiving main” on 56e54fc0. The historical profile predated #247, worker receipt recovery and branch retirements. Independent AI review called for an exact planning merge and security checks, owner identity and the worker C2 text, and a byte comparison of fixed runtime files. All three were addressed and rechecked.",
-  "remaining": "On Dec 30 #216 merged at cf8a1d22. The live read initially withheld advancement for receiving CI. Refresh before relying on the board. Review the checklist on the final head. Track the REA default separately from planning. Earlier checkpoint follows. Independent integration review and refreshed checks must cover the actual receiving main after #216. The post-receipt path is guarded and not observed live yet. An intervening product or policy change requires a new comparison. The captured operating snapshot predates the current receiving fixes. Use live main for actual sequencing. The README links await reviewed planning integration. 48 documented planning outcomes, 12 partial and three blocked. Use progress.json receiving_checkpoint and closure/README.md. Independent review, engineering results, device and supplier evidence, witnessed installation, owner administration, historical handoffs and accepted weekly output remain outstanding. Best forecast at the original service times and stated limits is 1,360 core completions per year. No production performance is certified.",
+  "remaining": "The live board on Dec 30 at cf8a1d22 verified #216 DONE and reached set 14 recovery, with no annual assignments issued. No independent acceptance of this planning change. Keep #156 open until independent review, receiving checks and owner authorization. Main protection and automatic deletion are off. Preserve worker branches until safe verified integration. Resolve the separate adapter default failure through scoped product maintenance. Annual execution requires the 57B bridge, 48 signed handoffs, protections and separate activation. Historical notes follow. On Dec 30 #216 merged at cf8a1d22. The live read initially withheld advancement for receiving CI. Refresh before relying on the board. Review the checklist on the final head. Track the REA default separately from planning. Earlier checkpoint follows. Independent integration review and refreshed checks must cover the actual receiving main after #216. The post-receipt path is guarded and not observed live yet. An intervening product or policy change requires a new comparison. The captured operating snapshot predates the current receiving fixes. Use live main for actual sequencing. The README links await reviewed planning integration. 48 documented planning outcomes, 12 partial and three blocked. Use progress.json receiving_checkpoint and closure/README.md. Independent review, engineering results, device and supplier evidence, witnessed installation, owner administration, historical handoffs and accepted weekly output remain outstanding. Best forecast at the original service times and stated limits is 1,360 core completions per year. No production performance is certified.",
   "next_owner": "Planning integrator and independent reviewer. Recheck the latest receiving revision, protections and CI before considering #156. Keep migration and issuance disabled.",
-  "resume": "From a fresh full checkout fetch origin/main, then run python3 -B scripts/plan.py --annual operate --live and python3 -B scripts/annual_transition.py --live. Keep the existing #156 and compare the live stage with main.",
+  "resume": "Fetch origin/main, run python3 -B scripts/plan.py --annual operate --live and python3 -B scripts/plan.py --annual results --html > ../results.html. Recheck current PRs, claims, protections, CI and the final reviewed head. Keep #156 and the same return. See docs/engineering/annual/RESULTS.md.",
   "rollback": "Stop admission. Preserve original branches, receipts, failed head and private journal. Recheck the verified lineage and approvals from a new trusted checkout per OPERATIONS.md. Keep annual dispatch disabled.",
   "checks": [
     {
@@ -379,6 +379,66 @@
       "expected": "Adapter tests should run without a developer-specific CLI installation.",
       "observed": "5 passed, 4 failed. Default CLI unavailable before missing-file and mocked subprocess checks. No product code changed in this planning checkpoint.",
       "result": "fail"
+    },
+    {
+      "command": "python3 -B scripts/plan.py --annual verify",
+      "expected": "Preserve all reviewed cards, check each generated reuse instruction",
+      "observed": "10,980 records and 532 gates. All 19,424,869 generated bytes unchanged.",
+      "result": "pass"
+    },
+    {
+      "command": "python3 -B scripts/plan.py --annual operate --stage <new-external-directory>",
+      "expected": "Keep staging offline and require a technology decision for every issued ID",
+      "observed": "532 disabled groups and 85,180 checks. All 10,980 IDs match the corresponding API and trusted reuse criterion. Verified every issue digest.",
+      "result": "pass"
+    },
+    {
+      "command": "python3 -B scripts/plan.py --annual results --with-probes --html",
+      "expected": "Separate control examples and published report evidence",
+      "observed": "111 of 111 operation checks passed. Forge plate volume changed from 36,000 to 72,000 cubic mm after reopening. Stale edit rejected. STEP read back 1,000 cubic mm within tolerance and rejected the 900 control. Zero published annual reports on cf8a1d22. See technology-trials.json.",
+      "result": "pass"
+    },
+    {
+      "command": "Open the generated HTML with Chromium at widths 1280 and 390",
+      "expected": "Verify exact ID search, role counts, holds, drill-down to related work and pagination",
+      "observed": "Passed both widths. 9,360 implementation rows, 1,088 reviews and 532 integrations. 78.002 located one row. 100 worker rows retain the ten case holds.",
+      "result": "pass"
+    },
+    {
+      "command": "python3 -B -m unittest scripts.test_annual scripts.test_annual_handoff scripts.test_annual_index scripts.test_annual_runtime scripts.test_annual_schedule scripts.test_annual_semantics scripts.test_annual_transition scripts.test_simulate_annual",
+      "expected": "Exercise plan, evidence, scope and admission refusal paths",
+      "observed": "104 passed before binding the scope pin. Verified the evidence helper from a separate disposable product checkout.",
+      "result": "pass"
+    },
+    {
+      "command": "python3 -B scripts/annual_transition.py && python3 -B -m unittest scripts.test_annual_transition scripts.test_annual_runtime",
+      "expected": "Retain the original card pin and compare the additional planning files",
+      "observed": "Transition preview and 40 tests passed after binding the planning scope. Includes a rejection for a changed technology map. Counts overlap the earlier suite.",
+      "result": "pass"
+    },
+    {
+      "command": "Run the isolated --combined --maintenance export and exercise.py procedure in OPERATIONS.md",
+      "expected": "Carry measured artifact checks through worker, B and receiving validation",
+      "observed": "Two disposable runs agreed on 163 checks per set, four engineering controls, refusal cases and recovery. See rehearsal-reuse.json. The partial clone warned about an unrelated missing telemetry object during export. The selected control files and trial ran. Hosted CI, coverage and approvals are synthetic.",
+      "result": "pass"
+    },
+    {
+      "command": "python3 -B scripts/plan.py --annual operate --live",
+      "expected": "Check the actual receiving stage without issuing annual work",
+      "observed": "At cf8a1d22 #216 DONE, current set 14 recovery, active claims empty, annual disabled. Main build succeeded. Installed package unverified. Main unprotected and automatic deletion disabled.",
+      "result": "pass"
+    },
+    {
+      "command": "python3 -B -m unittest scripts.test_repository_governance_check scripts.test_repo_guard scripts.test_finish scripts.test_returns scripts.test_claims",
+      "expected": "Protect the existing submission and branch workflow",
+      "observed": "95 tests passed. The security test suite passed 94 tests separately. Security scan found zero errors and 19 warnings in the sparse checkout.",
+      "result": "pass"
+    },
+    {
+      "command": "ReaAdapter(cli_entry=verified_path).inspect_artifact(owned_build)",
+      "expected": "Verify the documented explicit CLI route independently of the default",
+      "observed": "rea-agents 7.1.0 returned success and exit 0 for an owned local build. This is inventory only. The recorded product default failure remains open.",
+      "result": "pass"
     }
   ]
 }
