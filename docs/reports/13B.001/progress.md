@@ -1,4 +1,11 @@
 # 13B.001 integration progress
+## Recovery and material review of 538da86c · 2026-12-30
+
+The independent AI reviewer withheld approval. In the packaged Workshop, opening the example without confirmation replaced the stored reference-only document with two example bodies. Reload kept the replacement. No external project file was overwritten. Save was disabled for reference-only, family-only and populated part-contract-only documents. The browser control timed out on disabled Save. The Workshop now shares one content check for export, example confirmation and autosave. Intentional deletion can still persist an empty state.
+
+An explicit override marked non-inherited followed a change of recipe density from 7,870 to 7,999 kg/m³. Four initial assertions failed in each codec. The extended controls also change the parent after reopening. The first TypeScript test used the decode result wrapper instead of its document. After correcting that harness, all 17 TypeScript and 22 Python family checks passed. Both implementations require positive finite values and keep density absent when the override supplies none.
+
+See the [replay checklist](review-candidate.md) and [superseded return](evidence/return-538da86c.json). Older checkpoints below are historical.
 
 ## Review repair on 0694217b · 2026-12-29
 

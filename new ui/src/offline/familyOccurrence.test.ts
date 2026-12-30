@@ -17,6 +17,7 @@ import {
   validateFamilyDocument,
   type FamilyDocument,
 } from './familyOccurrence';
+import { decodeProjectFile, encodeProjectFile } from './projectPersistence';
 import familyFixture from '../../../tests/fixtures/013-family-occurrence.v1.json';
 import legacyProjectFixture from '../../../tests/fixtures/013-legacy-project.v1.json';
 
@@ -230,5 +231,41 @@ describe('familyOccurrence — historical project migration', () => {
     // The other, still-unresolved row is preserved.
     expect(adopted.occurrences.find(row => row.occurrenceId === 'legacy-boss')!.familyId).toBeNull();
     expect(resolveOccurrence(adopted, 'legacy-plate').effectiveParametersMm.length).toBe(120);
+  });
+});
+
+describe('material identity across project save and reopen', () => {
+  const original = validateFamilyDocument(fixture());
+  const id = original.occurrences.find(row => row.familyId === 'RECIPE-MOUNTING-PLATE')!.occurrenceId;
+
+  it.each([
+    [{ materialId: null }, { materialId: null }],
+    [{ materialId: 'unknown' }, { materialId: 'unknown' }],
+    [{ materialId: 'm1' }, { materialId: 'm1' }],
+    [{ materialId: 'al', densityKgM3: 2700 }, { materialId: 'al', densityKgM3: 2700 }],
+  ])('binds density to the selected material %j', (material, expected) => {
+    const families = setOccurrenceOverride(original, id, { material });
+    const raw = encodeProjectFile({
+      project: null, parts: [], members: [], bodyParts: [], bodyJoints: [], customMaterials: [], families,
+    });
+    const reopened = decodeProjectFile(raw).families!;
+    expect(resolveOccurrence(reopened, id).materialInherited).toBe(false);
+    expect(resolveOccurrence(reopened, id).effectiveMaterial).toEqual(expected);
+    const parent = reopened.families.find(row => row.familyId === 'RECIPE-MOUNTING-PLATE')!;
+    parent.material.densityKgM3 = 7999;
+    parent.material.revision += 1;
+    parent.definitionRevision += 1;
+    parent.contentKey = familyContentKey(parent);
+    const { document: edited } = decodeFamilyDocument(encodeFamilyDocument(reopened));
+    expect(resolveOccurrence(edited, id).effectiveMaterial).toEqual(expected);
+  });
+
+  it.each([0, -1])('rejects %d kg/m³ without changing the prior state', densityKgM3 => {
+    expect(() => setOccurrenceOverride(original, id, { material: { materialId: 'al', densityKgM3 } }))
+      .toThrow(/positive finite/);
+    const invalid = fixture();
+    invalid.families[1].material.densityKgM3 = densityKgM3;
+    expect(() => validateFamilyDocument(invalid)).toThrow(/positive finite/);
+    expect(resolveOccurrence(original, id).effectiveMaterial).toEqual({ materialId: 'm1', densityKgM3: 7870 });
   });
 });

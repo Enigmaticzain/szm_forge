@@ -75,6 +75,7 @@ const ModernApp: React.FC = () => {
     measureLimits,
     solveAssembly,
     gearboxStudy,
+    hasActiveDocument,
     exportProjectFile,
     openProjectFile,
     assetRefs, partContract, customMaterials, sketch,
@@ -160,9 +161,6 @@ const ModernApp: React.FC = () => {
       setProjectFileError(error instanceof Error ? error.message : 'Could not save project.');
     }
   };
-
-  const hasActiveDocument =
-    project !== null || members.length > 0 || bodyParts.length > 0 || gearboxStudy !== undefined;
 
   /**
    * Build the whole mixed-unit example first; only a complete, validated
@@ -930,7 +928,7 @@ const ModernApp: React.FC = () => {
                 <div className="flex flex-wrap gap-2">
                   <button
                     className="px-3 py-2 border border-forge-border rounded text-xs text-forge-text"
-                    disabled={readingProjectFile || (!project && !gearboxStudy && !members.length && !bodyParts.length)}
+                    disabled={readingProjectFile || !hasActiveDocument}
                     onClick={saveProject}
                   >Save project file</button>
                   <button

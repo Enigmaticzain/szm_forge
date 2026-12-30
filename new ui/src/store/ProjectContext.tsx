@@ -863,6 +863,7 @@ interface ProjectContextValue {
   updateOccurrenceTransform: (instanceId: string, placement: Placement) => void;
   /** True only when the result's shape/material revision key is still current. */
   isPartResultCurrent: (result: PartResult) => boolean;
+  hasActiveDocument: boolean;
   exportProjectFile: () => string;
   openProjectFile: (raw: string) => void;
   /** Persistent asset references and their stable placed occurrences. */
@@ -1377,21 +1378,22 @@ export const ProjectProvider: React.FC<{ children: React.ReactNode }> = ({ child
     setLastAction(`Synthesized new material: ${mat.name}`);
   }, []);
 
+  const hasActiveDocument =
+    project !== null || gearboxStudy !== undefined ||
+    members.length > 0 ||
+    bodyParts.length > 0 ||
+    bodyJoints.length > 0 ||
+    sketch !== null || familyDocument !== null || assetRefs !== null ||
+    // An empty contract (e.g. interpreted from an empty restored snapshot)
+    // is not content; persisting it would replace the recovery copy.
+    (partContract !== null &&
+      (partContract.definitions.length > 0 || partContract.occurrences.length > 0));
+
   // ── Auto-persist: debounced snapshot of the working project ──────────────
   // Only writes when there is something worth keeping, so an empty first
   // mount never clobbers a previously saved project.
   useEffect(() => {
-    const hasContent =
-      project !== null || gearboxStudy !== undefined ||
-      members.length > 0 ||
-      bodyParts.length > 0 ||
-      bodyJoints.length > 0 ||
-      sketch !== null || familyDocument !== null || assetRefs !== null ||
-      // An empty contract (e.g. interpreted from an empty restored snapshot)
-      // is not content; persisting it would replace the recovery copy.
-      (partContract !== null &&
-        (partContract.definitions.length > 0 || partContract.occurrences.length > 0));
-    if (!hasContent && !intentionalEmpty.current) return undefined;
+    if (!hasActiveDocument && !intentionalEmpty.current) return undefined;
 
     if (persistTimer.current) clearTimeout(persistTimer.current);
     persistTimer.current = setTimeout(() => {
@@ -1426,7 +1428,7 @@ export const ProjectProvider: React.FC<{ children: React.ReactNode }> = ({ child
     return () => {
       if (persistTimer.current) clearTimeout(persistTimer.current);
     };
-  }, [project, members, bodyParts, bodyJoints, customMaterials, gearboxStudy, partContract, familyDocument, assetRefs, sketch]);
+  }, [hasActiveDocument, project, members, bodyParts, bodyJoints, customMaterials, gearboxStudy, partContract, familyDocument, assetRefs, sketch]);
 
   const clearSavedProject = useCallback(() => {
     if (persistTimer.current) clearTimeout(persistTimer.current);
@@ -1934,6 +1936,7 @@ export const ProjectProvider: React.FC<{ children: React.ReactNode }> = ({ child
   return (
     <ProjectContext.Provider
       value={{
+        hasActiveDocument,
         project,
         parts,
         bodyParts,

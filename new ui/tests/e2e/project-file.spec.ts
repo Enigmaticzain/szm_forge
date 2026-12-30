@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { readFile } from 'node:fs/promises';
+import { createAssetRefsProject, decodeAssetRecord } from '../../src/offline/assetRefs';
 
 async function enterGeometry(page: Page) {
   await page.goto('/');
@@ -14,6 +15,7 @@ async function openFile(page: Page, name: string, buffer: Buffer) {
 
 async function saveFile(page: Page) {
   await page.getByRole('button', { name: 'IMPORT / ADD' }).click();
+  await expect(page.getByRole('button', { name: 'Save project file' })).toBeEnabled();
   const downloading = page.waitForEvent('download');
   await page.getByRole('button', { name: 'Save project file' }).click();
   const download = await downloading;
@@ -315,4 +317,50 @@ test('an interrupted autosave keeps the previous complete project in a fresh con
   } finally {
     await recovered.close();
   }
+});
+
+for (const section of ['assetRefs', 'families', 'partContract'] as const) {
+  test(`${section} alone supports file export and protects recovery from example replacement`, async ({ page }) => {
+    const fixture = async (path: string) => JSON.parse(await readFile(path, 'utf8'));
+    let content;
+    if (section === 'assetRefs') {
+      const record = decodeAssetRecord(await fixture('../docs/reports/13.003/owned_fixture.json'));
+      content = createAssetRefsProject([{ id: record.package_id, record }],
+        [{ solveId: 'process-solve', assetId: record.package_id }]);
+    } else {
+      content = await fixture(section === 'families'
+        ? '../tests/fixtures/013-family-occurrence.v1.json' : '../tests/fixtures/005-part-contract.v1.json');
+    }
+    const raw = Buffer.from(JSON.stringify({
+      version: 1, savedAt: 123, project: null, parts: [], members: [], bodyParts: [],
+      bodyJoints: [], customMaterials: [], [section]: content,
+    }));
+    await page.goto('/');
+    await openFile(page, 'one-section.szm-project.json', raw);
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    const recovery = () => page.evaluate(() => localStorage.getItem('szm_forge_project_v1'));
+    await expect.poll(async () => Boolean(JSON.parse(await recovery() ?? '{}')[section])).toBe(true);
+    // Wait for autosave to normalize the initially empty materials to the defaults.
+    await expect.poll(async () => JSON.parse((await recovery())!).customMaterials.length).toBeGreaterThan(0);
+    const before = await recovery();
+    const saved = JSON.parse((await saveFile(page)).toString());
+    expect(saved[section]).toEqual(JSON.parse(before!)[section]);
+    expect(saved.bodyParts).toEqual([]);
+    await page.getByRole('button', { name: 'IMPORT / ADD' }).click();
+    await page.getByRole('button', { name: 'Open example project' }).click();
+    const confirm = page.getByLabel('Open example confirmation');
+    await expect(confirm).toBeVisible();
+    await confirm.getByRole('button', { name: 'Cancel' }).click();
+    await expect(confirm).toHaveCount(0);
+    expect(await recovery()).toBe(before);
+  });
+}
+
+test('an empty Workshop has nothing to export or overwrite', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: 'IMPORT / ADD' }).click();
+  await expect(page.getByRole('button', { name: 'Save project file' })).toBeDisabled();
+  await page.getByRole('button', { name: 'Open example project' }).click();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await expect(page.getByLabel('Open example confirmation')).toHaveCount(0);
 });

@@ -376,8 +376,8 @@ function validateOverrides(value: unknown, field: string): OccurrenceOverrides {
     }
     const material: NonNullable<OccurrenceOverrides['material']> = { materialId: materialId as string | null };
     if (value.material.densityKgM3 !== undefined) {
-      if (!isFiniteNumber(value.material.densityKgM3)) {
-        fail(`${field}.material.densityKgM3 must be a finite number.`);
+      if (!isFiniteNumber(value.material.densityKgM3) || value.material.densityKgM3 <= 0) {
+        fail(`${field}.material.densityKgM3 must be a positive finite number.`);
       }
       material.densityKgM3 = value.material.densityKgM3;
     }
@@ -428,8 +428,8 @@ function validateFamily(value: unknown, index: number): FamilyDefinition {
         revision: requireRevision(value.material.revision, `${field}.material.revision`),
       };
       if (value.material.densityKgM3 !== undefined) {
-        if (!isFiniteNumber(value.material.densityKgM3)) {
-          fail(`${field}.material.densityKgM3 must be a finite number.`);
+        if (!isFiniteNumber(value.material.densityKgM3) || value.material.densityKgM3 <= 0) {
+          fail(`${field}.material.densityKgM3 must be a positive finite number.`);
         }
         material.densityKgM3 = value.material.densityKgM3;
       }
@@ -653,9 +653,7 @@ export function resolveOccurrence(
       materialId: occurrence.overrides.material.materialId,
       ...(occurrence.overrides.material.densityKgM3 !== undefined
         ? { densityKgM3: occurrence.overrides.material.densityKgM3 }
-        : (family?.material.densityKgM3 !== undefined
-          ? { densityKgM3: family.material.densityKgM3 }
-          : {})),
+        : {}),
     }
     : (family?.material
       ? {

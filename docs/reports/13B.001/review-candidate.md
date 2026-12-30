@@ -2,6 +2,14 @@
 
 The [independent review](https://github.com/Enigmaticzain/szm_forge/pull/216#issuecomment-8117475346) remains the decision on the earlier submission. It does not apply to the repaired submission. Obtain a fresh independent replay on the exact submitted head.
 
+## Replay after independent review of 538da86c
+
+The [prior submission](evidence/return-538da86c.json) passed C2 but failed combined review. Check the latest submitted revision independently. Run the procedures below on that SHA. Keep old measurements with their original revisions.
+
+1. Run the Workshop project-file browser tests with Chromium and no retries. Open each single-section document, export it with the visible Save button, inspect the exported section, choose the example and cancel. The stored recovery bytes must be unchanged. Reload and check the stored project. An empty Workshop still disables Save and opens the example without a confirmation.
+2. Run the Python and TypeScript family suites. An explicit material override replaces the whole selection, including an override with no density. After saving and reopening, update the parent from 7,870 to 7,999 kg/m³. Check missing density stays absent for a cleared, different or explicitly selected ID. An explicit 2,700 kg/m³ stays fixed. Refuse zero or negative values on definitions and overrides without changing the previous document.
+3. Recheck earlier findings including first inspection, sibling redo, staged transfer, C2 and current-main worker verification. Verify #190 and #193 remain ancestors and the published #191 evidence is byte-identical. Record the tested commit and the report-only submitted head separately.
+
 ## Current replay after receiving adoption
 
 Use the latest head of this PR. The reviewed maintenance merges are #236, #235 and #247. The [previous return](evidence/return-3c6b6ba2.json) preserves the earlier failed and unrun observations verbatim. The earlier hashes and measurements below describe those checkpoints. Keep the original worker submissions and both ledger receipts intact.
