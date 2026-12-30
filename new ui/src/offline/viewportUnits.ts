@@ -515,3 +515,34 @@ export function synchronizeAssetPoses(refs: AssetRefsProject | null, rows: reado
   });
   return changed ? { ...refs, assets } : refs;
 }
+
+export function prepareSnapPreview(ghost: THREE.Mesh, mesh: THREE.Mesh) {
+  ghost.geometry = mesh.geometry;
+  ghost.scale.copy(mesh.scale);
+  ghost.quaternion.copy(mesh.quaternion);
+  ghost.visible = false;
+}
+
+export function updateHeatmapBounds(mesh: THREE.Mesh) {
+  if (!(mesh.material instanceof THREE.ShaderMaterial)) return;
+  // The shader samples world Y. Transform the actual vertices, since a
+  // rotated local bounding box can overstate the height of a sparse mesh.
+  const bounds = new THREE.Box3().setFromObject(mesh, true);
+  if (bounds.isEmpty()) return;
+  mesh.material.uniforms.uBboxMin.value = bounds.min.y;
+  mesh.material.uniforms.uBboxMax.value = bounds.max.y;
+}
+
+export function applyJointMotion(mesh: THREE.Object3D, part: SceneObject, pivotMm: Vec3,
+  kind: 'motor' | 'hinge', elapsed: number) {
+  const rest = toDisplayVec(part.position, resolveLengthUnit(part).unit);
+  const center = toDisplayVec(pivotMm, 'mm');
+  const pivot = new THREE.Vector3(center.x, center.y, center.z);
+  const axis = kind === 'motor' ? new THREE.Vector3(0, 1, 0) : new THREE.Vector3(0, 0, 1);
+  const angle = kind === 'motor' ? elapsed * 2 : Math.sin(elapsed * 3) * 0.5;
+  // Orbit and orientation use the same world-space delta. Rebuild from
+  // the authored pose each frame so pausing or replaying cannot add drift.
+  const delta = new THREE.Quaternion().setFromAxisAngle(axis, angle);
+  mesh.position.set(rest.x, rest.y, rest.z).sub(pivot).applyQuaternion(delta).add(pivot);
+  mesh.quaternion.copy(sceneOrientation(part.rotation)).premultiply(delta);
+}

@@ -1,4 +1,3 @@
-import { sceneOrientation } from '../offline/viewportUnits';
 /**
  * True 3D viewport using Three.js (aligned with codes/three.js-dev + backend scene.json).
  */
@@ -10,6 +9,8 @@ import { membersToViewportBoxes } from '../workshop/structuralAssembly';
 import { SceneObject, createBendedGeometry } from './BodyDesign/InteractivePartEditor';
 import {
   buildDisplayGeometry,
+  sceneOrientation,
+  updateHeatmapBounds,
   resolveLengthUnit,
   toDisplayVec,
   toDisplayPart,
@@ -181,8 +182,8 @@ export const ViewportThree: React.FC<Props> = ({
     mode: ViewportRenderMode,
     color: number | string,
     ratio: number,
-    bMin: number,
-    bMax: number
+    bMin = -0.1,
+    bMax = 0.1
   ): THREE.Material => {
     if (mode === 'wireframe') {
       return new THREE.MeshBasicMaterial({ color, wireframe: true });
@@ -329,20 +330,11 @@ export const ViewportThree: React.FC<Props> = ({
             const display = toDisplayPart(obj);
 
             const color = stressRatioToHex(partRatio);
-            geo.computeBoundingBox();
-            const bbox = geo.boundingBox;
-            let mat = getMaterialForRenderMode(
-              renderMode,
-              color,
-              partRatio,
-              (bbox?.min.y ?? -0.1) + display.position.y,
-              (bbox?.max.y ?? 0.1) + display.position.y
-            );
-
+            const mat = getMaterialForRenderMode(renderMode, color, partRatio);
             const mesh = new THREE.Mesh(geo, mat);
             mesh.position.set(display.position.x, display.position.y, display.position.z);
             mesh.quaternion.copy(sceneOrientation(obj.rotation));
-            mesh.scale.set(1, 1, 1);
+            updateHeatmapBounds(mesh);
 
             scene.add(mesh);
             meshesRef.current.push(mesh);

@@ -158,7 +158,7 @@ it('discards inherited evidence immediately and resets a draft across material a
   } finally { localStorage.clear(); }
 });
 
-function renderPlacedEditor(parts: SceneObject[]) {
+function renderPlacedEditor(parts: SceneObject[], partContract?: ReturnType<typeof contractFromSceneShapes>) {
   const receiptId = 'd'.repeat(32);
   const record = decodeAssetRecord(fixture);
   record.occurrences = parts.map(({ id }) => ({
@@ -166,7 +166,7 @@ function renderPlacedEditor(parts: SceneObject[]) {
     translation_m: [0, 0, 0], rotation_xyzw: [0, 0, 0, 1], scale: [1, 1, 1],
   }));
   const assetRefs = createAssetRefsProject([{ id: record.package_id, record, receiptId }]);
-  const file = encodeProjectFile({ bodyParts: parts, assetRefs, project: null,
+  const file = encodeProjectFile({ bodyParts: parts, assetRefs, partContract, project: null,
     members: [], bodyJoints: [], parts: [], customMaterials: [] });
   localStorage.setItem('szm_forge_project_v1', file);
   const fetcher = vi.fn<typeof fetch>(() => new Promise(() => {}));
@@ -210,9 +210,10 @@ it('preserves a sibling density edit across duplicate, undo and redo', () => {
     expect(saved().bodyParts).toHaveLength(2);
     fireEvent.click(screen.getByRole('button', { name: 'Pick Cube B' }));
     const form = screen.getByLabelText('Density').closest('form')!;
-    const fields = { density: '7999', source: 'test', revision: 'r1', temperature: '20', min: '10', max: '35' };
+    const fields = { Density: '7999', Source: 'test', 'Source revision': 'r1',
+      'Temperature °C': '20', 'Minimum °C': '10', 'Maximum °C': '35' };
     for (const [name, value] of Object.entries(fields)) {
-      fireEvent.change(form.querySelector('input[name="' + name + '"]')!, { target: { value } });
+      fireEvent.change(within(form).getByLabelText(name), { target: { value } });
     }
     fireEvent.submit(form);
     const edited = sibling();
@@ -255,3 +256,38 @@ it('keeps unequal volumes separate and shows effective assignments in the materi
     expect(project.inspect({ occurrenceId: 'body:B' })!.local.massKg).toBeNull();
   } finally { localStorage.clear(); }
 });
+
+it.each(['override', 'cleared', 'definition'] as const)(
+  'duplicates the effective %s selection through undo and redo', mode => {
+    const parts = [cube() as SceneObject];
+    const contract = contractFromSceneShapes(parts);
+    const material = {
+      materialId: steel.id, temperatureC: 20, densityOverride: {
+        unit: 'kg/m³' as const, value: 7999, source: 'Test alloy', sourceRevision: 'r1',
+        temperatureRangeC: [0, 100] as [number, number], registerRevision: null, evidence: 'synthetic-estimate' as const,
+      },
+    };
+    const expected = mode === 'cleared' ? null : material;
+    if (mode === 'definition') contract.definitions[0].material.selection = material;
+    else contract.occurrences[0].materialOverride = expected;
+    try {
+      const saved = renderPlacedEditor(parts, contract);
+      const source = saved().partContract.occurrences[0];
+      fireEvent.click(screen.getByRole('button', { name: 'Pick Cube A' }));
+      fireEvent.click(screen.getByText('DUPLICATE SHAPE'));
+      const verifyCopy = () => {
+        const snapshot = saved();
+        const [original, copy] = snapshot.partContract.occurrences;
+        expect(original).toEqual(source);
+        expect(copy.materialOverride).toEqual(expected);
+        expect(copy.instanceId).toBe('occ-' + snapshot.bodyParts[1].id);
+        expect(snapshot.assetRefs.assets[0].occurrences[1].id).toBe(snapshot.bodyParts[1].id);
+      };
+      verifyCopy();
+      fireEvent.click(screen.getByTitle('Undo'));
+      expect(saved().partContract.occurrences).toEqual([source]);
+      fireEvent.click(screen.getByTitle('Redo'));
+      verifyCopy();
+    } finally { localStorage.clear(); }
+  },
+);

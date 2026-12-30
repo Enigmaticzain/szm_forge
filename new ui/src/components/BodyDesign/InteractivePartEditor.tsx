@@ -1,4 +1,3 @@
-import { sceneOrientation } from '../../offline/viewportUnits';
 import React, { useCallback, useEffect, useRef } from 'react';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
@@ -7,6 +6,8 @@ import { Evaluator, Brush, SUBTRACTION, ADDITION, INTERSECTION } from 'three-bvh
 import { ViewportGuard } from '../viewport/ViewportGuard';
 import {
   buildDisplayGeometry,
+  sceneOrientation,
+  prepareSnapPreview,
   mixedUnitBooleanGate,
   resolveLengthUnit,
   toAuthoredGeometry,
@@ -620,10 +621,7 @@ export const InteractivePartEditor: React.FC<Props> = ({
       const ghost = ghostMeshRef.current;
       
       if (isDragging && mesh && ghost) {
-        // Drag started
-        ghost.geometry = mesh.geometry;
-        ghost.scale.copy(mesh.scale);
-        ghost.visible = false;
+        prepareSnapPreview(ghost, mesh);
       } else if (!isDragging && mesh && ghost && ghost.visible) {
         // Drag ended, snap if ghost is visible
         mesh.position.copy(ghost.position);

@@ -341,6 +341,11 @@ export const ComponentDesignView: React.FC<Props> = ({ parts: objects, setParts:
       });
     }
     handleSetObjects(prev => [...prev, newObj]);
+    // A duplicate has its own definition. Keep the selected evidence (even
+    // an explicit clear) without attaching a historical result to the copy.
+    if (project && materialSelection !== undefined) {
+      project.setOccurrenceMaterialOverride('occ-' + id, materialSelection);
+    }
     setSelectedId(id);
     setBooleanToolMode(false);
     setDeformSelectionMode('object');
