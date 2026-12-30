@@ -1,4 +1,11 @@
 # 13B.001 integration progress
+
+## Material-only recovery · 2026-12-30
+
+An independent AI reviewer found a fourth single-section case at `9b545ecc`. On that revision I opened a v1 file containing just a custom alloy (5,900 kg/m³), reloaded and chose Open example. Chromium showed Save disabled. The recovery copy went from one custom alloy to no materials and two example bodies without prompting. The file on disk stayed intact. A separate new-material edit vanished after 500 ms and remount, and changing just a default density left Save disabled. Both new Vitest cases failed before the fix (24 passed).
+
+The shared content check now compares the material rows with the Workshop defaults by value. An untouched mount and a decoded copy of the defaults stay empty. A new material or a change to an existing ID activates autosave, Save and the replacement prompt. Repeating the same probe showed Save enabled, the confirmation visible, the alloy still present and zero bodies. All 26 persistence tests passed. The preceding return is preserved on the [draft checkpoint](https://github.com/Enigmaticzain/szm_forge/blob/9b545eccaf2286acd080bb583d9e8f5877098c94/docs/reports/13B.001/return.json). Repeat the combined checks and independent review on the new revision.
+
 ## Recovery and material review of 538da86c · 2026-12-30
 
 The independent AI reviewer withheld approval. In the packaged Workshop, opening the example without confirmation replaced the stored reference-only document with two example bodies. Reload kept the replacement. No external project file was overwritten. Save was disabled for reference-only, family-only and populated part-contract-only documents. The browser control timed out on disabled Save. The Workshop now shares one content check for export, example confirmation and autosave. Intentional deletion can still persist an empty state.

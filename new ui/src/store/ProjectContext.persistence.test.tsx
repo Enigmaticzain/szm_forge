@@ -697,3 +697,36 @@ it('reconciles changed legacy geometry and cleared material before inspection, i
   expect(decodeProjectFile(restored.result.current.exportProjectFile()).partContract!
     .definitions[0].material.revision).toBe(2);
 });
+
+it('autosaves a new material with no scene and restores it as an active project', () => {
+  vi.useFakeTimers();
+  try {
+    const { result, unmount } = renderHook(useProject, { wrapper: ProjectProvider });
+    const tick = () => act(() => { vi.advanceTimersByTime(500); });
+    tick();
+    expect(localStorage.getItem('szm_forge_project_v1')).toBeNull();
+    act(() => result.current.addMaterial({
+      name: 'Test alloy', density: 5900, yieldStrength: 32, category: 'alloy',
+      color: '#444444', restitution: 0.5,
+    }));
+    tick();
+    const authored = result.current.customMaterials;
+    expect(authored.at(-1)?.density).toBe(5900);
+    unmount();
+    const reopened = renderHook(useProject, { wrapper: ProjectProvider });
+    expect(reopened.result.current.customMaterials).toEqual(authored);
+    expect(reopened.result.current.hasActiveDocument).toBe(true);
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
+it('distinguishes a changed density from an empty file containing the default catalogue', () => {
+  const { result } = renderHook(useProject, { wrapper: ProjectProvider });
+  const empty = JSON.parse(result.current.exportProjectFile());
+  act(() => result.current.openProjectFile(JSON.stringify(empty)));
+  expect(result.current.hasActiveDocument).toBe(false);
+  empty.customMaterials[0].density += 1;
+  act(() => result.current.openProjectFile(JSON.stringify(empty)));
+  expect(result.current.hasActiveDocument).toBe(true);
+});

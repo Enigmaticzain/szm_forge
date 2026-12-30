@@ -2,6 +2,10 @@
 
 The [independent review](https://github.com/Enigmaticzain/szm_forge/pull/216#issuecomment-8117475346) remains the decision on the earlier submission. It does not apply to the repaired submission. Obtain a fresh independent replay on the exact submitted head.
 
+## Catalogue-only recovery
+
+At `9b545ecc`, a catalogue alone could be lost. Add a custom alloy in an otherwise empty project and wait for autosave. Reopen, save to file, open the example and cancel the prompt. Reload again. Verify the custom material is present, that no example bodies were added, and that a density-only edit under an existing ID also activates Save. The untouched defaults must leave recovery alone. Use `ProjectContext.persistence.test.tsx` and the material catalogue case in `project-file.spec.ts`. Repeat the cases below as well. The tested and submitted revisions are separate.
+
 ## Replay after independent review of 538da86c
 
 The [prior submission](evidence/return-538da86c.json) passed C2 but failed combined review. Check the latest submitted revision independently. Run the procedures below on that SHA. Keep old measurements with their original revisions.
@@ -18,7 +22,7 @@ The [second independent review](https://github.com/Enigmaticzain/szm_forge/pull/
 
 ## Independent checks for the data integrity repair
 
-The audited head was `0694217bbef534ad255565e99a968381119d3de2`. Its [return](evidence/return-0694217b.json) preserves earlier results and limitations. The current implementation and its tests end at `0c7e77e8a5bdea3b06a38737d535f88fbd1e072f`. Read the current `tested` and submitted SHA separately. The integration lead owns these repairs. This checklist supplies reproduction instructions for a different reviewer on the submitted head.
+The audited head was `0694217bbef534ad255565e99a968381119d3de2`. Its [return](evidence/return-0694217b.json) preserves earlier results and limitations. The sibling redo and legacy inspection repairs are at `0c7e77e8a5bdea3b06a38737d535f88fbd1e072f`. Read the current `tested` and submitted SHA separately. The integration lead owns these repairs. This checklist supplies reproduction instructions for a different reviewer on the submitted head.
 
 ### Findings on the audited candidate
 

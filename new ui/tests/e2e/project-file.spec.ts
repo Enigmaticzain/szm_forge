@@ -364,3 +364,25 @@ test('an empty Workshop has nothing to export or overwrite', async ({ page }) =>
   await expect(page.getByRole('dialog')).toHaveCount(0);
   await expect(page.getByLabel('Open example confirmation')).toHaveCount(0);
 });
+
+test('a material catalogue alone survives reload, export and cancelling the example', async ({ page }) => {
+  const customMaterials = [{
+    id: 'special-alloy', name: 'Test alloy', density: 5900, yieldStrength: 32,
+    category: 'alloy', color: '#444444', restitution: 0.5,
+  }];
+  const raw = Buffer.from(JSON.stringify({ version: 1, savedAt: 123, customMaterials }));
+  const stored = () => page.evaluate(() => JSON.parse(localStorage.getItem('szm_forge_project_v1') ?? '{}'));
+  await page.goto('/');
+  await openFile(page, 'catalogue.szm-project.json', raw);
+  await expect.poll(stored).toMatchObject({ customMaterials });
+  await page.reload();
+  expect(JSON.parse((await saveFile(page)).toString()).customMaterials).toEqual(customMaterials);
+  await page.getByRole('button', { name: 'IMPORT / ADD' }).click();
+  await page.getByRole('button', { name: 'Open example project' }).click();
+  const confirm = page.getByLabel('Open example confirmation');
+  await expect(confirm).toBeVisible();
+  await confirm.getByRole('button', { name: 'Cancel' }).click();
+  await expect(confirm).toHaveCount(0);
+  await page.reload();
+  expect(await stored()).toMatchObject({ customMaterials, bodyParts: [], project: null });
+});

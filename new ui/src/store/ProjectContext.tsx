@@ -807,6 +807,17 @@ export const DEFAULT_MATERIALS: CustomMaterial[] = [
   { id: 'm6', name: 'ABS Plastic', density: 1040, yieldStrength: 40, restitution: 0.6, color: '#dddddd', category: 'plastic' }
 ];
 
+// A reopened empty project can contain a copy of the defaults. Compare the
+// actual fields so edits under an existing material ID still count as work.
+function hasCustomCatalogue(materials: CustomMaterial[]): boolean {
+  if (materials === DEFAULT_MATERIALS) return false;
+  return materials.length !== DEFAULT_MATERIALS.length || materials.some((row, index) => {
+    const original = DEFAULT_MATERIALS[index];
+    const keys = Object.keys(original) as (keyof CustomMaterial)[];
+    return Object.keys(row).length !== keys.length || keys.some(key => row[key] !== original[key]);
+  });
+}
+
 function getProjectPresetMembers(type: FurnitureType, materialId: string): StructuralMember[] | null {
   if (type === 'motor') return null;
   return getPresetMembers(type, materialId);
@@ -1384,6 +1395,7 @@ export const ProjectProvider: React.FC<{ children: React.ReactNode }> = ({ child
     bodyParts.length > 0 ||
     bodyJoints.length > 0 ||
     sketch !== null || familyDocument !== null || assetRefs !== null ||
+    hasCustomCatalogue(customMaterials) ||
     // An empty contract (e.g. interpreted from an empty restored snapshot)
     // is not content; persisting it would replace the recovery copy.
     (partContract !== null &&
