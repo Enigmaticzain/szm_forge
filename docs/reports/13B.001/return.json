@@ -1,125 +1,120 @@
 {
   "task": "13B.001",
-  "status": "ready",
+  "status": "working",
   "base": "0ce7052bbedc9631c40f22b3e83373360ef70af0",
-  "tested": "f764d96bc6cc66f6da4bfc5e90b62cb49b7dd888",
+  "tested": "e878530081e0a1d3571eccf2a294111a58a13586",
   "owner": "Codex Integration",
-  "summary": "Handled the fourteen original discussions and two follow-up review defects. The project codec reconciles changed legacy definitions before first use. Undo and redo restore only deleted bindings. See review-candidate.md and progress.md. Receipt, material, catalogue, browser policy, pose and synthetic study proof on the same product.",
+  "summary": "Repaired Workshop export and recovery for documents containing only references, families or a populated part contract. Keep explicit material overrides independent of recipe density. See progress.md for earlier repairs.",
   "skills": "Applied szm-feature-reconstruction, resource-sharing, explore, debug, refactor-safely and review-changes. Traced registered routes and UI callers using repository search, reproduced on the audited product and checked both CAD modes with isolated stores. The code graph tool was unavailable.",
   "sources_and_rights": "See review-candidate.md for primary documentation and licenses, plus the original worker source inventories. Only owned or synthetic bytes and densities. No new external assets or packages. Existing OCCT and CadQuery notices retained. Test densities and synthetic bindings are not qualification.",
   "decisions": "Preserved issued base and worker commits, published #191 evidence and the two authenticated receipts. Applied receiving controls on 56e54fc0. Keep protected evidence byte-identical. Require original inputs, digest and revision proof. Preserve occurrence overrides and truthful missing mass. Use one validated recovery write. Keep #234 separate. No provider, architecture, qualification, migration, release or annual activation. Retested Workshop, both study replays, packaged surfaces and live transfer after the follow-up review. No changes to CAD, native, dashboard, Python or external dependency inputs in that follow-up.",
-  "defects": "See the archived return, progress.md, evidence/plate-retest.json and evidence/receiver-retest.json. All fourteen original fixture failures are resolved. The old control rejected 13.001 and 13.003 after authenticating the receipts. #236 and #235 are adopted and verified. On 5d89ad1 the second review's four invalid project cases each read three blobs and returned success. After repair these reject before any read. The first local backend run lacked both tracked dist entry points and returned 404. Restoring those files made all 13 tests pass. Earlier sparse runs also lacked two 12.005 fixtures. Both have been restored and tested. Draft b24b9152 preserves the combined failure. Nine Workshop cases reached the 5000 ms timeout under concurrent load. On the identical product, running the unmodified suite separately passed in 152.81 seconds. No timeout or assertion was relaxed. On 0694217b missing inputs, digest or both and changed revisions returned valid. Rejected requests still read receipts. Repeated SDF references blocked insertion. Unlisted browser origins received wildcard permission. See review-candidate.md for individual findings and progress.md for the failed first attempts. X stayed 0 m after moving 100 mm. Late insertion and aborted previews succeeded. Deletion resurrected references and presets left orphan rows. An old 7999 kg/m³ selection survived a recipe change. A first repair counted revision 2 instead of 1. Preserve lazy initialization for unbound projects. The empty ladder write raced its build snapshot. Poll the authored members. Local Playwright specs overriding launchOptions require SZM_CHROMIUM_PATH. Hosted run 52556293403 on the earlier 4f54ecba checkpoint timed out waiting for 36,000 mm³ on loopback port 18300. The app now allows the configured packaged loopback port in its local default. Custom allowlists remain explicit. Local production smoke passed on that port. The integration checker required the additional worker C2 replay before the ready stamp. On c618f957 the distinct reviewer and integrator reproduced a missing 7999 kg/m³ sibling override after redo and [7999 kg/m³, 0.07999 kg, current] immediately after clearing material and changing a legacy cube from 10 to 100 mm. Independent approval withheld. See progress.md and the withheld submission for the earlier evidence. The rerun had captured 0c7e77e8 before the report checkpoint. The running UI displayed f764d96bc correctly. Both starter assertions refused the mismatch. All four starter cases passed with the current full SHA in SZM_STARTER_REVISION.",
-  "remaining": "Fresh independent [C2] and full acceptance on the report-only submitted SHA, final discussion and hosted checks and authorized integration. Optional external Gazebo fixtures were absent. The existing two mixed-unit expected failures are not passes. Architecture #234, formal device qualification, migration and annual production stay separate.",
-  "next_owner": "Distinct independent reviewer followed by delegated integrator for 13B.001 on #216",
+  "defects": "See the archived return, progress.md, evidence/plate-retest.json and evidence/receiver-retest.json. All fourteen original fixture failures are resolved. The old control rejected 13.001 and 13.003 after authenticating the receipts. #236 and #235 are adopted and verified. On 5d89ad1 the second review's four invalid project cases each read three blobs and returned success. After repair these reject before any read. The first local backend run lacked both tracked dist entry points and returned 404. Restoring those files made all 13 tests pass. Earlier sparse runs also lacked two 12.005 fixtures. Both have been restored and tested. Draft b24b9152 preserves the combined failure. Nine Workshop cases reached the 5000 ms timeout under concurrent load. On the identical product, running the unmodified suite separately passed in 152.81 seconds. No timeout or assertion was relaxed. On 0694217b missing inputs, digest or both and changed revisions returned valid. Rejected requests still read receipts. Repeated SDF references blocked insertion. Unlisted browser origins received wildcard permission. See review-candidate.md for individual findings and progress.md for the failed first attempts. X stayed 0 m after moving 100 mm. Late insertion and aborted previews succeeded. Deletion resurrected references and presets left orphan rows. An old 7999 kg/m³ selection survived a recipe change. A first repair counted revision 2 instead of 1. Preserve lazy initialization for unbound projects. The empty ladder write raced its build snapshot. Poll the authored members. Local Playwright specs overriding launchOptions require SZM_CHROMIUM_PATH. Hosted run 52556293403 on the earlier 4f54ecba checkpoint timed out waiting for 36,000 mm³ on loopback port 18300. The app now allows the configured packaged loopback port in its local default. Custom allowlists remain explicit. Local production smoke passed on that port. The integration checker required the additional worker C2 replay before the ready stamp. On c618f957 the distinct reviewer and integrator reproduced a missing 7999 kg/m³ sibling override after redo and [7999 kg/m³, 0.07999 kg, current] immediately after clearing material and changing a legacy cube from 10 to 100 mm. Independent approval withheld. See progress.md and the withheld submission for the earlier evidence. The rerun had captured 0c7e77e8 before the report checkpoint. The running UI displayed f764d96bc correctly. Both starter assertions refused the mismatch. All four starter cases passed with the current full SHA in SZM_STARTER_REVISION. Independent AI review of 538da86c confirmed disabled Save and missing example confirmation on three single-section files. A references-only recovery copy was replaced, including after reload. Original external file intact. Cleared and changed material IDs inherited 7870 then 7999 kg/m³ despite materialInherited=false. Both codecs accepted zero and negative densities. Prior submission archived in evidence/return-538da86c.json.",
+  "remaining": "Repeat the product and integration checks on the repair. Obtain separate independent C2 review before submission and fresh independent acceptance of the exact submitted SHA.",
+  "next_owner": "Codex Integration, then a distinct reviewer on the exact product and submission.",
   "resume": "From clean current main run python3 -B scripts/finish.py 216. Follow review-candidate.md on the submitted SHA. Validate the reviewer's structured criteria record outside the repository before using --replay with the documented finish procedure.",
   "rollback": "Use a reviewed revert of the integration merge if needed. Isolate 39b8f840 for service boundaries, 58c9534a for scene and evidence handling, 4992029f for the browser wait. Keep worker history, receipts, previous project bytes and review records. Legacy solves without proof must stay unverified. See 0c7e77e8 for redo and legacy reconciliation.",
   "checks": [
     {
       "command": "Run the full Workshop Vitest suite, family and CAD selections and both native probes in review-candidate.md.",
       "expected": "[13.001] Replay 13.001 on the combined product and link the measured result",
-      "observed": "Workshop family, persistence, inspector and offline tests passed, including independent overrides, migration, placement, unsupported schema, undo, sibling protection and recovery. Native family 41 checks and mechanical 425 passed. See review-candidate.md.",
-      "result": "pass"
+      "observed": "Rerun on the new product. For the superseded submission see evidence/return-538da86c.json.",
+      "result": "not-run"
     },
     {
       "command": "PYTHONPATH=. $MESH -B docs/reports/13.002/replay.py \"$scratch/cube.json\" && node docs/reports/13.002/replay.mjs \"$scratch/cube.json\". Run replay_mass.py exact and mesh in their respective environments.",
       "expected": "[13.002] Replay 13.002 on the combined product and link the measured result",
-      "observed": "Both CAD modes measured 1000 mm³ and 0.00785 kg for 7850 kg/m³. The UI agrees for 7.85 g/cm³ and 0.0027 kg at 2700 kg/m³. Unavailable density withholds mass. Invalid density returned 422. Material tests cover provenance and temperature rejection.",
-      "result": "pass"
+      "observed": "Rerun on the new product. For the superseded submission see evidence/return-538da86c.json.",
+      "result": "not-run"
     },
     {
       "command": "python3 -B -m pytest -q tests/test_asset_bundle.py tests/test_asset_transfer.py and the expanded adapter and security selection in review-candidate.md. Run replay_asset_overlay.py and replay_staged_transfer.py.",
       "expected": "[13.003] Replay 13.003 on the combined product and link the measured result",
-      "observed": "47 focused tests passed. Wider adapter and security selection passed 592 plus 78 subtests. Four optional Gazebo cases skipped without external assets. Overlay passed 34 and separate process write/read. Both direct and proxy retries returned 200. Invalid substitution, identity and digest controls rejected.",
-      "result": "pass"
+      "observed": "Rerun on the new product. For the superseded submission see evidence/return-538da86c.json.",
+      "result": "not-run"
     },
     {
       "command": "Run the native family and mechanical probes, both web builds and type checks, dashboard catalog and Jest, Workshop npm test, Playwright with the mesh service and both installed dashboard trials in review-candidate.md. Run Workshop npm test via SZM_CAD_TEST_PYTHON=$MESH bash ../scripts/with_cad_service.sh npm test. Export SZM_STARTER_REVISION=$(git rev-parse HEAD) before starting Vite.",
       "expected": "[combined] Pass the combined workflow, regressions and applicable build/device checks",
-      "observed": "Both TypeScript checks and production builds passed. Dashboard catalog 9, backend 23. Workshop with live mesh CAD passed 569 with two documented expected failures in mixedUnitBaseline.test.ts and no skips. Native CTest 13/13. AI 201. Chromium 156.0.8078.79 with SZM_CHROMIUM_PATH, 22 distinct cases passed across runs. First run 20 passed and two failed at a stale expected build ID. All four engineering-starter cases passed on rerun with the correct full SHA. Three dashboard-only skips ran separately and passed 3/3 on both mesh and exact. BOM 0.0156 to 0.0105 kg. Gearbox 240 to 360 RPM. Hiding Save failed at N1 as intended. Hosted Full App run 52572705299 also passed on f764d96b.",
-      "result": "pass"
+      "observed": "Rerun on the new product. For the superseded submission see evidence/return-538da86c.json.",
+      "result": "not-run"
     },
     {
       "command": "Run ProjectContext.persistence.test.tsx, project-file.spec.ts, asset-shelf.spec.ts and replay_staged_transfer.py as in review-candidate.md.",
       "expected": "[negative] Reject a deliberately invalid case and retain the last good state or result",
-      "observed": "An unsuccessful new-project write retains prior state. Interrupted autosave, last-row removal, malformed files, missing dependencies, forbidden payloads and cancellation protected previous state. Verified save and recovery in separate processes. Malformed preview controls rejected before payload reads.",
-      "result": "pass"
+      "observed": "Rerun on the new product. For the superseded submission see evidence/return-538da86c.json.",
+      "result": "not-run"
     },
     {
       "command": "PYTHONPATH=.:ai_service python3 -B docs/reports/13B.001/replay_staged_transfer.py",
       "expected": "[handoff] Expose the 13.003 send-project preview through the normal application workflow without bypassing asset permissions",
-      "observed": "Node and FastAPI returned 200 on valid preview, 422 for duplicate IDs, changed nested hash, orphan and incorrect digest. Reopened the receipt. ZIP restored permitted SDF eea2e89e3cf1e22004bf28b0434ef2e513fe6daece020769995b8856cb4a74c2 without the unknown mesh.",
-      "result": "pass"
+      "observed": "Rerun on the new product. For the superseded submission see evidence/return-538da86c.json.",
+      "result": "not-run"
     },
     {
       "command": "Run tests/test_cad_plate_hole.py separately on mesh and exact, then the full CAD list in review-candidate.md on mesh.",
       "expected": "All 13 invalid edits preserve the prior document. Missing extrusion blocks the datum and hole. Only exact hosts produce a solid.",
-      "observed": "Mesh plate history 17 passed and 9 exact-only skips. Exact 40 passed. All 13 rejected edits, missing extrusion chain and refusal to create a solid on mesh verified.",
-      "result": "pass"
+      "observed": "Rerun on the new product. For the superseded submission see evidence/return-538da86c.json.",
+      "result": "not-run"
     },
     {
       "command": "Run the CAD selections, both service capability probes, mesh history, cube replays and family checks per review-candidate.md.",
       "expected": "Real CPython 3.12 kernels, no fabricated plate geometry and unchanged records on rejection.",
-      "observed": "CPython 3.12.14. Exact 356 passed plus 336 subtests and one skip. Mesh 312 passed plus 331 subtests and 31 skips. Capability exit 0 on OpenCascade and 2 on mesh. CAD and native code unchanged in this repair.",
-      "result": "pass"
+      "observed": "Rerun on the new product. For the superseded submission see evidence/return-538da86c.json.",
+      "result": "not-run"
     },
     {
       "command": "Run verify_workers.py from current control against f764d96b and historical 947f2248. Compare git rev-parse HEAD:docs/reports/13.001 with origin/main.",
       "expected": "Carry both worker receipts on their original branches, preserve #191 and reject unfinished inputs.",
-      "observed": "13.001 published directory 9049c46727d0d96bf61681e70af8aae1f80f1ddb matches main. Current control verified 13.002 and 13.003 against original branch histories and ledger. Negative 947f2248 refused as unfinished 13.002.",
-      "result": "pass"
+      "observed": "Rerun on the new product. For the superseded submission see evidence/return-538da86c.json.",
+      "result": "not-run"
     },
     {
       "command": "From current control run PYTHONPATH=. python3 -B /path/to/candidate/docs/reports/13B.001/verify_workers.py TESTED_SHA and python3 -B -m unittest scripts.test_returns.ReceivingInputTests",
       "expected": "The adopted receiver accepts the genuine worker inputs and rejects wrong history or edited inputs.",
-      "observed": "Current main verified all three inputs at 04aa6678, fb5d8607 and f764d96b. All five ReceivingInputTests passed. Broader control suite passed 63. The isolated historical failure remains archived. An additional run of scripts.test_finish and scripts.test_returns passed all 42 tests.",
-      "result": "pass"
+      "observed": "Rerun on the new product. For the superseded submission see evidence/return-538da86c.json.",
+      "result": "not-run"
     },
     {
       "command": "Run the 13.003 [C2] instructions in review-candidate.md from a fresh checkout. Repeat asset bundle and transfer, overlay, staged transfer, assetRefs and both workflow runs.",
       "expected": "[C2] A different reviewer repeats the proof on the combined SHA from clean state. Compare actual numbers and units to the stated reference. Record the first failing assertion and a trace or measured output.",
-      "observed": "Independent AI reviewer Codex / independent_c2 on clean detached f764d96bc6cc66f6da4bfc5e90b62cb49b7dd888, isolated stores, PERSIST_STATE=0. Fresh run with no failing C2 assertion. Pytest 47, assetRefs 11, overlay 34 plus separate write/read. Digest 8475173037b3231834eb0db3615a7a20eb09e87b6a5ce74567603ab6e5ec94fc. No texture member or marker on denied or substituted ZIPs. X 0.1 m, identity xyzw, unit scale. Substitution made two solves stale. Restoration made both current with identical ZIP d6a6a64aacfa85fa38211bb257ec58b400832a577fc3697461dfde97ae3584bb. All three missing-proof controls required recomputation. Revision stale, corrupt binding invalid_evidence. 200 on shared, direct and proxied previews. Eight malformed cases returned 422. Mesh and exact 1000.0 mm³ at 7850/2700/7800 kg/m³ yielded 0.00785/0.00270/0.00780 kg. +100 mm X became 0.1 m. Z 90 degrees gave xyzw (0,0,√½,√½). Only edited study invalidated. Recomputed and restored, then remounted empty. Reviewer reran both withheld cases unchanged and confirmed fixes. Independent acceptance must repeat C2 on the report-only submission.",
-      "result": "pass"
+      "observed": "Rerun on the new product. For the superseded submission see evidence/return-538da86c.json.",
+      "result": "not-run"
     },
     {
       "command": "Run scripts/security/security_check.py scan --fail-on error and the current-main repository guard.",
       "expected": "No confirmed security errors or guard findings.",
-      "observed": "Security scan exit 0 with 0 errors, 19 warnings and 56 informational findings. Guard against 56e54fc0 covered 76 paths with zero findings. Handoff and forge_dev doctor completed.",
-      "result": "pass"
+      "observed": "Rerun on the new product. For the superseded submission see evidence/return-538da86c.json.",
+      "result": "not-run"
     },
     {
       "command": "Run tests/test_asset_bundle.py and tests/test_asset_transfer.py with pytest and webui/backend npm test -- --runInBand",
       "expected": "Fail closed on missing evidence and denied origins. Preserve valid staged records.",
-      "observed": "47 Python and 23 backend Jest tests passed. Unlisted requests refused with 403 and zero forwards. Approved loopback and configured client origins passed. Complete historical proof verified. Missing inputs, digest or both required recomputation.",
-      "result": "pass"
+      "observed": "Rerun on the new product. For the superseded submission see evidence/return-538da86c.json.",
+      "result": "not-run"
     },
     {
       "command": "PYTHONPATH=.:ai_service \"$MESH\" -B docs/reports/13B.001/replay_workflow.py and repeat with \"$EXACT\"",
       "expected": "Shared source, separate material and study inputs, approved archive, independent reopening and empty recovery.",
-      "observed": "Both kernels and three fresh Workshop processes per run. 100 mm became 0.1 m, Z 90 degrees gave xyzw (0, 0, 0.70710678, 0.70710678). Mass 0.00785 to 0.00780 kg. Sibling 0.00270 kg unchanged. Verified current/current, stale/current, recomputed current/current. Restored permitted SDF cf6341c284b95d1dfe69dd27cb797daddd9588eadf17da4629c99d48b5bdbf1c plus project JSON. Last deletion persisted through remount. Synthetic input study only.",
-      "result": "pass"
+      "observed": "Rerun on the new product. For the superseded submission see evidence/return-538da86c.json.",
+      "result": "not-run"
     },
     {
       "command": "Set SZM_DASHBOARD_DIST and SZM_WORKSHOP3D_DIST to the two production builds and serve Node on 127.0.0.1 port 18300. With the exact CAD service, run SZM_PACKAGED_WEB_URL=http://127.0.0.1:18300 CHROMIUM_PATH=/usr/bin/chromium node \"new ui/scripts/smoke_packaged_web.mjs\". Set SZM_CAD_TEST_PYTHON for each kernel and run bash ../scripts/with_cad_service.sh npx vitest run src/store/ProjectContext.inspection.test.tsx from new ui.",
       "expected": "Packaged loopback origin can extrude the 100 × 60 × 6 mm sketch. Inspector confirms the real mass and bounds.",
-      "observed": "Both HTML entry points 200. POST sketch returned 0.000036 m³ (36,000 mm³), zero same-origin asset errors. Live inspection passed 14/14 on mesh and 14/14 on exact. Hosted bundle verification is separate.",
-      "result": "pass"
+      "observed": "Rerun on the new product. For the superseded submission see evidence/return-538da86c.json.",
+      "result": "not-run"
     },
     {
       "command": "Run partEvidenceView.test.tsx, ProjectContext.persistence.test.tsx and projectPersistence.test.ts with Vitest. Repeat the two independent UI reproductions from review-candidate.md.",
       "expected": "Redo restores the duplicate and retains intervening edits. Legacy scene changes invalidate material and solve evidence immediately.",
-      "observed": "63 focused passes. Both original failing cases reproduced on c618f957 and passed after repair. Redo retained 7999 kg/m³. Opening the changed file gave [null, null, false] for density, mass and currency before autosave, including on recovery.",
-      "result": "pass"
+      "observed": "Rerun on the new product. For the superseded submission see evidence/return-538da86c.json.",
+      "result": "not-run"
+    },
+    {
+      "command": "Run tests/test_family_occurrence.py, familyOccurrence.test.ts and project-file.spec.ts as in review-candidate.md.",
+      "expected": "Protect single-section file export and recovery and prevent inherited density from following an explicit material override.",
+      "observed": "Baseline failed both family codecs and Save. Rerun after repairs.",
+      "result": "not-run"
     }
-  ],
-  "ownership": {
-    "assignment": "13B.001",
-    "session_id": "session-e3c5cad9b4d8490b9376b4bdd378d565",
-    "holder": "Codex Integration",
-    "branch": "arena/491067c5-szm-forge",
-    "base": "0ce7052bbedc9631c40f22b3e83373360ef70af0",
-    "tested": "f764d96bc6cc66f6da4bfc5e90b62cb49b7dd888",
-    "receipt": "df6b92d51dc74f138d19066d5baaf875",
-    "recorded_at": 1798597472,
-    "replaces": "fb5d8607d332ede76571f65674a0399b3ed2ba90"
-  }
+  ]
 }
