@@ -1,5 +1,12 @@
 # 13B.001 integration progress
 
+## Follow-up review of aa32f33e · 2026-12-30
+
+The [submitted return](evidence/return-aa32f33e.json) and earlier independent C2 evidence remain historical. CodeRabbit added five inline comments on the submitted revision. Four described functional issues and one concerned test selectors. The integrator reproduced the duplicate losses in the visible React controls and extracted the existing Three.js calculations to exercise them with deterministic meshes. The first run failed six cases. A separate motor test exposed a seventh failure. The old visible-density test passed even though it bypassed most label associations.
+
+The fixes end at `402de148d54cf2f8dbf17ef67478ae0d9efc8a3f`. All 40 targeted tests passed and TypeScript exited zero. See the [five reproductions](review-candidate.md#follow-up-review-of-aa32f33e). Repeat combined and final-head acceptance. A passed C2 on a superseded SHA grants no approval here.
+
+
 ## Inherited material properties and estimated BOM · 2026-12-30
 
 On `354ae5f8` independent AI review passed the 13.003 C2 payload controls but withheld combined acceptance. A changed catalogue row left two solves current even though one mass changed. The reviewer also measured 0 and −0.000001 kg after loading invalid densities. A 10 mm cube and a 20 × 10 × 10 mm box were counted as two equal cubes. The estimated total was 0.01574 kg instead of 0.02361 kg. The material list displayed steel for an explicit aluminium override and for an unassigned occurrence.

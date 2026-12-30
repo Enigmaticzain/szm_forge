@@ -2,6 +2,18 @@
 
 The [independent review](https://github.com/Enigmaticzain/szm_forge/pull/216#issuecomment-8117475346) remains the decision on the earlier submission. It does not apply to the repaired submission. Obtain a fresh independent replay on the exact submitted head.
 
+## Follow-up review of aa32f33e
+
+In `new ui` run `npx vitest run --maxWorkers=1 src/components/BodyDesign/partEvidenceView.test.tsx src/offline/viewportUnits.test.ts`. For a negative control on the original calculations, copy the preceding drag setup, Euler replacement and local-box bounds into the corresponding helper in a disposable checkout. The material duplication cases run directly against the old editor. Check every caller as well as the numerical tests.
+
+| Discussion | Reproduction and deciding observation |
+| --- | --- |
+| [Duplicate](https://github.com/Enigmaticzain/szm_forge/pull/216#discussion_r5098343678) | Duplicate an explicit override, an explicit clear and a definition selection. Previously all three copies had undefined overrides. Check the exported selection and receipt before and after Undo and Redo. Preserve the original and exclude its historical solves. |
+| [Joint motion](https://github.com/Enigmaticzain/szm_forge/pull/216#discussion_r5098343686) | A 90° Z rest angle lost its Y projection at zero motion. A 60° Y rest angle followed by 30° motor motion sent +X to Z = −0.5 instead of −1. Repeat the same frame and return to zero. Verify world composition and the 10 mm pivot. |
+| [Snap](https://github.com/Enigmaticzain/szm_forge/pull/216#discussion_r5098343699) | Start two drags using the same ghost. A 100 × 10 × 10 mm box at scale X = 2 and 90° Z must span 0.2 m on Y. The old preview spanned 0.01 m. The next unrotated drag must reset to 0.01 m. |
+| [Density labels](https://github.com/Enigmaticzain/szm_forge/pull/216#discussion_r5098343712) | Test quality. Use the visible labels within the form to enter all six values. The intervening 7,999 kg/m³ sibling edit must survive Redo. |
+| [Heatmap](https://github.com/Enigmaticzain/szm_forge/pull/216#discussion_r5098343723) | Translate the unscaled rotated box 20 mm up. Old bounds were 0.015 to 0.025 m. Stress and thermal height must use −0.03 to 0.07 m. This checks display bounds only. |
+
 ## Inherited density and BOM replay
 
 1. Run `ProjectContext.persistence.test.tsx` and `partEvidenceView.test.tsx` with Vitest. For three 10 mm cubes A, B and C, use inherited m1, inherited m2 and an explicit 2,700 kg/m³ override of m1. Bind all three synthetic studies. Changing a display name and colour must preserve all three. Change only m1 density from 7,870 to 3,520 kg/m³, save and reopen. A must change from 0.00787 to 0.00352 kg and go stale. B and C must stay current at 0.00281 and 0.00270 kg. A second reopen must preserve the revisions. Reject 0 and −1 kg/m³ before changing recovery.
@@ -134,7 +146,7 @@ For the ready submission, fetch current main and the PR head in a clean full-his
 ```bash
 set -eu
 git fetch origin main arena/491067c5-szm-forge
-product=5b6bbaa002c7b2ffdf61d4f4632a9f7cf14aa929
+product=402de148d54cf2f8dbf17ef67478ae0d9efc8a3f
 arch=20c50ff7546f9a5c2827d0c0a9fadb0d7f0a2d98
 lib=801bf36b86515243906c2b69841bfa2b20013f2d
 head=$(git rev-parse origin/arena/491067c5-szm-forge)
