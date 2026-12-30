@@ -23,7 +23,7 @@ import type { SceneObject } from '../components/BodyDesign/InteractivePartEditor
 import type { Joint } from '../components/BodyDesign/BodyDesignLayout';
 import type { StructuralMember } from '../workshop/structuralAssembly';
 import type { FurniturePart, ProjectState } from '../workshop/furnitureEngine';
-import type { CustomMaterial } from '../store/ProjectContext';
+import type { CustomMaterial } from './materials';
 
 export interface PersistedSketchModel {
   name: string;
@@ -218,10 +218,10 @@ function deserializeSceneObject(
 // A legacy definition is a snapshot of an editable scene row. Reconcile
 // before exposing the project to inspectors, solvers or recovery storage.
 // Standalone CAD documents have their own revision and placement authority.
-function validatedContract(value: unknown, rows: SceneObject[]): PartContract {
+function validatedContract(value: unknown, rows: SceneObject[], materials: CustomMaterial[]): PartContract {
   const contract = decodePartContract(value);
   return contract.definitions.some(d => d.source.kind === 'legacy-scene-object')
-    ? reconcileContractWithBodyShapes(contract, rows) : contract;
+    ? reconcileContractWithBodyShapes(contract, rows, materials) : contract;
 }
 
 function buildPayload(input: PersistInput) {
@@ -248,7 +248,7 @@ function buildPayload(input: PersistInput) {
   if (input.partContract != null) {
     // Re-validate on every write: an invalid or future contract version must
     // refuse the save instead of producing a file this build cannot read back.
-    payload.partContract = validatedContract(input.partContract, input.bodyParts);
+    payload.partContract = validatedContract(input.partContract, input.bodyParts, input.customMaterials);
   }
   if (input.families != null) {
     // Family definitions and occurrence overrides are re-validated (including
@@ -725,7 +725,8 @@ function decodeProject(raw: string, strict: boolean): LoadResult {
     && (row.force_N === undefined || Number.isFinite(row.force_N))
     && (row.material === undefined || typeof row.material === 'string'));
   validateRows(payload.customMaterials, 'customMaterials', row =>
-    hasFields(row, ['id', 'name', 'color', 'category'], ['density', 'yieldStrength', 'restitution']), true);
+    hasFields(row, ['id', 'name', 'color', 'category'], ['density', 'yieldStrength', 'restitution'])
+    && typeof row.density === 'number' && row.density > 0, true);
 
   if ('gearboxStudy' in payload && !isGearboxStudy(payload.gearboxStudy)) {
     throw new Error('Invalid gearbox operating study or revision.');
@@ -755,7 +756,7 @@ function decodeProject(raw: string, strict: boolean): LoadResult {
   const bodyParts = validated.bodyParts.map(part => deserializeSceneObject(part, warnings, strict));
   if (strict && warnings.length) throw new Error(warnings.join(' '));
   const data = { ...validated, bodyParts };
-  if (data.partContract != null) data.partContract = validatedContract(data.partContract, bodyParts);
+  if (data.partContract != null) data.partContract = validatedContract(data.partContract, bodyParts, data.customMaterials);
   const receipts = new Map(data.assetRefs?.assets.flatMap(asset =>
     asset.occurrences.map(occ => [occ.id, asset.receiptId] as const)));
   for (const row of bodyParts) {

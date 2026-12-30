@@ -46,6 +46,43 @@ export function getMaterialById(id: string): MaterialDto | undefined {
   return BUNDLED.find(m => m.id === id);
 }
 
+export interface CustomMaterial {
+  id: string;
+  name: string;
+  density: number; // kg/m³
+  yieldStrength: number; // MPa
+  restitution: number; // 0 to 1
+  color: string; // hex color
+  category: string;
+}
+
+export const DEFAULT_MATERIALS: CustomMaterial[] = [
+  { id: 'm1', name: 'AISI 1020 Steel', density: 7870, yieldStrength: 295, restitution: 0.1, color: '#4444ff', category: 'steel' },
+  { id: 'm2', name: 'Al 7075-T6', density: 2810, yieldStrength: 503, restitution: 0.3, color: '#aaaaaa', category: 'alu' },
+  { id: 'm3', name: 'Al 6061-T6', density: 2700, yieldStrength: 276, restitution: 0.3, color: '#bbbbbb', category: 'alu' },
+  { id: 'm4', name: 'Carbon Fiber (UD)', density: 1600, yieldStrength: 1500, restitution: 0.4, color: '#222222', category: 'composite' },
+  { id: 'm5', name: 'Titanium Ti-6Al-4V', density: 4430, yieldStrength: 880, restitution: 0.2, color: '#8888aa', category: 'steel' },
+  { id: 'm6', name: 'ABS Plastic', density: 1040, yieldStrength: 40, restitution: 0.6, color: '#dddddd', category: 'plastic' }
+];
+
+/** Use the same evidence for the inspector and the definition revision.
+ * Names and colours are presentation. A project row supersedes bundled data. */
+export function catalogueMaterial(id: string, materials: readonly CustomMaterial[]) {
+  const local = (materials.length ? materials : DEFAULT_MATERIALS).find(row => row.id === id);
+  if (local) {
+    if (!Number.isFinite(local.density) || local.density <= 0) return undefined;
+    return { name: local.name, density: local.density,
+      key: JSON.stringify(['project', local.yieldStrength, local.restitution]) };
+  }
+  const row = getMaterialById(id);
+  if (!row) return undefined;
+  const density = row.density_kg_m3;
+  return { name: row.name,
+    density: density != null && Number.isFinite(density) && density > 0 ? density : undefined,
+    key: JSON.stringify(['bundled', row.provenance, row.yieldStrength_MPa, row.youngsModulus_GPa,
+      row.poissonsRatio, row.ultimateStrength_MPa, row.thermalExpansion_1_K, row.thermalConductivity_W_mK]) };
+}
+
 export function getYieldMPa(materialId: string): number {
   return getMaterialById(materialId)?.yieldStrength_MPa ?? 250;
 }

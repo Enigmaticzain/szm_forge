@@ -730,3 +730,65 @@ it('distinguishes a changed density from an empty file containing the default ca
   act(() => result.current.openProjectFile(JSON.stringify(empty)));
   expect(result.current.hasActiveDocument).toBe(true);
 });
+
+it('invalidates only studies inheriting edited catalogue properties on the first inspection', () => {
+  const ids = ['A', 'B', 'C'];
+  const { result, unmount } = renderHook(useProject, { wrapper: ProjectProvider });
+  const project = () => result.current;
+  act(() => {
+    ids.forEach(id => register(project(), id));
+    project().setBodyParts(ids.map(id => ({
+      ...libraryRow(id), assetReceiptId: receiptId, materialId: id === 'B' ? 'm2' : 'm1',
+    })));
+    project().setOccurrenceMaterialOverride('occ-C', {
+      materialId: 'm1', temperatureC: 20, densityOverride: {
+        unit: 'kg/m³', value: 2700, source: 'Synthetic', sourceRevision: '1',
+        temperatureRangeC: [0, 100], registerRevision: null, evidence: 'synthetic-estimate',
+      },
+    });
+  });
+  const study = (occurrenceId: string, contract: PartContract) => ({
+    occurrenceId, contract, solver: 'synthetic', version: '1', manifestDigest: 'e'.repeat(64),
+  });
+  const file = decodeProjectFile(project().exportProjectFile());
+  const refs = file.assetRefs!;
+  const ref = refs.assets[0];
+  refs.solves = ids.map(id => createSolveBinding(id, ref.id, ref, study(id, project().partContract!)));
+  const bytes = new Map(refs.solves[0].inputs.map(input =>
+    [input.path, new Uint8Array(readFileSync('../' + input.path))]));
+  const validity = (p: ReturnType<typeof useProject>) => assessSolveBindings(p.assetRefs!, bytes,
+    new Map(ids.map(id => [id, study(id, p.partContract!)]))).map(item => item.valid);
+  const open = () => act(() => project().openProjectFile(JSON.stringify(file)));
+  const masses = () => ids.map(id => project().inspect({ occurrenceId: 'body:' + id })!.local.massKg);
+  open();
+  expect(validity(project())).toEqual([true, true, true]);
+  expect(masses()[0]).toBeCloseTo(0.00787, 12);
+  const alloy = file.customMaterials.find(row => row.id === 'm1')!;
+  alloy.name = 'Display change';
+  alloy.color = '#212121';
+  open();
+  expect(validity(project())).toEqual([true, true, true]);
+  alloy.density = 3520;
+  open();
+  expect(masses()).toEqual([0.00352, 0.00281, 0.00270].map(kg => expect.closeTo(kg, 12)));
+  expect(validity(project())).toEqual([false, true, true]);
+  expect(project().partContract!.definitions.map(d => d.material.revision)).toEqual([2, 1, 2]);
+  const saved = project().exportProjectFile();
+  act(() => project().openProjectFile(saved));
+  expect(project().partContract!.definitions[0].material.revision).toBe(2);
+  unmount();
+  const restored = renderHook(useProject, { wrapper: ProjectProvider });
+  expect(validity(restored.result.current)).toEqual([false, true, true]);
+});
+
+it.each([0, -1])('rejects a catalogue density of %s before replacing recovery', density => {
+  const { result } = renderHook(useProject, { wrapper: ProjectProvider });
+  const raw = result.current.exportProjectFile();
+  act(() => result.current.openProjectFile(raw));
+  const previous = localStorage.getItem('szm_forge_project_v1');
+  const invalid = JSON.parse(raw);
+  invalid.customMaterials[0].density = density;
+  expect(() => result.current.openProjectFile(JSON.stringify(invalid))).toThrow(/customMaterials/);
+  expect(localStorage.getItem('szm_forge_project_v1')).toBe(previous);
+  expect(result.current.customMaterials[0].density).toBe(7870);
+});

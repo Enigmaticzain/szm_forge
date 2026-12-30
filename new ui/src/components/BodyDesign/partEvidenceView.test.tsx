@@ -4,6 +4,7 @@ import { act, cleanup, fireEvent, render, screen, within } from '@testing-librar
 import '@testing-library/jest-dom/vitest';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ComponentDesignView } from './ComponentDesignView';
+import { MaterialSelectionView } from './MaterialSelectionView';
 import type { SceneObject } from './InteractivePartEditor';
 import type { PartEvidenceShape, PartMaterial } from './partEvidence';
 
@@ -13,6 +14,7 @@ import { encodeProjectFile } from '../../offline/projectPersistence';
 import { createAssetRefsProject, decodeAssetRecord } from '../../offline/assetRefs';
 import fixture from '../../../../docs/reports/13.003/owned_fixture.json';
 
+vi.mock('../ViewportThree', () => ({ ViewportThree: () => null }));
 vi.mock('./InteractivePartEditor', () => ({
   InteractivePartEditor: ({ objects, onSelect }: { objects: SceneObject[]; onSelect: (id: string | null) => void }) => (
     <div data-testid="viewport">
@@ -219,5 +221,37 @@ it('preserves a sibling density edit across duplicate, undo and redo', () => {
     expect(saved().bodyParts[2]).toEqual(duplicate);
     expect(saved().assetRefs.assets[0].occurrences[2].id).toBe(duplicate.id);
     expect(sibling()).toEqual(edited);
+  } finally { localStorage.clear(); }
+});
+
+it('keeps unequal volumes separate and shows effective assignments in the material BOM', () => {
+  let project!: ReturnType<typeof useProject>;
+  const View = () => {
+    project = useProject();
+    return <MaterialSelectionView />;
+  };
+  localStorage.clear();
+  try {
+    render(<ProjectProvider><View /></ProjectProvider>);
+    act(() => project.setBodyParts([
+      cube({ materialId: 'm1' }),
+      cube({ id: 'B', name: 'Long box', materialId: 'm1', size: { x: 20, y: 10, z: 10 } }),
+    ] as SceneObject[]));
+    const label = () => within(screen.getByRole('region', { name: 'Material BOM' }))
+      .getByText('Long box').parentElement!;
+    expect(project.bomRows.reduce((sum, row) => sum + row.totalMassKg!, 0)).toBeCloseTo(0.02361, 12);
+    expect(label()).toHaveTextContent('AISI 1020 Steel');
+    act(() => project.setOccurrenceMaterialOverride('occ-B', {
+      materialId: 'm2', temperatureC: 20, densityOverride: {
+        value: 2800, unit: 'kg/m³', source: 'Synthetic', sourceRevision: '1',
+        temperatureRangeC: [0, 50], registerRevision: null, evidence: 'synthetic-estimate',
+      },
+    }));
+    act(() => project.openProjectFile(project.exportProjectFile()));
+    expect(label()).toHaveTextContent('Al 7075-T6');
+    expect(project.inspect({ occurrenceId: 'body:B' })!.local.massKg).toBeCloseTo(0.00560, 12);
+    act(() => project.setOccurrenceMaterialOverride('occ-B', null));
+    expect(label()).toHaveTextContent('Unassigned');
+    expect(project.inspect({ occurrenceId: 'body:B' })!.local.massKg).toBeNull();
   } finally { localStorage.clear(); }
 });

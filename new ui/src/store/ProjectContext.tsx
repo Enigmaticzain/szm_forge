@@ -54,7 +54,7 @@ import {
   type StructuralMember,
 } from '../workshop/structuralAssembly';
 import { solveStructuralBackend } from '../services/structuralApi';
-import { getMaterialById, inspectPartMass, type PartMaterialSelection } from '../offline/materials';
+import { DEFAULT_MATERIALS, catalogueMaterial, inspectPartMass, type CustomMaterial, type PartMaterialSelection } from '../offline/materials';
 import type { SceneObject } from '../components/BodyDesign/InteractivePartEditor';
 import type { Joint } from '../components/BodyDesign/BodyDesignLayout';
 
@@ -480,10 +480,13 @@ export function computeOccurrenceReport(
 
 function estimateRowId(occ: AssemblyOccurrence) {
   const base = `bom:${occ.definitionId}:${occ.materialId}`;
-  return occ.boundDensity === undefined ? base : `${base}:${occ.boundDensity}:${occ.unit}:${occ.localSize.x},${occ.localSize.y},${occ.localSize.z}`;
+  // Legacy definition IDs can be just "box" or "beam". A quantity is
+  // meaningful only when every item has the same dimensions and density.
+  const density = occ.boundDensity === undefined ? 'catalogue' : occ.boundDensity;
+  return `${base}:${density}:${occ.unit}:${occ.localSize.x},${occ.localSize.y},${occ.localSize.z}`;
 }
 
-/** BOM roll-up estimate: one row per (definition, material) group. Ported from 6.002. */
+/** Roll up identical estimated units, preserving unknown mass. */
 export function computeBomRows(
   occurrences: AssemblyOccurrence[],
   getMaterial: (id: string) => { name: string; density: number } | undefined,
@@ -788,24 +791,7 @@ const IDLE_LIVE_STATE: AssemblyLiveState = {
   lastSyncedRevision: null,
 };
 
-export interface CustomMaterial {
-  id: string;
-  name: string;
-  density: number; // kg/m³
-  yieldStrength: number; // MPa
-  restitution: number; // 0 to 1
-  color: string; // hex color
-  category: string;
-}
-
-export const DEFAULT_MATERIALS: CustomMaterial[] = [
-  { id: 'm1', name: 'AISI 1020 Steel', density: 7870, yieldStrength: 295, restitution: 0.1, color: '#4444ff', category: 'steel' },
-  { id: 'm2', name: 'Al 7075-T6', density: 2810, yieldStrength: 503, restitution: 0.3, color: '#aaaaaa', category: 'alu' },
-  { id: 'm3', name: 'Al 6061-T6', density: 2700, yieldStrength: 276, restitution: 0.3, color: '#bbbbbb', category: 'alu' },
-  { id: 'm4', name: 'Carbon Fiber (UD)', density: 1600, yieldStrength: 1500, restitution: 0.4, color: '#222222', category: 'composite' },
-  { id: 'm5', name: 'Titanium Ti-6Al-4V', density: 4430, yieldStrength: 880, restitution: 0.2, color: '#8888aa', category: 'steel' },
-  { id: 'm6', name: 'ABS Plastic', density: 1040, yieldStrength: 40, restitution: 0.6, color: '#dddddd', category: 'plastic' }
-];
+export { DEFAULT_MATERIALS, type CustomMaterial } from '../offline/materials';
 
 // A reopened empty project can contain a copy of the defaults. Compare the
 // actual fields so edits under an existing material ID still count as work.
@@ -1045,7 +1031,7 @@ export const ProjectProvider: React.FC<{ children: React.ReactNode }> = ({ child
   // otherwise interpret the legacy rows in their previous (SI) interpretation.
   // No authored number is changed by this hydration.
   const [partContract, setPartContract] = useState<PartContract | null>(() =>
-    restored?.partContract ?? (restored ? contractFromSceneShapes(restored.bodyParts) : null),
+    restored?.partContract ?? (restored ? contractFromSceneShapes(restored.bodyParts, { materials: customMaterials }) : null),
   );
   // Family definitions and their occurrences (assignment 13.001). Hydrated from
   // the persisted section and saved back unchanged; an unsupported future
@@ -1138,8 +1124,8 @@ export const ProjectProvider: React.FC<{ children: React.ReactNode }> = ({ child
     refs = synchronizeAssetPoses(refs, rows);
     // Keep unbound legacy scenes lazy. Their first authored material still
     // starts at revision one when the project is opened or bound.
-    const contract = before ? reconcileContractWithBodyShapes(before, rows)
-      : refs ? contractFromSceneShapes(rows) : null;
+    const contract = before ? reconcileContractWithBodyShapes(before, rows, customMaterials)
+      : refs ? contractFromSceneShapes(rows, { materials: customMaterials }) : null;
     if (removed.size) {
       removedScenes.current.set(previous, {
         ids: removed, refs: assetRefsRef.current, joints: jointsRef.current, contract: contractRef.current,
@@ -1158,7 +1144,7 @@ export const ProjectProvider: React.FC<{ children: React.ReactNode }> = ({ child
     setRawBodyJoints(joints);
     setPartContract(contract);
     updateAssetRefs(refs);
-  }, [bumpAssemblyRevision, updateAssetRefs]);
+  }, [bumpAssemblyRevision, updateAssetRefs, customMaterials]);
 
   const replaceScene = useCallback((rows: SceneObject[], joints: Joint[], refs: AssetRefsProject | null,
     contract: PartContract | null) => {
@@ -1173,11 +1159,8 @@ export const ProjectProvider: React.FC<{ children: React.ReactNode }> = ({ child
   }, [setBodyJoints, updateAssetRefs]);
 
   const materialLookup = useCallback((id: string) => {
-    const local = customMaterials.find(mat => mat.id === id);
-    if (local) return { name: local.name, density: local.density };
-    const m = getMaterialById(id);
-    return m && m.density_kg_m3 != null && Number.isFinite(m.density_kg_m3) && m.density_kg_m3 > 0
-      ? { name: m.name, density: m.density_kg_m3 } : undefined;
+    const material = catalogueMaterial(id, customMaterials);
+    return material?.density !== undefined ? { name: material.name, density: material.density } : undefined;
   }, [customMaterials]);
 
   const occurrences = useMemo(() => {
@@ -1385,6 +1368,10 @@ export const ProjectProvider: React.FC<{ children: React.ReactNode }> = ({ child
   );
 
   const addMaterial = useCallback((mat: Omit<CustomMaterial, 'id'>) => {
+    if (!Number.isFinite(mat.density) || mat.density <= 0) {
+      setError('Material density must be positive and finite.');
+      return;
+    }
     setCustomMaterials(prev => [...prev, { ...mat, id: `mat_${Date.now()}` }]);
     setLastAction(`Synthesized new material: ${mat.name}`);
   }, []);
@@ -1518,12 +1505,12 @@ export const ProjectProvider: React.FC<{ children: React.ReactNode }> = ({ child
   );
 
   const setOccurrenceMaterialOverride = useCallback((instanceId: string, selection: PartMaterialSelection | null | undefined) => {
-    const next = updateOccurrenceMaterial(contractRef.current ?? contractFromSceneShapes(rowsRef.current),
+    const next = updateOccurrenceMaterial(contractRef.current ?? contractFromSceneShapes(rowsRef.current, { materials: customMaterials }),
       instanceId, selection);
     contractRef.current = next;
     setPartContract(next);
     bumpAssemblyRevision();
-  }, [bumpAssemblyRevision]);
+  }, [bumpAssemblyRevision, customMaterials]);
 
   const isPartResultCurrent = useCallback(
     (result: PartResult) => partContract !== null && isResultCurrent(result, partContract.definitions),
@@ -1554,7 +1541,7 @@ export const ProjectProvider: React.FC<{ children: React.ReactNode }> = ({ child
 
   const exportProjectFile = useCallback(() => encodeProjectFile({
     project, members, bodyParts, bodyJoints, parts: [], customMaterials, gearboxStudy, sketch,
-    partContract: partContract ? reconcileContractWithBodyShapes(partContract, bodyParts) : null,
+    partContract: partContract ? reconcileContractWithBodyShapes(partContract, bodyParts, customMaterials) : null,
     families: familyDocument,
     assetRefs,
   }), [project, members, bodyParts, bodyJoints, customMaterials, gearboxStudy, partContract, familyDocument, assetRefs, sketch]);
@@ -1575,7 +1562,7 @@ export const ProjectProvider: React.FC<{ children: React.ReactNode }> = ({ child
     setGearboxStudy(data.gearboxStudy);
     setMembers(data.members);
     replaceScene(data.bodyParts, data.bodyJoints, data.assetRefs ?? null,
-      data.partContract ?? contractFromSceneShapes(data.bodyParts));
+      data.partContract ?? contractFromSceneShapes(data.bodyParts, { materials: data.customMaterials }));
     setFamilyDocument(data.families ?? null);
     setCustomMaterials(data.customMaterials.length ? data.customMaterials : DEFAULT_MATERIALS);
     setSketch(data.sketch ?? null);
@@ -1670,7 +1657,7 @@ export const ProjectProvider: React.FC<{ children: React.ReactNode }> = ({ child
       const rows = rowsRef.current.filter(row => !placed.has(row.id));
       const joints = jointsRef.current.filter(j => !placed.has(j.partAId) && !placed.has(j.partBId));
       const contract = contractRef.current;
-      replaceScene(rows, joints, null, contract && reconcileContractWithBodyShapes(contract, rows));
+      replaceScene(rows, joints, null, contract && reconcileContractWithBodyShapes(contract, rows, customMaterials));
       setFamilyDocument(null);
       setFurnitureType(preset);
       setProject({
@@ -1686,7 +1673,7 @@ export const ProjectProvider: React.FC<{ children: React.ReactNode }> = ({ child
       await runLocalSolve(list, materialId, loadKg);
       setLoading(false);
     },
-    [runLocalSolve, replaceScene]
+    [runLocalSolve, replaceScene, customMaterials]
   );
 
   const addMember = useCallback(

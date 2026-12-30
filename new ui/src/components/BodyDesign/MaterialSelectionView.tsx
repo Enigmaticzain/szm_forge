@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { Layers, Droplet, Filter } from 'lucide-react';
+import { catalogueMaterial } from '../../offline/materials';
 import { useProject } from '../../store/ProjectContext';
 import { ViewportThree } from '../ViewportThree';
 
@@ -14,7 +15,8 @@ const materialCategories = [
 export const MaterialSelectionView: React.FC = () => {
   const [activeCat, setActiveCat] = useState('alu');
   const [selectedPartId, setSelectedPartId] = useState<string | null>(null);
-  const { bodyParts, setBodyParts, customMaterials } = useProject();
+  const { bodyParts, setBodyParts, customMaterials, occurrences } = useProject();
+  const effective = new Map(occurrences.map(row => [row.occurrenceId, row.materialId]));
 
   const handleAssignMaterial = (matId: string) => {
     if (!selectedPartId) return;
@@ -91,7 +93,8 @@ export const MaterialSelectionView: React.FC = () => {
           </div>
           <div className="p-3 overflow-y-auto space-y-2 flex-1">
             {bodyParts.map(part => {
-              const assignedMat = customMaterials.find(m => m.id === part.materialId);
+              const id = effective.get('body:' + part.id);
+              const assigned = id && id !== 'unassigned' ? catalogueMaterial(id, customMaterials)?.name ?? id : null;
               return (
                 <div 
                   key={part.id} 
@@ -103,8 +106,8 @@ export const MaterialSelectionView: React.FC = () => {
                   }`}
                 >
                   <span>{part.name}</span>
-                  <span className={assignedMat ? "text-forge-purple" : "text-forge-text-muted italic"}>
-                    {assignedMat ? assignedMat.name : 'Unassigned'}
+                  <span className={assigned ? "text-forge-purple" : "text-forge-text-muted italic"}>
+                    {assigned ?? 'Unassigned'}
                   </span>
                 </div>
               );
