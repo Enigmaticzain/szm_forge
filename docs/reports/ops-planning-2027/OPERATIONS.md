@@ -4,6 +4,45 @@
 
 [Founder guide](../../../agent_plans/annual/guide.md) · [Recovery record](legacy/TRANSITION.md) · [Acceptance matrix](acceptance.json) · [Continuation](progress.json)
 
+## Give an agent the brief and checklist
+
+For a planning rehearsal, replace the example with a worker or integration ID and give the agent the complete output. This appends the operating checklist to the preview without changing the reviewed assignments. Issuance, ownership and acceptance still follow the [control procedure](#future-controlled-adoption).
+
+```sh
+id=78.002
+manual=docs/reports/ops-planning-2027/OPERATIONS.md
+python3 -B scripts/plan.py --annual prompt "$id" &&
+  sed -n '/^## Agent checklist$/,/^<!-- end checklist -->$/p' "$manual"
+```
+
+## Agent checklist
+
+**Preview only.** Follow current `AGENTS.md` and `docs/development/REPOSITORY_GOVERNANCE.md`. Work only on a live, authorized assignment. Replay and review roles stay read-only where the brief requires it.
+
+1. **Find the owner and the code.** Before starting and again before publishing, check live PRs including drafts, branches, issues, claims and returns by ID, purpose and path. Resume the existing PR across retries and handoffs. Only `main` is permanent. For new authorized work use one writer, one temporary branch and one PR. Record scope and dependencies. Resolve competing claims through the integrator.
+2. **Decide once per engineering case.** Trace the existing command to the saved result on the issued product. Reproduce the first gap. For a core worker, replace `78.002` with its ID in the command below. Review the effective sources, limitations and holds. Reuse the earlier decision across stages unless the dependency, rights, use or measured result changes. Keep each stage's own test.
+
+   ```sh
+   python3 -B docs/reports/ops-planning-2027/reconstruction/resolve.py --case 78.002
+   ```
+
+3. **Compare before building.** Try the existing Forge path first. Check `docs/engineering/REUSE.md`, `docs/engineering/SOURCES.md` and maintained upstream alternatives even when the resolver has no match. Prefer a public API with a small adapter. Adapt compatible source and its tests when that fits better. Test a difficult input and a rejection case. Compare integration and maintenance effort, runtime, memory, packaging and rollback. Share common engines through the integrator. Implement only the remaining gap and explain why the closest alternative fell short.
+4. **Check rights before use.** Verify the revision, file, symbol, hash, dependency terms, notices and redistribution obligations. Review data, assets and weights separately. A comparison link grants no rights. Keep held material out.
+5. **For a closed feature**, compare the cost of authorized behavior studies and independent implementation with other viable routes. Use permitted documentation and owned examples, vary one input, record outputs and limits, then implement independently from the specification. Never recover private source, copy restricted assets or bypass access controls. For read-only identification of an owned local build, follow `.agents/skills/szm-feature-reconstruction/SKILL.md` and pass the verified CLI path to `ReaAdapter(cli_entry=...)`. Inventory alone cannot prove parity.
+6. **Return evidence on the same PR.** In `docs/reports/ID/return.json`, use `sources_and_rights` for provenance, permissions and notices, `decisions` for the choice and alternatives, and `checks` for reproducible expected and observed results. Name the application path and link earlier evidence. The independent reviewer replays the final head, including the rejection case. Resolve findings on this branch, rerun affected checks and renew review after changes. No self-approval.
+7. **Finish through the integrator.** Workers preserve their branches. The authorized integrator carries reviewed worker heads into one B candidate and verifies the combined result, review threads, CI, security checks and protections. Complete the authorized merge through the approved finish procedure when all gates pass. Verify the merge and checks on actual `main`.
+8. **Close the work.** The integrator records each tip and merge or successor on its PR, confirms preservation and checks for dependent PRs before deleting safe temporary branches. Archive superseded tips first. Close resolved work with evidence. If blocked, record the cause, next owner and exact resumption condition on the existing PR.
+
+<!-- end checklist -->
+
+### How to read a source match
+
+The [resolver](reconstruction/REGISTER.md#resolve-a-work-order) found a specialist implementation reference for **320 of 1,040** core cases. Of the **720** without one, 130 still have an annual file comparison and 590 have neither. Start by looking for shared solutions across those cases. A gap in research does not establish a gap in Forge. The [rights register](reconstruction/intake.json) records no new grants. If historical objects are unavailable, use [the offline index](reconstruction/README.md) for discovery and leave unverified decisions open.
+
+For example, in **78.002**, `cq_warehouse.thread.IsoThread` can help compare profile parameters. Check thread lead independently. Three turns at 1.5 mm pitch give 4.5 mm of travel with one start and 9 mm with two starts. Reject fractional starts. Record which API was actually used, which source served only as a comparison and what survived reopening.
+
+The [branch checklist](../../development/REPOSITORY_GOVERNANCE.md#branch-and-pr-checklist) and [PR template](../../../.github/PULL_REQUEST_TEMPLATE.md) govern cleanup. The [GitHub ruleset files](../../../security/branch-protection/README.md) are proposals. Recheck live protection and automatic deletion separately. Preserve any branch needed by another open PR.
+
 ## Receiving checkpoint after the maintenance merges
 
 The live audit recognizes the reviewed receiving fixes in #236 and #235 and the owner procedure in #247. It verifies the recorded archive tags for the 16 retired tips, the surviving branches, #191, and the two authenticated worker histories. While #216 is open the published base remains 12B. The current holder resumes 13B.001 on that PR. A submitted head still needs independent review and passing checks. The owner's maintenance authorization cannot replace the numbered integration procedure.
