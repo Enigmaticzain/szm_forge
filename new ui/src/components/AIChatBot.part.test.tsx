@@ -115,21 +115,28 @@ function readyEvidence(part: PartAnswerPart, volumeMm3: number, density = 7870):
 }
 
 describe('10.004 · AIChatBot cites the live part measurement', () => {
-  it('uses the default inspector adapter and bundled material catalogue for the live answer', async () => {
+  it('uses the default inspector adapter and explicitly selected project density for the live answer', async () => {
     vi.mocked(globalThis.fetch).mockResolvedValueOnce(new Response(JSON.stringify({
-      volume_mm3: 1000, mass_kg: 0.00785, density_kg_m3: 7850,
+      volume_mm3: 1000, mass_kg: 0.00787, density_kg_m3: 7870,
       measurement_method: 'OpenCascade_GProp',
       geometry_representation: 'exact_brep',
       units: { length: 'mm', volume: 'mm^3', mass: 'kg', density: 'kg/m^3' },
     }), { status: 200 }));
-    render(<Harness initial={[{ ...metreCube, materialId: 'MAT-STEEL-STRUCT' }]} />);
+    render(<Harness initial={[metreCube]} />);
     await ask();
-    expect(await screen.findByText(/“Cube” weighs 7.85 g/)).toBeInTheDocument();
+    expect(await screen.findByText(/“Cube” weighs 7.87 g/)).toBeInTheDocument();
     expect(globalThis.fetch).toHaveBeenCalledExactlyOnceWith('/api/cad/mass-properties', expect.objectContaining({
       method: 'POST',
-      body: JSON.stringify({ spec: { kind: 'box', length: 10, width: 10, height: 10 }, density_kg_m3: 7850 }),
+      body: JSON.stringify({ spec: { kind: 'box', length: 10, width: 10, height: 10 }, density_kg_m3: 7870 }),
     }));
     expect(evidenceCard()).toHaveTextContent('OpenCascade GProp B-Rep measurement');
+  });
+
+  it('does not quote mass from a temperature-unqualified bundled reference', async () => {
+    render(<Harness initial={[{ ...metreCube, materialId: 'MAT-STEEL-STRUCT' }]} />);
+    await ask();
+    expect(await screen.findByText(/has no stored density/)).toBeInTheDocument();
+    expect(globalThis.fetch).not.toHaveBeenCalled();
   });
 
   it('answers a metre-authored cube from the project store and cites units, method, density source and revision', async () => {

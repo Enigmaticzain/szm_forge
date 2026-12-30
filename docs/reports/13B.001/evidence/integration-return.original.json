@@ -1,0 +1,48 @@
+{
+  "task": "13B.001",
+  "status": "working",
+  "base": "0ce7052bbedc9631c40f22b3e83373360ef70af0",
+  "tested": "7cf412734db4bcd447fbc44e3ae3239b4c5f598e",
+  "owner": "Integration agent (batch 13B)",
+  "summary": "Draft checkpoint. Worker inputs are PR #191 (13.001, f546fbdd3800e09c1c524c06300bfb53a577d198), PR #190 (13.002, 1c6595c9ca16fec671c3733aaf64ad22ee420059), and PR #193 (13.003, d2b77084f3e12c5391f723b68d95f7f38f58a4ab). No worker return has merged. Current main/control is 7cf412734db4bcd447fbc44e3ae3239b4c5f598e; issued input is 0ce7052bbedc9631c40f22b3e83373360ef70af0. This hosted arena branch is the sole integration branch and [13B.001] PR; combined product changes, shared UI reconciliation, measured replays, and independent review are still pending.",
+  "skills": "Read szm-feature-reconstruction and the reports/recovery procedure. Reconciliation follows its baseline, live-caller, diff, and proof workflow; combined review will use review-changes/refactor-safely as applicable.",
+  "sources_and_rights": "Worker returns retain the pinned FreeCAD, Pint, CoolProp, SPDX tools, SQLite, and same-repository source decisions. No third-party payload is being added by the integrator. Combined source/rights inspection is pending.",
+  "decisions": "Use current main for controls and the issued input as the integration base. Preserve worker commits and reports in combined history. Keep the current main 12B.001 report stamp when reconciling worker restamps. Do not apply proposed shared UI patches until their interactions are reviewed and tested. Never self-approve.",
+  "defects": "No new combined defect has been reproduced yet. Existing worker limits remain: 13.002 and 13.003 have blocked shared-integration/replay rows; all three worker independent reviews are outstanding.",
+  "remaining": "Combined product and tests not yet integrated or run. Proposed ProjectContext/material/assetRefs patches require reconciliation. Independent replays for 13.001, 13.002, 13.003, and 13B.001, full combined checks, PR review, merge, and batch-14 dispatch verification remain.",
+  "next_owner": "Integration agent; then a separate independent reviewer on the exact ready head.",
+  "resume": "On this branch run python3 -B scripts/returns.py criteria 13B.001 and inspect worker PRs #191, #190, and #193. Continue the combined integration and measured checks; do not create a duplicate assignment or branch.",
+  "rollback": "Worker branches and current main 7cf412734db4bcd447fbc44e3ae3239b4c5f598e remain intact. Restore a fresh checkout at that main SHA if the combined branch is abandoned; do not delete or reset worker refs.",
+  "checks": [
+    {
+      "command": "",
+      "expected": "[13.001] Replay 13.001 on the combined product and link the measured result",
+      "observed": "",
+      "result": "not-run"
+    },
+    {
+      "command": "",
+      "expected": "[13.002] Replay 13.002 on the combined product and link the measured result",
+      "observed": "",
+      "result": "not-run"
+    },
+    {
+      "command": "",
+      "expected": "[13.003] Replay 13.003 on the combined product and link the measured result",
+      "observed": "",
+      "result": "not-run"
+    },
+    {
+      "command": "",
+      "expected": "[combined] Pass the combined workflow, regressions and applicable build/device checks",
+      "observed": "",
+      "result": "not-run"
+    },
+    {
+      "command": "",
+      "expected": "[negative] Reject a deliberately invalid case and retain the last good state or result",
+      "observed": "",
+      "result": "not-run"
+    }
+  ]
+}

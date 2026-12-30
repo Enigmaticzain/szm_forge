@@ -4,9 +4,17 @@ import { act, cleanup, fireEvent, render, screen, within } from '@testing-librar
 import '@testing-library/jest-dom/vitest';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ComponentDesignView } from './ComponentDesignView';
+import { MaterialSelectionView } from './MaterialSelectionView';
 import type { SceneObject } from './InteractivePartEditor';
 import type { PartEvidenceShape, PartMaterial } from './partEvidence';
 
+import { ProjectProvider, useProject } from '../../store/ProjectContext';
+import { contractFromSceneShapes } from '../../offline/partContract';
+import { encodeProjectFile } from '../../offline/projectPersistence';
+import { createAssetRefsProject, decodeAssetRecord } from '../../offline/assetRefs';
+import fixture from '../../../../docs/reports/13.003/owned_fixture.json';
+
+vi.mock('../ViewportThree', () => ({ ViewportThree: () => null }));
 vi.mock('./InteractivePartEditor', () => ({
   InteractivePartEditor: ({ objects, onSelect }: { objects: SceneObject[]; onSelect: (id: string | null) => void }) => (
     <div data-testid="viewport">
@@ -115,3 +123,171 @@ describe('selection inspector part evidence', () => {
     expect(within(evidence()).queryByText('7.8 g')).not.toBeInTheDocument();
   });
 });
+
+it('discards inherited evidence immediately and resets a draft across material and row changes', () => {
+  const parts = [cube(), cube({ id: 'B', name: 'Cube B' })] as SceneObject[];
+  const partContract = contractFromSceneShapes(parts);
+  partContract.definitions[0].material.selection = {
+    materialId: steel.id, temperatureC: 20, densityOverride: {
+      unit: 'kg/m³', value: 7999, source: 'Previous test alloy', sourceRevision: '1',
+      temperatureRangeC: [0, 100], registerRevision: null, evidence: 'synthetic-estimate',
+    },
+  };
+  const file = encodeProjectFile({ bodyParts: parts, partContract, project: null,
+    members: [], bodyJoints: [], parts: [], customMaterials: [] });
+  localStorage.setItem('szm_forge_project_v1', file);
+  const fetcher = vi.fn<typeof fetch>(() => new Promise(() => {}));
+  function View() {
+    const project = useProject();
+    return <ComponentDesignView parts={project.bodyParts} setParts={project.setBodyParts}
+      materials={[steel, { id: 'al', name: 'Aluminium', density: 2700 }]} evidenceFetcher={fetcher} />;
+  }
+  try {
+    render(<ProjectProvider><View /></ProjectProvider>);
+    const pick = (name: string) => fireEvent.click(screen.getByRole('button', { name }));
+    pick('Pick Cube A');
+    expect(evidence()).toHaveTextContent('7999 kg/m³');
+    const field = () => screen.getByRole('spinbutton', { name: 'Density', hidden: true });
+    fireEvent.change(field(), { target: { value: '7998' } });
+    fireEvent.change(screen.getByLabelText('Material'), { target: { value: 'al' } });
+    expect(evidence()).toHaveTextContent('2700 kg/m³');
+    expect(field()).toHaveValue(null);
+    fireEvent.change(field(), { target: { value: '2800' } });
+    pick('Pick Cube B');
+    expect(field()).toHaveValue(null);
+  } finally { localStorage.clear(); }
+});
+
+function renderPlacedEditor(parts: SceneObject[], partContract?: ReturnType<typeof contractFromSceneShapes>) {
+  const receiptId = 'd'.repeat(32);
+  const record = decodeAssetRecord(fixture);
+  record.occurrences = parts.map(({ id }) => ({
+    id, path: '/' + id, prototype: 'cube', parent: null,
+    translation_m: [0, 0, 0], rotation_xyzw: [0, 0, 0, 1], scale: [1, 1, 1],
+  }));
+  const assetRefs = createAssetRefsProject([{ id: record.package_id, record, receiptId }]);
+  const file = encodeProjectFile({ bodyParts: parts, assetRefs, partContract, project: null,
+    members: [], bodyJoints: [], parts: [], customMaterials: [] });
+  localStorage.setItem('szm_forge_project_v1', file);
+  const fetcher = vi.fn<typeof fetch>(() => new Promise(() => {}));
+  function View() {
+    const project = useProject();
+    return <>
+      <ComponentDesignView parts={project.bodyParts} setParts={project.setBodyParts}
+        materials={[steel]} evidenceFetcher={fetcher} />
+      <output data-testid="saved">{project.exportProjectFile()}</output>
+    </>;
+  }
+  render(<ProjectProvider><View /></ProjectProvider>);
+  return () => JSON.parse(screen.getByTestId('saved').textContent!);
+}
+
+it('edits, undoes and redoes a staged pose through the visible controls', () => {
+  try {
+    const saved = renderPlacedEditor([cube() as SceneObject]);
+    const pose = () => saved().assetRefs.assets[0].occurrences[0];
+    fireEvent.click(screen.getByRole('button', { name: 'Pick Cube A' }));
+    fireEvent.change(screen.getByLabelText('POS X'), { target: { value: '100' } });
+    fireEvent.change(screen.getByLabelText('Rotation (degrees)'), { target: { value: '90' } });
+    expect(pose().translation_m).toEqual([0.1, 0, 0]);
+    expect(pose().rotation_xyzw[2]).toBeCloseTo(Math.SQRT1_2, 12);
+    fireEvent.click(screen.getByTitle('Undo'));
+    expect(pose().rotation_xyzw).toEqual([0, 0, 0, 1]);
+    fireEvent.click(screen.getByTitle('Redo'));
+    expect(pose().rotation_xyzw[3]).toBeCloseTo(Math.SQRT1_2, 12);
+  } finally { localStorage.clear(); }
+});
+
+it('preserves a sibling density edit across duplicate, undo and redo', () => {
+  try {
+    const saved = renderPlacedEditor([cube(), cube({ id: 'B', name: 'Cube B' })] as SceneObject[]);
+    const sibling = () => saved().partContract.occurrences.find(
+      (row: { instanceId: string }) => row.instanceId === 'occ-B');
+    fireEvent.click(screen.getByRole('button', { name: 'Pick Cube A' }));
+    fireEvent.click(screen.getByText('DUPLICATE SHAPE'));
+    const duplicate = saved().bodyParts[2];
+    fireEvent.click(screen.getByTitle('Undo'));
+    expect(saved().bodyParts).toHaveLength(2);
+    fireEvent.click(screen.getByRole('button', { name: 'Pick Cube B' }));
+    const form = screen.getByLabelText('Density').closest('form')!;
+    const fields = { Density: '7999', Source: 'test', 'Source revision': 'r1',
+      'Temperature °C': '20', 'Minimum °C': '10', 'Maximum °C': '35' };
+    for (const [name, value] of Object.entries(fields)) {
+      fireEvent.change(within(form).getByLabelText(name), { target: { value } });
+    }
+    fireEvent.submit(form);
+    const edited = sibling();
+    expect(edited.materialOverride.densityOverride.value).toBe(7999);
+    fireEvent.click(screen.getByTitle('Redo'));
+    expect(saved().bodyParts[2]).toEqual(duplicate);
+    expect(saved().assetRefs.assets[0].occurrences[2].id).toBe(duplicate.id);
+    expect(sibling()).toEqual(edited);
+  } finally { localStorage.clear(); }
+});
+
+it('keeps unequal volumes separate and shows effective assignments in the material BOM', () => {
+  let project!: ReturnType<typeof useProject>;
+  const View = () => {
+    project = useProject();
+    return <MaterialSelectionView />;
+  };
+  localStorage.clear();
+  try {
+    render(<ProjectProvider><View /></ProjectProvider>);
+    act(() => project.setBodyParts([
+      cube({ materialId: 'm1' }),
+      cube({ id: 'B', name: 'Long box', materialId: 'm1', size: { x: 20, y: 10, z: 10 } }),
+    ] as SceneObject[]));
+    const label = () => within(screen.getByRole('region', { name: 'Material BOM' }))
+      .getByText('Long box').parentElement!;
+    expect(project.bomRows.reduce((sum, row) => sum + row.totalMassKg!, 0)).toBeCloseTo(0.02361, 12);
+    expect(label()).toHaveTextContent('AISI 1020 Steel');
+    act(() => project.setOccurrenceMaterialOverride('occ-B', {
+      materialId: 'm2', temperatureC: 20, densityOverride: {
+        value: 2800, unit: 'kg/m³', source: 'Synthetic', sourceRevision: '1',
+        temperatureRangeC: [0, 50], registerRevision: null, evidence: 'synthetic-estimate',
+      },
+    }));
+    act(() => project.openProjectFile(project.exportProjectFile()));
+    expect(label()).toHaveTextContent('Al 7075-T6');
+    expect(project.inspect({ occurrenceId: 'body:B' })!.local.massKg).toBeCloseTo(0.00560, 12);
+    act(() => project.setOccurrenceMaterialOverride('occ-B', null));
+    expect(label()).toHaveTextContent('Unassigned');
+    expect(project.inspect({ occurrenceId: 'body:B' })!.local.massKg).toBeNull();
+  } finally { localStorage.clear(); }
+});
+
+it.each(['override', 'cleared', 'definition'] as const)(
+  'duplicates the effective %s selection through undo and redo', mode => {
+    const parts = [cube() as SceneObject];
+    const contract = contractFromSceneShapes(parts);
+    const material = {
+      materialId: steel.id, temperatureC: 20, densityOverride: {
+        unit: 'kg/m³' as const, value: 7999, source: 'Test alloy', sourceRevision: 'r1',
+        temperatureRangeC: [0, 100] as [number, number], registerRevision: null, evidence: 'synthetic-estimate' as const,
+      },
+    };
+    const expected = mode === 'cleared' ? null : material;
+    if (mode === 'definition') contract.definitions[0].material.selection = material;
+    else contract.occurrences[0].materialOverride = expected;
+    try {
+      const saved = renderPlacedEditor(parts, contract);
+      const source = saved().partContract.occurrences[0];
+      fireEvent.click(screen.getByRole('button', { name: 'Pick Cube A' }));
+      fireEvent.click(screen.getByText('DUPLICATE SHAPE'));
+      const verifyCopy = () => {
+        const snapshot = saved();
+        const [original, copy] = snapshot.partContract.occurrences;
+        expect(original).toEqual(source);
+        expect(copy.materialOverride).toEqual(expected);
+        expect(copy.instanceId).toBe('occ-' + snapshot.bodyParts[1].id);
+        expect(snapshot.assetRefs.assets[0].occurrences[1].id).toBe(snapshot.bodyParts[1].id);
+      };
+      verifyCopy();
+      fireEvent.click(screen.getByTitle('Undo'));
+      expect(saved().partContract.occurrences).toEqual([source]);
+      fireEvent.click(screen.getByTitle('Redo'));
+      verifyCopy();
+    } finally { localStorage.clear(); }
+  },
+);

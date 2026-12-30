@@ -6,6 +6,8 @@ import { Evaluator, Brush, SUBTRACTION, ADDITION, INTERSECTION } from 'three-bvh
 import { ViewportGuard } from '../viewport/ViewportGuard';
 import {
   buildDisplayGeometry,
+  sceneOrientation,
+  prepareSnapPreview,
   mixedUnitBooleanGate,
   resolveLengthUnit,
   toAuthoredGeometry,
@@ -70,6 +72,8 @@ interface DeformTarget {
 }
 
 export interface SceneObject {
+  assetReceiptId?: string;
+  rotation?: import('../../offline/partContract').Placement['rotation'];
   id: string;
   name: string;
   type: ShapeType;
@@ -617,10 +621,7 @@ export const InteractivePartEditor: React.FC<Props> = ({
       const ghost = ghostMeshRef.current;
       
       if (isDragging && mesh && ghost) {
-        // Drag started
-        ghost.geometry = mesh.geometry;
-        ghost.scale.copy(mesh.scale);
-        ghost.visible = false;
+        prepareSnapPreview(ghost, mesh);
       } else if (!isDragging && mesh && ghost && ghost.visible) {
         // Drag ended, snap if ghost is visible
         mesh.position.copy(ghost.position);
@@ -931,6 +932,7 @@ export const InteractivePartEditor: React.FC<Props> = ({
         // renders at scale 1 because the unit scale is baked into the geometry.
         const displayPos = toDisplayVec(obj.position, resolveLengthUnit(obj).unit);
         mesh.position.set(displayPos.x, displayPos.y, displayPos.z);
+        mesh.quaternion.copy(sceneOrientation(obj.rotation));
         mesh.scale.set(1, 1, 1);
       }
       

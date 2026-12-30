@@ -3,7 +3,10 @@ import * as THREE from 'three';
 import { TransformControls } from 'three/examples/jsm/controls/TransformControls.js';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { SceneObject, createBendedGeometry } from './InteractivePartEditor';
-import { authoredGeometryToDisplay, buildDisplayGeometry, fromDisplayVec, resolveLengthUnit, toDisplayVec } from '../../offline/viewportUnits';
+import {
+  applyJointMotion, authoredGeometryToDisplay, buildDisplayGeometry, fromDisplayVec,
+  resolveLengthUnit, sceneOrientation, toDisplayVec,
+} from '../../offline/viewportUnits';
 import { Joint } from './BodyDesignLayout';
 import { ViewportGuard } from '../viewport/ViewportGuard';
 
@@ -755,54 +758,24 @@ export const InteractiveAssemblyEditor: React.FC<Props> = ({
     };
     el.addEventListener('pointerdown', onPointerDown);
 
-    const clock = new THREE.Clock();
-    const animate = () => {
+    let simulationStart: number | undefined;
+    const animate = (now: number) => {
       frameRef.current = requestAnimationFrame(animate);
-      const time = clock.getElapsedTime();
-      if (isSimulatingRef.current) {
-        jointsRef.current.forEach(joint => {
-          if (joint.type === 'motor' || joint.type === 'hinge') {
-            const meshB = meshMapRef.current.get(joint.partBId);
-            const partB = partsRef.current.find(p => p.id === joint.partBId);
-            
-            if (meshB && partB) {
-              const partPos = toDisplayVec(partB.position, resolveLengthUnit(partB).unit);
-              const initialPos = new THREE.Vector3(partPos.x, partPos.y, partPos.z);
-              // Joints are authored in millimetres.
-              const jointMm = toDisplayVec(joint.position, 'mm');
-              const jointPos = new THREE.Vector3(jointMm.x, jointMm.y, jointMm.z);
-              const offset = initialPos.clone().sub(jointPos);
-              
-              if (joint.type === 'motor') {
-                offset.applyAxisAngle(new THREE.Vector3(0, 1, 0), time * 2.0);
-                meshB.position.copy(jointPos).add(offset);
-                meshB.rotation.y = time * 2.0;
-              } else if (joint.type === 'hinge') {
-                const angle = Math.sin(time * 3.0) * 0.5;
-                offset.applyAxisAngle(new THREE.Vector3(0, 0, 1), angle);
-                meshB.position.copy(jointPos).add(offset);
-                meshB.rotation.z = angle;
-              }
-            }
-          }
-        });
-      } else {
-        jointsRef.current.forEach(joint => {
-          if (joint.type === 'motor' || joint.type === 'hinge') {
-            const meshB = meshMapRef.current.get(joint.partBId);
-            const partB = partsRef.current.find(p => p.id === joint.partBId);
-            if (meshB && partB) {
-                const rest = toDisplayVec(partB.position, resolveLengthUnit(partB).unit);
-                meshB.position.set(rest.x, rest.y, rest.z);
-                meshB.rotation.set(0, 0, 0);
-            }
-          }
-        });
+      if (isSimulatingRef.current || simulationStart !== undefined) {
+        simulationStart ??= now;
+        const elapsed = isSimulatingRef.current ? (now - simulationStart) / 1000 : 0;
+        for (const joint of jointsRef.current) {
+          if (joint.type !== 'motor' && joint.type !== 'hinge') continue;
+          const mesh = meshMapRef.current.get(joint.partBId);
+          const part = partsRef.current.find(p => p.id === joint.partBId);
+          if (mesh && part) applyJointMotion(mesh, part, joint.position, joint.type, elapsed);
+        }
+        if (!isSimulatingRef.current) simulationStart = undefined;
       }
       controls.update();
       renderer.render(scene, camera);
     };
-    animate();
+    frameRef.current = requestAnimationFrame(animate);
 
     const onResize = () => {
       const width = el.clientWidth;
@@ -920,6 +893,7 @@ export const InteractiveAssemblyEditor: React.FC<Props> = ({
       const authoredPosition = positionOverrides.get(part.id) ?? part.position;
       const displayPos = toDisplayVec(authoredPosition, positionOverrides.has(part.id) ? 'mm' : resolveLengthUnit(part).unit);
       mesh.position.set(displayPos.x, displayPos.y, displayPos.z);
+      mesh.quaternion.copy(sceneOrientation(part.rotation));
       mesh.scale.set(1, 1, 1);
 
       // Highlight selected objects

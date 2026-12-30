@@ -1,14 +1,18 @@
 // @vitest-environment jsdom
 import React from 'react';
+import { readFileSync } from 'node:fs';
 import { render, renderHook, screen, cleanup, act } from '@testing-library/react';
 import '@testing-library/jest-dom/vitest';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { ProjectProvider, useProject } from './ProjectContext';
+import { buildAssemblyReportRequest, ProjectProvider, useProject } from './ProjectContext';
 import { decodeProjectFile, encodeProjectFile, persistProject } from '../offline/projectPersistence';
-import { decodePartContract } from '../offline/partContract';
+import { contractFromSceneShapes, decodePartContract, type PartContract } from '../offline/partContract';
 import * as structuralApi from '../services/structuralApi';
 import type { SceneObject } from '../components/BodyDesign/InteractivePartEditor';
 import contractFixture from '../../../tests/fixtures/005-part-contract.v1.json';
+import familyFixture from '../../../tests/fixtures/013-family-occurrence.v1.json';
+import ownedAssetFixture from '../../../docs/reports/13.003/owned_fixture.json';
+import { assessSolveBindings, createAssetRefsProject, createSolveBinding, decodeAssetRecord } from '../offline/assetRefs';
 
 const extrudedPart: SceneObject = {
   id: 'obj-ext',
@@ -354,6 +358,40 @@ it('hydrates authored state without publishing legacy solver rows as current', (
   expect(result.current.parts).toEqual([]);
 });
 
+it('does not retry an interrupted write when the part contract catches up', async () => {
+  vi.useFakeTimers();
+  const key = 'szm_forge_project_v1';
+  const box = { ...extrudedPart, id: 'one', type: 'box' as const };
+  persistProject({
+    project: null, members: [], bodyParts: [box], bodyJoints: [], parts: [], customMaterials: [],
+  });
+  const { result } = renderHook(useProject, { wrapper: ProjectProvider });
+  const tick = () => act(async () => { await vi.advanceTimersByTimeAsync(500); });
+  await tick();
+  const original = localStorage.getItem(key);
+  const write = vi.spyOn(Storage.prototype, 'setItem').mockImplementationOnce(() => {
+    throw new Error('interrupted');
+  });
+  try {
+    act(() => result.current.setBodyParts([box, { ...box, id: 'two' }]));
+    await tick();
+    await tick();
+    await tick();
+    expect(write).toHaveBeenCalledTimes(1);
+    expect(result.current.persistStatus.error).toMatch(/interrupted/);
+    expect(localStorage.getItem(key)).toBe(original);
+    expect(result.current.partContract?.occurrences).toHaveLength(2);
+    act(() => result.current.setBodyParts([box, { ...box, id: 'three' }]));
+    await tick();
+    await tick();
+    expect(result.current.persistStatus.error).toBeNull();
+    expect(decodeProjectFile(localStorage.getItem(key)!).bodyParts[1].id).toBe('three');
+  } finally {
+    write.mockRestore();
+    vi.useRealTimers();
+  }
+});
+
 it('does not rewrite an empty recovery snapshot on startup (empty contract is not content)', async () => {
   vi.useFakeTimers();
   try {
@@ -368,4 +406,389 @@ it('does not rewrite an empty recovery snapshot on startup (empty contract is no
   } finally {
     vi.useRealTimers();
   }
+});
+
+it('preserves family and asset sections through open/export and resets them for new projects and presets', async () => {
+  const families = JSON.parse(JSON.stringify(familyFixture));
+  const record = decodeAssetRecord(ownedAssetFixture);
+  const assetRefs = createAssetRefsProject(
+    [{ id: record.package_id, record, receiptId: 'a'.repeat(32) }],
+    [{ solveId: 'stress-1', assetId: record.package_id }],
+  );
+  const raw = encodeProjectFile({
+    project: null, members: [], bodyParts: [], bodyJoints: [], parts: [], customMaterials: [],
+    families, assetRefs,
+  });
+  const { result } = renderHook(useProject, { wrapper: ProjectProvider });
+
+  act(() => result.current.openProjectFile(raw));
+
+  const reopened = decodeProjectFile(result.current.exportProjectFile());
+  expect(reopened.families).toEqual(families);
+  expect(reopened.assetRefs).toEqual(assetRefs);
+
+  const invalid = JSON.parse(raw);
+  invalid.assetRefs.contractVersion += 1;
+  expect(() => result.current.openProjectFile(JSON.stringify(invalid))).toThrow(/unsupported/i);
+  const snapshot = localStorage.getItem('szm_forge_project_v1');
+  expect(snapshot).toBeTruthy();
+  for (const broken of ['duplicate', 'alias', 'occurrence', 'receipt']) {
+    const brokenFile = JSON.parse(raw);
+    const assets = brokenFile.assetRefs.assets;
+    const ref = assets[0];
+    if (broken === 'duplicate') assets.push(ref);
+    if (broken === 'alias') assets.push({ ...ref, id: 'alias', occurrences: [] });
+    if (broken === 'occurrence') ref.occurrences.push({ ...ref.occurrences[0], path: '/another' });
+    if (broken === 'receipt') ref.receiptId = '../forged';
+    expect(() => result.current.openProjectFile(JSON.stringify(brokenFile))).toThrow(/duplicate|conflicting|receiptId/i);
+    const after = decodeProjectFile(result.current.exportProjectFile());
+    expect(after.assetRefs).toEqual(assetRefs);
+    expect(after.families).toEqual(families);
+    expect(localStorage.getItem('szm_forge_project_v1')).toBe(snapshot);
+  }
+  const retained = decodeProjectFile(result.current.exportProjectFile());
+  expect(retained.families).toEqual(families);
+  expect(retained.assetRefs).toEqual(assetRefs);
+
+  await act(async () => result.current.newProject('Empty optional sections'));
+  const cleared = decodeProjectFile(result.current.exportProjectFile());
+  expect(cleared.families).toBeUndefined();
+  expect(cleared.assetRefs).toBeUndefined();
+
+  // Loading a structural preset replaces the member set too. Old family and
+  // asset occurrence sections must not leak into the new project's export.
+  act(() => result.current.openProjectFile(raw));
+  const solver = vi.spyOn(structuralApi, 'solveStructuralBackend').mockResolvedValue({ ok: true, parts: [] });
+  try {
+    await act(async () => result.current.loadPreset('table', 'MAT-STEEL-STRUCT', 200));
+  } finally {
+    solver.mockRestore();
+  }
+  const preset = decodeProjectFile(result.current.exportProjectFile());
+  expect(preset.families).toBeUndefined();
+  expect(preset.assetRefs).toBeUndefined();
+});
+
+it('persists a receipt-bound occurrence through reopen and removes only that occurrence', () => {
+  const record = decodeAssetRecord(ownedAssetFixture);
+  const receiptId = 'a'.repeat(32);
+  const occurrence = {
+    id: 'occ-live',
+    path: '/occ-live',
+    prototype: 'owned-cube',
+    parent: null,
+    translation_m: [0.1, 0, 0] as [number, number, number],
+    rotation_xyzw: [0, 0, 0, 1] as [number, number, number, number],
+    scale: [1, 1, 1] as [number, number, number],
+  };
+  const { result } = renderHook(useProject, { wrapper: ProjectProvider });
+  act(() => result.current.registerAssetOccurrence(record, receiptId, occurrence));
+  expect(result.current.assetRefs?.assets[0].receiptId).toBe(receiptId);
+  const saved = result.current.exportProjectFile();
+  expect(decodeProjectFile(saved).assetRefs?.assets[0].occurrences[0].id).toBe('occ-live');
+
+  act(() => result.current.openProjectFile(saved));
+  expect(result.current.assetRefs?.assets[0].receiptId).toBe(receiptId);
+  const beforeConflict = decodeProjectFile(result.current.exportProjectFile()).assetRefs;
+  expect(() => act(() => result.current.registerAssetOccurrence(
+    record,
+    'b'.repeat(32),
+    { ...occurrence, id: 'occ-other', path: '/occ-other' },
+  ))).toThrow(/another receipt/);
+  expect(decodeProjectFile(result.current.exportProjectFile()).assetRefs).toEqual(beforeConflict);
+
+  act(() => result.current.removeAssetOccurrence('occ-live'));
+  expect(result.current.assetRefs).toBeNull();
+  expect(decodeProjectFile(result.current.exportProjectFile()).assetRefs).toBeUndefined();
+});
+
+const receiptId = 'b'.repeat(32);
+const libraryRow = (id: string): SceneObject => ({
+  id, name: id, type: 'box', lengthUnit: 'm', position: { x: 0, y: 0, z: 0 },
+  size: { x: 0.01, y: 0.01, z: 0.01 },
+});
+const register = (project: ReturnType<typeof useProject>, id: string) =>
+  project.registerAssetOccurrence(decodeAssetRecord(ownedAssetFixture), receiptId, {
+    id, path: '/' + id, prototype: 'cube', parent: null, translation_m: [0, 0, 0],
+    rotation_xyzw: [0, 0, 0, 1], scale: [1, 1, 1],
+  });
+
+it('commits refs-only deletion including a failed write and a subsequent intentional empty edit', () => {
+  vi.useFakeTimers();
+  try {
+    const key = 'szm_forge_project_v1';
+    const { result, unmount } = renderHook(useProject, { wrapper: ProjectProvider });
+    const tick = () => act(() => { vi.advanceTimersByTime(500); });
+    act(() => register(result.current, 'left'));
+    tick();
+    const saved = localStorage.getItem(key)!;
+    expect(decodeProjectFile(saved).assetRefs).toBeDefined();
+    const write = vi.spyOn(Storage.prototype, 'setItem').mockImplementationOnce(() => { throw Error('full'); });
+    act(() => result.current.removeAssetOccurrence('left'));
+    tick();
+    write.mockRestore();
+    expect(result.current.persistStatus.error).toMatch(/full/);
+    expect(localStorage.getItem(key)).toBe(saved);
+    act(() => register(result.current, 'right'));
+    act(() => result.current.removeAssetOccurrence('right'));
+    tick();
+    unmount();
+    expect(renderHook(useProject, { wrapper: ProjectProvider }).result.current.assetRefs).toBeNull();
+    expect(decodeProjectFile(localStorage.getItem(key)!).assetRefs).toBeUndefined();
+  } finally {
+    vi.restoreAllMocks();
+    vi.useRealTimers();
+  }
+});
+
+it('tracks 100 mm, assembly rotation, delete, undo and redo without moving a sibling', () => {
+  const { result } = renderHook(useProject, { wrapper: ProjectProvider });
+  const rows = [libraryRow('left'), libraryRow('right')];
+  act(() => {
+    rows.forEach(row => register(result.current, row.id));
+    result.current.setBodyParts(rows);
+  });
+  const placed = () => result.current.assetRefs!.assets[0].occurrences;
+  const sibling = structuredClone(placed()[1]);
+  act(() => result.current.setBodyParts(([a, b]) => [{ ...a, position: { x: 0.1, y: 0, z: 0 } }, b]));
+  expect(placed()[0].translation_m).toEqual([0.1, 0, 0]);
+  act(() => result.current.updateOccurrenceTransform('occ-left', {
+    frame: 'world', unit: 'mm', translation: { x: 100, y: -20, z: 5 },
+    rotation: { axis: { x: 0, y: 0, z: 2 }, angleDeg: 90 },
+  }));
+  const file = result.current.exportProjectFile();
+  act(() => result.current.openProjectFile(file));
+  const pose = placed()[0];
+  expect(pose.translation_m).toEqual([0.1, -0.02, 0.005]);
+  // Rz(pi/2) sends the local +X basis to +Y.
+  expect(pose.rotation_xyzw[2]).toBeCloseTo(Math.SQRT1_2, 12);
+  expect(pose.rotation_xyzw[3]).toBeCloseTo(Math.SQRT1_2, 12);
+  expect(result.current.occurrences[0].placement.rotationDeg.z).toBeCloseTo(90, 10);
+  expect(placed()[1]).toEqual(sibling);
+  const previous = result.current.bodyParts;
+  const removed = previous.slice(1);
+  act(() => result.current.setBodyParts(removed));
+  expect(placed()).toEqual([sibling]);
+  act(() => result.current.setBodyParts(previous));
+  expect(placed()).toEqual([pose, sibling]);
+  act(() => result.current.setBodyParts(removed));
+  expect(placed()).toEqual([sibling]);
+});
+
+it('resets placed library rows and dependent joints with a preset', async () => {
+  const { result } = renderHook(useProject, { wrapper: ProjectProvider });
+  act(() => {
+    register(result.current, 'part');
+    result.current.setBodyParts([libraryRow('part'), extrudedPart]);
+    result.current.setBodyJoints([{ id: 'joint', type: 'glue', size: 1, partAId: 'part',
+      partBId: extrudedPart.id, position: { x: 0, y: 0, z: 0 } }]);
+  });
+  const solver = vi.spyOn(structuralApi, 'solveStructuralBackend').mockResolvedValue({ ok: true, parts: [] });
+  try {
+    await act(async () => result.current.loadPreset('table', 'MAT-STEEL-STRUCT', 200));
+    const saved = decodeProjectFile(result.current.exportProjectFile());
+    expect(saved.bodyParts.map(row => row.id)).toEqual([extrudedPart.id]);
+    expect(saved.assetRefs).toBeUndefined();
+    expect(saved.bodyJoints).toEqual([]);
+  } finally { solver.mockRestore(); }
+});
+
+it('keeps the last snapshot until new-project save succeeds and cancels a deleted snapshot timer', async () => {
+  vi.useFakeTimers();
+  try {
+    const key = 'szm_forge_project_v1';
+    const { result } = renderHook(useProject, { wrapper: ProjectProvider });
+    act(() => register(result.current, 'first'));
+    act(() => { vi.advanceTimersByTime(500); });
+    const saved = localStorage.getItem(key);
+    const write = vi.spyOn(Storage.prototype, 'setItem').mockImplementationOnce(() => { throw Error('full'); });
+    await act(async () => result.current.newProject('Next'));
+    write.mockRestore();
+    expect(localStorage.getItem(key)).toBe(saved);
+    expect(result.current.assetRefs).toBeTruthy();
+    await act(async () => result.current.newProject('Next'));
+    expect(decodeProjectFile(localStorage.getItem(key)!).project?.projectName).toBe('Next');
+    act(() => result.current.clearSavedProject());
+    act(() => { vi.advanceTimersByTime(500); });
+    expect(localStorage.getItem(key)).toBeNull();
+  } finally { vi.useRealTimers(); }
+});
+
+it('propagates only supported occurrence densities to the assembly, BOM and current service request', () => {
+  const { result } = renderHook(useProject, { wrapper: ProjectProvider });
+  const rows = ['one', 'two', 'missing'].map(id => ({ ...libraryRow(id), materialId: 'm1' }));
+  act(() => result.current.setBodyParts(rows));
+  const density = (value: number) => ({
+    materialId: 'm1', temperatureC: 20,
+    densityOverride: { unit: 'kg/m³' as const, value, sourceRevision: 'r1', source: 'synthetic',
+      registerRevision: null, evidence: 'synthetic-estimate' as const, temperatureRangeC: [15, 25] as [number, number] },
+  });
+  act(() => {
+    result.current.setOccurrenceMaterialOverride('occ-one', density(7850));
+    result.current.setOccurrenceMaterialOverride('occ-two', density(2700));
+    result.current.setOccurrenceMaterialOverride('occ-missing', { ...density(2700), temperatureC: 30 });
+  });
+  const before = result.current.assemblyRevision;
+  act(() => result.current.setBodyParts(old => old.map(row => ({ ...row, name: 'new label' }))));
+  expect(result.current.assemblyRevision).toBe(before);
+  act(() => result.current.openProjectFile(result.current.exportProjectFile()));
+  const masses = rows.map(row => result.current.inspect({ occurrenceId: 'body:' + row.id })!.local.massKg);
+  expect(masses[0]).toBeCloseTo(0.00785, 12);
+  expect(masses[1]).toBeCloseTo(0.00270, 12);
+  expect(masses[2]).toBeNull();
+  expect(result.current.bomRows.map(row => row.unitMassKg)).toEqual(masses);
+  expect(buildAssemblyReportRequest(result.current.occurrences, () => undefined).request.item_densities)
+    .toEqual([{ index: 0, density_kg_m3: 7850 }, { index: 1, density_kg_m3: 2700 }]);
+});
+
+it('does not reopen a marked proxy stripped of its receipt', () => {
+  const { result } = renderHook(useProject, { wrapper: ProjectProvider });
+  act(() => {
+    register(result.current, 'placed');
+    result.current.setBodyParts([{ ...libraryRow('placed'), assetReceiptId: receiptId }]);
+  });
+  const saved = JSON.parse(result.current.exportProjectFile());
+  delete saved.assetRefs;
+  expect(() => result.current.openProjectFile(JSON.stringify(saved))).toThrow(/receipt/);
+  expect(result.current.assetRefs?.assets[0].receiptId).toBe(receiptId);
+});
+
+it('reconciles changed legacy geometry and cleared material before inspection, including recovery', () => {
+  const record = decodeAssetRecord(ownedAssetFixture);
+  record.occurrences = [{ id: 'A', path: '/A', prototype: 'cube', parent: null,
+    translation_m: [0, 0, 0], rotation_xyzw: [0, 0, 0, 1], scale: [1, 1, 1] }];
+  const refs = createAssetRefsProject([{ id: record.package_id, record, receiptId }]);
+  const rows = [{ ...libraryRow('A'), materialId: 'm1' }];
+  const contract = contractFromSceneShapes(rows);
+  contract.definitions[0].material.selection = {
+    materialId: 'm1', temperatureC: 20, densityOverride: {
+      unit: 'kg/m³', value: 7999, source: 'Test alloy', sourceRevision: '1',
+      temperatureRangeC: [0, 100], registerRevision: null, evidence: 'synthetic-estimate',
+    },
+  };
+  const study = (current: PartContract) => ({
+    occurrenceId: 'A', contract: current, solver: 'synthetic', version: '1', manifestDigest: '1'.repeat(64),
+  });
+  refs.solves = [createSolveBinding('s', refs.assets[0].id, refs.assets[0], study(contract))];
+  const payloads = new Map(refs.solves[0].inputs.map(row =>
+    [row.path, new Uint8Array(readFileSync('../' + row.path))]));
+  const inspect = (project: ReturnType<typeof useProject>) => {
+    const report = project.inspect({ occurrenceId: 'body:A' })!;
+    const valid = assessSolveBindings(project.assetRefs!, payloads,
+      new Map([['s', study(project.partContract!)]]))[0].valid;
+    return [report.densityKgM3, report.local.massKg, valid];
+  };
+  const raw = encodeProjectFile({ project: null, bodyParts: rows, assetRefs: refs, partContract: contract,
+    members: [], bodyJoints: [], parts: [], customMaterials: [] });
+  const { result, unmount } = renderHook(useProject, { wrapper: ProjectProvider });
+  act(() => result.current.openProjectFile(raw));
+  expect(inspect(result.current)).toEqual([7999, expect.closeTo(0.007999, 10), true]);
+  const edited = JSON.parse(raw);
+  edited.bodyParts[0].size.x = 0.1;
+  delete edited.bodyParts[0].materialId;
+  const changed = JSON.stringify(edited);
+  act(() => result.current.openProjectFile(changed));
+  expect(inspect(result.current)).toEqual([null, null, false]);
+  expect(result.current.partContract!.definitions[0].shapeRevision).toBe(2);
+  unmount();
+  localStorage.setItem('szm_forge_project_v1', changed);
+  const restored = renderHook(useProject, { wrapper: ProjectProvider });
+  expect(inspect(restored.result.current)).toEqual([null, null, false]);
+  expect(decodeProjectFile(restored.result.current.exportProjectFile()).partContract!
+    .definitions[0].material.revision).toBe(2);
+});
+
+it('autosaves a new material with no scene and restores it as an active project', () => {
+  vi.useFakeTimers();
+  try {
+    const { result, unmount } = renderHook(useProject, { wrapper: ProjectProvider });
+    const tick = () => act(() => { vi.advanceTimersByTime(500); });
+    tick();
+    expect(localStorage.getItem('szm_forge_project_v1')).toBeNull();
+    act(() => result.current.addMaterial({
+      name: 'Test alloy', density: 5900, yieldStrength: 32, category: 'alloy',
+      color: '#444444', restitution: 0.5,
+    }));
+    tick();
+    const authored = result.current.customMaterials;
+    expect(authored.at(-1)?.density).toBe(5900);
+    unmount();
+    const reopened = renderHook(useProject, { wrapper: ProjectProvider });
+    expect(reopened.result.current.customMaterials).toEqual(authored);
+    expect(reopened.result.current.hasActiveDocument).toBe(true);
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
+it('distinguishes a changed density from an empty file containing the default catalogue', () => {
+  const { result } = renderHook(useProject, { wrapper: ProjectProvider });
+  const empty = JSON.parse(result.current.exportProjectFile());
+  act(() => result.current.openProjectFile(JSON.stringify(empty)));
+  expect(result.current.hasActiveDocument).toBe(false);
+  empty.customMaterials[0].density += 1;
+  act(() => result.current.openProjectFile(JSON.stringify(empty)));
+  expect(result.current.hasActiveDocument).toBe(true);
+});
+
+it('invalidates only studies inheriting edited catalogue properties on the first inspection', () => {
+  const ids = ['A', 'B', 'C'];
+  const { result, unmount } = renderHook(useProject, { wrapper: ProjectProvider });
+  const project = () => result.current;
+  act(() => {
+    ids.forEach(id => register(project(), id));
+    project().setBodyParts(ids.map(id => ({
+      ...libraryRow(id), assetReceiptId: receiptId, materialId: id === 'B' ? 'm2' : 'm1',
+    })));
+    project().setOccurrenceMaterialOverride('occ-C', {
+      materialId: 'm1', temperatureC: 20, densityOverride: {
+        unit: 'kg/m³', value: 2700, source: 'Synthetic', sourceRevision: '1',
+        temperatureRangeC: [0, 100], registerRevision: null, evidence: 'synthetic-estimate',
+      },
+    });
+  });
+  const study = (occurrenceId: string, contract: PartContract) => ({
+    occurrenceId, contract, solver: 'synthetic', version: '1', manifestDigest: 'e'.repeat(64),
+  });
+  const file = decodeProjectFile(project().exportProjectFile());
+  const refs = file.assetRefs!;
+  const ref = refs.assets[0];
+  refs.solves = ids.map(id => createSolveBinding(id, ref.id, ref, study(id, project().partContract!)));
+  const bytes = new Map(refs.solves[0].inputs.map(input =>
+    [input.path, new Uint8Array(readFileSync('../' + input.path))]));
+  const validity = (p: ReturnType<typeof useProject>) => assessSolveBindings(p.assetRefs!, bytes,
+    new Map(ids.map(id => [id, study(id, p.partContract!)]))).map(item => item.valid);
+  const open = () => act(() => project().openProjectFile(JSON.stringify(file)));
+  const masses = () => ids.map(id => project().inspect({ occurrenceId: 'body:' + id })!.local.massKg);
+  open();
+  expect(validity(project())).toEqual([true, true, true]);
+  expect(masses()[0]).toBeCloseTo(0.00787, 12);
+  const alloy = file.customMaterials.find(row => row.id === 'm1')!;
+  alloy.name = 'Display change';
+  alloy.color = '#212121';
+  open();
+  expect(validity(project())).toEqual([true, true, true]);
+  alloy.density = 3520;
+  open();
+  expect(masses()).toEqual([0.00352, 0.00281, 0.00270].map(kg => expect.closeTo(kg, 12)));
+  expect(validity(project())).toEqual([false, true, true]);
+  expect(project().partContract!.definitions.map(d => d.material.revision)).toEqual([2, 1, 2]);
+  const saved = project().exportProjectFile();
+  act(() => project().openProjectFile(saved));
+  expect(project().partContract!.definitions[0].material.revision).toBe(2);
+  unmount();
+  const restored = renderHook(useProject, { wrapper: ProjectProvider });
+  expect(validity(restored.result.current)).toEqual([false, true, true]);
+});
+
+it.each([0, -1])('rejects a catalogue density of %s before replacing recovery', density => {
+  const { result } = renderHook(useProject, { wrapper: ProjectProvider });
+  const raw = result.current.exportProjectFile();
+  act(() => result.current.openProjectFile(raw));
+  const previous = localStorage.getItem('szm_forge_project_v1');
+  const invalid = JSON.parse(raw);
+  invalid.customMaterials[0].density = density;
+  expect(() => result.current.openProjectFile(JSON.stringify(invalid))).toThrow(/customMaterials/);
+  expect(localStorage.getItem('szm_forge_project_v1')).toBe(previous);
+  expect(result.current.customMaterials[0].density).toBe(7870);
 });

@@ -1,3 +1,4 @@
+import { sceneOrientation, synchronizeAssetPoses } from '../offline/viewportUnits';
 import { isGearboxStudy, type GearboxStudy, type GearboxStudyInput } from '../components/mechanical/gearboxOperatingPoint';
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import * as THREE from 'three';
@@ -12,13 +13,25 @@ import {
 } from '../offline/projectPersistence';
 import {
   contractFromSceneShapes,
+  lengthUnitToMetres,
+  materialSelectionForOccurrence,
   isResultCurrent,
   reconcileContractWithBodyShapes,
   updateOccurrencePlacement,
+  updateOccurrenceMaterial,
   type PartContract,
   type PartResult,
   type Placement,
 } from '../offline/partContract';
+import type { FamilyDocument } from '../offline/familyOccurrence';
+import {
+  addAssetOccurrence as addAssetOccurrenceToProject,
+  decodeAssetRefsProject,
+  removeAssetOccurrence as removeAssetOccurrenceFromProject,
+  type AssetOccurrence,
+  type AssetRecord,
+  type AssetRefsProject,
+} from '../offline/assetRefs';
 import {
   createFurniture,
   runAIImprove as apiAI,
@@ -41,7 +54,7 @@ import {
   type StructuralMember,
 } from '../workshop/structuralAssembly';
 import { solveStructuralBackend } from '../services/structuralApi';
-import { getMaterialById } from '../offline/materials';
+import { DEFAULT_MATERIALS, catalogueMaterial, inspectPartMass, type CustomMaterial, type PartMaterialSelection } from '../offline/materials';
 import type { SceneObject } from '../components/BodyDesign/InteractivePartEditor';
 import type { Joint } from '../components/BodyDesign/BodyDesignLayout';
 
@@ -93,6 +106,8 @@ export interface AssemblyOccurrence {
   instanceIndex: number;
   label: string;
   kind: 'body' | 'member';
+  /** Undefined uses the legacy catalogue estimate. Null explicitly withholds mass. */
+  boundDensity?: number | null;
   materialId: string;
   /** Unit of the authored `localSize`. */
   unit: InspectionUnit;
@@ -187,13 +202,13 @@ export interface OccurrenceReport {
   label: string;
   materialId: string;
   materialName: string;
-  densityKgM3: number;
+  densityKgM3: number | null;
   unit: InspectionUnit;
   /** Authored geometry, canonical metres — estimate. */
   local: {
     size: Vec3;
     volumeM3: number;
-    massKg: number;
+    massKg: number | null;
     center: Vec3;
   };
   /** Geometry transformed to world via Three.js updateWorldMatrix — estimate. */
@@ -232,8 +247,8 @@ export interface BomRow {
   quantity: number;
   unit: InspectionUnit;
   unitVolumeM3: number;
-  unitMassKg: number;
-  totalMassKg: number;
+  unitMassKg: number | null;
+  totalMassKg: number | null;
 }
 
 function toMetres(value: number, unit: InspectionUnit): number {
@@ -283,6 +298,7 @@ export function resolveOccurrences(
 
   bodyParts.forEach((bp, index) => {
     const definitionId = bp.type;
+    const angles = new THREE.Euler().setFromQuaternion(sceneOrientation(bp.rotation), 'ZYX');
     const instanceIndex = defCounts[definitionId] ?? 0;
     defCounts[definitionId] = instanceIndex + 1;
     occurrences.push({
@@ -294,12 +310,15 @@ export function resolveOccurrences(
       materialId: bp.materialId ?? 'MAT-STEEL-STRUCT',
       unit: bp.lengthUnit ?? bodyUnit,
       localSize: { ...bp.size },
-      // SceneObject carries no rotation on this base — placed axis-aligned.
       placement: {
         x: toMetres(bp.position.x, bp.lengthUnit ?? bodyUnit),
         y: toMetres(bp.position.y, bp.lengthUnit ?? bodyUnit),
         z: toMetres(bp.position.z, bp.lengthUnit ?? bodyUnit),
-        rotationDeg: { x: 0, y: 0, z: 0 },
+        rotationDeg: {
+          x: THREE.MathUtils.radToDeg(angles.x) || 0,
+          y: THREE.MathUtils.radToDeg(angles.y) || 0,
+          z: THREE.MathUtils.radToDeg(angles.z) || 0,
+        },
       },
     });
   });
@@ -401,8 +420,8 @@ export function computeOccurrenceReport(
   };
   const volumeM3 = sizeM.x * sizeM.y * sizeM.z;
   const mat = getMaterial(occ.materialId);
-  const density = mat?.density ?? DEFAULT_DENSITY_KG_M3;
-  const massKg = volumeM3 * density;
+  const density = occ.boundDensity === undefined ? mat?.density ?? DEFAULT_DENSITY_KG_M3 : occ.boundDensity;
+  const massKg = density === null ? null : volumeM3 * density;
 
   const aabb = computeWorldAabb(occ);
   const worldSize: Vec3 = {
@@ -444,7 +463,7 @@ export function computeOccurrenceReport(
       max: aabb.max,
       center: worldCenter,
     },
-    bomRowId: `bom:${occ.definitionId}:${occ.materialId}`,
+    bomRowId: estimateRowId(occ),
     clashes,
     valueSources: {
       local: 'estimate',
@@ -459,14 +478,22 @@ export function computeOccurrenceReport(
   };
 }
 
-/** BOM roll-up estimate: one row per (definition, material) group. Ported from 6.002. */
+function estimateRowId(occ: AssemblyOccurrence) {
+  const base = `bom:${occ.definitionId}:${occ.materialId}`;
+  // Legacy definition IDs can be just "box" or "beam". A quantity is
+  // meaningful only when every item has the same dimensions and density.
+  const density = occ.boundDensity === undefined ? 'catalogue' : occ.boundDensity;
+  return `${base}:${density}:${occ.unit}:${occ.localSize.x},${occ.localSize.y},${occ.localSize.z}`;
+}
+
+/** Roll up identical estimated units, preserving unknown mass. */
 export function computeBomRows(
   occurrences: AssemblyOccurrence[],
   getMaterial: (id: string) => { name: string; density: number } | undefined,
 ): BomRow[] {
   const groups = new Map<string, AssemblyOccurrence[]>();
   for (const o of occurrences) {
-    const key = `${o.definitionId}:${o.materialId}`;
+    const key = estimateRowId(o);
     const arr = groups.get(key) ?? [];
     arr.push(o);
     groups.set(key, arr);
@@ -479,10 +506,10 @@ export function computeBomRows(
       toMetres(first.localSize.y, first.unit) *
       toMetres(first.localSize.z, first.unit);
     const mat = getMaterial(first.materialId);
-    const density = mat?.density ?? DEFAULT_DENSITY_KG_M3;
-    const unitMass = v * density;
+    const density = first.boundDensity === undefined ? mat?.density ?? DEFAULT_DENSITY_KG_M3 : first.boundDensity;
+    const unitMass = density === null ? null : v * density;
     rows.push({
-      bomRowId: `bom:${first.definitionId}:${first.materialId}`,
+      bomRowId: estimateRowId(first),
       definitionId: first.definitionId,
       label: first.label,
       materialId: first.materialId,
@@ -491,7 +518,7 @@ export function computeBomRows(
       unit: first.unit,
       unitVolumeM3: v,
       unitMassKg: unitMass,
-      totalMassKg: unitMass * group.length,
+      totalMassKg: unitMass === null ? null : unitMass * group.length,
     });
   }
   return rows;
@@ -590,10 +617,10 @@ export function buildAssemblyReportRequest(
     ry: occ.placement.rotationDeg.y,
     rz: occ.placement.rotationDeg.z,
   }));
-  const item_densities = sent.map((occ, index) => ({
+  const item_densities = sent.flatMap((occ, index) => occ.boundDensity === null ? [] : [{
     index,
-    density_kg_m3: getMaterial(occ.materialId)?.density ?? DEFAULT_DENSITY_KG_M3,
-  }));
+    density_kg_m3: occ.boundDensity ?? getMaterial(occ.materialId)?.density ?? DEFAULT_DENSITY_KG_M3,
+  }]);
   return {
     request: {
       spec: { kind: 'assembly', items },
@@ -764,24 +791,18 @@ const IDLE_LIVE_STATE: AssemblyLiveState = {
   lastSyncedRevision: null,
 };
 
-export interface CustomMaterial {
-  id: string;
-  name: string;
-  density: number; // kg/m³
-  yieldStrength: number; // MPa
-  restitution: number; // 0 to 1
-  color: string; // hex color
-  category: string;
-}
+export { DEFAULT_MATERIALS, type CustomMaterial } from '../offline/materials';
 
-export const DEFAULT_MATERIALS: CustomMaterial[] = [
-  { id: 'm1', name: 'AISI 1020 Steel', density: 7870, yieldStrength: 295, restitution: 0.1, color: '#4444ff', category: 'steel' },
-  { id: 'm2', name: 'Al 7075-T6', density: 2810, yieldStrength: 503, restitution: 0.3, color: '#aaaaaa', category: 'alu' },
-  { id: 'm3', name: 'Al 6061-T6', density: 2700, yieldStrength: 276, restitution: 0.3, color: '#bbbbbb', category: 'alu' },
-  { id: 'm4', name: 'Carbon Fiber (UD)', density: 1600, yieldStrength: 1500, restitution: 0.4, color: '#222222', category: 'composite' },
-  { id: 'm5', name: 'Titanium Ti-6Al-4V', density: 4430, yieldStrength: 880, restitution: 0.2, color: '#8888aa', category: 'steel' },
-  { id: 'm6', name: 'ABS Plastic', density: 1040, yieldStrength: 40, restitution: 0.6, color: '#dddddd', category: 'plastic' }
-];
+// A reopened empty project can contain a copy of the defaults. Compare the
+// actual fields so edits under an existing material ID still count as work.
+function hasCustomCatalogue(materials: CustomMaterial[]): boolean {
+  if (materials === DEFAULT_MATERIALS) return false;
+  return materials.length !== DEFAULT_MATERIALS.length || materials.some((row, index) => {
+    const original = DEFAULT_MATERIALS[index];
+    const keys = Object.keys(original) as (keyof CustomMaterial)[];
+    return Object.keys(row).length !== keys.length || keys.some(key => row[key] !== original[key]);
+  });
+}
 
 function getProjectPresetMembers(type: FurnitureType, materialId: string): StructuralMember[] | null {
   if (type === 'motor') return null;
@@ -835,11 +856,17 @@ interface ProjectContextValue {
    * revision increments); sibling occurrences, definitions and results keep
    * their identity. Throws for unknown occurrences or invalid placements.
    */
+  setOccurrenceMaterialOverride: (instanceId: string, selection: PartMaterialSelection | null | undefined) => void;
   updateOccurrenceTransform: (instanceId: string, placement: Placement) => void;
   /** True only when the result's shape/material revision key is still current. */
   isPartResultCurrent: (result: PartResult) => boolean;
+  hasActiveDocument: boolean;
   exportProjectFile: () => string;
   openProjectFile: (raw: string) => void;
+  /** Persistent asset references and their stable placed occurrences. */
+  assetRefs: AssetRefsProject | null;
+  registerAssetOccurrence: (record: AssetRecord, receiptId: string, occurrence: AssetOccurrence) => void;
+  removeAssetOccurrence: (occurrenceId: string) => void;
   customMaterials: CustomMaterial[];
   addMaterial: (mat: Omit<CustomMaterial, 'id'>) => void;
   saveMotorProject: (motorParts: any[], rpm: number) => void;
@@ -910,6 +937,63 @@ export interface SketchImportPayload {
 
 const ProjectContext = createContext<ProjectContextValue | null>(null);
 
+interface RemovedScene {
+  ids: Set<string>;
+  refs: AssetRefsProject | null;
+  joints: Joint[];
+  contract: PartContract | null;
+}
+
+// Restore only the deleted records, in their original order. A live record
+// always wins: edits to siblings are not part of scene undo/redo.
+function restoreRows<T>(saved: T[], current: T[], key: (row: T) => string, restore: (row: T) => boolean): T[] {
+  const remaining = new Map(current.map(row => [key(row), row]));
+  const rows: T[] = [];
+  for (const prior of saved) {
+    const id = key(prior);
+    const live = remaining.get(id);
+    if (live !== undefined) {
+      rows.push(live);
+      remaining.delete(id);
+    } else if (restore(prior)) rows.push(prior);
+  }
+  return rows.concat([...remaining.values()]);
+}
+
+function restoreRemovedScene(saved: RemovedScene, refs: AssetRefsProject | null, joints: Joint[],
+  contract: PartContract | null) {
+  const { ids } = saved;
+  if (saved.contract && contract) {
+    const removedDefinitions = new Set(saved.contract.definitions.filter(d =>
+      d.source.kind === 'legacy-scene-object' && ids.has(d.source.shapeId)).map(d => d.definitionId));
+    contract = {
+      ...contract,
+      definitions: restoreRows(saved.contract.definitions, contract.definitions, d => d.definitionId,
+        d => removedDefinitions.has(d.definitionId)),
+      occurrences: restoreRows(saved.contract.occurrences, contract.occurrences, o => o.instanceId,
+        o => removedDefinitions.has(o.definitionId)),
+    };
+  }
+  if (saved.refs) {
+    const deleted = new Map(saved.refs.assets.filter(asset =>
+      asset.occurrences.some(o => ids.has(o.id))).map(asset => [asset.id, asset]));
+    const assets = restoreRows(saved.refs.assets, refs?.assets ?? [], a => a.id, a => deleted.has(a.id))
+      .map(asset => {
+        const prior = deleted.get(asset.id);
+        if (!prior) return asset;
+        const live = refs?.assets.find(a => a.id === asset.id);
+        if (live && prior.receiptId !== live.receiptId) throw new Error('Cannot restore a different receipt.');
+        return { ...asset, occurrences: restoreRows(prior.occurrences, live?.occurrences ?? [],
+          o => o.id, o => ids.has(o.id)) };
+      });
+    const solves = restoreRows(saved.refs.solves, refs?.solves ?? [], s => s.solveId,
+      s => s.occurrenceId ? ids.has(s.occurrenceId) : deleted.has(s.assetId));
+    refs = decodeAssetRefsProject({ ...saved.refs, assets, solves });
+  }
+  joints = restoreRows(saved.joints, joints, j => j.id, j => ids.has(j.partAId) || ids.has(j.partBId));
+  return { refs, joints, contract };
+}
+
 export const ProjectProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   // Hydrate synchronously on first render so nothing flashes empty and later
   // restores. Version/corruption mismatches come back as warnings, not crashes.
@@ -947,8 +1031,23 @@ export const ProjectProvider: React.FC<{ children: React.ReactNode }> = ({ child
   // otherwise interpret the legacy rows in their previous (SI) interpretation.
   // No authored number is changed by this hydration.
   const [partContract, setPartContract] = useState<PartContract | null>(() =>
-    restored?.partContract ?? (restored ? contractFromSceneShapes(restored.bodyParts) : null),
+    restored?.partContract ?? (restored ? contractFromSceneShapes(restored.bodyParts, { materials: customMaterials }) : null),
   );
+  // Family definitions and their occurrences (assignment 13.001). Hydrated from
+  // the persisted section and saved back unchanged; an unsupported future
+  // family revision would have refused the load before this point.
+  const [familyDocument, setFamilyDocument] = useState<FamilyDocument | null>(
+    restored?.families ?? null,
+  );
+  const [assetRefs, setAssetRefs] = useState<AssetRefsProject | null>(
+    restored?.assetRefs ?? null,
+  );
+  const assetRefsRef = useRef<AssetRefsProject | null>(assetRefs);
+  assetRefsRef.current = assetRefs;
+  const updateAssetRefs = useCallback((next: AssetRefsProject | null) => {
+    assetRefsRef.current = next;
+    setAssetRefs(next);
+  }, []);
   const [persistStatus, setPersistStatus] = useState({
     restored: restored !== null,
     restoredParts: (restored?.bodyParts?.length ?? 0) + (restored?.members?.length ?? 0),
@@ -987,35 +1086,96 @@ export const ProjectProvider: React.FC<{ children: React.ReactNode }> = ({ child
     }));
   }, []);
 
-  /** Wrapped so every authored edit invalidates revision-matched live values. */
-  const setBodyParts = useCallback<React.Dispatch<React.SetStateAction<SceneObject[]>>>(
-    action => {
-      bumpAssemblyRevision();
-      setRawBodyParts(action);
-    },
-    [bumpAssemblyRevision],
-  );
+  // The editor reuses exact row arrays for undo/redo. Keep the corresponding
+  // removed bindings only while those arrays are reachable, within one project.
+  const removedScenes = useRef(new WeakMap<SceneObject[], RemovedScene>());
+  const rowsRef = useRef(bodyParts);
+  const jointsRef = useRef(bodyJoints);
+  const contractRef = useRef(partContract);
+  contractRef.current = partContract;
+  const intentionalEmpty = useRef(false);
 
   const setBodyJoints = useCallback<React.Dispatch<React.SetStateAction<Joint[]>>>(
     action => {
+      const next = typeof action === 'function' ? action(jointsRef.current) : action;
+      jointsRef.current = next;
       bumpAssemblyRevision();
-      setRawBodyJoints(action);
-    },
-    [bumpAssemblyRevision],
+      setRawBodyJoints(next);
+    }, [bumpAssemblyRevision],
   );
+
+  const setBodyParts = useCallback<React.Dispatch<React.SetStateAction<SceneObject[]>>>(action => {
+    const previous = rowsRef.current;
+    const rows = typeof action === 'function' ? action(previous) : action;
+    if (rows === previous) return;
+    const ids = new Set(rows.map(row => row.id));
+    const removed = new Set(previous.filter(row => !ids.has(row.id)).map(row => row.id));
+    const undo = removedScenes.current.get(rows);
+    let refs = assetRefsRef.current;
+    let joints = jointsRef.current;
+    let before = contractRef.current;
+    if (undo) {
+      ({ refs, joints, contract: before } = restoreRemovedScene(undo, refs, joints, before));
+    }
+    if (removed.size) {
+      for (const id of removed) refs = removeAssetOccurrenceFromProject(refs, id);
+      joints = joints.filter(joint => !removed.has(joint.partAId) && !removed.has(joint.partBId));
+    }
+    refs = synchronizeAssetPoses(refs, rows);
+    // Keep unbound legacy scenes lazy. Their first authored material still
+    // starts at revision one when the project is opened or bound.
+    const contract = before ? reconcileContractWithBodyShapes(before, rows, customMaterials)
+      : refs ? contractFromSceneShapes(rows, { materials: customMaterials }) : null;
+    if (removed.size) {
+      removedScenes.current.set(previous, {
+        ids: removed, refs: assetRefsRef.current, joints: jointsRef.current, contract: contractRef.current,
+      });
+    }
+    intentionalEmpty.current = !rows.length && previous.length > 0;
+    // A display label alone cannot change the geometry, mass or placement.
+    if (!contract || contract !== contractRef.current || refs !== assetRefsRef.current || joints !== jointsRef.current
+      || rows.some((row, i) => row.id !== previous[i]?.id || row.customGeometry !== previous[i]?.customGeometry)) {
+      bumpAssemblyRevision();
+    }
+    rowsRef.current = rows;
+    jointsRef.current = joints;
+    contractRef.current = contract;
+    setRawBodyParts(rows);
+    setRawBodyJoints(joints);
+    setPartContract(contract);
+    updateAssetRefs(refs);
+  }, [bumpAssemblyRevision, updateAssetRefs, customMaterials]);
+
+  const replaceScene = useCallback((rows: SceneObject[], joints: Joint[], refs: AssetRefsProject | null,
+    contract: PartContract | null) => {
+    removedScenes.current = new WeakMap();
+    intentionalEmpty.current = false;
+    rowsRef.current = rows;
+    contractRef.current = contract;
+    setRawBodyParts(rows);
+    setBodyJoints(joints);
+    setPartContract(contract);
+    updateAssetRefs(refs);
+  }, [setBodyJoints, updateAssetRefs]);
 
   const materialLookup = useCallback((id: string) => {
-    const local = customMaterials.find(mat => mat.id === id);
-    if (local) return { name: local.name, density: local.density };
-    const m = getMaterialById(id);
-    return m && m.density_kg_m3 != null && Number.isFinite(m.density_kg_m3) && m.density_kg_m3 > 0
-      ? { name: m.name, density: m.density_kg_m3 } : undefined;
+    const material = catalogueMaterial(id, customMaterials);
+    return material?.density !== undefined ? { name: material.name, density: material.density } : undefined;
   }, [customMaterials]);
 
-  const occurrences = useMemo(
-    () => resolveOccurrences(bodyParts, members, { bodyUnit: 'm', memberUnit: 'm' }),
-    [bodyParts, members],
-  );
+  const occurrences = useMemo(() => {
+    const resolved = resolveOccurrences(bodyParts, members, { bodyUnit: 'm', memberUnit: 'm' });
+    // Body rows precede members in resolveOccurrences. Never promote missing
+    // evidence to a steel measurement or share density between instances.
+    bodyParts.forEach((part, index) => {
+      const selection = materialSelectionForOccurrence(partContract, 'occ-' + part.id);
+      if (selection === undefined && part.materialId && materialLookup(part.materialId)) return;
+      const occ = resolved[index];
+      occ.materialId = selection === undefined ? part.materialId ?? 'unassigned' : selection?.materialId ?? 'unassigned';
+      occ.boundDensity = inspectPartMass(null, selection ?? null).density.kgM3;
+    });
+    return resolved;
+  }, [bodyParts, members, partContract, materialLookup]);
   // Latest-value ref: lets refreshAssemblyReport detect a stale closure whose
   // snapshot predates an edit (its request would carry pre-edit content).
   const occurrencesRef = useRef(occurrences);
@@ -1208,33 +1368,36 @@ export const ProjectProvider: React.FC<{ children: React.ReactNode }> = ({ child
   );
 
   const addMaterial = useCallback((mat: Omit<CustomMaterial, 'id'>) => {
+    if (!Number.isFinite(mat.density) || mat.density <= 0) {
+      setError('Material density must be positive and finite.');
+      return;
+    }
     setCustomMaterials(prev => [...prev, { ...mat, id: `mat_${Date.now()}` }]);
     setLastAction(`Synthesized new material: ${mat.name}`);
   }, []);
+
+  const hasActiveDocument =
+    project !== null || gearboxStudy !== undefined ||
+    members.length > 0 ||
+    bodyParts.length > 0 ||
+    bodyJoints.length > 0 ||
+    sketch !== null || familyDocument !== null || assetRefs !== null ||
+    hasCustomCatalogue(customMaterials) ||
+    // An empty contract (e.g. interpreted from an empty restored snapshot)
+    // is not content; persisting it would replace the recovery copy.
+    (partContract !== null &&
+      (partContract.definitions.length > 0 || partContract.occurrences.length > 0));
 
   // ── Auto-persist: debounced snapshot of the working project ──────────────
   // Only writes when there is something worth keeping, so an empty first
   // mount never clobbers a previously saved project.
   useEffect(() => {
-    const hasContent =
-      project !== null || gearboxStudy !== undefined ||
-      members.length > 0 ||
-      bodyParts.length > 0 ||
-      bodyJoints.length > 0 ||
-      sketch !== null ||
-      // An empty contract (e.g. interpreted from an empty restored snapshot)
-      // is not content; persisting it would replace the recovery copy.
-      (partContract !== null &&
-        (partContract.definitions.length > 0 || partContract.occurrences.length > 0));
-    if (!hasContent) return undefined;
+    if (!hasActiveDocument && !intentionalEmpty.current) return undefined;
 
     if (persistTimer.current) clearTimeout(persistTimer.current);
     persistTimer.current = setTimeout(() => {
-      // Reconcile keeps the contract a faithful authority for legacy rows:
-      // placements follow the rows, changed geometry/material bump revisions.
-      // reconcile is idempotent, so the state update below cannot loop.
-      const reconciled = partContract ? reconcileContractWithBodyShapes(partContract, bodyParts) : null;
-      if (reconciled !== partContract) setPartContract(reconciled);
+      // Edits and hydration have already reconciled the contract. Saving
+      // must never publish a second revision or reissue a failed write.
       const result: PersistResult = persistProject({
         project,
         members,
@@ -1243,7 +1406,9 @@ export const ProjectProvider: React.FC<{ children: React.ReactNode }> = ({ child
         parts: [],
         customMaterials,
         gearboxStudy,
-        partContract: reconciled,
+        partContract,
+        families: familyDocument,
+        assetRefs,
         sketch,
       });
       setPersistStatus(prev => ({
@@ -1262,9 +1427,11 @@ export const ProjectProvider: React.FC<{ children: React.ReactNode }> = ({ child
     return () => {
       if (persistTimer.current) clearTimeout(persistTimer.current);
     };
-  }, [project, members, bodyParts, bodyJoints, customMaterials, gearboxStudy, partContract, sketch]);
+  }, [hasActiveDocument, project, members, bodyParts, bodyJoints, customMaterials, gearboxStudy, partContract, familyDocument, assetRefs, sketch]);
 
   const clearSavedProject = useCallback(() => {
+    if (persistTimer.current) clearTimeout(persistTimer.current);
+    intentionalEmpty.current = false;
     clearPersistedProject();
     setPersistStatus(prev => ({
       ...prev,
@@ -1316,31 +1483,68 @@ export const ProjectProvider: React.FC<{ children: React.ReactNode }> = ({ child
       const definition = partContract.definitions.find(
         d => d.definitionId === occurrence.definitionId,
       );
-      setPartContract(next);
       if (definition && definition.source.kind === 'legacy-scene-object') {
         // Legacy rows stay the transform authority for their own placement;
         // keep the row in step so the next reconcile cannot revert the move.
         const shapeId = definition.source.shapeId;
-        setBodyParts(previous => previous.map(part =>
-          part.id === shapeId ? { ...part, position: { ...placement.translation } } : part,
-        ));
+        const factor = lengthUnitToMetres(placement.unit) / lengthUnitToMetres(definition.unit);
+        const { x, y, z } = placement.translation;
+        setBodyParts(previous => previous.map(part => part.id === shapeId ? {
+          ...part, position: { x: x * factor, y: y * factor, z: z * factor },
+          rotation: placement.rotation,
+        } : part));
+      } else {
+        setPartContract(next);
+        bumpAssemblyRevision();
       }
       setLastAction(
         `Moved occurrence ${instanceId} — revision ${occurrence.revision} → ${occurrence.revision + 1}.`,
       );
     },
-    [partContract],
+    [partContract, bumpAssemblyRevision, setBodyParts],
   );
+
+  const setOccurrenceMaterialOverride = useCallback((instanceId: string, selection: PartMaterialSelection | null | undefined) => {
+    const next = updateOccurrenceMaterial(contractRef.current ?? contractFromSceneShapes(rowsRef.current, { materials: customMaterials }),
+      instanceId, selection);
+    contractRef.current = next;
+    setPartContract(next);
+    bumpAssemblyRevision();
+  }, [bumpAssemblyRevision, customMaterials]);
 
   const isPartResultCurrent = useCallback(
     (result: PartResult) => partContract !== null && isResultCurrent(result, partContract.definitions),
     [partContract],
   );
 
+  const registerAssetOccurrence = useCallback((
+    record: AssetRecord,
+    receiptId: string,
+    occurrence: AssetOccurrence,
+  ) => {
+    // Validate and detach the complete next section before publishing it.  A
+    // conflicting receipt or duplicate occurrence therefore changes nothing.
+    const next = addAssetOccurrenceToProject(assetRefsRef.current, record, receiptId, occurrence);
+    updateAssetRefs(next);
+  }, [updateAssetRefs]);
+
+  const removeAssetOccurrence = useCallback((occurrenceId: string) => {
+    if (!assetRefsRef.current?.assets.some(asset => asset.occurrences.some(o => o.id === occurrenceId))) return;
+    if (rowsRef.current.some(row => row.id === occurrenceId)) {
+      setBodyParts(rows => rows.filter(row => row.id !== occurrenceId));
+      return;
+    }
+    const next = removeAssetOccurrenceFromProject(assetRefsRef.current, occurrenceId);
+    if (assetRefsRef.current && !next) intentionalEmpty.current = true;
+    updateAssetRefs(next);
+  }, [setBodyParts, updateAssetRefs]);
+
   const exportProjectFile = useCallback(() => encodeProjectFile({
     project, members, bodyParts, bodyJoints, parts: [], customMaterials, gearboxStudy, sketch,
-    partContract: partContract ? reconcileContractWithBodyShapes(partContract, bodyParts) : null,
-  }), [project, members, bodyParts, bodyJoints, customMaterials, gearboxStudy, partContract, sketch]);
+    partContract: partContract ? reconcileContractWithBodyShapes(partContract, bodyParts, customMaterials) : null,
+    families: familyDocument,
+    assetRefs,
+  }), [project, members, bodyParts, bodyJoints, customMaterials, gearboxStudy, partContract, familyDocument, assetRefs, sketch]);
 
   const invalidateStructuralResults = useCallback(() => {
     const revision = ++structuralRevision.current;
@@ -1357,9 +1561,9 @@ export const ProjectProvider: React.FC<{ children: React.ReactNode }> = ({ child
     setProject(data.project);
     setGearboxStudy(data.gearboxStudy);
     setMembers(data.members);
-    setBodyParts(data.bodyParts);
-    setBodyJoints(data.bodyJoints);
-    setPartContract(data.partContract ?? contractFromSceneShapes(data.bodyParts));
+    replaceScene(data.bodyParts, data.bodyJoints, data.assetRefs ?? null,
+      data.partContract ?? contractFromSceneShapes(data.bodyParts, { materials: data.customMaterials }));
+    setFamilyDocument(data.families ?? null);
     setCustomMaterials(data.customMaterials.length ? data.customMaterials : DEFAULT_MATERIALS);
     setSketch(data.sketch ?? null);
     setFurnitureType(data.project?.furnitureType ?? 'ladder');
@@ -1377,7 +1581,7 @@ export const ProjectProvider: React.FC<{ children: React.ReactNode }> = ({ child
       warnings: [],
       error: null,
     });
-  }, [invalidateStructuralResults]);
+  }, [invalidateStructuralResults, replaceScene]);
 
   const runLocalSolve = useCallback(
     async (mList: StructuralMember[], materialId: string, loadKg: number) => {
@@ -1410,31 +1614,35 @@ export const ProjectProvider: React.FC<{ children: React.ReactNode }> = ({ child
 
   const newProject = useCallback(
     async (name: string) => {
-      setLoading(true);
+      const next: ProjectState = {
+        projectName: name, hasFurniture: false, furnitureType,
+        materialId: 'MAT-STEEL-STRUCT', material: 'Structural Steel', loadKg: 200, aiImproved: false,
+      };
+      // Replace recovery in one validated write before discarding the old scene.
+      const saved = persistProject({
+        project: next, bodyParts: [], bodyJoints: [], members: [], parts: [], customMaterials,
+      });
+      if (!saved.ok) {
+        setPersistStatus(previous => ({ ...previous, error: saved.error ?? 'Save failed' }));
+        setError(saved.error ?? 'Save failed');
+        return;
+      }
+      setPersistStatus({ restored: false, restoredParts: 0, savedAt: saved.savedAt ?? null,
+        warnings: [], error: null, degraded: false });
       setError(null);
       if (persistTimer.current) clearTimeout(persistTimer.current);
-      clearPersistedProject();
       setGearboxStudy(undefined);
       invalidateStructuralResults();
-      setBodyParts([]);
-      setBodyJoints([]);
+      replaceScene([], [], null, null);
       setMembers([]);
       setSelectedMemberId(null);
-      setPartContract(null);
+      setFamilyDocument(null);
       setSketch(null);
-      setProject({
-        projectName: name,
-        hasFurniture: false,
-        furnitureType,
-        materialId: 'MAT-STEEL-STRUCT',
-        material: 'Structural Steel',
-        loadKg: 200,
-        aiImproved: false,
-      });
+      setProject(next);
       setLastAction(`Created project "${name}" — add members in KIT or pick a preset.`);
       setLoading(false);
     },
-    [furnitureType, invalidateStructuralResults]
+    [furnitureType, customMaterials, invalidateStructuralResults, replaceScene]
   );
 
   const loadPreset = useCallback(
@@ -1443,6 +1651,14 @@ export const ProjectProvider: React.FC<{ children: React.ReactNode }> = ({ child
       setError(null);
       const list = getPresetMembers(preset, materialId);
       setMembers(list);
+      // A preset replaces the structural project. Do not carry family or asset
+      // occurrences from the previous project into its exported file.
+      const placed = new Set(assetRefsRef.current?.assets.flatMap(asset => asset.occurrences.map(o => o.id)));
+      const rows = rowsRef.current.filter(row => !placed.has(row.id));
+      const joints = jointsRef.current.filter(j => !placed.has(j.partAId) && !placed.has(j.partBId));
+      const contract = contractRef.current;
+      replaceScene(rows, joints, null, contract && reconcileContractWithBodyShapes(contract, rows, customMaterials));
+      setFamilyDocument(null);
       setFurnitureType(preset);
       setProject({
         projectName: `${preset.charAt(0).toUpperCase()}${preset.slice(1)} Study`,
@@ -1457,7 +1673,7 @@ export const ProjectProvider: React.FC<{ children: React.ReactNode }> = ({ child
       await runLocalSolve(list, materialId, loadKg);
       setLoading(false);
     },
-    [runLocalSolve]
+    [runLocalSolve, replaceScene, customMaterials]
   );
 
   const addMember = useCallback(
@@ -1719,6 +1935,7 @@ export const ProjectProvider: React.FC<{ children: React.ReactNode }> = ({ child
   return (
     <ProjectContext.Provider
       value={{
+        hasActiveDocument,
         project,
         parts,
         bodyParts,
@@ -1750,9 +1967,13 @@ export const ProjectProvider: React.FC<{ children: React.ReactNode }> = ({ child
         updateGearboxStudy,
         partContract,
         updateOccurrenceTransform,
+        setOccurrenceMaterialOverride,
         isPartResultCurrent,
         exportProjectFile,
         openProjectFile,
+        assetRefs,
+        registerAssetOccurrence,
+        removeAssetOccurrence,
         customMaterials,
         addMaterial,
         saveMotorProject,

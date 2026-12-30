@@ -222,8 +222,9 @@ def _material(value: Any, field: str) -> dict[str, Any]:
              f"{field}.materialId must be a string or null.")
     material = {"materialId": material_id,
                 "revision": _positive_revision(value.get("revision"), f"{field}.revision")}
-    if value.get("densityKgM3") is not None:
-        _require(_is_number(value["densityKgM3"]), f"{field}.densityKgM3 must be a finite number.")
+    if "densityKgM3" in value:
+        _require(_is_number(value["densityKgM3"]) and value["densityKgM3"] > 0,
+                 f"{field}.densityKgM3 must be a positive finite number.")
         material["densityKgM3"] = value["densityKgM3"]
     return material
 
@@ -260,9 +261,9 @@ def _overrides(value: Any, field: str) -> dict[str, Any]:
         _require(material_id is None or isinstance(material_id, str),
                  f"{field}.material.materialId must be a string or null.")
         override = {"materialId": material_id}
-        if material.get("densityKgM3") is not None:
-            _require(_is_number(material["densityKgM3"]),
-                     f"{field}.material.densityKgM3 must be a finite number.")
+        if "densityKgM3" in material:
+            _require(_is_number(material["densityKgM3"]) and material["densityKgM3"] > 0,
+                     f"{field}.material.densityKgM3 must be a positive finite number.")
             override["densityKgM3"] = material["densityKgM3"]
         overrides["material"] = override
     if value.get("parameters") is not None:
@@ -464,8 +465,6 @@ def resolve_occurrence(document: Mapping[str, Any], occurrence_id: str) -> dict[
             "materialId": material_override["materialId"]}
         if material_override.get("densityKgM3") is not None:
             effective_material["densityKgM3"] = material_override["densityKgM3"]
-        elif family and family["material"].get("densityKgM3") is not None:
-            effective_material["densityKgM3"] = family["material"]["densityKgM3"]
     elif family:
         effective_material = {"materialId": family["material"]["materialId"]}
         if family["material"].get("densityKgM3") is not None:
