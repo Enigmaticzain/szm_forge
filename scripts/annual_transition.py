@@ -289,6 +289,8 @@ SUBMISSION = '364353a95621fe79927d197e252227661a716b80'
 COMBINED = '81db83b510e11a8faeb5084ed08f2e32cc9549da'
 OWNER_CONTROL = '56e54fc069c4c68642a409c432d8a64d0ad6f5e5'
 PLANNING = '2c6cdd66d1caa928f0e60f554591837ef35bd69a'
+# The original annual cards and policy stay pinned above. Also bind the added planning tools.
+REUSE_CANDIDATE = '98b38faa806fb5a5b3229dc14fc6710c319eade9'
 REPAIRED = '9b545eccaf2286acd080bb583d9e8f5877098c94'
 MAINTENANCE = {'235': REUSE, '236': SUBMISSION}
 MODULES = ('dispatch', 'returns', 'claims', 'finish', 'set_cycle', 'plan')
@@ -830,17 +832,18 @@ def planning_successor(finish, remote, received_commit):
             and plan.git_ok('merge-base', '--is-ancestor', received_commit, pr['head'])
             and plan.git_ok('diff', '--quiet', pr['head'], main, '--')
             and plan.git_ok('diff', '--quiet', PLANNING, main, '--', 'agent_plans/annual')
+            and plan.git_ok('merge-base', '--is-ancestor', REUSE_CANDIDATE, pr['head'])
             and plan.git_ok('diff', '--quiet', received_commit, main, '--', 'src', 'new ui', 'webui',
                             'cad_kernel', 'cad_service', 'ai_service', 'tests'),
             'Reconcile the planning merge and its product boundary')
     changed = control_git('diff', '--no-renames', '--name-only', '-z', received_commit, main).decode().split('\0')
-    planned = set(control_git('diff', '--no-renames', '--name-only', '-z', OWNER_CONTROL, PLANNING)
+    planned = set(control_git('diff', '--no-renames', '--name-only', '-z', OWNER_CONTROL, REUSE_CANDIDATE)
                   .decode().split('\0'))
     mutable = {'scripts/annual_transition.py', 'scripts/test_annual_transition.py',
                'docs/reports/ops-planning-2027/return.json', 'docs/reports/ops-planning-2027/OPERATIONS.md'}
     fixed = sorted(planned - mutable - {''})
     require(set(changed) <= planned and fixed
-            and plan.git_ok('diff', '--quiet', PLANNING, main, '--', *fixed)
+            and plan.git_ok('diff', '--quiet', REUSE_CANDIDATE, main, '--', *fixed)
             and control_git('show', '-s', '--format=%b', main).startswith(finish.PREFIX.encode()),
             'Verify the reviewed planning scope and independent replay')
     if __package__:

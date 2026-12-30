@@ -441,6 +441,23 @@ class OwnerCheckpointTests(unittest.TestCase):
                 transition.planning_successor(finish, remote, received)
             follow.assert_not_called()
 
+    def test_planning_successor_pins_technology_and_still_freezes_all_cards(self):
+        from scripts import finish
+        head, received, main = 'a'*40, 'c'*40, 'b'*40
+        pr = dict(head=head, state='closed', merged_at='fixture', draft=False)
+        remote = dict(pulls={'156':pr}, main=main)
+        path = 'docs/engineering/annual/technology.csv'
+        parents = (received+' '+head).encode()
+        def check(*args):
+            return not (args[0]=='diff' and args[-1]==path)
+        with patch.object(transition, 'control_git', side_effect=[parents,path.encode(),path.encode()]) as git, \
+             patch.object(plan, 'git_ok', side_effect=check) as ok, self.assertRaisesRegex(ValueError,'planning scope'):
+            transition.planning_successor(finish, remote, received)
+        git.assert_any_call('diff','--no-renames','--name-only','-z',transition.OWNER_CONTROL,transition.REUSE_CANDIDATE)
+        ok.assert_any_call('merge-base','--is-ancestor',transition.REUSE_CANDIDATE,head)
+        ok.assert_any_call('diff','--quiet',transition.PLANNING,main,'--','agent_plans/annual')
+        ok.assert_any_call('diff','--quiet',transition.REUSE_CANDIDATE,main,'--',path)
+
     def test_gate_needs_the_worker_criterion_not_just_its_tag(self):
         expected = returns.rows_for(returns.checklist('13.003'))
         row = next(row for row in expected if row['expected'].startswith('[C2]'))
