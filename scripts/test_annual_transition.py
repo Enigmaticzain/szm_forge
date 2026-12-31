@@ -427,16 +427,18 @@ class OwnerCheckpointTests(unittest.TestCase):
     def test_unassigned_refresh_is_only_an_inventory_entry(self):
         pr = dict(head='b28ce1578163cd89cdf601f87626339147411d80', branch='arena/5da39437-szm-forge',
                   target='main', draft=False, state='open', task=None, closed_at=None, merged_at=None)
-        with patch.object(returns, 'obtain'), patch.object(plan, 'git_ok', return_value=False) as ok:
+        common = b'a5ceb21bc8f129fc6babf76ae26fc02c1d1bbd31'
+        with patch.object(returns, 'obtain'), patch.object(transition, 'control_git', return_value=common) as git:
             transition.check_unassigned_refresh(pr, 'a'*40)
-            ok.assert_called_once_with('merge-base', '--is-ancestor', pr['head'], 'a'*40)
+            git.assert_called_once_with('merge-base', '--all', pr['head'], 'a'*40)
             for change in [dict(head='b'*40), dict(branch='arena/other'), dict(state='closed'),
                            dict(task='14.001'), dict(merged_at='fixture'), dict(draft=True)]:
                 with self.subTest(change=change), self.assertRaisesRegex(ValueError, 'unassigned PR'):
                     transition.check_unassigned_refresh(pr | change, 'a'*40)
-            ok.return_value = True
-            with self.assertRaisesRegex(ValueError, 'main history'):
-                transition.check_unassigned_refresh(pr, 'a'*40)
+            for result in [b'', pr['head'].encode(), common+b'\n'+pr['head'].encode()]:
+                git.return_value = result
+                with self.assertRaisesRegex(ValueError, 'main history'):
+                    transition.check_unassigned_refresh(pr, 'a'*40)
 
     def test_adapter_repair_requires_exact_tree_and_independent_checks(self):
         from scripts import annual_runtime, finish

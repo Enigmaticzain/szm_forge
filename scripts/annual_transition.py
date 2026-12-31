@@ -921,8 +921,9 @@ def check_unassigned_refresh(pr, main):
                        state='open', task=None, closed_at=None, merged_at=None),
             'Reconcile the separate unassigned PR #252')
     plan.returns.obtain(head, plan.ROOT)
-    require(not plan.git_ok('merge-base', '--is-ancestor', head, main),
-            'Review main history containing the unassigned PR #252')
+    common = control_git('merge-base', '--all', head, main).decode().split()
+    require(common == ['a5ceb21bc8f129fc6babf76ae26fc02c1d1bbd31'],
+            'Review main history and the unassigned PR #252')
 
 
 def check_inventory(snapshot, remote):
