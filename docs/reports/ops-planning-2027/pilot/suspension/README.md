@@ -1,0 +1,7 @@
+# Wheel rate trial · analytical replay
+
+Run `python3 -B docs/reports/ops-planning-2027/pilot/suspension/test_suspension.py` from the root. An independent agent implemented this isolated exercise using the phase-seven [421.008 and 421.009](../../../../../agent_plans/annual/library/421.md) trial. Compare the original motion ratio and constant spring transfer before combining them. No approved 420B.001, application input, installed project or suspension measurements were available. The fixture uses synthetic 0–40 mm travel stops and zero preload. Its authoring timer did not survive interruption. Do not infer effort from its file timestamp.
+
+At 20 mm, compression is 16.4 mm, average ratio 0.82 and local ratio 0.84. With a constant ratio of 0.8 the reflected 50 N/mm spring gives 32 N/mm. With variable ratio r and compression s, differentiation of wheel force ksr gives k(r² + s dr/dz). Dropping the second term predicts 35.28 N/mm. The correct tangent is **36.92 N/mm**.
+
+The independent calculation differentiates stored energy in decimal arithmetic at three step sizes, switching to one-sided stencils at both stops. Check convergence near both stops, reject −0.01 and 40.01 mm, and compare results after a lossless metre round trip. Rounded input, unsupported units, incomplete results and missing curvature must fail. Preserve the last accepted result and resume with a valid change at 21 mm. These four tests exercise the numerical slice only. They give no hardware, product or release approval.

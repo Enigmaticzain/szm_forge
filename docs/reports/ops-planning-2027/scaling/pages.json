@@ -1,0 +1,63 @@
+{
+  "synthetic": true,
+  "registry_sha256": "419f6c9e2ad66bd53eaeb4c3f8b937b30d9e6fcdc91e35d7e1468a7ba8056f49",
+  "simulated_page_delay_seconds": 0.005,
+  "runs": {
+    "serial": {
+      "workers": 1,
+      "seconds": 3.3517,
+      "rebuilt": true,
+      "checked": 10980,
+      "reused": 0,
+      "batches": 532,
+      "first_change": null,
+      "causes": [],
+      "pages": 549,
+      "rights": 10,
+      "observed": 10980
+    },
+    "parallel": {
+      "workers": 3,
+      "seconds": 1.81556,
+      "rebuilt": true,
+      "checked": 10980,
+      "reused": 0,
+      "batches": 532,
+      "first_change": null,
+      "causes": [],
+      "pages": 549,
+      "rights": 10,
+      "observed": 10980
+    },
+    "last_page_drift": {
+      "workers": 3,
+      "seconds": 1.7208,
+      "rebuilt": false,
+      "checked": 0,
+      "reused": 10954,
+      "batches": 530,
+      "first_change": null,
+      "causes": [],
+      "pages": 549,
+      "rights": 10,
+      "observed": 10960,
+      "denied": "ValueError",
+      "invalidated": 2
+    },
+    "recovery": {
+      "workers": 3,
+      "seconds": 1.97301,
+      "rebuilt": false,
+      "checked": 26,
+      "reused": 10954,
+      "batches": 532,
+      "first_change": "598B.001",
+      "causes": [
+        "new"
+      ],
+      "pages": 549,
+      "rights": 10,
+      "observed": 10980
+    }
+  }
+}

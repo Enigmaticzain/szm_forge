@@ -1,0 +1,234 @@
+{
+  "W01-01": {
+    "trial": "EXP-0311",
+    "capability": "CAP-0024",
+    "skills": [
+      "SKL-0017",
+      "SKL-0019",
+      "SKL-0021"
+    ],
+    "source": {
+      "SRC-1231": {
+        "commercial": "conditional",
+        "hardware": "Source review only. Isolated CPU fixture has no target device evidence.",
+        "license": "BSD-3-Clause",
+        "maturity": "R2",
+        "name": "NetworkX ancestry validation",
+        "source": "https://github.com/networkx/networkx/blob/b8ddbea92fd41f6c6086d73197922bceed6d9924/networkx/algorithms/dag.py#L229",
+        "symbol": "networkx.algorithms.dag.topological_generations"
+      }
+    },
+    "method": "Fork revision R7 of the plate using a persistent project key and parent pointer",
+    "target": "Fork has distinct project key and resolves R7 read-only",
+    "negative": "Refuse a parent pointing to the child"
+  },
+  "W01-03": {
+    "trial": "EXP-0312",
+    "capability": "CAP-0024",
+    "skills": [
+      "SKL-0017",
+      "SKL-0019",
+      "SKL-0021"
+    ],
+    "source": {
+      "SRC-1232": {
+        "commercial": "conditional",
+        "hardware": "Source review only. Isolated CPU fixture has no target device evidence.",
+        "license": "BSD-3-Clause",
+        "maturity": "R2",
+        "name": "Python JSON Patch identity-preserving reorder",
+        "source": "https://github.com/stefankoegl/python-json-patch/blob/5b0b1e1d95a92ed9803e6f5518dc42399bf4e9f0/jsonpatch.py#L677",
+        "symbol": "jsonpatch.MoveOperation._apply"
+      }
+    },
+    "method": "Diff plate R7 and R8 by field IDs after pitch edit and feature reorder",
+    "target": "Identify one pitch delta and one move with no delete-add pairs",
+    "negative": "Reject comparison without a common identity map"
+  },
+  "W01-05": {
+    "trial": "",
+    "capability": "CAP-0024",
+    "skills": [
+      "SKL-0017",
+      "SKL-0019",
+      "SKL-0021"
+    ],
+    "source": {
+      "SRC-1235": {
+        "commercial": "conditional",
+        "hardware": "Source review only. Isolated CPU fixture has no target device evidence.",
+        "license": "BSD-3-Clause",
+        "maturity": "R2",
+        "name": "pytransform3d rigid frame composition",
+        "source": "https://github.com/dfki-ric/pytransform3d/blob/1dd3c01cb7a35a9b0e3ecd6f4760e5da9dd88faa/pytransform3d/transformations/_transform_operations.py#L181",
+        "symbol": "pytransform3d.transformations.concat"
+      }
+    },
+    "method": "Compose child translation 10 mm along X under a parent rotated +90 degrees about Z",
+    "target": "World point (0,10,0) mm within 1 μm and inverse round trip",
+    "negative": "Flag a singular parent transform"
+  },
+  "W01-06": {
+    "trial": "",
+    "capability": "CAP-0024",
+    "skills": [
+      "SKL-0017",
+      "SKL-0019",
+      "SKL-0021"
+    ],
+    "source": {
+      "SRC-1236": {
+        "commercial": "conditional",
+        "hardware": "Source review only. Isolated CPU fixture has no target device evidence.",
+        "license": "BSD-3-Clause",
+        "maturity": "R2",
+        "name": "OmegaConf layered variant maps",
+        "source": "https://github.com/hydra-ecosystem/omegaconf/blob/5f9db9d71490f81b241ede37f73aef0c3fe3846c/omegaconf/omegaconf.py#L550",
+        "symbol": "OmegaConf.merge"
+      }
+    },
+    "method": "Override plate thickness 6 to 8 mm in variant B then change master width 80 to 90",
+    "target": "Both widths update and only B remains 8 mm thick",
+    "negative": "Refuse circular inheritance"
+  },
+  "W01-11": {
+    "trial": "EXP-0313",
+    "capability": "CAP-0024",
+    "skills": [
+      "SKL-0017",
+      "SKL-0019",
+      "SKL-0021"
+    ],
+    "source": {
+      "SRC-1233": {
+        "commercial": "review",
+        "hardware": "Source review only. Isolated CPU fixture has no target device evidence.",
+        "license": "Apache-2.0 OR GPL-2.0-or-later",
+        "maturity": "R2",
+        "name": "Dulwich conditional branch publication",
+        "source": "https://github.com/jelmer/dulwich/blob/be034fb6942c78d2645cd2f48aea9e51f869823b/dulwich/refs.py#L1264",
+        "symbol": "DiskRefsContainer.set_if_equals"
+      }
+    },
+    "method": "Undo edits A,B in reverse then commit C from the original root",
+    "target": "History retains selectable A→B branch and active C state",
+    "negative": "Refuse direct redo of B on C"
+  },
+  "W01-14": {
+    "trial": "",
+    "capability": "CAP-0024",
+    "skills": [
+      "SKL-0017",
+      "SKL-0019",
+      "SKL-0021"
+    ],
+    "source": {
+      "SRC-1237": {
+        "commercial": "conditional",
+        "hardware": "Source review only. Isolated CPU fixture has no target device evidence.",
+        "license": "Apache-2.0",
+        "maturity": "R2",
+        "name": "MessagePack optional extension preservation",
+        "source": "https://github.com/msgpack/msgpack-python/blob/93d8e18796bc09c4384915a50ebd5eae85d52645/msgpack/fallback.py#L579",
+        "symbol": "msgpack.fallback.Unpacker._unpack"
+      }
+    },
+    "method": "Round-trip an optional unknown vendor block beside edited plate metadata",
+    "target": "Opaque payload byte-identical and dependency warning retained",
+    "negative": "Block edits when unknown block is required"
+  },
+  "W01-15": {
+    "trial": "",
+    "capability": "CAP-0024",
+    "skills": [
+      "SKL-0017",
+      "SKL-0019",
+      "SKL-0021"
+    ],
+    "source": {
+      "SRC-1238": {
+        "commercial": "review",
+        "hardware": "Source review only. Isolated CPU fixture has no target device evidence.",
+        "license": "CC0-1.0",
+        "maturity": "R2",
+        "name": "Library of Congress BagIt payload validation",
+        "source": "https://github.com/LibraryOfCongress/bagit-python/blob/4bd2713cedbe1f8e634567c20ef0dded9622011d/src/bagit/__init__.py#L792",
+        "symbol": "bagit.Bag._validate_contents"
+      }
+    },
+    "method": "Manifest a project with three referenced resources and content digests",
+    "target": "Reopen resolves all bytes and identifies owning revision",
+    "negative": "Alter one resource and quarantine dependent geometry"
+  },
+  "W01-20": {
+    "trial": "EXP-0314",
+    "capability": "CAP-0024",
+    "skills": [
+      "SKL-0017",
+      "SKL-0019",
+      "SKL-0021"
+    ],
+    "source": {
+      "SRC-1234": {
+        "commercial": "conditional",
+        "hardware": "Source review only. Isolated CPU fixture has no target device evidence.",
+        "license": "MIT",
+        "maturity": "R2",
+        "name": "Cachetools weighted LRU",
+        "source": "https://github.com/tkem/cachetools/blob/e1d6511a04d61a819c61691965b5bbdc7511418c/src/cachetools/__init__.py#L342",
+        "symbol": "Cache.__setitem__ and LRUCache.popitem"
+      }
+    },
+    "method": "Use weighted eviction under 64 MiB with 24 MiB pinned and two 32 MiB previews",
+    "target": "Retain pin and newest preview at 56 MiB",
+    "negative": "Decline a 48 MiB allocation until pins release"
+  },
+  "W02-11": {
+    "trial": "EXP-0315",
+    "capability": "CAP-0003",
+    "skills": [
+      "SKL-0003",
+      "SKL-0020"
+    ],
+    "source": {},
+    "method": "Cut 4 mm deep hex socket into flat 5 mm high head above shank datum",
+    "target": "Report 1 mm remaining head floor within 0.001",
+    "negative": "Reject 5.2 mm depth under blind recess policy"
+  },
+  "W02-14": {
+    "trial": "EXP-0316",
+    "capability": "CAP-0003",
+    "skills": [
+      "SKL-0003",
+      "SKL-0020"
+    ],
+    "source": {},
+    "method": "Apply fixture external pitch band 7.10–7.16 mm to 7.15 ±0.02 mm measurement",
+    "target": "Return indeterminate because uncertainty crosses upper bound",
+    "negative": "Reject inverted limit pair"
+  },
+  "W02-15": {
+    "trial": "EXP-0317",
+    "capability": "CAP-0003",
+    "skills": [
+      "SKL-0003",
+      "SKL-0020"
+    ],
+    "source": {},
+    "method": "Offset opposing shank surfaces by nominal uniform 12 μm coating on 8 mm cylinder",
+    "target": "Report 8.024 mm coated diameter within 0.001 before fit check",
+    "negative": "Refuse thread flank correction from shank model"
+  },
+  "W02-20": {
+    "trial": "EXP-0318",
+    "capability": "CAP-0003",
+    "skills": [
+      "SKL-0003",
+      "SKL-0020"
+    ],
+    "source": {},
+    "method": "Drive tapped hole callout, section and grouped BOM from four M8 × 1.25 bolts then swap one to fine",
+    "target": "Show quantities three and one plus one incompatible hole",
+    "negative": "Block issue with stale coarse section"
+  }
+}

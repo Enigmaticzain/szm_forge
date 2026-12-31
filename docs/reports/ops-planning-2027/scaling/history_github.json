@@ -1,0 +1,85 @@
+{
+  "bytes": 46405,
+  "pages": 1,
+  "points": 1,
+  "rights": 0,
+  "observed": 6,
+  "seconds": 1.94253,
+  "utc": "2026-12-28T01:57:11.522595+00:00",
+  "main": "ff73ca64526cb29b796ae9584efe8f7393f80638",
+  "repository": "Enigmaticzain/szm_forge",
+  "rows": [
+    {
+      "number": 186,
+      "task": "11B.001",
+      "head": "5397d3017b25b8cd96a2ecb11805391355076cdf",
+      "receiving": "3406a0e553dd7d11ded029da67b28d8ad33b26a6",
+      "head_and_merge_contexts": [
+        20,
+        13
+      ],
+      "latest_opinions": 0,
+      "evidence_sha256": "c1eea4c18964e9370063ddb6a4e75dccc932d169b125d60fec1f360c11eb7514"
+    },
+    {
+      "number": 187,
+      "task": "12B.001",
+      "head": "84fa6c9ecec912cc46a06daf5b8ed2e56c80f68c",
+      "receiving": "7eba4da4d17e317cf725381fb25022b128dc5ca4",
+      "head_and_merge_contexts": [
+        14,
+        9
+      ],
+      "latest_opinions": 0,
+      "evidence_sha256": "5af527156e0401b069ebb56b1e9784a256155c0fefce251328a78a9eb583e7b1"
+    },
+    {
+      "number": 191,
+      "task": "13.001",
+      "head": "f546fbdd3800e09c1c524c06300bfb53a577d198",
+      "receiving": "4b12002cac1ae90b4ac749099442df04b650744c",
+      "head_and_merge_contexts": [
+        15,
+        10
+      ],
+      "latest_opinions": 0,
+      "evidence_sha256": "b58609aeeb37b77208f30a6221a226ab135abea90bca7d708879c69cf4ec9f0f"
+    },
+    {
+      "number": 217,
+      "task": "14.002",
+      "head": "f33fc3e29d71584f04a539770ff7b74297c92b3a",
+      "receiving": "46b2c62d51a19dc8f685f383682791225db6dc41",
+      "head_and_merge_contexts": [
+        20,
+        10
+      ],
+      "latest_opinions": 0,
+      "evidence_sha256": "99e541015372fbf354161c5a20adf8fa7886d34ebe1ec863b6ebdd46da967620"
+    },
+    {
+      "number": 223,
+      "task": "21.001",
+      "head": "5e6196ef3b16dff524112db79f1e57a3f5e4ada8",
+      "receiving": "87d74bdfa2f33cd3582ba32a1b3a93b7569efb97",
+      "head_and_merge_contexts": [
+        19,
+        11
+      ],
+      "latest_opinions": 0,
+      "evidence_sha256": "4a917a6baab95c01dd29add8a0682b4199ec1b5ea8aa1b94f9921eeba6e4b79a"
+    },
+    {
+      "number": 224,
+      "task": "17.001",
+      "head": "a25497cd213dd4982f6613d7dd4620ffc49d3d42",
+      "receiving": "5cc2c222dbda18180f8c05571dd58a9a0303f378",
+      "head_and_merge_contexts": [
+        21,
+        10
+      ],
+      "latest_opinions": 0,
+      "evidence_sha256": "361d12e6f9371f993d0ee05256b3687c177cacaf10d4f038f945f6cca848a40b"
+    }
+  ]
+}

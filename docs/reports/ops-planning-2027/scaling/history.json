@@ -1,0 +1,143 @@
+{
+  "main": "ff73ca64526cb29b796ae9584efe8f7393f80638",
+  "sample": [
+    186,
+    187,
+    191,
+    217,
+    223,
+    224
+  ],
+  "witness_sha256": "6473bfbe7e120db5cf015f346e60f24be76dc90833025212f49a0423934ca2d7",
+  "trials": {
+    "exhaustive": {
+      "seconds": 0.57395,
+      "checked": 6
+    },
+    "cold": {
+      "seconds": 0.44192,
+      "rebuilt": false,
+      "checked": 6,
+      "reused": 0,
+      "batches": 6,
+      "first_change": "11B.001",
+      "causes": [
+        "new"
+      ]
+    },
+    "warm": {
+      "seconds": 0.00266,
+      "rebuilt": false,
+      "checked": 0,
+      "reused": 6,
+      "batches": 6,
+      "first_change": null,
+      "causes": []
+    },
+    "rebuild": {
+      "seconds": 0.70744,
+      "rebuilt": true,
+      "checked": 6,
+      "reused": 0,
+      "batches": 6,
+      "first_change": null,
+      "causes": []
+    },
+    "prefix": {
+      "seconds": 1.70812,
+      "rebuilt": false,
+      "checked": 3,
+      "reused": 0,
+      "batches": 3,
+      "first_change": "11B.001",
+      "causes": [
+        "new"
+      ]
+    },
+    "append": {
+      "seconds": 0.17322,
+      "rebuilt": false,
+      "checked": 3,
+      "reused": 3,
+      "batches": 6,
+      "first_change": "14.002",
+      "causes": [
+        "new"
+      ]
+    },
+    "swapped_blob": {
+      "seconds": 0.01684,
+      "rebuilt": false,
+      "checked": 0,
+      "reused": 2,
+      "batches": 2,
+      "first_change": "13.001",
+      "causes": [
+        "report"
+      ],
+      "denied": "ValueError",
+      "invalidated": 4,
+      "reason": "Changed return blob"
+    },
+    "swapped_blob_recovery": {
+      "seconds": 0.3312,
+      "rebuilt": false,
+      "checked": 4,
+      "reused": 2,
+      "batches": 6,
+      "first_change": "13.001",
+      "causes": [
+        "new"
+      ]
+    },
+    "moved_head": {
+      "seconds": 0.00641,
+      "rebuilt": false,
+      "checked": 0,
+      "reused": 2,
+      "batches": 2,
+      "first_change": "13.001",
+      "causes": [
+        "github"
+      ],
+      "denied": "ValueError",
+      "invalidated": 4,
+      "reason": "Changed GitHub identity"
+    },
+    "moved_head_recovery": {
+      "seconds": 0.21386,
+      "rebuilt": false,
+      "checked": 4,
+      "reused": 2,
+      "batches": 6,
+      "first_change": "13.001",
+      "causes": [
+        "new"
+      ]
+    },
+    "rewritten_merge": {
+      "seconds": 0.00238,
+      "rebuilt": false,
+      "checked": 0,
+      "reused": 2,
+      "batches": 2,
+      "first_change": null,
+      "causes": [],
+      "denied": "ValueError",
+      "invalidated": 4,
+      "reason": "Published receiving history rewritten"
+    },
+    "rewritten_merge_recovery": {
+      "seconds": 0.33913,
+      "rebuilt": false,
+      "checked": 4,
+      "reused": 2,
+      "batches": 6,
+      "first_change": "13.001",
+      "causes": [
+        "new"
+      ]
+    }
+  },
+  "journal_bytes": 28672
+}

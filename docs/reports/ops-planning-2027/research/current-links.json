@@ -1,0 +1,1063 @@
+{
+  "sources": {
+    "SRC-0001": {
+      "commercial": "review",
+      "hardware": "CPU, Python 3.12 on Linux x86-64",
+      "license": "BSD-3-Clause",
+      "maturity": "R3",
+      "name": "Cantera graphite C(gr) NASA7 reference",
+      "source": "https://github.com/Cantera/cantera/blob/4a8358eb80cfeb50474386b5f9ec0b3a83519889/data/graphite.yaml#L29",
+      "symbol": "C(gr)"
+    },
+    "SRC-0002": {
+      "commercial": "conditional",
+      "hardware": "CPU, Python 3.12 on Linux x86-64",
+      "license": "MIT",
+      "maturity": "R3",
+      "name": "steputils ISO 10303-21 entity reader",
+      "source": "https://github.com/mozman/steputils/blob/d1e158121b0f75b6bd5023481f420c696ea3abd7/src/steputils/p21.py#L1013",
+      "symbol": "loads"
+    },
+    "SRC-0003": {
+      "commercial": "review",
+      "hardware": "CPU, Python 3.12 on Linux x86-64",
+      "license": "Apache-2.0",
+      "maturity": "R2",
+      "name": "NVIDIA SimReady index and Forge package replay",
+      "source": "https://github.com/NVIDIA-Omniverse/simready-central/blob/51f2dcfe905d62aa8a0e33fc4570df139e2e9de4/submissions/nvidia/simready-assets#L373",
+      "symbol": "consumable_bearing_ball_a01"
+    },
+    "SRC-0004": {
+      "commercial": "review",
+      "hardware": "CPU, Python 3.12 on Linux x86-64",
+      "license": "LGPL-2.1-only WITH OCCT-exception-1.0",
+      "maturity": "R3",
+      "name": "Open CASCADE closed-solid volume integration",
+      "source": "https://github.com/Open-Cascade-SAS/OCCT/blob/bd2a789f15235755ce4d1a3b07379a2e062fdc2e/src/BRepGProp/BRepGProp.cxx#L309",
+      "symbol": "BRepGProp::VolumeProperties"
+    },
+    "SRC-0005": {
+      "commercial": "conditional",
+      "hardware": "CPU, Python 3.12 on Linux x86-64",
+      "license": "MIT",
+      "maturity": "R3",
+      "name": "trimesh inertia tensor transformation",
+      "source": "https://github.com/mikedh/trimesh/blob/b185452cfbb1059bb17349df0f5f41c30d44d582/trimesh/inertia.py#L179",
+      "symbol": "transform_inertia"
+    },
+    "SRC-0006": {
+      "commercial": "conditional",
+      "hardware": "CPU, Python 3.12 on Linux x86-64",
+      "license": "MIT",
+      "maturity": "R3",
+      "name": "rainflow finite-record cycle extraction",
+      "source": "https://github.com/iamlikeme/rainflow/blob/b6a71a798bba766fd0a36de8978630551edb722c/src/rainflow.py#L64",
+      "symbol": "extract_cycles"
+    },
+    "SRC-0007": {
+      "commercial": "conditional",
+      "hardware": "CPU, Python 3.12 on Linux x86-64",
+      "license": "ISC",
+      "maturity": "R3",
+      "name": "fatpack repeating-block rainflow ranges",
+      "source": "https://github.com/Gunnstein/fatpack/blob/9acb351e4ee53c80e0299fbdc4d99e48eaba35af/fatpack/rainflow.py#L465",
+      "symbol": "find_rainflow_ranges"
+    },
+    "SRC-0008": {
+      "commercial": "conditional",
+      "hardware": "CPU, Python 3.12 on Linux x86-64",
+      "license": "BSD-3-Clause",
+      "maturity": "R3",
+      "name": "scikit-learn Ridge with training-only standardization",
+      "source": "https://github.com/scikit-learn/scikit-learn/blob/646da0f072a8afef6a980aa427a710311e67eb9d/sklearn/linear_model/_ridge.py#L1028",
+      "symbol": "Ridge"
+    },
+    "SRC-0101": {
+      "commercial": "conditional",
+      "hardware": "Linux CPU, one small exact solid at a time. No GPU needed for the geometry call.",
+      "license": "Apache-2.0",
+      "maturity": "R2",
+      "name": "CadQuery",
+      "source": "https://github.com/CadQuery/cadquery/blob/037c089c891b346ef7522dafad7cbea5d933f960/cadquery/cq.py#L2925",
+      "symbol": "Workplane.hole"
+    },
+    "SRC-0102": {
+      "commercial": "conditional",
+      "hardware": "CPU for profile sampling, native CAD kernel for the solid. Compare point arrays first on limited RAM.",
+      "license": "Apache-2.0",
+      "maturity": "R2",
+      "name": "cq_gears",
+      "source": "https://github.com/meadiode/cq_gears/blob/e73874cf17a25447a99b1e7c22a4d5af38560e9c/cq_gears/spur_gear.py#L53",
+      "symbol": "SpurGear.__init__, tooth_points, gear_points, build"
+    },
+    "SRC-0103": {
+      "commercial": "conditional",
+      "hardware": "Linux CPU. Prefer scalar comparison over repeated B-rep construction on a low-memory host.",
+      "license": "Apache-2.0",
+      "maturity": "R2",
+      "name": "cq_warehouse",
+      "source": "https://github.com/gumyr/cq_warehouse/blob/a57bb7a24762d367d66369f280a24c38a64e73dd/src/cq_warehouse/thread.py#L408",
+      "symbol": "IsoThread.h_parameter, min_radius, __init__"
+    },
+    "SRC-0104": {
+      "commercial": "conditional",
+      "hardware": "CPU on a Python host. Drawing rasterization and GPU visualization are unnecessary for coordinate checks.",
+      "license": "MIT",
+      "maturity": "R2",
+      "name": "ezdxf",
+      "source": "https://github.com/mozman/ezdxf/blob/aa64a27b38efce32af0a696d817efce61eb3e516/src/ezdxf/render/dim_linear.py#L23",
+      "symbol": "LinearDimension.__init__"
+    },
+    "SRC-0105": {
+      "commercial": "review",
+      "hardware": "CPU in a supported FreeCAD desktop installation. Test the specification with owned data headlessly before any workbench trial.",
+      "license": "LGPL-2.1-only",
+      "maturity": "R2",
+      "name": "FreeCAD Fasteners Workbench",
+      "source": "https://github.com/shaise/FreeCAD_FastenersWB/blob/101c030a2d86cd9481f981e7efb92a7313135356/ScrewMaker.py#L426",
+      "symbol": "FSScrewMaker.FindClosest"
+    },
+    "SRC-0106": {
+      "commercial": "review",
+      "hardware": "CPU on Linux. Constrain element counts and meshing time before refining a 3D volume. A graphical window is unnecessary for batch work.",
+      "license": "GPL-2.0-or-later",
+      "maturity": "R2",
+      "name": "Gmsh",
+      "source": "https://github.com/live-clones/gmsh/blob/19749295a9973fa9db3a87dd81ec78bb17e25ed6/tutorials/python/t10.py#L43",
+      "symbol": "gmsh.model.mesh.field.add, setAsBackgroundMesh, setSizeCallback"
+    },
+    "SRC-0107": {
+      "commercial": "conditional",
+      "hardware": "CPU. Budget memory against both point count and maximum tag, particularly for sparse numbering.",
+      "license": "MIT",
+      "maturity": "R2",
+      "name": "meshio",
+      "source": "https://github.com/nschloe/meshio/blob/b2ee99842e119901349fdeee06b5bf61e01f450a/src/meshio/gmsh/_gmsh41.py#L35",
+      "symbol": "meshio.gmsh._gmsh41.read_buffer, _read_elements"
+    },
+    "SRC-0108": {
+      "commercial": "review",
+      "hardware": "Linux, macOS or Windows CPU for these operations. Restrict composition and cache size to the selected subtree.",
+      "license": "LicenseRef-Tomorrow-Open-Source-Technology-1.0",
+      "maturity": "R2",
+      "name": "OpenUSD",
+      "source": "https://github.com/PixarAnimationStudios/OpenUSD/blob/002504b4341baec8941d6dd83f6e3c9804f7ed28/pxr/usd/usdGeom/bboxCache.cpp#L336",
+      "symbol": "UsdGeomBBoxCache::ComputeWorldBound"
+    },
+    "SRC-0109": {
+      "commercial": "conditional",
+      "hardware": "Linux CPU for offline field queries. Bound target point counts and reuse a locator only for unchanged mesh coordinates.",
+      "license": "BSD-3-Clause",
+      "maturity": "R2",
+      "name": "VTK",
+      "source": "https://github.com/Kitware/VTK/blob/4da48db7a6e136f85c2bc061d8f25878cf8713d1/Filters/Core/vtkProbeFilter.cxx#L160",
+      "symbol": "vtkProbeFilter::RequestData, ProbeEmptyPointsWorklet"
+    },
+    "SRC-0110": {
+      "commercial": "conditional",
+      "hardware": "A compatible OpenXR runtime, graphics device and tracked display are required for physical validation. Desktop simulation can test flags and units only.",
+      "license": "Apache-2.0",
+      "maturity": "R2",
+      "name": "OpenXR SDK Source",
+      "source": "https://github.com/KhronosGroup/OpenXR-SDK-Source/blob/040046ba7934bf01265b6e95b8a2bd674a2f20f9/src/tests/hello_xr/openxr_program.cpp#L991",
+      "symbol": "OpenXrProgram::RenderLayer, xrLocateViews"
+    },
+    "SRC-0201": {
+      "commercial": "conditional",
+      "hardware": "CPU, Linux reference target. Sparse assembly scales with element contributions. Direct factorization can fill substantially beyond matrix storage.",
+      "license": "BSD-3-Clause",
+      "maturity": "R2",
+      "name": "scikit-fem",
+      "source": "https://github.com/kinnala/scikit-fem/blob/be3e812158102e4cbcbdcd9e66e242a260bdcd58/skfem/models/elasticity.py#L59",
+      "symbol": "linear_elasticity"
+    },
+    "SRC-0202": {
+      "commercial": "review",
+      "hardware": "Linux x86-64 CPU, Python 3.12.14. The reference stores two float64 components at 401 requested points. The queue needs a writable disposable directory and its own resource checks.",
+      "license": "BSD-3-Clause",
+      "maturity": "R4",
+      "name": "SciPy",
+      "source": "https://github.com/scipy/scipy/blob/8c75ae75176236f233824e9a0483c26a69e6dfec/scipy/integrate/_ivp/ivp.py#L161",
+      "symbol": "solve_ivp, DOP853"
+    },
+    "SRC-0203": {
+      "commercial": "conditional",
+      "hardware": "CPU, Linux reference target. Cache one reviewed immutable set of definitions per test process to limit startup and parser overhead.",
+      "license": "BSD-3-Clause",
+      "maturity": "R2",
+      "name": "Pint",
+      "source": "https://github.com/hgrecco/pint/blob/bbbb2451b8ffc5d65f6a1ae90f5e2b7ca7aa2703/pint/registry.py#L509",
+      "symbol": "UnitRegistry"
+    },
+    "SRC-0204": {
+      "commercial": "conditional",
+      "hardware": "CPU, Linux reference target. Scalar operations use bounded working storage. No mesh or accelerator is needed.",
+      "license": "MIT",
+      "maturity": "R2",
+      "name": "fluids",
+      "source": "https://github.com/CalebBell/fluids/blob/7737f7051109d4de62cfccfc38af37a9214c3103/fluids/friction.py#L2096",
+      "symbol": "friction_factor"
+    },
+    "SRC-0205": {
+      "commercial": "conditional",
+      "hardware": "CPU, Linux reference target. Continuous general-input exponential uses a dense square matrix of side n_states + 2 n_inputs. Bound state count and trajectory length.",
+      "license": "BSD-3-Clause",
+      "maturity": "R2",
+      "name": "python-control",
+      "source": "https://github.com/python-control/python-control/blob/bfe9380eedcfbc6e57c0a7117e77e633575e3a18/control/timeresp.py#L920",
+      "symbol": "forced_response"
+    },
+    "SRC-0206": {
+      "commercial": "review",
+      "hardware": "CPU, Linux C++ target. Start with two shaft coordinates and one constraint. Memory then depends on system solver and retained history. No visualization module needed.",
+      "license": "BSD-3-Clause",
+      "maturity": "R2",
+      "name": "Project Chrono",
+      "source": "https://github.com/projectchrono/chrono/blob/70b583c698292a446f291f2e7d26dc0e83e04a61/src/chrono/physics/ChShaftsGear.cpp#L43",
+      "symbol": "ChShaftsGear::Initialize"
+    },
+    "SRC-0207": {
+      "commercial": "conditional",
+      "hardware": "CPU, Linux reference target. Repeated string parsing and backend setup can dominate short scalar queries. Profile before caching state.",
+      "license": "MIT",
+      "maturity": "R2",
+      "name": "CoolProp",
+      "source": "https://github.com/CoolProp/CoolProp/blob/c12dea10cda30c689c6f7d1cca806680963e8222/src/CoolProp.cpp#L664",
+      "symbol": "PropsSI"
+    },
+    "SRC-0208": {
+      "commercial": "conditional",
+      "hardware": "CPU, Linux reference target. The scalar reference needs no MPI. A direct dense Jacobian factorization grows quadratically in storage and cubically in arithmetic.",
+      "license": "Apache-2.0",
+      "maturity": "R2",
+      "name": "OpenMDAO",
+      "source": "https://github.com/OpenMDAO/OpenMDAO/blob/cf04a4e798f21a7e0a2022a313bf0949d7627bb1/openmdao/components/balance_comp.py#L13",
+      "symbol": "BalanceComp"
+    },
+    "SRC-0209": {
+      "commercial": "conditional",
+      "hardware": "CPU, Linux experimental target. Two ideal stages need a small algebraic system. DAE compilation and state count depend on the surrounding model.",
+      "license": "BSD-3-Clause",
+      "maturity": "R2",
+      "name": "Modelica Standard Library",
+      "source": "https://github.com/modelica/ModelicaStandardLibrary/blob/7ac7a113d1dc96042e0e3d62db8d1c24093a5d99/Modelica/Mechanics/Rotational/Components/IdealGear.mo#L2",
+      "symbol": "IdealGear"
+    },
+    "SRC-0210": {
+      "commercial": "conditional",
+      "hardware": "CPU, Linux reference target. Bound the number of evaluations and retained trial history. Run serially for a fixed-seed replay. Solver cost typically dominates small studies.",
+      "license": "MIT",
+      "maturity": "R2",
+      "name": "Optuna",
+      "source": "https://github.com/optuna/optuna/blob/9fa7c90e431008144a828c90b4e09c5a347df06e/optuna/samplers/nsgaii/_sampler.py#L33",
+      "symbol": "NSGAIISampler"
+    },
+    "SRC-0301": {
+      "commercial": "conditional",
+      "hardware": "Linux CPU for metadata inspection. GPU optional only after a separate training budget.",
+      "license": "Apache-2.0",
+      "maturity": "R2",
+      "name": "PEFT",
+      "source": "https://github.com/huggingface/peft/blob/173dca9bd48a9252f56030a3e0e8763608b93b86/src/peft/tuners/lora/config.py#L514",
+      "symbol": "LoraConfig"
+    },
+    "SRC-0302": {
+      "commercial": "conditional",
+      "hardware": "Linux CPU for metadata inspection. GPU optional only after a separate training budget.",
+      "license": "Apache-2.0",
+      "maturity": "R2",
+      "name": "Safetensors",
+      "source": "https://github.com/huggingface/safetensors/blob/38c2808543cf871efc347b97ea11076170a3cc42/safetensors/src/tensor.rs#L464",
+      "symbol": "SafeTensors::read_metadata"
+    },
+    "SRC-0303": {
+      "commercial": "conditional",
+      "hardware": "Linux CPU for metadata inspection. GPU optional only after a separate training budget.",
+      "license": "Apache-2.0",
+      "maturity": "R2",
+      "name": "Hugging Face Datasets",
+      "source": "https://github.com/huggingface/datasets/blob/47755a1fb06c03c385e97484f0cc32faeeb8a483/src/datasets/arrow_dataset.py#L5075",
+      "symbol": "Dataset.train_test_split"
+    },
+    "SRC-0304": {
+      "commercial": "conditional",
+      "hardware": "Linux CPU for metadata inspection. No GPU for this trial.",
+      "license": "LicenseRef-Public-Domain",
+      "maturity": "R2",
+      "name": "SQLite FTS5",
+      "source": "https://github.com/sqlite/sqlite/blob/b0bd9841a570a7548fe027cecb06ade67664dafd/ext/fts5/fts5_main.c#L1490",
+      "symbol": "fts5FilterMethod"
+    },
+    "SRC-0305": {
+      "commercial": "conditional",
+      "hardware": "Linux CPU for metadata inspection. No GPU for this trial.",
+      "license": "Apache-2.0",
+      "maturity": "R2",
+      "name": "Hugging Face Hub",
+      "source": "https://github.com/huggingface/huggingface_hub/blob/c47d4698b21bee382c627a752344884298804dff/src/huggingface_hub/_snapshot_download.py#L49",
+      "symbol": "snapshot_download"
+    },
+    "SRC-0306": {
+      "commercial": "conditional",
+      "hardware": "Linux CPU for metadata inspection. No GPU for this trial.",
+      "license": "MIT",
+      "maturity": "R2",
+      "name": "Pydantic",
+      "source": "https://github.com/pydantic/pydantic/blob/42b926def1c5980216035d0144c5f365fbd8791b/pydantic/type_adapter.py#L362",
+      "symbol": "TypeAdapter.validate_python"
+    },
+    "SRC-1009": {
+      "commercial": "review",
+      "hardware": "Source inspection only. Device, timing and memory unmeasured.",
+      "license": "MIT",
+      "maturity": "R2",
+      "name": "llama.cpp",
+      "source": "https://github.com/ggml-org/llama.cpp/blob/80d05b1e6341d6b2c40833417e9b9ce9ea82d3b7/src/llama-grammar.cpp#L765",
+      "symbol": "llama_grammar_parser::parse"
+    },
+    "SRC-1035": {
+      "commercial": "review",
+      "hardware": "Source inspection only. Device, timing and memory unmeasured.",
+      "license": "Apache-2.0",
+      "maturity": "R2",
+      "name": "build123d",
+      "source": "https://github.com/build123d/build123d/blob/a57e0e9de57b6760ffa71b47b57fbf4bb48a6002/src/build123d/operations_part.py#L132",
+      "symbol": "extrude"
+    },
+    "SRC-1038": {
+      "commercial": "conditional",
+      "hardware": "CPU on Linux x86-64, CPython 3.12.14. Resident memory and device performance remain unqualified.",
+      "license": "Apache-2.0",
+      "maturity": "R4",
+      "name": "Manifold",
+      "source": "https://github.com/elalish/manifold/blob/32271a1a999ce721ffaf5ab10e9746ceeb696547/bindings/python/manifold3d.cpp#L243-L245",
+      "symbol": "Manifold.__sub__, __xor__, volume, min_gap, status"
+    },
+    "SRC-1040": {
+      "commercial": "review",
+      "hardware": "Source inspection only. Device, timing and memory unmeasured.",
+      "license": "MIT",
+      "maturity": "R2",
+      "name": "three-mesh-bvh",
+      "source": "https://github.com/gkjohnson/three-mesh-bvh/blob/37ea8d772c9260e73df9f9731a4935d6b015836d/src/core/MeshBVH.js#L488",
+      "symbol": "MeshBVH.refit"
+    },
+    "SRC-1046": {
+      "commercial": "review",
+      "hardware": "Source inspection only. Device, timing and memory unmeasured.",
+      "license": "MIT",
+      "maturity": "R2",
+      "name": "BoTorch",
+      "source": "https://github.com/meta-pytorch/botorch/blob/d9b087f50b8b7ce95634857e7ca91ce9b0e0edfe/botorch/acquisition/logei.py#L258",
+      "symbol": "qLogNoisyExpectedImprovement"
+    },
+    "SRC-1050": {
+      "commercial": "review",
+      "hardware": "Source inspection only. Device, timing and memory unmeasured.",
+      "license": "BSD-2-Clause",
+      "maturity": "R2",
+      "name": "pyMOR",
+      "source": "https://github.com/pymor/pymor/blob/e043fc7de0a2e5114b4e222fb581363bd1376c57/src/pymor/algorithms/pod.py#L18",
+      "symbol": "pod"
+    },
+    "SRC-1052": {
+      "commercial": "review",
+      "hardware": "Source inspection only. Device, timing and memory unmeasured.",
+      "license": "BSD-3-Clause",
+      "maturity": "R2",
+      "name": "MFEM",
+      "source": "https://github.com/mfem/mfem/blob/d7092697a389747b9ad35c7cff9393ccd6f2a3ba/fem/bilininteg.cpp#L3226",
+      "symbol": "ElasticityIntegrator::AssembleElementMatrix"
+    },
+    "SRC-1053": {
+      "commercial": "review",
+      "hardware": "Source inspection only. Device, timing and memory unmeasured.",
+      "license": "Apache-2.0",
+      "maturity": "R2",
+      "name": "JAX",
+      "source": "https://github.com/jax-ml/jax/blob/7f1f22d57bb7423f282fad741346a0c2ea528943/jax/_src/api.py#L408",
+      "symbol": "grad"
+    },
+    "SRC-1055": {
+      "commercial": "review",
+      "hardware": "Source inspection only. Device, timing and memory unmeasured.",
+      "license": "MIT",
+      "maturity": "R2",
+      "name": "NeuralOperator",
+      "source": "https://github.com/neuraloperator/neuraloperator/blob/a6648eeeb60fe0837f2d7d021517a945a159a0c8/neuralop/models/fno.py#L25",
+      "symbol": "FNO"
+    },
+    "SRC-1058": {
+      "commercial": "review",
+      "hardware": "CPU candidate. No native runtime measured. A detached two-state Forge comparison runs on CPU.",
+      "license": "Apache-2.0",
+      "maturity": "R2",
+      "name": "MuJoCo",
+      "source": "https://github.com/google-deepmind/mujoco/blob/c59c020a2903cf36303d72768120510b13cc0a2b/src/engine/engine_forward.c#L995",
+      "symbol": "mj_fwdAcceleration and fwdAcceleration"
+    },
+    "SRC-1082": {
+      "commercial": "review",
+      "hardware": "Source inspection only. Device, timing and memory unmeasured.",
+      "license": "GPL-3.0-or-later",
+      "maturity": "R2",
+      "name": "OpenFOAM-dev",
+      "source": "https://github.com/OpenFOAM/OpenFOAM-dev/blob/1bcaaea14cbde47164d18dd8bb796ecefcb46bf2/applications/modules/incompressibleFluid/correctPressure.C#L39",
+      "symbol": "Foam::solvers::incompressibleFluid::correctPressure"
+    },
+    "SRC-1089": {
+      "commercial": "review",
+      "hardware": "Source inspection only. Device, timing and memory unmeasured.",
+      "license": "GPL-3.0",
+      "maturity": "R2",
+      "name": "sdynpy",
+      "source": "https://github.com/sandialabs/sdynpy/blob/6239a0a541380df4074d2b715bf8a33516d6e1ce/src/sdynpy/signal_processing/sdynpy_correlation.py#L32",
+      "symbol": "mac"
+    },
+    "SRC-1104": {
+      "commercial": "review",
+      "hardware": "Source inspection only. Device, timing and memory unmeasured.",
+      "license": "NASA Open Source Agreement 1.3 algorithms only",
+      "maturity": "R2",
+      "name": "NASA ProgPy",
+      "source": "https://github.com/nasa/progpy/blob/69d625fff76f554f83b43f4f3cc55d6b59eb0f0f/src/progpy/predictors/monte_carlo.py#L247",
+      "symbol": "MonteCarlo.predict"
+    },
+    "SRC-1105": {
+      "commercial": "review",
+      "hardware": "Source inspection only. Device, timing and memory unmeasured.",
+      "license": "MIT",
+      "maturity": "R2",
+      "name": "pycalphad",
+      "source": "https://github.com/pycalphad/pycalphad/blob/c4c58d7a36662a5e8c4db120f00e38d20b8486e4/pycalphad/core/equilibrium.py#L15",
+      "symbol": "equilibrium"
+    },
+    "SRC-1201": {
+      "commercial": "review",
+      "hardware": "CPU candidate. Dense covariance storage scales quadratically and a full innovation solve cubically in channel count. No FilterPy timings.",
+      "license": "MIT",
+      "maturity": "R2",
+      "name": "FilterPy",
+      "source": "https://github.com/rlabbe/filterpy/blob/5df4e095fac07684a05c495bd72d3424f7c68c9c/filterpy/kalman/kalman_filter.py#L483",
+      "symbol": "KalmanFilter.update"
+    },
+    "SRC-1211": {
+      "commercial": "review",
+      "hardware": "Linux x86-64 CPU with Python 3.12.14. The bounded fixture has five nodes. No large-assembly benchmark.",
+      "license": "PSF-2.0",
+      "maturity": "R3",
+      "name": "CPython graphlib",
+      "source": "https://github.com/python/cpython/blob/2abcf904b8dac8c999d2b3aac76681abb333798a/Lib/graphlib.py#L41",
+      "symbol": "graphlib.TopologicalSorter.prepare, get_ready, done, static_order and CycleError"
+    },
+    "SRC-1221": {
+      "commercial": "review",
+      "hardware": "Source inspection only. Device, timing and memory unmeasured.",
+      "license": "LGPL-2.1-or-later",
+      "maturity": "R2",
+      "name": "FreeCAD",
+      "source": "https://github.com/FreeCAD/FreeCAD/blob/11c2760696b3a373d3335c01e2dfa7c45fe1f876/src/App/Document.cpp#L592",
+      "symbol": "App::Document::_commitTransaction and _abortTransaction"
+    },
+    "SRC-1222": {
+      "commercial": "review",
+      "hardware": "Source inspection only. Device, timing and memory unmeasured.",
+      "license": "GPL-3.0-or-later",
+      "maturity": "R2",
+      "name": "SolveSpace",
+      "source": "https://github.com/solvespace/solvespace/blob/1afc496f30933c004e023fff542ec4d10f5d3d48/src/constrainteq.cpp#L322",
+      "symbol": "SolveSpace::ConstraintBase::GenerateEquations"
+    },
+    "SRC-1223": {
+      "commercial": "review",
+      "hardware": "Source inspection only. Device, timing and memory unmeasured.",
+      "license": "MIT",
+      "maturity": "R2",
+      "name": "NURBS-Python (geomdl)",
+      "source": "https://github.com/orbingol/NURBS-Python/blob/2d19713a5e097ae99fda38b02b9b35d58c2aeb13/geomdl/operations.py#L20",
+      "symbol": "geomdl.operations.insert_knot"
+    },
+    "SRC-1224": {
+      "commercial": "review",
+      "hardware": "Source inspection only. Device, timing and memory unmeasured.",
+      "license": "BSD-3-Clause",
+      "maturity": "R2",
+      "name": "Drake",
+      "source": "https://github.com/RobotLocomotion/drake/blob/8d3a221289471a25517c13e9de381c128fc69e13/common/trajectories/piecewise_polynomial.cc#L942",
+      "symbol": "drake::trajectories::PiecewisePolynomial<T>::CubicHermite"
+    },
+    "SRC-1225": {
+      "commercial": "review",
+      "hardware": "Source inspection only. Device, timing and memory unmeasured.",
+      "license": "MIT",
+      "maturity": "R2",
+      "name": "Robotics Toolbox for Python",
+      "source": "https://github.com/petercorke/robotics-toolbox-python/blob/8599344deb0681b90bd8b2e3b890b913aa901934/src/roboticstoolbox/robot/DHRobot.py#L1009",
+      "symbol": "DHRobot.fkine and DHRobot.jacob0"
+    },
+    "SRC-1226": {
+      "commercial": "review",
+      "hardware": "Source inspection only. Device, timing and memory unmeasured.",
+      "license": "BSD-3-Clause AND MIT",
+      "maturity": "R2",
+      "name": "SymPy",
+      "source": "https://github.com/sympy/sympy/blob/1526a2d25169f3f3813728f0fefc67fb3c6c8667/sympy/physics/continuum_mechanics/beam.py#L946",
+      "symbol": "Beam.solve_for_reaction_loads"
+    },
+    "SRC-1227": {
+      "commercial": "review",
+      "hardware": "Source inspection only. Device, timing and memory unmeasured.",
+      "license": "NIST terms of use",
+      "maturity": "R2",
+      "name": "FiPy",
+      "source": "https://github.com/usnistgov/fipy/blob/5a5ac4b187c06173235ab15ead3c9440d6f20ee2/fipy/terms/explicitUpwindConvectionTerm.py#L9",
+      "symbol": "ExplicitUpwindConvectionTerm._getOldAdjacentValues and _getWeight"
+    }
+  },
+  "skills": {
+    "CAP-0001": [
+      "SKL-0001"
+    ],
+    "CAP-0002": [
+      "SKL-0001",
+      "SKL-0006"
+    ],
+    "CAP-0003": [
+      "SKL-0003"
+    ],
+    "CAP-0004": [
+      "SKL-0002",
+      "SKL-0009"
+    ],
+    "CAP-0005": [
+      "SKL-0006"
+    ],
+    "CAP-0006": [
+      "SKL-0006"
+    ],
+    "CAP-0007": [
+      "SKL-0007",
+      "SKL-0011"
+    ],
+    "CAP-0008": [
+      "SKL-0006"
+    ],
+    "CAP-0009": [
+      "SKL-0008"
+    ],
+    "CAP-0010": [
+      "SKL-0004",
+      "SKL-0013"
+    ],
+    "CAP-0011": [
+      "SKL-0005",
+      "SKL-0014"
+    ],
+    "CAP-0012": [
+      "SKL-0006",
+      "SKL-0010"
+    ],
+    "CAP-0013": [
+      "SKL-0004"
+    ],
+    "CAP-0014": [
+      "SKL-0006",
+      "SKL-0009"
+    ],
+    "CAP-0015": [
+      "SKL-0008"
+    ],
+    "CAP-0016": [
+      "SKL-0008"
+    ],
+    "CAP-0017": [
+      "SKL-0006"
+    ],
+    "CAP-0018": [
+      "SKL-0003"
+    ],
+    "CAP-0019": [
+      "SKL-0002",
+      "SKL-0009",
+      "SKL-0012"
+    ],
+    "CAP-0020": [
+      "SKL-0001",
+      "SKL-0010"
+    ],
+    "CAP-0021": [
+      "SKL-0006"
+    ],
+    "CAP-0022": [
+      "SKL-0015"
+    ],
+    "CAP-0023": [
+      "SKL-0010",
+      "SKL-0018"
+    ],
+    "CAP-0024": [
+      "SKL-0017"
+    ],
+    "CAP-0025": [
+      "SKL-0015"
+    ]
+  },
+  "modules": {
+    "W37-04": {
+      "blob": "cbb8a28db0518be61543b9fb72e29723c5194a8f",
+      "repository_id": "SRC-0202",
+      "source": "https://github.com/scipy/scipy/blob/8c75ae75176236f233824e9a0483c26a69e6dfec/scipy/linalg/_basic.py#L96",
+      "symbol": "solve",
+      "terms": "https://github.com/scipy/scipy/blob/8c75ae75176236f233824e9a0483c26a69e6dfec/LICENSE.txt",
+      "terms_blob": "1032aece8a8109d67f238de6865d8b08e750a8c0",
+      "test_blob": "fa1485a98fb6fa8373d3ee5ff515f0194828dac6",
+      "tests": "https://github.com/scipy/scipy/blob/8c75ae75176236f233824e9a0483c26a69e6dfec/scipy/linalg/tests/test_basic.py#L773",
+      "version": "8c75ae75176236f233824e9a0483c26a69e6dfec"
+    },
+    "W37-09": {
+      "blob": "c0e4cc9cb467fca29d67e4adbc582f6e2a631bca",
+      "repository_id": "SRC-0202",
+      "source": "https://github.com/scipy/scipy/blob/8c75ae75176236f233824e9a0483c26a69e6dfec/scipy/stats/_stats_py.py#L10398",
+      "symbol": "linregress",
+      "terms": "https://github.com/scipy/scipy/blob/8c75ae75176236f233824e9a0483c26a69e6dfec/LICENSE.txt",
+      "terms_blob": "1032aece8a8109d67f238de6865d8b08e750a8c0",
+      "test_blob": "f6cb95c0014092f7f9ee2aad80b09b74f1134e6b",
+      "tests": "https://github.com/scipy/scipy/blob/8c75ae75176236f233824e9a0483c26a69e6dfec/scipy/stats/tests/test_stats.py#L2245",
+      "version": "8c75ae75176236f233824e9a0483c26a69e6dfec"
+    },
+    "W37-11": {
+      "blob": "6f9ec93d9a53ec0f3e154def6e629a0af8bfe8cc",
+      "drive": "https://github.com/modelica/ModelicaStandardLibrary/blob/7ac7a113d1dc96042e0e3d62db8d1c24093a5d99/Modelica/Mechanics/Rotational/Sources/ConstantTorque.mo#L10",
+      "drive_blob": "22a4e572db11e316cbcbf7e684a5ad14fe0ba90d",
+      "repository_id": "SRC-0209",
+      "source": "https://github.com/modelica/ModelicaStandardLibrary/blob/7ac7a113d1dc96042e0e3d62db8d1c24093a5d99/Modelica/Mechanics/Rotational/Components/Inertia.mo#L18",
+      "symbol": "Modelica.Mechanics.Rotational.Components.Inertia",
+      "terms": "https://github.com/modelica/ModelicaStandardLibrary/blob/7ac7a113d1dc96042e0e3d62db8d1c24093a5d99/LICENSE",
+      "terms_blob": "af8449213fc9bc12f621f1ff244c867ea30b4df2",
+      "test_blob": "18e654f3bbbaabb8e297c3a0072fba267118ae29",
+      "tests": "https://github.com/modelica/ModelicaStandardLibrary/blob/7ac7a113d1dc96042e0e3d62db8d1c24093a5d99/Modelica/Mechanics/Rotational/Examples/First.mo#L16-L23",
+      "version": "7ac7a113d1dc96042e0e3d62db8d1c24093a5d99"
+    },
+    "W37-12": {
+      "blob": "50f65172a0ed980cebf17418acf54377f78101e8",
+      "repository_id": "SRC-1201",
+      "source": "https://github.com/rlabbe/filterpy/blob/5df4e095fac07684a05c495bd72d3424f7c68c9c/filterpy/kalman/kalman_filter.py#L483",
+      "symbol": "KalmanFilter.update",
+      "terms": "https://github.com/rlabbe/filterpy/blob/5df4e095fac07684a05c495bd72d3424f7c68c9c/LICENSE",
+      "terms_blob": "558870702fa539764c1efba5028240066b9c960e",
+      "test_blob": "0241200294fff49403a2abbae78426626624c577",
+      "tests": "https://github.com/rlabbe/filterpy/blob/5df4e095fac07684a05c495bd72d3424f7c68c9c/filterpy/kalman/tests/test_kf.py#L365",
+      "version": "5df4e095fac07684a05c495bd72d3424f7c68c9c"
+    },
+    "W37-13": {
+      "blob": "e8274423ee390b4007d9785ccf5966378cfc95f0",
+      "repository_id": "SRC-1201",
+      "source": "https://github.com/rlabbe/filterpy/blob/5df4e095fac07684a05c495bd72d3424f7c68c9c/filterpy/stats/stats.py#L64",
+      "symbol": "mahalanobis",
+      "terms": "https://github.com/rlabbe/filterpy/blob/5df4e095fac07684a05c495bd72d3424f7c68c9c/LICENSE",
+      "terms_blob": "558870702fa539764c1efba5028240066b9c960e",
+      "test_blob": "61e9a9398048abc7a3a4acba722add6c3f37980e",
+      "tests": "https://github.com/rlabbe/filterpy/blob/5df4e095fac07684a05c495bd72d3424f7c68c9c/filterpy/stats/tests/test_stats.py#L50",
+      "version": "5df4e095fac07684a05c495bd72d3424f7c68c9c"
+    },
+    "W37-14": {
+      "blob": "2de8243d51903a21eea6f7cb3f5992e47fe7bf00",
+      "repository_id": "SRC-0205",
+      "source": "https://github.com/python-control/python-control/blob/bfe9380eedcfbc6e57c0a7117e77e633575e3a18/control/statefbk.py#L1077",
+      "symbol": "obsv",
+      "terms": "https://github.com/python-control/python-control/blob/bfe9380eedcfbc6e57c0a7117e77e633575e3a18/LICENSE",
+      "terms_blob": "fbfc42c670132862f4d6998add25451214023574",
+      "test_blob": "c207ab8917e72968ceb70b9c9f18a9b49f19b235",
+      "tests": "https://github.com/python-control/python-control/blob/bfe9380eedcfbc6e57c0a7117e77e633575e3a18/control/tests/statefbk_test.py#L79",
+      "version": "bfe9380eedcfbc6e57c0a7117e77e633575e3a18"
+    },
+    "W37-16": {
+      "blob": "955014484fc5dec7dee2fb31354bd768877414a4",
+      "repository_id": "SRC-0008",
+      "source": "https://github.com/scikit-learn/scikit-learn/blob/646da0f072a8afef6a980aa427a710311e67eb9d/sklearn/metrics/_regression.py#L613",
+      "symbol": "root_mean_squared_error",
+      "terms": "https://github.com/scikit-learn/scikit-learn/blob/646da0f072a8afef6a980aa427a710311e67eb9d/COPYING",
+      "terms_blob": "e1cd01d5845788ea1db826d10d37bb24e71d1bbb",
+      "test_blob": "396ae5d0ffae143e333f14861dc839931326a030",
+      "tests": "https://github.com/scikit-learn/scikit-learn/blob/646da0f072a8afef6a980aa427a710311e67eb9d/sklearn/metrics/tests/test_regression.py#L128",
+      "version": "646da0f072a8afef6a980aa427a710311e67eb9d"
+    },
+    "W37-17": {
+      "blob": "4f8a9a2ccdedbba642df8966cf91235db6805863",
+      "repository_id": "SRC-0202",
+      "source": "https://github.com/scipy/scipy/blob/8c75ae75176236f233824e9a0483c26a69e6dfec/scipy/linalg/_decomp_svd.py#L183",
+      "symbol": "svdvals",
+      "terms": "https://github.com/scipy/scipy/blob/8c75ae75176236f233824e9a0483c26a69e6dfec/LICENSE.txt",
+      "terms_blob": "1032aece8a8109d67f238de6865d8b08e750a8c0",
+      "test_blob": "31080a6d1c1520d4fce7c09f866418fa4adb236b",
+      "tests": "https://github.com/scipy/scipy/blob/8c75ae75176236f233824e9a0483c26a69e6dfec/scipy/linalg/tests/test_decomp.py#L1235",
+      "version": "8c75ae75176236f233824e9a0483c26a69e6dfec"
+    }
+  },
+  "supplemental": {
+    "W14-01": {
+      "repository_id": "SRC-0202",
+      "version": "8c75ae75176236f233824e9a0483c26a69e6dfec",
+      "source": "https://github.com/scipy/scipy/blob/8c75ae75176236f233824e9a0483c26a69e6dfec/scipy/linalg/_basic.py#L96",
+      "blob": "cbb8a28db0518be61543b9fb72e29723c5194a8f",
+      "symbol": "solve",
+      "tests": "https://github.com/scipy/scipy/blob/8c75ae75176236f233824e9a0483c26a69e6dfec/scipy/linalg/tests/test_basic.py#L542",
+      "test_blob": "fa1485a98fb6fa8373d3ee5ff515f0194828dac6",
+      "installed_source_matches": true,
+      "method": "Pivoted general solve. Normalize ||Ax−b|| by ||A|| ||x|| + ||b|| and reject inconsistent proportional rows.",
+      "limits": "Small dense CPU comparator. Precheck finite values and scale the equations before a production solve.",
+      "observed": {
+        "residual": 0.0,
+        "x": 2.0,
+        "y": 1.0
+      }
+    },
+    "W14-02": {
+      "repository_id": "SRC-0202",
+      "version": "8c75ae75176236f233824e9a0483c26a69e6dfec",
+      "source": "https://github.com/scipy/scipy/blob/8c75ae75176236f233824e9a0483c26a69e6dfec/scipy/linalg/_decomp_svd.py#L183",
+      "blob": "4f8a9a2ccdedbba642df8966cf91235db6805863",
+      "symbol": "svdvals",
+      "tests": "https://github.com/scipy/scipy/blob/8c75ae75176236f233824e9a0483c26a69e6dfec/scipy/linalg/tests/test_decomp.py#L1235",
+      "test_blob": "31080a6d1c1520d4fce7c09f866418fa4adb236b",
+      "installed_source_matches": true,
+      "method": "Compute the ratio of largest to smallest singular value. Report singular status on a zero denominator.",
+      "limits": "The 1e8 warning threshold belongs to this fixture. Full SVD scales cubically for a dense square matrix.",
+      "observed": {
+        "condition": 10000000000.0
+      }
+    },
+    "W14-03": {
+      "repository_id": "SRC-0202",
+      "version": "8c75ae75176236f233824e9a0483c26a69e6dfec",
+      "source": "https://github.com/scipy/scipy/blob/8c75ae75176236f233824e9a0483c26a69e6dfec/scipy/sparse/linalg/_dsolve/linsolve.py#L134",
+      "blob": "86191a7f29bd50cac52bd80f49b38d13761ea7bb",
+      "symbol": "spsolve",
+      "tests": "https://github.com/scipy/scipy/blob/8c75ae75176236f233824e9a0483c26a69e6dfec/scipy/sparse/linalg/_dsolve/tests/test_linsolve.py#L201",
+      "test_blob": "4cdeaf14ad68d3a38778b7dcb99c6d0b67bb3fbe",
+      "installed_source_matches": true,
+      "method": "Check symmetry and positive definiteness on a small dense copy. Solve the CSC system directly for a reference.",
+      "limits": "Direct reference for conjugate gradients only. The dense preflight cannot scale to a production sparse mesh. Treat rank warnings and nonfinite results as failures.",
+      "observed": {
+        "max_error": 2.220446049250313e-16
+      }
+    },
+    "W14-04": {
+      "repository_id": "SRC-0202",
+      "version": "8c75ae75176236f233824e9a0483c26a69e6dfec",
+      "source": "https://github.com/scipy/scipy/blob/8c75ae75176236f233824e9a0483c26a69e6dfec/scipy/optimize/_zeros_py.py#L496",
+      "blob": "6f2ad0b67887b136341e085fef64296ecbdbcee6",
+      "symbol": "bisect",
+      "tests": "https://github.com/scipy/scipy/blob/8c75ae75176236f233824e9a0483c26a69e6dfec/scipy/optimize/tests/test_zeros.py#L27",
+      "test_blob": "5dd8bdae65dbaaf3af41d702ef301424e45ae477",
+      "installed_source_matches": true,
+      "method": "Record the last negative and positive evaluation of the increasing residual x³−2 independently of the returned root.",
+      "limits": "Assumes a continuous increasing function on the stated interval. A sign change alone does not prove continuity.",
+      "observed": {
+        "root": 1.2599210498738103,
+        "bracket_width": 5.820766091346741e-11
+      }
+    },
+    "W14-05": {
+      "repository_id": "SRC-0202",
+      "version": "8c75ae75176236f233824e9a0483c26a69e6dfec",
+      "source": "https://github.com/scipy/scipy/blob/8c75ae75176236f233824e9a0483c26a69e6dfec/scipy/linalg/_basic.py#L96",
+      "blob": "cbb8a28db0518be61543b9fb72e29723c5194a8f",
+      "symbol": "solve",
+      "tests": "https://github.com/scipy/scipy/blob/8c75ae75176236f233824e9a0483c26a69e6dfec/scipy/linalg/tests/test_basic.py#L542",
+      "test_blob": "fa1485a98fb6fa8373d3ee5ff515f0194828dac6",
+      "installed_source_matches": true,
+      "method": "Solve the analytical two-row Jacobian against the negated residual. Halve the correction until the norm drops.",
+      "limits": "Positive seed and simple root only. One iteration must exhaust the budget.",
+      "observed": {
+        "x": 4.000000000002482,
+        "y": 3.0000000000024816,
+        "iterations": 4.0
+      }
+    },
+    "W14-06": {
+      "repository_id": "SRC-0202",
+      "version": "8c75ae75176236f233824e9a0483c26a69e6dfec",
+      "source": "https://github.com/scipy/scipy/blob/8c75ae75176236f233824e9a0483c26a69e6dfec/scipy/integrate/_quadpack_py.py#L23",
+      "blob": "11c900f7966e2448f4ccede5f6466d5df7c08a12",
+      "symbol": "quad",
+      "tests": "https://github.com/scipy/scipy/blob/8c75ae75176236f233824e9a0483c26a69e6dfec/scipy/integrate/tests/test_quadpack.py#L134",
+      "test_blob": "af55e1af7cea85dbd54302dc612017cff1abd7bb",
+      "installed_source_matches": true,
+      "method": "Compare the analytical integral of sin(x) with a QUADPACK evaluation and reject nonfinite samples.",
+      "limits": "Independent comparator for adaptive Simpson. Error estimates are numerical, not rigorous bounds.",
+      "observed": {
+        "integral": 2.0,
+        "error_estimate": 2.220446049250313e-14
+      }
+    },
+    "W14-08": {
+      "repository_id": "SRC-0202",
+      "version": "8c75ae75176236f233824e9a0483c26a69e6dfec",
+      "source": "https://github.com/scipy/scipy/blob/8c75ae75176236f233824e9a0483c26a69e6dfec/scipy/linalg/_basic.py#L96",
+      "blob": "cbb8a28db0518be61543b9fb72e29723c5194a8f",
+      "symbol": "solve",
+      "tests": "https://github.com/scipy/scipy/blob/8c75ae75176236f233824e9a0483c26a69e6dfec/scipy/linalg/tests/test_basic.py#L542",
+      "test_blob": "fa1485a98fb6fa8373d3ee5ff515f0194828dac6",
+      "installed_source_matches": true,
+      "method": "Solve (1+100h)y_next=y for two h=0.1 s steps. Compare 1/121 with exp(−20).",
+      "limits": "Backward Euler decays monotonically but misses the fast transient. Never infer accuracy from stability.",
+      "observed": {
+        "state": 0.008264462809917356,
+        "absolute_error": 0.008264460748763733
+      }
+    },
+    "W14-09": {
+      "repository_id": "SRC-0202",
+      "version": "8c75ae75176236f233824e9a0483c26a69e6dfec",
+      "source": "https://github.com/scipy/scipy/blob/8c75ae75176236f233824e9a0483c26a69e6dfec/scipy/optimize/_minimize.py#L831",
+      "blob": "f0930e2b742b3dca9957a7190828d1aef9799853",
+      "symbol": "minimize_scalar",
+      "tests": "https://github.com/scipy/scipy/blob/8c75ae75176236f233824e9a0483c26a69e6dfec/scipy/optimize/tests/test_optimize.py#L1927",
+      "test_blob": "80e0198068d17ee98f14302040c478e4c4812625",
+      "installed_source_matches": true,
+      "method": "Choose the least cost of both feasible endpoints and the bounded interior solution. Reject reversed bounds.",
+      "limits": "A monotone convex quadratic has a boundary minimum here. No global claim for multimodal or discrete costs.",
+      "observed": {
+        "optimum": 3.0,
+        "cost": 1.0
+      }
+    },
+    "W32-02": {
+      "repository_id": "SRC-0202",
+      "version": "8c75ae75176236f233824e9a0483c26a69e6dfec",
+      "source": "https://github.com/scipy/scipy/blob/8c75ae75176236f233824e9a0483c26a69e6dfec/scipy/optimize/_minimize.py#L831",
+      "blob": "f0930e2b742b3dca9957a7190828d1aef9799853",
+      "symbol": "minimize_scalar",
+      "tests": "https://github.com/scipy/scipy/blob/8c75ae75176236f233824e9a0483c26a69e6dfec/scipy/optimize/tests/test_optimize.py#L1927",
+      "test_blob": "80e0198068d17ee98f14302040c478e4c4812625",
+      "installed_source_matches": true,
+      "method": "Choose the least cost of both feasible endpoints and the bounded interior solution. Reject reversed bounds.",
+      "limits": "A monotone convex quadratic has a boundary minimum here. No global claim for multimodal or discrete costs.",
+      "observed": {
+        "optimum": 10.0,
+        "cost": 4.0
+      }
+    },
+    "W14-11": {
+      "repository_id": "SRC-0202",
+      "version": "8c75ae75176236f233824e9a0483c26a69e6dfec",
+      "source": "https://github.com/scipy/scipy/blob/8c75ae75176236f233824e9a0483c26a69e6dfec/scipy/interpolate/_cubic.py#L179",
+      "blob": "13b5dd1b9f565f3179a16483eb5dedadedbf3eda",
+      "symbol": "PchipInterpolator",
+      "tests": "https://github.com/scipy/scipy/blob/8c75ae75176236f233824e9a0483c26a69e6dfec/scipy/interpolate/tests/test_polyint.py#L542",
+      "test_blob": "ac4c530db83c649c9c1b614be86260891eee050f",
+      "installed_source_matches": true,
+      "method": "Set slopes to zero around flats or changes of slope sign. Else use a weighted harmonic mean. Check monotonicity at 301 stations.",
+      "limits": "Interpolation only. Repeated abscissae fail and extrapolation is disabled.",
+      "observed": {
+        "stations": 301.0,
+        "plateau_error": 0.0
+      }
+    },
+    "W33-05": {
+      "repository_id": "SRC-0202",
+      "version": "8c75ae75176236f233824e9a0483c26a69e6dfec",
+      "source": "https://github.com/scipy/scipy/blob/8c75ae75176236f233824e9a0483c26a69e6dfec/scipy/stats/_qmc.py#L1286",
+      "blob": "32f06ad171142503a8743aa16c647eb1d0af3f07",
+      "symbol": "LatinHypercube",
+      "tests": "https://github.com/scipy/scipy/blob/8c75ae75176236f233824e9a0483c26a69e6dfec/scipy/stats/tests/test_qmc.py#L727",
+      "test_blob": "b5ecbec9a1acbbbffe8b89de72073c648f56789c",
+      "installed_source_matches": true,
+      "method": "Check each column visits integer strata floor(10x)=0…9 exactly once before rounding.",
+      "limits": "No independence or projection-quality guarantee after rounding, filtering or dependent transformations.",
+      "observed": {
+        "occupied_cells": 10.0,
+        "dimensions": 3.0
+      }
+    },
+    "W33-08": {
+      "repository_id": "SRC-0202",
+      "version": "8c75ae75176236f233824e9a0483c26a69e6dfec",
+      "source": "https://github.com/scipy/scipy/blob/8c75ae75176236f233824e9a0483c26a69e6dfec/scipy/stats/_binomtest.py#L130",
+      "blob": "a6a13a6b5aa86009f9d04238c308beaa34cee606",
+      "symbol": "BinomTestResult.proportion_ci and _binom_exact_conf_int",
+      "tests": "https://github.com/scipy/scipy/blob/8c75ae75176236f233824e9a0483c26a69e6dfec/scipy/stats/tests/test_morestats.py#L1092",
+      "test_blob": "020b9374185ec68f1eeb27a3446fa456cb6d43c5",
+      "installed_source_matches": true,
+      "method": "Use the one-sided upper Clopper–Pearson limit. Zero failures gives 1−0.05^(1/100).",
+      "limits": "Independent trials and constant event probability only. Shared causes invalidate this bound.",
+      "observed": {
+        "upper": 0.02951304960715664
+      }
+    },
+    "W33-11": {
+      "repository_id": "SRC-0202",
+      "version": "8c75ae75176236f233824e9a0483c26a69e6dfec",
+      "source": "https://github.com/scipy/scipy/blob/8c75ae75176236f233824e9a0483c26a69e6dfec/scipy/stats/_sensitivity_analysis.py#L243",
+      "blob": "93850ffb586b96f351839897e20cfd70c558d452",
+      "symbol": "sobol_indices",
+      "tests": "https://github.com/scipy/scipy/blob/8c75ae75176236f233824e9a0483c26a69e6dfec/scipy/stats/tests/test_sensitivity_analysis.py#L48",
+      "test_blob": "9c8d53040380808c03358b905878cc4a8b9b9679",
+      "installed_source_matches": true,
+      "method": "Check additive variance fractions 1/5,4/5 and compare with a zero-mean product having zero main effects and unit totals.",
+      "limits": "Seeded 4096-point base sample. Reject linked inputs. Total indices include interactions.",
+      "observed": {
+        "first_x": 0.1999999839067462,
+        "first_z": 0.8000000071525557,
+        "total_x": 0.19999999284744222,
+        "total_z": 0.800000007152558
+      }
+    },
+    "W33-12": {
+      "repository_id": "SRC-0202",
+      "version": "8c75ae75176236f233824e9a0483c26a69e6dfec",
+      "source": "https://github.com/scipy/scipy/blob/8c75ae75176236f233824e9a0483c26a69e6dfec/scipy/stats/_sensitivity_analysis.py#L243",
+      "blob": "93850ffb586b96f351839897e20cfd70c558d452",
+      "symbol": "sobol_indices",
+      "tests": "https://github.com/scipy/scipy/blob/8c75ae75176236f233824e9a0483c26a69e6dfec/scipy/stats/tests/test_sensitivity_analysis.py#L48",
+      "test_blob": "9c8d53040380808c03358b905878cc4a8b9b9679",
+      "installed_source_matches": true,
+      "method": "Check additive variance fractions 1/5,4/5 and compare with a zero-mean product having zero main effects and unit totals.",
+      "limits": "Seeded 4096-point base sample. Reject linked inputs. Total indices include interactions.",
+      "observed": {
+        "first_x": 3.6591087714189255e-07,
+        "first_z": 0.0001389537923318001,
+        "total_x": 1.0002731825112894,
+        "total_z": 1.0000663129160832
+      }
+    },
+    "W34-05": {
+      "repository_id": "SRC-0202",
+      "version": "8c75ae75176236f233824e9a0483c26a69e6dfec",
+      "source": "https://github.com/scipy/scipy/blob/8c75ae75176236f233824e9a0483c26a69e6dfec/scipy/interpolate/_rbfinterp.py#L69",
+      "blob": "f6df4f4dea3b674787d48fd736dd9dc72dc4fc76",
+      "symbol": "RBFInterpolator",
+      "tests": "https://github.com/scipy/scipy/blob/8c75ae75176236f233824e9a0483c26a69e6dfec/scipy/interpolate/tests/test_rbfinterp.py#L465",
+      "test_blob": "0abc8d638f8838cdded1062e9971165b8eabf614",
+      "installed_source_matches": true,
+      "method": "Solve a two-site Gaussian kernel with epsilon=1 and degree=−1. Compare the symmetric midpoint against 2exp(−1)/(1+exp(−4)).",
+      "limits": "Default polynomial augmentation changes the reference. Coincident sites make the zero-smoothing solve singular.",
+      "observed": {
+        "midpoint": 0.7225253686035916
+      }
+    },
+    "W36-12": {
+      "repository_id": "SRC-0202",
+      "version": "8c75ae75176236f233824e9a0483c26a69e6dfec",
+      "source": "https://github.com/scipy/scipy/blob/8c75ae75176236f233824e9a0483c26a69e6dfec/scipy/signal/_signaltools.py#L5193",
+      "blob": "dc4f986059cd522ff0bcd19dfbd7d1ab9c84971c",
+      "symbol": "decimate",
+      "tests": "https://github.com/scipy/scipy/blob/8c75ae75176236f233824e9a0483c26a69e6dfec/scipy/signal/tests/test_signaltools.py#L3097",
+      "test_blob": "fc9ea2b62687c205d792332a8e2a3ea0a79fe501",
+      "installed_source_matches": true,
+      "method": "Compare FIR zero-phase decimation by ten with raw subsampling. Measure the 10 Hz and aliased 40 Hz amplitudes after discarding one second at each end.",
+      "limits": "Offline centered FIR. A streaming design must account for delay, filter history and edge effects.",
+      "observed": {
+        "gain": 0.999957900468261,
+        "folded_amplitude": 8.808356183429567e-05
+      }
+    },
+    "W37-02": {
+      "repository_id": "SRC-0202",
+      "version": "8c75ae75176236f233824e9a0483c26a69e6dfec",
+      "source": "https://github.com/scipy/scipy/blob/8c75ae75176236f233824e9a0483c26a69e6dfec/scipy/stats/_stats_py.py#L10398",
+      "blob": "c0e4cc9cb467fca29d67e4adbc582f6e2a631bca",
+      "symbol": "linregress",
+      "tests": "https://github.com/scipy/scipy/blob/8c75ae75176236f233824e9a0483c26a69e6dfec/scipy/stats/tests/test_stats.py#L2245",
+      "test_blob": "f6cb95c0014092f7f9ee2aad80b09b74f1134e6b",
+      "installed_source_matches": true,
+      "method": "Fit bar against volts, including an intercept. Evaluate the withheld 1.5 V and reject zero voltage range.",
+      "limits": "No extrapolation, measurement errors in voltage or uncertainty calibration.",
+      "observed": {
+        "bar": 5.5
+      }
+    },
+    "W37-07": {
+      "repository_id": "SRC-0202",
+      "version": "8c75ae75176236f233824e9a0483c26a69e6dfec",
+      "source": "https://github.com/scipy/scipy/blob/8c75ae75176236f233824e9a0483c26a69e6dfec/scipy/signal/_signaltools.py#L104",
+      "blob": "dc4f986059cd522ff0bcd19dfbd7d1ab9c84971c",
+      "symbol": "correlate",
+      "tests": "https://github.com/scipy/scipy/blob/8c75ae75176236f233824e9a0483c26a69e6dfec/scipy/signal/tests/test_signaltools.py#L2354",
+      "test_blob": "fc9ea2b62687c205d792332a8e2a3ea0a79fe501",
+      "installed_source_matches": true,
+      "method": "Cross-correlate sensor against reference. Subtract the reference length minus one from the unique full-mode peak index.",
+      "limits": "Equal sampling and isolated events. Refuse tied peaks without selecting an arbitrary delay.",
+      "observed": {
+        "lag_ms": 4.0
+      }
+    },
+    "W37-08": {
+      "repository_id": "SRC-0202",
+      "version": "8c75ae75176236f233824e9a0483c26a69e6dfec",
+      "source": "https://github.com/scipy/scipy/blob/8c75ae75176236f233824e9a0483c26a69e6dfec/scipy/stats/_stats_py.py#L3239",
+      "blob": "c0e4cc9cb467fca29d67e4adbc582f6e2a631bca",
+      "symbol": "median_abs_deviation",
+      "tests": "https://github.com/scipy/scipy/blob/8c75ae75176236f233824e9a0483c26a69e6dfec/scipy/stats/tests/test_stats.py#L3194",
+      "test_blob": "f6cb95c0014092f7f9ee2aad80b09b74f1134e6b",
+      "installed_source_matches": true,
+      "method": "Divide 0.67448975 times the centered observations by raw MAD. Flag absolute scores above 3.5 without replacing readings.",
+      "limits": "Refuse zero spread. A flag needs a sensor diagnosis before exclusion.",
+      "observed": {
+        "flagged_index": 4.0
+      }
+    },
+    "W38-14": {
+      "repository_id": "SRC-0202",
+      "version": "8c75ae75176236f233824e9a0483c26a69e6dfec",
+      "source": "https://github.com/scipy/scipy/blob/8c75ae75176236f233824e9a0483c26a69e6dfec/scipy/stats/_survival.py#L431",
+      "blob": "70a84806a95ae82b2968bb9cf5ee37f48808c59c",
+      "symbol": "ecdf and _ecdf_right_censored",
+      "tests": "https://github.com/scipy/scipy/blob/8c75ae75176236f233824e9a0483c26a69e6dfec/scipy/stats/tests/test_survival.py#L167",
+      "test_blob": "60a5fef27ae281c028ade8af523bdf1f62f8f664",
+      "installed_source_matches": true,
+      "method": "Multiply conditional survival (n−d)/n at each unique time. Include subjects censored at that time in the risk set.",
+      "limits": "One terminal record per subject. Use independent right censoring. The inter-failure data in DAT-0018 lack the required subject and censor information.",
+      "observed": {
+        "at_2h": 0.6666666666666666,
+        "at_4h": 0.0
+      }
+    },
+    "W38-15": {
+      "repository_id": "SRC-0202",
+      "version": "8c75ae75176236f233824e9a0483c26a69e6dfec",
+      "source": "https://github.com/scipy/scipy/blob/8c75ae75176236f233824e9a0483c26a69e6dfec/scipy/stats/_continuous_distns.py#L2710",
+      "blob": "5c6292a77637727c88caa1789d32588225a083dc",
+      "symbol": "weibull_min_gen",
+      "tests": "https://github.com/scipy/scipy/blob/8c75ae75176236f233824e9a0483c26a69e6dfec/scipy/stats/tests/test_distributions.py#L7538",
+      "test_blob": "74713e932ba89815f5546882af72c598581d4f41",
+      "installed_source_matches": true,
+      "method": "Compare the inverse failure CDF with 1000√(−log(1−p)) h for p=0.1 and zero location.",
+      "limits": "Assumes known shape and scale. This percentile gives no validated service interval.",
+      "observed": {
+        "hours": 324.5928459745013
+      }
+    },
+    "W39-01": {
+      "repository_id": "SRC-0202",
+      "version": "8c75ae75176236f233824e9a0483c26a69e6dfec",
+      "source": "https://github.com/scipy/scipy/blob/8c75ae75176236f233824e9a0483c26a69e6dfec/scipy/signal/_spectral_py.py#L365",
+      "blob": "47b1e4d7cfc869e0f931fb3b5fa462ee957056aa",
+      "symbol": "periodogram",
+      "tests": "https://github.com/scipy/scipy/blob/8c75ae75176236f233824e9a0483c26a69e6dfec/scipy/signal/tests/test_spectral.py#L25",
+      "test_blob": "3e1c2284a98ddcf7909a2f8398d7d014cdb7c6b6",
+      "installed_source_matches": true,
+      "method": "Express sample rate as 64 samples per revolution. A constant 1800 rpm maps 60 Hz to order two.",
+      "limits": "Requires tach reference. Variable-speed records must be resampled by angle first.",
+      "observed": {
+        "order": 2.0
+      }
+    },
+    "W39-03": {
+      "repository_id": "SRC-0202",
+      "version": "8c75ae75176236f233824e9a0483c26a69e6dfec",
+      "source": "https://github.com/scipy/scipy/blob/8c75ae75176236f233824e9a0483c26a69e6dfec/scipy/signal/_signaltools.py#L2410",
+      "blob": "dc4f986059cd522ff0bcd19dfbd7d1ab9c84971c",
+      "symbol": "hilbert",
+      "tests": "https://github.com/scipy/scipy/blob/8c75ae75176236f233824e9a0483c26a69e6dfec/scipy/signal/tests/test_signaltools.py#L3290",
+      "test_blob": "fc9ea2b62687c205d792332a8e2a3ea0a79fe501",
+      "installed_source_matches": true,
+      "method": "Select the 1800–2200 Hz band in a periodic record. Compute analytic magnitude and the dominant non-DC envelope frequency.",
+      "limits": "Integer cycles and no leakage in this fixture. Reject an aliased sideband and assess bandpass edges before using field data.",
+      "observed": {
+        "envelope_hz": 96.0
+      }
+    }
+  }
+}

@@ -1,0 +1,794 @@
+{
+  "huggingface.co/huggingfacetb/smollm2-1.7b-instruct": {
+    "revision": "31b70e2e869a7173562077fd711b654946d38674",
+    "checked": "2026-12-23",
+    "error": "URLError"
+  },
+  "huggingface.co/qwen/qwen2.5-1.5b-instruct": {
+    "revision": "989aa7980e4cf806f80c7fef2b1adb7bc71aa306",
+    "checked": "2026-12-23",
+    "error": "URLError"
+  },
+  "huggingface.co/qwen/qwen3-0.6b": {
+    "revision": "c1899de289a04d12100db370d81485cdf75e47ca",
+    "checked": "2026-12-23",
+    "error": "URLError"
+  },
+  "huggingface.co/qwen/qwen3-1.7b": {
+    "revision": "70d244cc86ccca08cf5af4e1e306ecf908b1ad5e",
+    "checked": "2026-12-23",
+    "error": "URLError"
+  },
+  "huggingface.co/qwen/qwen3-embedding-0.6b": {
+    "revision": "97b0c614be4d77ee51c0cef4e5f07c00f9eb65b3",
+    "checked": "2026-12-23",
+    "error": "URLError"
+  },
+  "huggingface.co/facebook/dinov2-small": {
+    "revision": "ed25f3a31f01632728cabb09d1542f84ab7b0056",
+    "checked": "2026-12-23",
+    "error": "URLError"
+  },
+  "huggingface.co/facebook/vjepa2-vitl-fpc64-256": {
+    "revision": "b3c1679b7c34d3255ef3547f27c7b226aefab26f",
+    "checked": "2026-12-23",
+    "error": "URLError"
+  },
+  "huggingface.co/filapro/cad-recode-v1.5": {
+    "revision": "765e8cc315a1a77bd8c69ccd0b403bad20ce35e8",
+    "checked": "2026-12-23",
+    "error": "URLError"
+  },
+  "github.com/ninja-build/ninja": {
+    "revision": "c81aa3f9d4656974ddff6fa108705dc266b7cebf",
+    "checked": "2026-12-23",
+    "tree": "c81aa3f9d4656974ddff6fa108705dc266b7cebf",
+    "terms": {
+      "https://github.com/ninja-build/ninja/blob/c81aa3f9d4656974ddff6fa108705dc266b7cebf/COPYING": "131cb1da46d238a296d448fd79acf37160817cf6"
+    },
+    "docs": [
+      "https://github.com/ninja-build/ninja/blob/c81aa3f9d4656974ddff6fa108705dc266b7cebf/README.md"
+    ]
+  },
+  "github.com/ccache/ccache": {
+    "revision": "3b5c72854f64e6cebe4338c7adfa48795ceccf7a",
+    "checked": "2026-12-23",
+    "tree": "3b5c72854f64e6cebe4338c7adfa48795ceccf7a",
+    "terms": {
+      "https://github.com/ccache/ccache/blob/3b5c72854f64e6cebe4338c7adfa48795ceccf7a/LICENSE.adoc": "707ad53fe6bcb4b2c64f7623aa489bdcc1f2cf7d"
+    },
+    "docs": [
+      "https://github.com/ccache/ccache/blob/3b5c72854f64e6cebe4338c7adfa48795ceccf7a/README.md"
+    ]
+  },
+  "github.com/astral-sh/uv": {
+    "revision": "ddcca5d28fd71fe7c9a8848c5e1acbc192604e6b",
+    "checked": "2026-12-23",
+    "tree": "ddcca5d28fd71fe7c9a8848c5e1acbc192604e6b",
+    "terms": {
+      "https://github.com/astral-sh/uv/blob/ddcca5d28fd71fe7c9a8848c5e1acbc192604e6b/LICENSE-APACHE": "261eeb9e9f8b2b4b0d119366dda99c6fd7d35c64",
+      "https://github.com/astral-sh/uv/blob/ddcca5d28fd71fe7c9a8848c5e1acbc192604e6b/LICENSE-MIT": "7d8f45f7d4f2197af775bb33ffd89d2766b6f81d"
+    },
+    "docs": [
+      "https://github.com/astral-sh/uv/blob/ddcca5d28fd71fe7c9a8848c5e1acbc192604e6b/README.md"
+    ]
+  },
+  "github.com/ast-grep/ast-grep": {
+    "revision": "29361a498faac4ed3399209656d3772f38501548",
+    "checked": "2026-12-23",
+    "tree": "29361a498faac4ed3399209656d3772f38501548",
+    "terms": {
+      "https://github.com/ast-grep/ast-grep/blob/29361a498faac4ed3399209656d3772f38501548/LICENSE": "f15282f90a7158c2d9f1fedef55438bf9f5c37b0"
+    },
+    "docs": [
+      "https://github.com/ast-grep/ast-grep/blob/29361a498faac4ed3399209656d3772f38501548/README.md"
+    ]
+  },
+  "github.com/openapi-ts/openapi-typescript": {
+    "revision": "7e922d10e2972f101bae2e9bf6128a1b4a1a7157",
+    "checked": "2026-12-23",
+    "tree": "7e922d10e2972f101bae2e9bf6128a1b4a1a7157",
+    "terms": {
+      "https://github.com/openapi-ts/openapi-typescript/blob/7e922d10e2972f101bae2e9bf6128a1b4a1a7157/LICENSE": "522bdb36eada52cb1202b71fcdaf1d79998fbcd4"
+    },
+    "docs": [
+      "https://github.com/openapi-ts/openapi-typescript/blob/7e922d10e2972f101bae2e9bf6128a1b4a1a7157/README.md"
+    ]
+  },
+  "github.com/schemathesis/schemathesis": {
+    "revision": "ab746ff9369bb26ccc3536c52085db6e5d8f77f6",
+    "checked": "2026-12-23",
+    "tree": "ab746ff9369bb26ccc3536c52085db6e5d8f77f6",
+    "terms": {
+      "https://github.com/schemathesis/schemathesis/blob/ab746ff9369bb26ccc3536c52085db6e5d8f77f6/LICENSE": "11d5fded1e5cadaa9c11c8ee965310c0c0caef04"
+    },
+    "docs": [
+      "https://github.com/schemathesis/schemathesis/blob/ab746ff9369bb26ccc3536c52085db6e5d8f77f6/README.md"
+    ]
+  },
+  "github.com/hypothesisworks/hypothesis": {
+    "revision": "446ed4f00e18c003aeb0883e8d507e3bf7bfaedc",
+    "checked": "2026-12-23",
+    "tree": "446ed4f00e18c003aeb0883e8d507e3bf7bfaedc",
+    "terms": {
+      "https://github.com/HypothesisWorks/hypothesis/blob/446ed4f00e18c003aeb0883e8d507e3bf7bfaedc/LICENSE.txt": "a37c2bca372e6c2c58fba6ddb50122d0d4536793"
+    },
+    "docs": [
+      "https://github.com/HypothesisWorks/hypothesis/blob/446ed4f00e18c003aeb0883e8d507e3bf7bfaedc/README.md"
+    ]
+  },
+  "github.com/microsoft/playwright": {
+    "revision": "0aa8d818af7c5eb97223bfcebdbf34b10fa8f969",
+    "checked": "2026-12-23",
+    "tree": "0aa8d818af7c5eb97223bfcebdbf34b10fa8f969",
+    "terms": {
+      "https://github.com/microsoft/playwright/blob/0aa8d818af7c5eb97223bfcebdbf34b10fa8f969/LICENSE": "df112373eb2e23e459bf93ec412be1764dc5a38b",
+      "https://github.com/microsoft/playwright/blob/0aa8d818af7c5eb97223bfcebdbf34b10fa8f969/NOTICE": "814ec1696f7ad36c1b524fb6adeef14b4b367fec"
+    },
+    "docs": [
+      "https://github.com/microsoft/playwright/blob/0aa8d818af7c5eb97223bfcebdbf34b10fa8f969/README.md"
+    ]
+  },
+  "github.com/ggml-org/llama.cpp": {
+    "revision": "80d05b1e6341d6b2c40833417e9b9ce9ea82d3b7",
+    "checked": "2026-12-23",
+    "tree": "80d05b1e6341d6b2c40833417e9b9ce9ea82d3b7",
+    "terms": {
+      "https://github.com/ggml-org/llama.cpp/blob/80d05b1e6341d6b2c40833417e9b9ce9ea82d3b7/LICENSE": "e7dca554bcb802f98408383a864404e3aa4eacca"
+    },
+    "docs": [
+      "https://github.com/ggml-org/llama.cpp/blob/80d05b1e6341d6b2c40833417e9b9ce9ea82d3b7/README.md"
+    ]
+  },
+  "github.com/facebookresearch/faiss": {
+    "revision": "e280b7c3ad30ab8caeae0af6a120e9d3c49cfc2a",
+    "checked": "2026-12-23",
+    "tree": "e280b7c3ad30ab8caeae0af6a120e9d3c49cfc2a",
+    "terms": {
+      "https://github.com/facebookresearch/faiss/blob/e280b7c3ad30ab8caeae0af6a120e9d3c49cfc2a/LICENSE": "b96dcb0480a0b0be0727976e5202a1e7b23edc3f"
+    },
+    "docs": [
+      "https://github.com/facebookresearch/faiss/blob/e280b7c3ad30ab8caeae0af6a120e9d3c49cfc2a/README.md"
+    ]
+  },
+  "github.com/microsoft/onnxruntime": {
+    "revision": "71f18a1d7e9d8f1bd1a785e83f8bc5b7c2730f27",
+    "checked": "2026-12-23",
+    "tree": "71f18a1d7e9d8f1bd1a785e83f8bc5b7c2730f27",
+    "terms": {
+      "https://github.com/microsoft/onnxruntime/blob/71f18a1d7e9d8f1bd1a785e83f8bc5b7c2730f27/LICENSE": "48bc6bb4996ac924359e8e28b9ae88970e5ed3fc"
+    },
+    "docs": [
+      "https://github.com/microsoft/onnxruntime/blob/71f18a1d7e9d8f1bd1a785e83f8bc5b7c2730f27/README.md"
+    ]
+  },
+  "github.com/mlc-ai/xgrammar": {
+    "revision": "91c318aa4632cd82826aca5508f2b87ea9383887",
+    "checked": "2026-12-23",
+    "tree": "91c318aa4632cd82826aca5508f2b87ea9383887",
+    "terms": {
+      "https://github.com/mlc-ai/xgrammar/blob/91c318aa4632cd82826aca5508f2b87ea9383887/LICENSE": "261eeb9e9f8b2b4b0d119366dda99c6fd7d35c64",
+      "https://github.com/mlc-ai/xgrammar/blob/91c318aa4632cd82826aca5508f2b87ea9383887/NOTICE": "2d56df4754f7ebeba356393e69df5e2eef265232"
+    },
+    "docs": [
+      "https://github.com/mlc-ai/xgrammar/blob/91c318aa4632cd82826aca5508f2b87ea9383887/README.md"
+    ]
+  },
+  "github.com/vllm-project/vllm": {
+    "revision": "4ff5618742550655e6a3e1fba2ca062eca4757fe",
+    "checked": "2026-12-23",
+    "tree": "4ff5618742550655e6a3e1fba2ca062eca4757fe",
+    "terms": {
+      "https://github.com/vllm-project/vllm/blob/4ff5618742550655e6a3e1fba2ca062eca4757fe/LICENSE": "261eeb9e9f8b2b4b0d119366dda99c6fd7d35c64"
+    },
+    "docs": [
+      "https://github.com/vllm-project/vllm/blob/4ff5618742550655e6a3e1fba2ca062eca4757fe/README.md"
+    ]
+  },
+  "github.com/duckdb/duckdb": {
+    "revision": "7a68f047540d2ffe0d48695daedbecb4da108a69",
+    "checked": "2026-12-23",
+    "tree": "7a68f047540d2ffe0d48695daedbecb4da108a69",
+    "terms": {
+      "https://github.com/duckdb/duckdb/blob/7a68f047540d2ffe0d48695daedbecb4da108a69/LICENSE": "2719c9a23d2a37c1dfb7402e79f03bd615701e53"
+    },
+    "docs": [
+      "https://github.com/duckdb/duckdb/blob/7a68f047540d2ffe0d48695daedbecb4da108a69/README.md"
+    ]
+  },
+  "github.com/apache/arrow": {
+    "revision": "978b09830a3d59a90674845d4ffe77982e13a8f6",
+    "checked": "2026-12-23",
+    "tree": "978b09830a3d59a90674845d4ffe77982e13a8f6",
+    "terms": {
+      "https://github.com/apache/arrow/blob/978b09830a3d59a90674845d4ffe77982e13a8f6/LICENSE.txt": "c79575b97b7190984dd66830546a84db2bb40007",
+      "https://github.com/apache/arrow/blob/978b09830a3d59a90674845d4ffe77982e13a8f6/NOTICE.txt": "8046f20a0b919dba562dee3d5097fdee7bdd4010"
+    },
+    "docs": [
+      "https://github.com/apache/arrow/blob/978b09830a3d59a90674845d4ffe77982e13a8f6/README.md"
+    ]
+  },
+  "github.com/huggingface/datasets": {
+    "revision": "d3e75e657a64c552c5f1588f213d8629cb2de681",
+    "checked": "2026-12-23",
+    "tree": "d3e75e657a64c552c5f1588f213d8629cb2de681",
+    "terms": {
+      "https://github.com/huggingface/datasets/blob/d3e75e657a64c552c5f1588f213d8629cb2de681/LICENSE": "d645695673349e3947e8e5ae42332d0ac3164cd7"
+    },
+    "docs": [
+      "https://github.com/huggingface/datasets/blob/d3e75e657a64c552c5f1588f213d8629cb2de681/README.md"
+    ]
+  },
+  "github.com/scikit-learn/scikit-learn": {
+    "revision": "f1a7d9c526c9aef06718ec2269e55a8e10ea5c95",
+    "checked": "2026-12-23",
+    "tree": "f1a7d9c526c9aef06718ec2269e55a8e10ea5c95",
+    "terms": {
+      "https://github.com/scikit-learn/scikit-learn/blob/f1a7d9c526c9aef06718ec2269e55a8e10ea5c95/COPYING": "3d7ee432c15b685eaa654b6abe8f8e3ea8126a8d"
+    },
+    "docs": [
+      "https://github.com/scikit-learn/scikit-learn/blob/f1a7d9c526c9aef06718ec2269e55a8e10ea5c95/README.rst"
+    ]
+  },
+  "github.com/huggingface/transformers": {
+    "revision": "cf82933a315976907510084fbd937499f5341c7a",
+    "checked": "2026-12-23",
+    "tree": "cf82933a315976907510084fbd937499f5341c7a",
+    "terms": {
+      "https://github.com/huggingface/transformers/blob/cf82933a315976907510084fbd937499f5341c7a/LICENSE": "68b7d66c97d66c58de883ed0c451af2b3183e6f3"
+    },
+    "docs": [
+      "https://github.com/huggingface/transformers/blob/cf82933a315976907510084fbd937499f5341c7a/README.md"
+    ]
+  },
+  "github.com/safetensors/safetensors": {
+    "revision": "82651113813c334ef323ff567dc0373a78f84253",
+    "checked": "2026-12-23",
+    "tree": "82651113813c334ef323ff567dc0373a78f84253",
+    "terms": {
+      "https://github.com/safetensors/safetensors/blob/82651113813c334ef323ff567dc0373a78f84253/LICENSE": "261eeb9e9f8b2b4b0d119366dda99c6fd7d35c64"
+    },
+    "docs": [
+      "https://github.com/safetensors/safetensors/blob/82651113813c334ef323ff567dc0373a78f84253/README.md"
+    ]
+  },
+  "github.com/huggingface/peft": {
+    "revision": "30d89ba9b2925fa0c4aa45b3afa0c66651141c9d",
+    "checked": "2026-12-23",
+    "tree": "30d89ba9b2925fa0c4aa45b3afa0c66651141c9d",
+    "terms": {
+      "https://github.com/huggingface/peft/blob/30d89ba9b2925fa0c4aa45b3afa0c66651141c9d/LICENSE": "261eeb9e9f8b2b4b0d119366dda99c6fd7d35c64"
+    },
+    "docs": [
+      "https://github.com/huggingface/peft/blob/30d89ba9b2925fa0c4aa45b3afa0c66651141c9d/README.md"
+    ]
+  },
+  "github.com/bitsandbytes-foundation/bitsandbytes": {
+    "revision": "43bbf8bdef94f0120dba1a7180fd4baa9e077f04",
+    "checked": "2026-12-23",
+    "tree": "43bbf8bdef94f0120dba1a7180fd4baa9e077f04",
+    "terms": {
+      "https://github.com/bitsandbytes-foundation/bitsandbytes/blob/43bbf8bdef94f0120dba1a7180fd4baa9e077f04/LICENSE": "b96dcb0480a0b0be0727976e5202a1e7b23edc3f",
+      "https://github.com/bitsandbytes-foundation/bitsandbytes/blob/43bbf8bdef94f0120dba1a7180fd4baa9e077f04/NOTICE.md": "b5591965d6eb6a20fc35546ee34851e8f321242e"
+    },
+    "docs": [
+      "https://github.com/bitsandbytes-foundation/bitsandbytes/blob/43bbf8bdef94f0120dba1a7180fd4baa9e077f04/README.md"
+    ]
+  },
+  "github.com/huggingface/trl": {
+    "revision": "f7f69ad915067dacfea602d3ae0772b3919d85c2",
+    "checked": "2026-12-23",
+    "tree": "f7f69ad915067dacfea602d3ae0772b3919d85c2",
+    "terms": {
+      "https://github.com/huggingface/trl/blob/f7f69ad915067dacfea602d3ae0772b3919d85c2/LICENSE": "f577b7741dfb5c6af119f250971549dd7750acb9"
+    },
+    "docs": [
+      "https://github.com/huggingface/trl/blob/f7f69ad915067dacfea602d3ae0772b3919d85c2/README.md"
+    ]
+  },
+  "github.com/pytorch/pytorch": {
+    "revision": "ebe6272a1b947b14158b75c6ad662c3be82813fd",
+    "checked": "2026-12-23",
+    "tree": "ebe6272a1b947b14158b75c6ad662c3be82813fd",
+    "terms": {
+      "https://github.com/pytorch/pytorch/blob/ebe6272a1b947b14158b75c6ad662c3be82813fd/LICENSE": "448672ca7e14f646a119f4979ed487d65141fc8b",
+      "https://github.com/pytorch/pytorch/blob/ebe6272a1b947b14158b75c6ad662c3be82813fd/NOTICE": "6effb8b5d70709f90835f2f5d646352fd77b6943"
+    },
+    "docs": [
+      "https://github.com/pytorch/pytorch/blob/ebe6272a1b947b14158b75c6ad662c3be82813fd/README.md"
+    ]
+  },
+  "github.com/pytorch/ao": {
+    "revision": "3e2683f61744f8de603b58414ce5ef837eb593d9",
+    "checked": "2026-12-23",
+    "tree": "3e2683f61744f8de603b58414ce5ef837eb593d9",
+    "terms": {
+      "https://github.com/pytorch/ao/blob/3e2683f61744f8de603b58414ce5ef837eb593d9/LICENSE": "9709a455671f5d7f502711751cd582f3bd64b447"
+    },
+    "docs": [
+      "https://github.com/pytorch/ao/blob/3e2683f61744f8de603b58414ce5ef837eb593d9/README.md"
+    ]
+  },
+  "github.com/dao-ailab/flash-attention": {
+    "revision": "0d0376354223f4be5ce48fb373f44753164431f9",
+    "checked": "2026-12-23",
+    "tree": "0d0376354223f4be5ce48fb373f44753164431f9",
+    "terms": {
+      "https://github.com/Dao-AILab/flash-attention/blob/0d0376354223f4be5ce48fb373f44753164431f9/LICENSE": "5860e4b33f3d9d85fc636137c559331d51783a5b"
+    },
+    "docs": [
+      "https://github.com/Dao-AILab/flash-attention/blob/0d0376354223f4be5ce48fb373f44753164431f9/README.md"
+    ]
+  },
+  "github.com/linkedin/liger-kernel": {
+    "revision": "b8acbbef029e0ee1de00a2b04c4c858d924387cf",
+    "checked": "2026-12-23",
+    "tree": "b8acbbef029e0ee1de00a2b04c4c858d924387cf",
+    "terms": {
+      "https://github.com/linkedin/Liger-Kernel/blob/b8acbbef029e0ee1de00a2b04c4c858d924387cf/LICENSE": "d2fcc2b1c4384d0bcd1424b7f83db8e48fa753f6",
+      "https://github.com/linkedin/Liger-Kernel/blob/b8acbbef029e0ee1de00a2b04c4c858d924387cf/NOTICE": "ea2881754f5b3e0eb9926dd9dc6c9d772f962911"
+    },
+    "docs": [
+      "https://github.com/linkedin/Liger-Kernel/blob/b8acbbef029e0ee1de00a2b04c4c858d924387cf/README.md"
+    ]
+  },
+  "github.com/opencv/opencv": {
+    "revision": "30a9eef73f306fdeb1d09ce8410ed8dc008e9449",
+    "checked": "2026-12-23",
+    "tree": "30a9eef73f306fdeb1d09ce8410ed8dc008e9449",
+    "terms": {
+      "https://github.com/opencv/opencv/blob/30a9eef73f306fdeb1d09ce8410ed8dc008e9449/LICENSE": "d645695673349e3947e8e5ae42332d0ac3164cd7"
+    },
+    "docs": [
+      "https://github.com/opencv/opencv/blob/30a9eef73f306fdeb1d09ce8410ed8dc008e9449/README.md"
+    ]
+  },
+  "github.com/facebookresearch/dinov2": {
+    "revision": "7764ea0f912e53c92e82eb78a2a1631e92725fc8",
+    "checked": "2026-12-23",
+    "tree": "7764ea0f912e53c92e82eb78a2a1631e92725fc8",
+    "terms": {
+      "https://github.com/facebookresearch/dinov2/blob/7764ea0f912e53c92e82eb78a2a1631e92725fc8/LICENSE": "5471dc10377b76db85a2feca7a99a7eef4980ba8",
+      "https://github.com/facebookresearch/dinov2/blob/7764ea0f912e53c92e82eb78a2a1631e92725fc8/LICENSE_CELL_DINO_CODE": "102013379aa9a5215236b66d418771a239e57470",
+      "https://github.com/facebookresearch/dinov2/blob/7764ea0f912e53c92e82eb78a2a1631e92725fc8/LICENSE_CELL_DINO_MODELS": "284ebaf6583e817b65a47e824bb15ef5ff7070aa",
+      "https://github.com/facebookresearch/dinov2/blob/7764ea0f912e53c92e82eb78a2a1631e92725fc8/LICENSE_XRAY_DINO_MODEL": "0561abf417f16f579987c7d4a0340005b2fee0fe"
+    },
+    "docs": [
+      "https://github.com/facebookresearch/dinov2/blob/7764ea0f912e53c92e82eb78a2a1631e92725fc8/README.md"
+    ]
+  },
+  "github.com/facebookresearch/vjepa2": {
+    "revision": "204698b45b3712590f06245fbfba32d3be539812",
+    "checked": "2026-12-23",
+    "tree": "204698b45b3712590f06245fbfba32d3be539812",
+    "terms": {
+      "https://github.com/facebookresearch/vjepa2/blob/204698b45b3712590f06245fbfba32d3be539812/LICENSE": "a45a376fb0fcd4a3de06b6c096e62028929a2dcb"
+    },
+    "docs": [
+      "https://github.com/facebookresearch/vjepa2/blob/204698b45b3712590f06245fbfba32d3be539812/README.md"
+    ]
+  },
+  "github.com/lucas-maes/le-wm": {
+    "revision": "8edfeb336732b5f3ce7b8b210d0ba370a09e2cac",
+    "checked": "2026-12-23",
+    "tree": "8edfeb336732b5f3ce7b8b210d0ba370a09e2cac",
+    "terms": {
+      "https://github.com/lucas-maes/le-wm/blob/8edfeb336732b5f3ce7b8b210d0ba370a09e2cac/LICENSE": "9a0803f84d34cc1a436408b7fab6c02fd87937b4"
+    },
+    "docs": [
+      "https://github.com/lucas-maes/le-wm/blob/8edfeb336732b5f3ce7b8b210d0ba370a09e2cac/README.md"
+    ]
+  },
+  "github.com/galilai-group/stable-worldmodel": {
+    "revision": "21446f1ede6d5284e981bd7b47f432b994e6d812",
+    "checked": "2026-12-23",
+    "tree": "21446f1ede6d5284e981bd7b47f432b994e6d812",
+    "terms": {
+      "https://github.com/galilai-group/stable-worldmodel/blob/21446f1ede6d5284e981bd7b47f432b994e6d812/LICENSE": "35768c63562fdf8c4e44015b94f1b9b510d5106e"
+    },
+    "docs": [
+      "https://github.com/galilai-group/stable-worldmodel/blob/21446f1ede6d5284e981bd7b47f432b994e6d812/README.md"
+    ]
+  },
+  "github.com/tesseract-ocr/tesseract": {
+    "revision": "fd17c671c51d6f752f5497345b8cd789297042a6",
+    "checked": "2026-12-23",
+    "tree": "fd17c671c51d6f752f5497345b8cd789297042a6",
+    "terms": {
+      "https://github.com/tesseract-ocr/tesseract/blob/fd17c671c51d6f752f5497345b8cd789297042a6/LICENSE": "d645695673349e3947e8e5ae42332d0ac3164cd7"
+    },
+    "docs": [
+      "https://github.com/tesseract-ocr/tesseract/blob/fd17c671c51d6f752f5497345b8cd789297042a6/README.md"
+    ]
+  },
+  "github.com/open-cascade-sas/occt": {
+    "revision": "e9852726ce12451b667fa3f35cd72380b108970e",
+    "checked": "2026-12-23",
+    "tree": "e9852726ce12451b667fa3f35cd72380b108970e",
+    "terms": {
+      "https://github.com/Open-Cascade-SAS/OCCT/blob/e9852726ce12451b667fa3f35cd72380b108970e/LICENSE_LGPL_21.txt": "732811e4f1faf71870b7350f211b26e00d7bfbe9"
+    },
+    "docs": [
+      "https://github.com/Open-Cascade-SAS/OCCT/blob/e9852726ce12451b667fa3f35cd72380b108970e/README.md"
+    ]
+  },
+  "github.com/cadquery/cadquery": {
+    "revision": "037c089c891b346ef7522dafad7cbea5d933f960",
+    "checked": "2026-12-23",
+    "tree": "037c089c891b346ef7522dafad7cbea5d933f960",
+    "terms": {
+      "https://github.com/CadQuery/cadquery/blob/037c089c891b346ef7522dafad7cbea5d933f960/LICENSE": "6d3e10842660defd5ce3f2e024a4ca82c70acca8"
+    },
+    "docs": [
+      "https://github.com/CadQuery/cadquery/blob/037c089c891b346ef7522dafad7cbea5d933f960/README.md"
+    ]
+  },
+  "github.com/build123d/build123d": {
+    "revision": "a57e0e9de57b6760ffa71b47b57fbf4bb48a6002",
+    "checked": "2026-12-23",
+    "tree": "a57e0e9de57b6760ffa71b47b57fbf4bb48a6002",
+    "terms": {
+      "https://github.com/build123d/build123d/blob/a57e0e9de57b6760ffa71b47b57fbf4bb48a6002/LICENSE": "384cd38681a7a060848e573ab9b97dc0562ebc38",
+      "https://github.com/build123d/build123d/blob/a57e0e9de57b6760ffa71b47b57fbf4bb48a6002/NOTICE": "be703e43f059e9e80dcca2cbf775b58957501679"
+    },
+    "docs": [
+      "https://github.com/build123d/build123d/blob/a57e0e9de57b6760ffa71b47b57fbf4bb48a6002/README.md"
+    ]
+  },
+  "github.com/huggingface/cadgenbench": {
+    "revision": "33304cf771fc5639144b1df9611e347251052cf8",
+    "checked": "2026-12-23",
+    "tree": "33304cf771fc5639144b1df9611e347251052cf8",
+    "terms": {
+      "https://github.com/huggingface/cadgenbench/blob/33304cf771fc5639144b1df9611e347251052cf8/LICENSE": "3193936e4cac24a5413557a9a07fbb063cff971f"
+    },
+    "docs": [
+      "https://github.com/huggingface/cadgenbench/blob/33304cf771fc5639144b1df9611e347251052cf8/README.md"
+    ]
+  },
+  "github.com/dimitrismallis/cadtestbench": {
+    "revision": "f0985af6768c4488e4c9a344e70afde855583bf2",
+    "checked": "2026-12-23",
+    "tree": "f0985af6768c4488e4c9a344e70afde855583bf2",
+    "terms": {
+      "https://github.com/dimitrismallis/CADTestBench/blob/f0985af6768c4488e4c9a344e70afde855583bf2/LICENSE": "443d12fddccc2e0af4e3366cafb1eed7a6fcd9ee"
+    },
+    "docs": [
+      "https://github.com/dimitrismallis/CADTestBench/blob/f0985af6768c4488e4c9a344e70afde855583bf2/README.md"
+    ]
+  },
+  "github.com/elalish/manifold": {
+    "revision": "3bc8a933adaab0f1c13c41d59ab4909917b51c64",
+    "checked": "2026-12-23",
+    "tree": "3bc8a933adaab0f1c13c41d59ab4909917b51c64",
+    "terms": {
+      "https://github.com/elalish/manifold/blob/3bc8a933adaab0f1c13c41d59ab4909917b51c64/LICENSE": "261eeb9e9f8b2b4b0d119366dda99c6fd7d35c64"
+    },
+    "docs": [
+      "https://github.com/elalish/manifold/blob/3bc8a933adaab0f1c13c41d59ab4909917b51c64/README.md"
+    ]
+  },
+  "github.com/zeux/meshoptimizer": {
+    "revision": "67a14bf4845963b35b67f857234ab3baf62260d9",
+    "checked": "2026-12-23",
+    "tree": "67a14bf4845963b35b67f857234ab3baf62260d9",
+    "terms": {
+      "https://github.com/zeux/meshoptimizer/blob/67a14bf4845963b35b67f857234ab3baf62260d9/LICENSE.md": "468827f4b86ef754465396a9e163db25af406626"
+    },
+    "docs": [
+      "https://github.com/zeux/meshoptimizer/blob/67a14bf4845963b35b67f857234ab3baf62260d9/README.md"
+    ]
+  },
+  "github.com/gkjohnson/three-mesh-bvh": {
+    "revision": "37ea8d772c9260e73df9f9731a4935d6b015836d",
+    "checked": "2026-12-23",
+    "tree": "37ea8d772c9260e73df9f9731a4935d6b015836d",
+    "terms": {
+      "https://github.com/gkjohnson/three-mesh-bvh/blob/37ea8d772c9260e73df9f9731a4935d6b015836d/LICENSE": "1ef1648d29324453fcd04a27bb8c6e385f6807c8"
+    },
+    "docs": [
+      "https://github.com/gkjohnson/three-mesh-bvh/blob/37ea8d772c9260e73df9f9731a4935d6b015836d/README.md"
+    ]
+  },
+  "github.com/donmccurdy/gltf-transform": {
+    "revision": "c5cfdeb0d57162b4d920104d2e8c203331f2810b",
+    "checked": "2026-12-23",
+    "tree": "c5cfdeb0d57162b4d920104d2e8c203331f2810b",
+    "terms": {
+      "https://github.com/donmccurdy/glTF-Transform/blob/c5cfdeb0d57162b4d920104d2e8c203331f2810b/LICENSE.md": "066192ec0b90d3f593a83fcb0a694c2055269087"
+    },
+    "docs": [
+      "https://github.com/donmccurdy/glTF-Transform/blob/c5cfdeb0d57162b4d920104d2e8c203331f2810b/README.md"
+    ]
+  },
+  "github.com/isl-org/open3d": {
+    "revision": "d40a92d1f0631093bb624a79da2f56242b1be72b",
+    "checked": "2026-12-23",
+    "tree": "d40a92d1f0631093bb624a79da2f56242b1be72b",
+    "terms": {
+      "https://github.com/isl-org/Open3D/blob/d40a92d1f0631093bb624a79da2f56242b1be72b/LICENSE": "c3c3641b204724f8b1deabf68f689b46e3a2ce54"
+    },
+    "docs": [
+      "https://github.com/isl-org/Open3D/blob/d40a92d1f0631093bb624a79da2f56242b1be72b/README.md"
+    ]
+  },
+  "github.com/scipy/scipy": {
+    "revision": "858f14305eb2eb7b043804bc94b4bf27c844155a",
+    "checked": "2026-12-23",
+    "tree": "858f14305eb2eb7b043804bc94b4bf27c844155a",
+    "terms": {
+      "https://github.com/scipy/scipy/blob/858f14305eb2eb7b043804bc94b4bf27c844155a/LICENSE.txt": "1032aece8a8109d67f238de6865d8b08e750a8c0"
+    },
+    "docs": [
+      "https://github.com/scipy/scipy/blob/858f14305eb2eb7b043804bc94b4bf27c844155a/README.rst"
+    ]
+  },
+  "github.com/google/or-tools": {
+    "revision": "513dbd6655b8d14205aad5ebe36455102367128a",
+    "checked": "2026-12-23",
+    "tree": "513dbd6655b8d14205aad5ebe36455102367128a",
+    "terms": {
+      "https://github.com/google/or-tools/blob/513dbd6655b8d14205aad5ebe36455102367128a/LICENSE": "faa716304ebe60f0f22a999429635f2a959e51f9"
+    },
+    "docs": [
+      "https://github.com/google/or-tools/blob/513dbd6655b8d14205aad5ebe36455102367128a/README.md"
+    ]
+  },
+  "github.com/optuna/optuna": {
+    "revision": "9fa7c90e431008144a828c90b4e09c5a347df06e",
+    "checked": "2026-12-23",
+    "tree": "9fa7c90e431008144a828c90b4e09c5a347df06e",
+    "terms": {
+      "https://github.com/optuna/optuna/blob/9fa7c90e431008144a828c90b4e09c5a347df06e/LICENSE": "6bbc1aa30fa6b9da220988c696b0750bd475c5db",
+      "https://github.com/optuna/optuna/blob/9fa7c90e431008144a828c90b4e09c5a347df06e/LICENSE_THIRD_PARTY": "5cc4511de507001c82074c696a5fd18060b4e207"
+    },
+    "docs": [
+      "https://github.com/optuna/optuna/blob/9fa7c90e431008144a828c90b4e09c5a347df06e/README.md"
+    ]
+  },
+  "github.com/meta-pytorch/botorch": {
+    "revision": "d9b087f50b8b7ce95634857e7ca91ce9b0e0edfe",
+    "checked": "2026-12-23",
+    "tree": "d9b087f50b8b7ce95634857e7ca91ce9b0e0edfe",
+    "terms": {
+      "https://github.com/meta-pytorch/botorch/blob/d9b087f50b8b7ce95634857e7ca91ce9b0e0edfe/LICENSE": "b93be90515ccd0b9daedaa589e42bf5929693f1f"
+    },
+    "docs": [
+      "https://github.com/meta-pytorch/botorch/blob/d9b087f50b8b7ce95634857e7ca91ce9b0e0edfe/README.md"
+    ]
+  },
+  "github.com/openmdao/openmdao": {
+    "revision": "b5aa436ec5eac7590c683f5cb84f221be310a6a3",
+    "checked": "2026-12-23",
+    "tree": "b5aa436ec5eac7590c683f5cb84f221be310a6a3",
+    "terms": {
+      "https://github.com/OpenMDAO/OpenMDAO/blob/b5aa436ec5eac7590c683f5cb84f221be310a6a3/LICENSE.txt": "3f7e7388174a3e3a13d41e2dc40bb3a397d33ca8"
+    },
+    "docs": [
+      "https://github.com/OpenMDAO/OpenMDAO/blob/b5aa436ec5eac7590c683f5cb84f221be310a6a3/README.md"
+    ]
+  },
+  "github.com/salib/salib": {
+    "revision": "b30de4d12e098da002d1b28fead4b3ccd1022c64",
+    "checked": "2026-12-23",
+    "tree": "b30de4d12e098da002d1b28fead4b3ccd1022c64",
+    "terms": {
+      "https://github.com/SALib/SALib/blob/b30de4d12e098da002d1b28fead4b3ccd1022c64/LICENSE.md": "8b7aae3efb360fb2e594242dd665f4b9fd56e784"
+    },
+    "docs": [
+      "https://github.com/SALib/SALib/blob/b30de4d12e098da002d1b28fead4b3ccd1022c64/README-advanced.md",
+      "https://github.com/SALib/SALib/blob/b30de4d12e098da002d1b28fead4b3ccd1022c64/README.rst"
+    ]
+  },
+  "github.com/lightgbm-org/lightgbm": {
+    "revision": "f68b3df202113b1f6daa890c3386f4847bc101ce",
+    "checked": "2026-12-23",
+    "tree": "f68b3df202113b1f6daa890c3386f4847bc101ce",
+    "terms": {
+      "https://github.com/lightgbm-org/LightGBM/blob/f68b3df202113b1f6daa890c3386f4847bc101ce/LICENSE": "54a487f9fd099e729a636c91deb01c717441e08b"
+    },
+    "docs": [
+      "https://github.com/lightgbm-org/LightGBM/blob/f68b3df202113b1f6daa890c3386f4847bc101ce/README.md"
+    ]
+  },
+  "github.com/pymor/pymor": {
+    "revision": "e043fc7de0a2e5114b4e222fb581363bd1376c57",
+    "checked": "2026-12-23",
+    "tree": "e043fc7de0a2e5114b4e222fb581363bd1376c57",
+    "terms": {
+      "https://github.com/pymor/pymor/blob/e043fc7de0a2e5114b4e222fb581363bd1376c57/LICENSE.txt": "6f982d35688e9dc221326586a7da092e30eabdef",
+      "https://github.com/pymor/pymor/blob/e043fc7de0a2e5114b4e222fb581363bd1376c57/LICENSES_bundled.txt": "586ddfe0f72bb6b6f1c50a72b6e2744b3e4c5bf6"
+    },
+    "docs": [
+      "https://github.com/pymor/pymor/blob/e043fc7de0a2e5114b4e222fb581363bd1376c57/README.md"
+    ]
+  },
+  "github.com/kinnala/scikit-fem": {
+    "revision": "82ed06cc1a382bc8fb0debf4d2a49b5ef24d1baf",
+    "checked": "2026-12-23",
+    "tree": "82ed06cc1a382bc8fb0debf4d2a49b5ef24d1baf",
+    "terms": {
+      "https://github.com/kinnala/scikit-fem/blob/82ed06cc1a382bc8fb0debf4d2a49b5ef24d1baf/LICENSE": "17a8cb20084f358acba6d282c60d697e0d40d609"
+    },
+    "docs": [
+      "https://github.com/kinnala/scikit-fem/blob/82ed06cc1a382bc8fb0debf4d2a49b5ef24d1baf/README.md"
+    ]
+  },
+  "github.com/mfem/mfem": {
+    "revision": "d7092697a389747b9ad35c7cff9393ccd6f2a3ba",
+    "checked": "2026-12-23",
+    "tree": "d7092697a389747b9ad35c7cff9393ccd6f2a3ba",
+    "terms": {
+      "https://github.com/mfem/mfem/blob/d7092697a389747b9ad35c7cff9393ccd6f2a3ba/LICENSE": "6cc7854bf74d6a3bc154de3301186e603b1655db",
+      "https://github.com/mfem/mfem/blob/d7092697a389747b9ad35c7cff9393ccd6f2a3ba/NOTICE": "87e46a1496c2efe6ba798ef555bb38414830b03f"
+    },
+    "docs": [
+      "https://github.com/mfem/mfem/blob/d7092697a389747b9ad35c7cff9393ccd6f2a3ba/README.md"
+    ]
+  },
+  "github.com/jax-ml/jax": {
+    "revision": "7f1f22d57bb7423f282fad741346a0c2ea528943",
+    "checked": "2026-12-23",
+    "tree": "7f1f22d57bb7423f282fad741346a0c2ea528943",
+    "terms": {
+      "https://github.com/jax-ml/jax/blob/7f1f22d57bb7423f282fad741346a0c2ea528943/LICENSE": "d645695673349e3947e8e5ae42332d0ac3164cd7"
+    },
+    "docs": [
+      "https://github.com/jax-ml/jax/blob/7f1f22d57bb7423f282fad741346a0c2ea528943/README.md"
+    ]
+  },
+  "github.com/nvidia/warp": {
+    "revision": "c0c897da6f5d98f78366096585747f418fa35912",
+    "checked": "2026-12-23",
+    "tree": "c0c897da6f5d98f78366096585747f418fa35912",
+    "terms": {
+      "https://github.com/NVIDIA/warp/blob/c0c897da6f5d98f78366096585747f418fa35912/LICENSE.md": "9663cb93274dc1ea7b50262345cc4f2a1fd337ff"
+    },
+    "docs": [
+      "https://github.com/NVIDIA/warp/blob/c0c897da6f5d98f78366096585747f418fa35912/README.md"
+    ]
+  },
+  "github.com/neuraloperator/neuraloperator": {
+    "revision": "a6648eeeb60fe0837f2d7d021517a945a159a0c8",
+    "checked": "2026-12-23",
+    "tree": "a6648eeeb60fe0837f2d7d021517a945a159a0c8",
+    "terms": {
+      "https://github.com/neuraloperator/neuraloperator/blob/a6648eeeb60fe0837f2d7d021517a945a159a0c8/LICENSE": "5637378e3734ad545887a7e782f1cf22e4ced42f"
+    },
+    "docs": [
+      "https://github.com/neuraloperator/neuraloperator/blob/a6648eeeb60fe0837f2d7d021517a945a159a0c8/README.rst"
+    ]
+  },
+  "github.com/nvidia/physicsnemo": {
+    "revision": "c34108443f3bb5f491d4e4d587606cfcb1ad3322",
+    "checked": "2026-12-23",
+    "tree": "c34108443f3bb5f491d4e4d587606cfcb1ad3322",
+    "terms": {
+      "https://github.com/NVIDIA/physicsnemo/blob/c34108443f3bb5f491d4e4d587606cfcb1ad3322/LICENSE.txt": "65ac3f2e4e9ce26d0af083631ce405888c749ce7"
+    },
+    "docs": [
+      "https://github.com/NVIDIA/physicsnemo/blob/c34108443f3bb5f491d4e4d587606cfcb1ad3322/README.md"
+    ]
+  },
+  "github.com/projectchrono/chrono": {
+    "revision": "9a6a1ddcd7c7543bcd007f5f416e6ef8e4ca5267",
+    "checked": "2026-12-23",
+    "tree": "9a6a1ddcd7c7543bcd007f5f416e6ef8e4ca5267",
+    "terms": {
+      "https://github.com/projectchrono/chrono/blob/9a6a1ddcd7c7543bcd007f5f416e6ef8e4ca5267/LICENSE": "735638c80f2a3c7fc92284461f905000871046bf"
+    },
+    "docs": [
+      "https://github.com/projectchrono/chrono/blob/9a6a1ddcd7c7543bcd007f5f416e6ef8e4ca5267/README.md"
+    ]
+  },
+  "github.com/google-deepmind/mujoco": {
+    "revision": "c59c020a2903cf36303d72768120510b13cc0a2b",
+    "checked": "2026-12-23",
+    "tree": "c59c020a2903cf36303d72768120510b13cc0a2b",
+    "terms": {
+      "https://github.com/google-deepmind/mujoco/blob/c59c020a2903cf36303d72768120510b13cc0a2b/LICENSE": "d645695673349e3947e8e5ae42332d0ac3164cd7"
+    },
+    "docs": [
+      "https://github.com/google-deepmind/mujoco/blob/c59c020a2903cf36303d72768120510b13cc0a2b/README.md"
+    ]
+  },
+  "github.com/google-deepmind/mujoco_warp": {
+    "revision": "e0dedc0b22b5ed59d4de7940fd3c308792b2414a",
+    "checked": "2026-12-23",
+    "tree": "e0dedc0b22b5ed59d4de7940fd3c308792b2414a",
+    "terms": {
+      "https://github.com/google-deepmind/mujoco_warp/blob/e0dedc0b22b5ed59d4de7940fd3c308792b2414a/LICENSE": "7a4a3ea2424c09fbe48d455aed1eaa94d9124835"
+    },
+    "docs": [
+      "https://github.com/google-deepmind/mujoco_warp/blob/e0dedc0b22b5ed59d4de7940fd3c308792b2414a/README.md"
+    ]
+  },
+  "github.com/newton-physics/newton": {
+    "revision": "07385d4749f9f7a4e0a8bdf4e5e5f70bb4538805",
+    "checked": "2026-12-23",
+    "tree": "07385d4749f9f7a4e0a8bdf4e5e5f70bb4538805",
+    "terms": {
+      "https://github.com/newton-physics/newton/blob/07385d4749f9f7a4e0a8bdf4e5e5f70bb4538805/LICENSE.md": "d9a10c0d8e868ebf8da0b3dc95bb0be634c34bfe"
+    },
+    "docs": [
+      "https://github.com/newton-physics/newton/blob/07385d4749f9f7a4e0a8bdf4e5e5f70bb4538805/README.md"
+    ]
+  },
+  "github.com/catia-systems/fmpy": {
+    "revision": "e42e288f448830c5f146ae334b38e91d17ff19fa",
+    "checked": "2026-12-23",
+    "tree": "e42e288f448830c5f146ae334b38e91d17ff19fa",
+    "terms": {
+      "https://github.com/CATIA-Systems/FMPy/blob/e42e288f448830c5f146ae334b38e91d17ff19fa/LICENSE.txt": "579c4250fc9f48cf38b0c72b70a1f7d3c44be733"
+    },
+    "docs": [
+      "https://github.com/CATIA-Systems/FMPy/blob/e42e288f448830c5f146ae334b38e91d17ff19fa/README.md"
+    ]
+  },
+  "github.com/foxglove/mcap": {
+    "revision": "549a592c16a0c4f5672bc659da9a57eb812c8480",
+    "checked": "2026-12-23",
+    "tree": "549a592c16a0c4f5672bc659da9a57eb812c8480",
+    "terms": {
+      "https://github.com/foxglove/mcap/blob/549a592c16a0c4f5672bc659da9a57eb812c8480/LICENSE": "0aa593ea8c2888c2015f0aec7e6d6a1c42cfeba1"
+    },
+    "docs": [
+      "https://github.com/foxglove/mcap/blob/549a592c16a0c4f5672bc659da9a57eb812c8480/README.md"
+    ]
+  },
+  "github.com/deepcharles/ruptures": {
+    "revision": "ee1c8ff8a548d54c641b2bb471562165931f31c7",
+    "checked": "2026-12-23",
+    "tree": "ee1c8ff8a548d54c641b2bb471562165931f31c7",
+    "terms": {
+      "https://github.com/deepcharles/ruptures/blob/ee1c8ff8a548d54c641b2bb471562165931f31c7/LICENSE": "4ec697417a14a873a6d82436ebe4a61d5f51f345"
+    },
+    "docs": [
+      "https://github.com/deepcharles/ruptures/blob/ee1c8ff8a548d54c641b2bb471562165931f31c7/README.md"
+    ]
+  },
+  "github.com/facebookresearch/ijepa": {
+    "revision": "52c1ae95d05f743e000e8f10a1f3a79b10cff048",
+    "checked": "2026-12-23",
+    "tree": "52c1ae95d05f743e000e8f10a1f3a79b10cff048",
+    "terms": {
+      "https://github.com/facebookresearch/ijepa/blob/52c1ae95d05f743e000e8f10a1f3a79b10cff048/LICENSE": "108b5f002fc31efe11d881de2cd05329ebe8cc37"
+    },
+    "docs": [
+      "https://github.com/facebookresearch/ijepa/blob/52c1ae95d05f743e000e8f10a1f3a79b10cff048/README.md"
+    ]
+  },
+  "github.com/galilai-group/lejepa": {
+    "revision": "c293d291ca87cd4fddee9d3fffe4e914c7272052",
+    "checked": "2026-12-23",
+    "tree": "c293d291ca87cd4fddee9d3fffe4e914c7272052",
+    "terms": {
+      "https://github.com/galilai-group/lejepa/blob/c293d291ca87cd4fddee9d3fffe4e914c7272052/LICENSE": "e395ca3e2cdebf48a6375a3c1022d10caabba7db"
+    },
+    "docs": [
+      "https://github.com/galilai-group/lejepa/blob/c293d291ca87cd4fddee9d3fffe4e914c7272052/README.md"
+    ]
+  },
+  "github.com/facebookresearch/dinov3": {
+    "revision": "6876159a11b4df116f30f667f8c9888617df0751",
+    "checked": "2026-12-23",
+    "tree": "6876159a11b4df116f30f667f8c9888617df0751",
+    "terms": {
+      "https://github.com/facebookresearch/dinov3/blob/6876159a11b4df116f30f667f8c9888617df0751/LICENSE.md": "f531b1e6b5ab2318957bbf8ad1bda9f800a23e17"
+    },
+    "docs": [
+      "https://github.com/facebookresearch/dinov3/blob/6876159a11b4df116f30f667f8c9888617df0751/README.md"
+    ]
+  },
+  "github.com/apple-aiml-research/ml-cross-entropy": {
+    "revision": "3de376c106a1916bc5e1b619f9c77c87a461ee1c",
+    "checked": "2026-12-23",
+    "tree": "3de376c106a1916bc5e1b619f9c77c87a461ee1c",
+    "terms": {
+      "https://github.com/apple-aiml-research/ml-cross-entropy/blob/3de376c106a1916bc5e1b619f9c77c87a461ee1c/LICENSE": "7ab90b7d9c42053f611e5390041b7541236c18b9"
+    },
+    "docs": [
+      "https://github.com/apple-aiml-research/ml-cross-entropy/blob/3de376c106a1916bc5e1b619f9c77c87a461ee1c/README.md"
+    ]
+  }
+}

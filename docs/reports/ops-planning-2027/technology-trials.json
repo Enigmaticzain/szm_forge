@@ -1,0 +1,1024 @@
+{
+  "scope": "Local operation trials and two service controls only. No assignment or license credit.",
+  "service_revision": "10bb20a20d3d57df95e9cc3210dd8050046f1ec2",
+  "command": "python3 -B scripts/plan.py --annual results --with-probes",
+  "examples": [
+    {
+      "name": "Resize a plate and reopen it",
+      "before": 36000.0,
+      "after": 72000.0,
+      "unit": "mm³",
+      "rejection": "Revision 1 edit refused after saving revision 2",
+      "passed": true
+    },
+    {
+      "name": "Export STEP and reopen with OCP",
+      "before": 1000.0,
+      "after": 999.9999999999998,
+      "unit": "mm³",
+      "rejection": "900 mm³ check · volume 900 mm3 differs from 1000 mm3 reference",
+      "passed": true
+    }
+  ],
+  "probes": [
+    {
+      "operation": "algebra",
+      "api": "sympy.solve",
+      "version": "1.14.0",
+      "scope": "solve an explicit relation on trusted numeric fixtures",
+      "expected": 3,
+      "observed": 3.0,
+      "passed": true
+    },
+    {
+      "operation": "angle",
+      "api": "numpy.arctan2",
+      "version": "2.3.5",
+      "scope": "resolve a signed angle in the correct quadrant",
+      "expected": 1.5707963267948966,
+      "observed": 1.5707963267948966,
+      "passed": true
+    },
+    {
+      "operation": "angular",
+      "api": "numpy.deg2rad",
+      "version": "2.3.5",
+      "scope": "convert phase samples into radians",
+      "expected": 3.141592653589793,
+      "observed": 3.141592653589793,
+      "passed": true
+    },
+    {
+      "operation": "archive",
+      "api": "zipfile.ZipFile.infolist",
+      "version": "3.12.14",
+      "scope": "inventory members without extracting files",
+      "expected": 1,
+      "observed": 1.0,
+      "passed": true
+    },
+    {
+      "operation": "area",
+      "api": "cadquery.Shape.Area",
+      "version": "2.7.0",
+      "scope": "measure exact face area",
+      "expected": 16,
+      "observed": 16.0,
+      "passed": true
+    },
+    {
+      "operation": "axis",
+      "api": "scipy.spatial.transform.Rotation.from_rotvec",
+      "version": "1.17.0",
+      "scope": "compose a rotation about a normalized joint axis",
+      "expected": -1,
+      "observed": -1.0,
+      "passed": true
+    },
+    {
+      "operation": "backup",
+      "api": "sqlite3.Connection.backup",
+      "version": "3.12.14",
+      "scope": "copy a consistent state for recovery tests",
+      "expected": 1,
+      "observed": 1.0,
+      "passed": true
+    },
+    {
+      "operation": "balance",
+      "api": "math.fsum",
+      "version": "3.12.14",
+      "scope": "accumulate signed contributions and expose a residual",
+      "expected": 1,
+      "observed": 1.0,
+      "passed": true
+    },
+    {
+      "operation": "boolean",
+      "api": "cadquery.Workplane.intersect / union",
+      "version": "2.7.0",
+      "scope": "combine solids and measure the overlap",
+      "expected": 32,
+      "observed": 31.999999999999993,
+      "passed": true
+    },
+    {
+      "operation": "bounds",
+      "api": "cadquery.Shape.BoundingBox",
+      "version": "2.7.0",
+      "scope": "obtain axis-aligned broad-phase extents",
+      "expected": 4,
+      "observed": 4.0,
+      "passed": true
+    },
+    {
+      "operation": "cache",
+      "api": "functools.lru_cache",
+      "version": "3.12.14",
+      "scope": "bound retained results keyed by revision",
+      "expected": 1,
+      "observed": 1.0,
+      "passed": true
+    },
+    {
+      "operation": "cancel",
+      "api": "concurrent.futures.Future.cancel",
+      "version": "3.12.14",
+      "scope": "cancel queued work before execution",
+      "expected": 1,
+      "observed": 1.0,
+      "passed": true
+    },
+    {
+      "operation": "center",
+      "api": "cadquery.Shape.Center",
+      "version": "2.7.0",
+      "scope": "locate a homogeneous solid centroid",
+      "expected": 3,
+      "observed": 3.0000000000000004,
+      "passed": true
+    },
+    {
+      "operation": "chamfer",
+      "api": "cadquery.Workplane.chamfer",
+      "version": "2.7.0",
+      "scope": "bevel selected edges with explicit distances",
+      "expected": 10,
+      "observed": 10.0,
+      "passed": true
+    },
+    {
+      "operation": "clock",
+      "api": "time.perf_counter_ns",
+      "version": "3.12.14",
+      "scope": "measure elapsed time on a monotonic clock",
+      "expected": 1,
+      "observed": 1.0,
+      "passed": true
+    },
+    {
+      "operation": "corr",
+      "api": "scipy.signal.correlate",
+      "version": "1.17.0",
+      "scope": "estimate lag with a declared sign convention",
+      "expected": 1,
+      "observed": 1.0,
+      "passed": true
+    },
+    {
+      "operation": "cov",
+      "api": "numpy.cov",
+      "version": "2.3.5",
+      "scope": "propagate dependence using paired observations",
+      "expected": 2,
+      "observed": 2.0,
+      "passed": true
+    },
+    {
+      "operation": "cross",
+      "api": "numpy.cross",
+      "version": "2.3.5",
+      "scope": "evaluate a moment from arm and force vectors",
+      "expected": 6,
+      "observed": 6.0,
+      "passed": true
+    },
+    {
+      "operation": "cubic",
+      "api": "scipy.interpolate.CubicHermiteSpline",
+      "version": "1.17.0",
+      "scope": "interpolate positions with prescribed endpoint velocities",
+      "expected": 0.5,
+      "observed": 0.5,
+      "passed": true
+    },
+    {
+      "operation": "dag",
+      "api": "graphlib.TopologicalSorter",
+      "version": "3.12.14",
+      "scope": "order dependent work and expose cycles",
+      "expected": 2,
+      "observed": 2.0,
+      "passed": true
+    },
+    {
+      "operation": "date",
+      "api": "datetime.datetime.fromisoformat",
+      "version": "3.12.14",
+      "scope": "normalize timestamps and compare validity windows",
+      "expected": 2027,
+      "observed": 2027.0,
+      "passed": true
+    },
+    {
+      "operation": "db",
+      "api": "sqlite3.Connection.rollback",
+      "version": "3.12.14",
+      "scope": "roll back an interrupted change",
+      "expected": 1,
+      "observed": 1.0,
+      "passed": true
+    },
+    {
+      "operation": "deriv",
+      "api": "numpy.gradient",
+      "version": "2.3.5",
+      "scope": "compute a sampled derivative with stated spacing",
+      "expected": 2,
+      "observed": 2.0,
+      "passed": true
+    },
+    {
+      "operation": "det",
+      "api": "numpy.linalg.det",
+      "version": "2.3.5",
+      "scope": "test signed orientation from the Jacobian",
+      "expected": -1,
+      "observed": -1.0,
+      "passed": true
+    },
+    {
+      "operation": "diff",
+      "api": "difflib.SequenceMatcher",
+      "version": "3.12.14",
+      "scope": "isolate changed record ranges",
+      "expected": 3,
+      "observed": 3.0,
+      "passed": true
+    },
+    {
+      "operation": "distance",
+      "api": "cadquery.Shape.distance",
+      "version": "2.7.0",
+      "scope": "measure the closest distance between two exact shapes",
+      "expected": 3,
+      "observed": 3.0,
+      "passed": true
+    },
+    {
+      "operation": "dot",
+      "api": "numpy.dot",
+      "version": "2.3.5",
+      "scope": "contract paired vectors with consistent units",
+      "expected": 23,
+      "observed": 23.0,
+      "passed": true
+    },
+    {
+      "operation": "draw",
+      "api": "ezdxf.Drawing.modelspace",
+      "version": "1.4.5",
+      "scope": "create dimension witnesses in drawing units",
+      "expected": 5,
+      "observed": 5.0,
+      "passed": true
+    },
+    {
+      "operation": "drill",
+      "api": "cadquery.Workplane.hole",
+      "version": "2.7.0",
+      "scope": "cut the through portion and inspect the bore",
+      "expected": 51.43362938564083,
+      "observed": 51.43362938564083,
+      "passed": true
+    },
+    {
+      "operation": "eigen",
+      "api": "scipy.linalg.eigh",
+      "version": "1.17.0",
+      "scope": "recover real modes of a symmetric system",
+      "expected": 1,
+      "observed": 1.0,
+      "passed": true
+    },
+    {
+      "operation": "event",
+      "api": "scipy.integrate.solve_ivp events",
+      "version": "1.17.0",
+      "scope": "localize a threshold crossing in continuous time",
+      "expected": 2,
+      "observed": 2.0,
+      "passed": true
+    },
+    {
+      "operation": "events",
+      "api": "heapq.heappush / heappop",
+      "version": "3.12.14",
+      "scope": "order events by time and stable tie breaker",
+      "expected": 1,
+      "observed": 1.0,
+      "passed": true
+    },
+    {
+      "operation": "fft",
+      "api": "scipy.fft.rfft",
+      "version": "1.17.0",
+      "scope": "resolve real signal bins at a known sample rate",
+      "expected": 2,
+      "observed": 2.0,
+      "passed": true
+    },
+    {
+      "operation": "fillet",
+      "api": "cadquery.Workplane.fillet",
+      "version": "2.7.0",
+      "scope": "round selected edges and check topology",
+      "expected": 10,
+      "observed": 10.0,
+      "passed": true
+    },
+    {
+      "operation": "fit",
+      "api": "scipy.optimize.least_squares",
+      "version": "1.17.0",
+      "scope": "fit a residual vector with bounds and inspect the error",
+      "expected": 3,
+      "observed": 3.0,
+      "passed": true
+    },
+    {
+      "operation": "fraction",
+      "api": "fractions.Fraction",
+      "version": "3.12.14",
+      "scope": "preserve fractional dimensions exactly",
+      "expected": 0.375,
+      "observed": 0.375,
+      "passed": true
+    },
+    {
+      "operation": "gp",
+      "api": "sklearn.gaussian_process.GaussianProcessRegressor",
+      "version": "1.8.0",
+      "scope": "fit and check a small posterior with fixed hyperparameters",
+      "expected": 2,
+      "observed": 1.9999999996836049,
+      "passed": true
+    },
+    {
+      "operation": "grid",
+      "api": "itertools.product",
+      "version": "3.12.14",
+      "scope": "enumerate bounded factor combinations",
+      "expected": 8,
+      "observed": 8.0,
+      "passed": true
+    },
+    {
+      "operation": "hash",
+      "api": "hashlib.sha256",
+      "version": "3.12.14",
+      "scope": "bind evidence to exact bytes",
+      "expected": 1,
+      "observed": 1.0,
+      "passed": true
+    },
+    {
+      "operation": "helix",
+      "api": "cadquery.Wire.makeHelix",
+      "version": "2.7.0",
+      "scope": "form a pitch and handedness witness for one start",
+      "expected": 4.5,
+      "observed": 4.499999999999998,
+      "passed": true
+    },
+    {
+      "operation": "index",
+      "api": "sqlite3.FTS5",
+      "version": "3.12.14",
+      "scope": "retrieve records with a scoped text query",
+      "expected": 1,
+      "observed": 1.0,
+      "passed": true
+    },
+    {
+      "operation": "inertia",
+      "api": "cadquery.Shape.matrixOfInertia",
+      "version": "2.7.0",
+      "scope": "compute centroidal inertia at unit density",
+      "expected": 170.66666666666666,
+      "observed": 170.66666666666669,
+      "passed": true
+    },
+    {
+      "operation": "integer",
+      "api": "math.lcm",
+      "version": "3.12.14",
+      "scope": "calculate the repeating tooth sequence",
+      "expected": 36,
+      "observed": 36.0,
+      "passed": true
+    },
+    {
+      "operation": "interp",
+      "api": "scipy.interpolate.PchipInterpolator",
+      "version": "1.17.0",
+      "scope": "interpolate monotone samples without silent extrapolation",
+      "expected": 1,
+      "observed": 1.0,
+      "passed": true
+    },
+    {
+      "operation": "interval",
+      "api": "numpy.logical_and",
+      "version": "2.3.5",
+      "scope": "apply lower and upper bounds to valid finite values",
+      "expected": 2,
+      "observed": 2.0,
+      "passed": true
+    },
+    {
+      "operation": "join",
+      "api": "pandas.merge",
+      "version": "2.2.3",
+      "scope": "join records with explicit key cardinality",
+      "expected": 2,
+      "observed": 2.0,
+      "passed": true
+    },
+    {
+      "operation": "key",
+      "api": "uuid.uuid5",
+      "version": "3.12.14",
+      "scope": "derive repeatable scoped identifiers",
+      "expected": 5,
+      "observed": 5.0,
+      "passed": true
+    },
+    {
+      "operation": "length",
+      "api": "decimal.Decimal",
+      "version": "3.12.14",
+      "scope": "retain exact decimal lengths in one unit",
+      "expected": 2.3,
+      "observed": 2.3,
+      "passed": true
+    },
+    {
+      "operation": "lhs",
+      "api": "scipy.stats.qmc.LatinHypercube",
+      "version": "1.17.0",
+      "scope": "stratify independent model inputs",
+      "expected": 4,
+      "observed": 4.0,
+      "passed": true
+    },
+    {
+      "operation": "life",
+      "api": "numpy.power",
+      "version": "2.3.5",
+      "scope": "evaluate an explicit power law only inside its calibrated range",
+      "expected": 8,
+      "observed": 8.0,
+      "passed": true
+    },
+    {
+      "operation": "loft",
+      "api": "cadquery.Workplane.loft",
+      "version": "2.7.0",
+      "scope": "blend ordered sections and check solid volume",
+      "expected": 21.991148575128552,
+      "observed": 21.991148575128555,
+      "passed": true
+    },
+    {
+      "operation": "mean",
+      "api": "numpy.average",
+      "version": "2.3.5",
+      "scope": "calculate explicitly weighted contributions",
+      "expected": 2.5,
+      "observed": 2.5,
+      "passed": true
+    },
+    {
+      "operation": "merge",
+      "api": "collections.ChainMap",
+      "version": "3.12.14",
+      "scope": "resolve layered values before checking conflicts",
+      "expected": 2,
+      "observed": 2.0,
+      "passed": true
+    },
+    {
+      "operation": "mesh",
+      "api": "cadquery.Shape.tessellate",
+      "version": "2.7.0",
+      "scope": "sample a boundary mesh before higher-order mesh checks",
+      "expected": 12,
+      "observed": 12.0,
+      "passed": true
+    },
+    {
+      "operation": "milp",
+      "api": "scipy.optimize.milp",
+      "version": "1.17.0",
+      "scope": "choose feasible integer quantities under capacity bounds",
+      "expected": 2,
+      "observed": 2.0,
+      "passed": true
+    },
+    {
+      "operation": "mirror",
+      "api": "cadquery.Workplane.mirror",
+      "version": "2.7.0",
+      "scope": "reflect an asymmetric position through a plane",
+      "expected": -4,
+      "observed": -4.0,
+      "passed": true
+    },
+    {
+      "operation": "near",
+      "api": "scipy.spatial.cKDTree.query",
+      "version": "1.17.0",
+      "scope": "find nearby candidates before exact geometry or identity checks",
+      "expected": 1,
+      "observed": 1.0,
+      "passed": true
+    },
+    {
+      "operation": "norm",
+      "api": "numpy.linalg.norm",
+      "version": "2.3.5",
+      "scope": "measure a vector magnitude or scaled residual",
+      "expected": 5,
+      "observed": 5.0,
+      "passed": true
+    },
+    {
+      "operation": "ode",
+      "api": "scipy.integrate.solve_ivp",
+      "version": "1.17.0",
+      "scope": "integrate a state derivative with explicit error controls",
+      "expected": 0.36787944117144233,
+      "observed": 0.36787944117920784,
+      "passed": true
+    },
+    {
+      "operation": "optimum",
+      "api": "scipy.optimize.minimize",
+      "version": "1.17.0",
+      "scope": "optimize an explicit objective under constraints",
+      "expected": 2,
+      "observed": 2.0,
+      "passed": true
+    },
+    {
+      "operation": "packages",
+      "api": "importlib.metadata.distributions",
+      "version": "3.12.14",
+      "scope": "enumerate installed distributions and versions",
+      "expected": 1,
+      "observed": 1.0,
+      "passed": true
+    },
+    {
+      "operation": "pad",
+      "api": "cadquery.Workplane.extrude",
+      "version": "2.7.0",
+      "scope": "sweep a planar profile along the local normal",
+      "expected": 24,
+      "observed": 24.0,
+      "passed": true
+    },
+    {
+      "operation": "padseq",
+      "api": "numpy.pad",
+      "version": "2.3.5",
+      "scope": "align sequence lengths while retaining a separate mask",
+      "expected": 4,
+      "observed": 4.0,
+      "passed": true
+    },
+    {
+      "operation": "pareto",
+      "api": "numpy.all / any",
+      "version": "2.3.5",
+      "scope": "compare objective vectors for strict dominance after normalization",
+      "expected": 1,
+      "observed": 1.0,
+      "passed": true
+    },
+    {
+      "operation": "parse",
+      "api": "re.fullmatch",
+      "version": "3.12.14",
+      "scope": "extract fields from a bounded designation grammar",
+      "expected": 8,
+      "observed": 8.0,
+      "passed": true
+    },
+    {
+      "operation": "paths",
+      "api": "pathlib.PurePosixPath.parts",
+      "version": "3.12.14",
+      "scope": "inspect path segments before any filesystem operation",
+      "expected": 3,
+      "observed": 3.0,
+      "passed": true
+    },
+    {
+      "operation": "pattern",
+      "api": "cadquery.Workplane.rarray",
+      "version": "2.7.0",
+      "scope": "place points on a rectangular grid",
+      "expected": 6,
+      "observed": 6.0,
+      "passed": true
+    },
+    {
+      "operation": "peaks",
+      "api": "scipy.signal.find_peaks",
+      "version": "1.17.0",
+      "scope": "extract local peaks with explicit prominence",
+      "expected": 2,
+      "observed": 2.0,
+      "passed": true
+    },
+    {
+      "operation": "pocket",
+      "api": "cadquery.Workplane.cutBlind",
+      "version": "2.7.0",
+      "scope": "cut a depth-limited pocket and measure remaining volume",
+      "expected": 60,
+      "observed": 60.0,
+      "passed": true
+    },
+    {
+      "operation": "polar",
+      "api": "cadquery.Workplane.polarArray",
+      "version": "2.7.0",
+      "scope": "space centers around a common axis",
+      "expected": 6,
+      "observed": 6.0,
+      "passed": true
+    },
+    {
+      "operation": "policy",
+      "api": "enum.Flag",
+      "version": "3.12.14",
+      "scope": "represent explicit grants and intersect allowed operations",
+      "expected": 3,
+      "observed": 3.0,
+      "passed": true
+    },
+    {
+      "operation": "polygon",
+      "api": "scipy.spatial.ConvexHull",
+      "version": "1.17.0",
+      "scope": "bound planar points before checking exact contours and holes",
+      "expected": 2,
+      "observed": 2.0,
+      "passed": true
+    },
+    {
+      "operation": "profile",
+      "api": "numpy.sin / cos",
+      "version": "2.3.5",
+      "scope": "sample parametric flank coordinates from the roll angle",
+      "expected": 1,
+      "observed": 0.9999999999999999,
+      "passed": true
+    },
+    {
+      "operation": "project",
+      "api": "cadquery.Vector.projectToPlane",
+      "version": "2.7.0",
+      "scope": "project a witness into a declared view plane",
+      "expected": 0,
+      "observed": 0.0,
+      "passed": true
+    },
+    {
+      "operation": "quad",
+      "api": "scipy.integrate.quad",
+      "version": "1.17.0",
+      "scope": "integrate a scalar rate over a bounded domain",
+      "expected": 9,
+      "observed": 9.000000000000002,
+      "passed": true
+    },
+    {
+      "operation": "quantile",
+      "api": "numpy.quantile",
+      "version": "2.3.5",
+      "scope": "estimate a quantile with a named convention",
+      "expected": 1.5,
+      "observed": 1.5,
+      "passed": true
+    },
+    {
+      "operation": "rank",
+      "api": "numpy.linalg.matrix_rank",
+      "version": "2.3.5",
+      "scope": "count independent equations at the stated tolerance",
+      "expected": 1,
+      "observed": 1.0,
+      "passed": true
+    },
+    {
+      "operation": "ranker",
+      "api": "scipy.stats.rankdata",
+      "version": "1.17.0",
+      "scope": "rank candidate scores and expose ties",
+      "expected": 3,
+      "observed": 3.0,
+      "passed": true
+    },
+    {
+      "operation": "ratio",
+      "api": "math.prod",
+      "version": "3.12.14",
+      "scope": "combine signed stage ratios or efficiency factors",
+      "expected": 0.125,
+      "observed": 0.125,
+      "passed": true
+    },
+    {
+      "operation": "redact",
+      "api": "re.sub",
+      "version": "3.12.14",
+      "scope": "mask known fields in synthetic logs before further review",
+      "expected": 4,
+      "observed": 4.0,
+      "passed": true
+    },
+    {
+      "operation": "resample",
+      "api": "scipy.signal.resample_poly",
+      "version": "1.17.0",
+      "scope": "filter before decimation and inspect the new sample grid",
+      "expected": 8,
+      "observed": 8.0,
+      "passed": true
+    },
+    {
+      "operation": "revolve",
+      "api": "cadquery.Workplane.revolve",
+      "version": "2.7.0",
+      "scope": "revolve a section about a declared axis",
+      "expected": 37.69911184307752,
+      "observed": 37.69911184307751,
+      "passed": true
+    },
+    {
+      "operation": "robust",
+      "api": "scipy.stats.median_abs_deviation",
+      "version": "1.17.0",
+      "scope": "flag deviations robustly before investigating outliers",
+      "expected": 1,
+      "observed": 1.0,
+      "passed": true
+    },
+    {
+      "operation": "root",
+      "api": "scipy.optimize.brentq",
+      "version": "1.17.0",
+      "scope": "locate a bracketed scalar zero on a continuous interval",
+      "expected": 2,
+      "observed": 2.0,
+      "passed": true
+    },
+    {
+      "operation": "rot",
+      "api": "scipy.spatial.transform.Rotation.apply",
+      "version": "1.17.0",
+      "scope": "map a vector between declared frames",
+      "expected": 1,
+      "observed": 1.0,
+      "passed": true
+    },
+    {
+      "operation": "sample",
+      "api": "numpy.random.default_rng",
+      "version": "2.3.5",
+      "scope": "replay seeded draws and record the generator version",
+      "expected": 4,
+      "observed": 4.0,
+      "passed": true
+    },
+    {
+      "operation": "scalar",
+      "api": "numpy.multiply",
+      "version": "2.3.5",
+      "scope": "evaluate the stated load law across a vector of conditions",
+      "expected": 23,
+      "observed": 23.0,
+      "passed": true
+    },
+    {
+      "operation": "schema",
+      "api": "pydantic.TypeAdapter.validate_python",
+      "version": "2.13.4",
+      "scope": "validate typed fields at the boundary",
+      "expected": 3,
+      "observed": 3.0,
+      "passed": true
+    },
+    {
+      "operation": "search",
+      "api": "bisect.bisect_left",
+      "version": "3.12.14",
+      "scope": "locate the first matching sorted threshold",
+      "expected": 2,
+      "observed": 2.0,
+      "passed": true
+    },
+    {
+      "operation": "section",
+      "api": "cadquery.Workplane.section",
+      "version": "2.7.0",
+      "scope": "intersect solid geometry with a plane",
+      "expected": 16,
+      "observed": 16.0,
+      "passed": true
+    },
+    {
+      "operation": "shell",
+      "api": "cadquery.Workplane.shell",
+      "version": "2.7.0",
+      "scope": "offset walls around a removed face",
+      "expected": 52,
+      "observed": 51.99999999999999,
+      "passed": true
+    },
+    {
+      "operation": "signal",
+      "api": "scipy.signal.freqresp",
+      "version": "1.17.0",
+      "scope": "compare a linear response over angular frequency",
+      "expected": 0.7071067811865476,
+      "observed": 0.7071067811865476,
+      "passed": true
+    },
+    {
+      "operation": "size",
+      "api": "struct.calcsize",
+      "version": "3.12.14",
+      "scope": "budget packed bytes per item before allocation",
+      "expected": 24,
+      "observed": 24.0,
+      "passed": true
+    },
+    {
+      "operation": "sketch",
+      "api": "cadquery.Sketch.rect",
+      "version": "2.7.0",
+      "scope": "build a closed profile in sketch coordinates",
+      "expected": 6,
+      "observed": 6.0,
+      "passed": true
+    },
+    {
+      "operation": "solve",
+      "api": "scipy.linalg.solve",
+      "version": "1.17.0",
+      "scope": "solve a square linear system and recheck residuals",
+      "expected": 2,
+      "observed": 2.000000000000001,
+      "passed": true
+    },
+    {
+      "operation": "sparse",
+      "api": "scipy.sparse.linalg.spsolve",
+      "version": "1.17.0",
+      "scope": "solve an assembled sparse system after boundary conditions",
+      "expected": 4,
+      "observed": 4.0,
+      "passed": true
+    },
+    {
+      "operation": "spline",
+      "api": "scipy.interpolate.make_interp_spline",
+      "version": "1.17.0",
+      "scope": "construct a spline and inspect knots and derivatives",
+      "expected": 2.25,
+      "observed": 2.25,
+      "passed": true
+    },
+    {
+      "operation": "split",
+      "api": "sklearn.model_selection.GroupKFold",
+      "version": "1.8.0",
+      "scope": "separate related families before training or scoring",
+      "expected": 2,
+      "observed": 2.0,
+      "passed": true
+    },
+    {
+      "operation": "stats",
+      "api": "statistics.stdev",
+      "version": "3.12.14",
+      "scope": "measure spread on independent replicate values",
+      "expected": 1,
+      "observed": 1.0,
+      "passed": true
+    },
+    {
+      "operation": "step",
+      "api": "cadquery.exporters.export / importers.importStep",
+      "version": "2.7.0",
+      "scope": "round-trip STEP solids and compare mass properties",
+      "expected": 1000,
+      "observed": 999.9999999999998,
+      "passed": true
+    },
+    {
+      "operation": "survival",
+      "api": "scipy.stats.weibull_min.sf",
+      "version": "1.17.0",
+      "scope": "check a parametric survival curve against an independent fit",
+      "expected": 0.36787944117144233,
+      "observed": 0.36787944117144233,
+      "passed": true
+    },
+    {
+      "operation": "svd",
+      "api": "numpy.linalg.svd",
+      "version": "2.3.5",
+      "scope": "diagnose near singular or weakly observed directions",
+      "expected": 3,
+      "observed": 3.0,
+      "passed": true
+    },
+    {
+      "operation": "sweep",
+      "api": "cadquery.Workplane.sweep",
+      "version": "2.7.0",
+      "scope": "transport a profile along a path",
+      "expected": 9.42477796076938,
+      "observed": 9.42477796076938,
+      "passed": true
+    },
+    {
+      "operation": "text",
+      "api": "unicodedata.normalize",
+      "version": "3.12.14",
+      "scope": "canonicalize Unicode before token or duplicate checks",
+      "expected": 1,
+      "observed": 1.0,
+      "passed": true
+    },
+    {
+      "operation": "thickness",
+      "api": "cadquery.Shape.distance",
+      "version": "2.7.0",
+      "scope": "measure local separation of the two bounding surfaces",
+      "expected": 4,
+      "observed": 4.0,
+      "passed": true
+    },
+    {
+      "operation": "trace",
+      "api": "json.dumps",
+      "version": "3.12.14",
+      "scope": "serialize sorted evidence fields with stable separators",
+      "expected": 13,
+      "observed": 13.0,
+      "passed": true
+    },
+    {
+      "operation": "units",
+      "api": "sympy.physics.units.convert_to",
+      "version": "1.14.0",
+      "scope": "convert compatible physical quantities",
+      "expected": 25.4,
+      "observed": 25.4,
+      "passed": true
+    },
+    {
+      "operation": "unwrap",
+      "api": "numpy.unwrap",
+      "version": "2.3.5",
+      "scope": "remove phase jumps only for adequately sampled motion",
+      "expected": 3.2831853071795862,
+      "observed": 3.2831853071795862,
+      "passed": true
+    },
+    {
+      "operation": "validity",
+      "api": "cadquery.Shape.isValid",
+      "version": "2.7.0",
+      "scope": "screen kernel topology before independent manifold checks",
+      "expected": 1,
+      "observed": 1.0,
+      "passed": true
+    },
+    {
+      "operation": "volume",
+      "api": "cadquery.Shape.Volume",
+      "version": "2.7.0",
+      "scope": "integrate closed solid volume in the model unit",
+      "expected": 64,
+      "observed": 63.999999999999986,
+      "passed": true
+    },
+    {
+      "operation": "wire",
+      "api": "cadquery.Workplane.close",
+      "version": "2.7.0",
+      "scope": "construct and inspect a closed wire before extrusion",
+      "expected": 6.82842712474619,
+      "observed": 6.82842712474619,
+      "passed": true
+    }
+  ]
+}

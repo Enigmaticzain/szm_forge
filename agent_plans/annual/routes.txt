@@ -1,0 +1,52 @@
+A|record|cad_service/documents.py:DocumentStore|77 26|26|The store persists documents. Bind each derived value to one immutable input projection across both editors.
+C|solid|cad_service/thread_records.py:check_thread_compatibility|22 21|04|A nominal compatibility record cannot establish assembly strength. Propagate hand, lead, fit and engagement separately.
+G|record|cad_service/material_trace.py:material_snapshot|62 109|25|Snapshot units, source conditions and uncertainty. Material name alone cannot qualify a design allowable.
+O|delivery|scripts/verify_workshop_identity.py:embedded_build_id|3 6|19|A binary marker covers one executable. Resolve the actual launcher, resources, work history and receiving revision together.
+B|solid|cad_service/main.py:sketch_solve_route|71 8|11|Constrained coordinates need consistent scaling. Keep driving dimensions separate from measured geometry.
+B|solid|cad_service/main.py:sketch_extrude_route|31 52|15|Reject open boundaries before generating a B-rep. Preserve profile references when recomputing cuts.
+B|solid|cad_service/plate.py:recompute_order|27 32|17|Ordered features alone cannot recover lost face references. Track orientation and ambiguity across topology changes.
+B|solid|cad_service/main.py:export_route|42 50|24|Record reader lineage and representation loss. A tessellated preview cannot prove exact exchange.
+C|assembly|cad_service/standard_parts.py:key_for_shaft|20 34|08|Drive catalogue choice from shaft seat dimensions. Distinguish nominal fit from observed clearance.
+C|assembly|src/Assembly/AssemblyGraph.cpp:RegisterBasePart|19 14|05|Separate geometry from power flow. Carry tooth count, reference axis and sign convention through instances.
+D|assembly|src/Assembly/KinematicSolver.cpp:AddMate|7 28|03|Mate registration alone does not certify a solution. Preserve free motion and diagnose inconsistent loops.
+D|assembly|ai_service/robotics_engine.py:parse_urdf_detailed|5 102|22|Track joint frames through travel and reimport. Never treat simulated poses as actuator commands.
+D|assembly|cad_service/assembly_report.py:build_assembly_report|46 41|06|Reconcile the two-stage gearbox against its occurrence tree. Rebuild BOM, motion and reports after one tooth edit.
+E|solver|src/Simulation/SimulationEngine.cpp:SubmitTet4Mesh|35 43|07|Tag connectivity, order and boundary sets. Node counts alone cannot identify a mesh.
+F|solver|src/Simulation/SimulationEngine.cpp:SubmitTet4Mesh|68 9|07|Check dimensions, restraints and force balance before accepting displacement or stress.
+G|solver|cad_service/material_trace.py:material_snapshot|109 62|25|Separate coupon fit, processing history and service conditions. Forbid extrapolation into an unsupported phase.
+F|solver|src/Physics/PhysicsEngine.cpp:Tick|74 10|28|A rigid time step cannot validate a mode. Record support conditions, mode normalization and bandwidth.
+F|solver|src/Fluids/FluidDynamicsEngine.cpp:calculateFlowRate|25 18|25|A section flow estimate cannot balance a network. Record signed fluxes, reference pressure and regime.
+F|solver|src/Thermal/ThermalSolver.cpp:SolveSteadyState|48 69|07|Tie every heat source to a control volume and account for losses at each boundary.
+I|solver|src/Fluids/BoundaryConditions.cpp:setContainerGeometry|53 88|28|Distinguish prescribed fan curves from resolved flow. Track boundary zones, residuals and integral monitors.
+F|solver|src/Thermal/ThermalSolver.cpp:SolveTransient|18 47|25|Preserve hot and cold stream identity. Resolve transient storage before comparing inlet and outlet heat rates.
+F|solver|src/Electrical/MNASolver.cpp:AddComponent|45 49|28|Separate electrical sign convention, shaft direction and heat losses. Hold speed and voltage bases fixed across adapters.
+I|solver|src/Simulation/CouplingManager.cpp:RegisterComponent|54 46|26|Specify producer and consumer clocks and interface residuals. Do not publish a half-converged exchange.
+E|solver|src/Simulation/Scheduler.cpp:Initialize|70 66|28|Scheduler completion does not prove accuracy. Bound step size, interpolation drift and event ordering.
+I|solver|ai_service/batch_simulator.py:AutonomousBatchSimulator|56 73|25|Keep the full model available and reserve untouched operating points before fitting the reduction.
+I|solver|src/Simulation/CouplingManager.cpp:RegisterComponent|45 55|27|Validate a complete duty cycle. One component residual cannot close an electrical and thermal balance.
+H|intelligence|ai_service/knowledge_graph.py:KnowledgeGraph|76 38|09|Require retrievable evidence scoped to project, access rights and revision. An empty retrieval must permit abstention.
+H|intelligence|ai_service/tool_registry.py:ToolSpec|40 65|20|Parsing alone cannot authorize edits. Enforce typed dimensions, allowed effects and confirmation before commit.
+H|intelligence|ai_service/design_workflow.py:run_design_workflow|8 40|21|Map generated geometry to editable features. A STEP path alone cannot establish editability.
+H|intelligence|ai_service/benchmarking.py:AIBenchmarker|23 65|09|Keep family-level holdouts immutable and score actual last answers against solver outputs.
+H|intelligence|ai_service/training_loop.py:TrainingEpisode|61 87|09|Verify tokenizer and base identities and measure cold inference before accepting any adapter.
+E|solver|ai_service/batch_simulator.py:AutonomousBatchSimulator|60 56|25|Compare feasible alternatives against an unchanged reference design and rerun the selected candidate independently.
+E|solver|ai_service/physics_ml_engine.py:SurrogateModel|73 71|25|Separate numerical variation, model bias and input variability. Preserve random seed and sampling plan.
+H|intelligence|ai_service/physics_ml_engine.py:PhysicsMLEngine|55 23|09|Hold out complete geometry families and validate against the original solver. Unknown domains require fallback.
+D|assembly|src/Assembly/KinematicSolver.cpp:Solve|16 17|22|Fix chassis datum, suspension hard points and travel direction before comparing predicted camber.
+L|signal|src/DigitalTwin/SensorTelemetry.cpp:CreateStreamUnlocked|13 75|26|Map sensor ID to a physical asset revision. Preserve acquisition time separately from receipt time.
+L|signal|src/DigitalTwin/DigitalTwinManager.cpp:RegisterAsset|71 13|25|Separate calibration and validation windows. Record traceable reference uncertainty before applying bias correction.
+K|signal|src/DigitalTwin/SensorTelemetry.cpp:Initialize|107 108|25|Distinguish censored observations from failures and accumulate damage only inside calibrated conditions.
+K|signal|src/DigitalTwin/DigitalTwinManager.cpp:RegisterAsset|108 75|28|Attach maintenance decisions to evidence windows and replaced components. Never treat a warning as a control output.
+J|production|cad_service/main.py:drawing_export_route|24 33|01|Preserve datum references, scale and tolerances through drawing regeneration and DXF exchange.
+J|production|src/DigitalTwin/ToleranceAnalysis.cpp:ApplyManufacturingDeviation|51 62|14|Keep nominal, as-built and measurement uncertainty distinct. Flag ambiguous inspection decisions.
+J|production|ai_service/manufacturing_pipeline.py:ManufacturabilityValidator|30 31|21|Treat process constraints as setup-specific and preserve stock and tool provenance. No physical machine commands.
+J|production|ai_service/manufacturing_pipeline.py:CNCToolpathGenerator|102 46|06|Connect virtual operations to revision-controlled parts, stations and capacity. All sequences are offline previews.
+M|scene|src/Workshop3D/WorkshopSceneSync.cpp:Sync|82 57|05|Resolve instance transforms before culling and preserve identity when a mesh is replaced in place.
+N|scene|src/Workshop3D/WorkshopManager.cpp:Init|59 83|02|Separate simulation from device tracking and verify physical scale after reference space loss.
+D|assembly|src/Assembly/KinematicSolver.cpp:Solve|51 66|14|Separate stage command resolution from measured accuracy. Report frame, travel direction and reversal error.
+F|solver|src/Simulation/SimulationEngine.cpp:SubmitTet4Mesh|10 74|07|Use a civil instrument fixture with declared attachments and excitation. No airworthiness or flight qualification.
+I|scene|src/Workshop3D/WorkshopSceneSync.cpp:EntityFor|78 90|28|Overlay fields only on matching geometry and time. Display stale or unsupported channels independently.
+O|delivery|cad_service/result_validity.py:result_is_current|63 64|27|Bind every regression to a current product request. Refuse success when required evidence was skipped.
+O|delivery|scripts/verify_workshop_identity.py:verify|3 89|19|Compare installed paths and loaded bytes to independently declared build outputs after each change of version.
+O|delivery|scripts/package_runtime_manifest.py:include|84 67|13|A runtime file list cannot prove distribution rights. Trace data, code and weights through packaging and migration.
+O|delivery|scripts/verify_workshop_identity.py:tree_digest|64 3|27|Only qualify a named installed envelope. Compare recovered projects and accepted limitations after rollback.

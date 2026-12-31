@@ -1,0 +1,43 @@
+{
+  "python": "3.12.14",
+  "generate_seconds": 4.79937,
+  "graph_seconds": 21.52822,
+  "validate_prompts_seconds": 30.65996,
+  "initial_write_seconds": 1.20896,
+  "generated_bytes": 19422950,
+  "registry_bytes": 5112448,
+  "unchanged_seconds": 1.02818,
+  "single_page_seconds": 1.0911,
+  "100_warm_worker_prompts_seconds": 0.03383,
+  "300": {
+    "edges": 1018,
+    "expanded_bytes": 652127,
+    "index_seconds": 0.0157
+  },
+  "1000": {
+    "edges": 3492,
+    "expanded_bytes": 2215956,
+    "index_seconds": 0.05399
+  },
+  "5000": {
+    "edges": 17538,
+    "expanded_bytes": 11238477,
+    "index_seconds": 0.28592
+  },
+  "10400": {
+    "edges": 36497,
+    "expanded_bytes": 23251337,
+    "index_seconds": 0.66471
+  },
+  "10980": {
+    "edges": 38586,
+    "expanded_bytes": 24531811,
+    "index_seconds": 0.59651
+  },
+  "20000": {
+    "edges": 70269,
+    "expanded_bytes": 44698598,
+    "index_seconds": 1.64971
+  },
+  "peak_rss_KiB_linux": 96592
+}

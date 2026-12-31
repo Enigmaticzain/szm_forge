@@ -1,0 +1,21 @@
+{
+  "read_utc": "2026-12-27T22:36:51+00:00",
+  "base": "dec27.json",
+  "heads": {
+    "156": "d396f27d51d3c5d6165ee61451f1bbeca435b36c",
+    "158": "694cb7d66c16deac635892aa600bacf23070368e",
+    "160": "18867c4aeb29e6c5cf91f1c3c017e1b2154c5723"
+  },
+  "new": {
+    "234": {
+      "head": "20c50ff7546f9a5c2827d0c0a9fadb0d7f0a2d98",
+      "branch": "fix/core-integration-2027",
+      "target": "main",
+      "draft": true,
+      "state": "open",
+      "task": "ops-core-integration-2027",
+      "closed_at": null,
+      "merged_at": null
+    }
+  }
+}

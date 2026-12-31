@@ -1,0 +1,378 @@
+@18|Drive a hydraulic cylinder from a pump and inspect pressure losses across the piping
+Pipe connectivity extraction|Build directed port incidence from a tee with inflow 6 and outflows 4 and 2 L/min|Junction imbalance below 1e-8 L/min|Snap two incompatible bores without reducer
+Gravity pressure datum|Solve hydrostatic heads across rising and falling runs with net rise 2 m, water 1000 kg/m³, g=9.81 m/s²|Outlet 19620±1 Pa below inlet at rest|Mix gauge and absolute without ambient
+Viscous capillary solver|Integrate Poiseuille profile for radius 1 mm, length 1 m, viscosity 1 mPa s, drop 8 Pa|Flow 3.14159±0.001 µL/s|Supply transitional Reynolds number
+Rough tube resistance|Iterate Colebrook for Re=100000 and relative roughness 0.001|Darcy factor 0.02217±0.00002 with residual below 1e-7|Request turbulent law at Re=800
+Fitting loss attribution|Integrate two bends K=0.4 and 0.6 at 2 m/s and density 1000 kg/m³|Report 800 and 1200 Pa losses within 1 Pa|Use upstream speed after diameter change
+Parallel branch balancing|Solve signed quadratic losses h=KQ² for positive branches K=1 and 4 in m/(L/s)², total 9 L/s|Flows 6 and 3 L/s within 0.001|Disconnect both return paths
+Pump operating intersection|Bracket head curves 30−2Q² and 3+Q² in m for 0≤Q≤4 L/s|Duty 3±0.001 L/s at 12±0.01 m|Raise static demand to 32 m
+Pump affinity rescaling|Transform homologous point 10 L/s, 20 m, 4 kW to 80% rpm at fixed diameter and efficiency|8 L/s, 12.8 m and 2.048 kW within 0.1%|Request speed beyond supplied similarity range
+Suction reserve warning|Subtract vapor head 1 m from absolute inlet total head 5 m at pump datum and compare required 4.5 m|NPSH deficit 0.5±0.001 m with warning|Omit liquid temperature and vapor data
+Pump staging alternatives|Compose identical curves H=12−Q² in m at 2 L/s total for two pumps|Series 16 m, parallel 11 m within 0.01|Extrapolate beyond individual shutoff
+Nonreturn valve state|Solve complementary flow and cracking pressure with 2 kPa threshold and 1 kPa/(L/s) open slope|At drops −1 and 5 kPa deliver 0 and 3 L/s within 1e-5|Force reverse flow through closed seat
+Accumulator discharge budget|Apply absolute pV^1.4 constant from 1 L at 8 bar to 2 L|Final pressure 3.031±0.002 bar absolute|Exceed shell volume
+Cylinder thrust envelope|Combine cap pressure 5 MPa on 20 cm² and return 1 MPa on 12 cm² against 300 N friction|8500±1 N extension force|Rod diameter exceeds bore
+Actuator flow synchronization|Integrate cap feed 12 L/min on 20 cm² through 0.3 m stroke with 12 cm² annulus|Stroke time 3±0.002 s and return 7.2±0.01 L/min|Continue past hard stop
+Hydraulic compliance transient|Integrate fixed 1 L chamber with constant effective modulus 1 GPa and net inflow 1 mL/s for 0.2 s|Pressure increase 200±0.2 kPa|Inject pressure below vapor limit
+Relief path dissipation|Balance 15 L/min pump against 9 L/min load and ideal 10 MPa relief to tank|Bypass 6 L/min and 1 kW heat within 0.1%|Block bypass with excess supply
+Reservoir depletion event|Track level in 0.5 m² constant section starting at 0.2 m with net withdrawal 2 L/s|Reach 0.04 m cutoff in 40±0.01 s|Continue suction below intake
+Orifice metering map|Invert incompressible discharge law for Cd=0.6, area 10 mm², density 1000 kg/m³ and drop 50 kPa|Flow 3.6±0.001 L/min|Use liquid law on gas
+Rapid closure screening|Estimate Joukowsky surge in 100 m line with c=1000 m/s, density 1000 kg/m³ and 1 m/s stop over 0.01 s|Flag additional 1±0.001 MPa as ideal estimate|Apply rapid limit to 2 s closure
+Leak isolation replay|Fit missing steady outflow from synchronized inlet 20±0.1 and measured outlets 7±0.1 and 11±0.1 L/min|Residual interval 1.7–2.3 L/min without claiming leak location|Ignore changing storage
+@19|Locate hot spots and compare cooling options in a layered thermal management assembly
+Composite slab conduction|Solve 1D layers 10 and 20 mm with conductivities 1 and 4 W/mK between 330 and 300 K|Flux 2000±1 W/m² and interface 310±0.01 K|Swap interface normal on one side
+Cylindrical insulation sizing|Integrate radial resistance from 10 to 20 mm radius over 1 m with k=0.1 W/mK and 30 K drop|Heat 27.194±0.01 W|Set outer radius below tube radius
+Interface contact resistance|Apply temperature jump condition at conductance 2000 W/m²K, area 0.01 m² and flow 80 W|Discontinuity 4±0.001 K and equal opposing fluxes|Specify separated surfaces as bonded
+Orthotropic spreader mapping|Rotate principal conductivity tensor diag(10,2) W/mK by +45° about z with gradient (1,0) K/m|Flux (−6,−4) W/m² within 0.001|Use indefinite conductivity tensor
+Internally heated board|Solve symmetric slab half thickness 5 mm, k=2 W/mK, generation 800000 W/m³ and faces 300 K|Center 305±0.05 K after refinement|Impose insulation everywhere at steady state
+Convection boundary fitting|Fit common h through origin using 0.2 m² surface at rises 10 and 20 K dissipating 30 and 60 W|15±0.01 W/m²K with both residuals below 0.01 W|All calibration rises zero
+Enclosure radiation exchange|Solve diffuse gray parallel plates at 400 and 300 K with emissivities 0.5 and 1 and unit view|Net flux 496.16±0.1 W/m² toward cold plate|Enter absolute temperature below zero
+View factor conservation|Construct reciprocal two-surface enclosure with convex inner area 1 and outer 4 m²|Outer-to-inner factor 0.25 and outer self factor 0.75 within 1e-6|Specify nonzero convex self view
+Straight fin efficiency|Solve uniform adiabatic-tip fin at mL=1 with base excess 30 K|Efficiency 0.76159±0.0001 and tip excess 19.44±0.02 K|Apply insulated-tip model with prescribed tip temperature
+Lumped cooldown eligibility|Evaluate Bi=hLc/k for h=20 W/m²K, Lc=5 mm and k=2 W/mK then integrate exponential cooling|Bi=0.05 and 36.79±0.02% excess at one time constant|Use same lumped policy at Bi=0.5
+Phase change storage|Track enthalpy of 2 kg initially at fusion onset under 3 kW for 60 s with latent heat 180 kJ/kg|Melt fraction 0.5±0.001 at constant temperature|Allow fraction above one
+Conductivity interpolation|Integrate linear k(T) from 2 to 4 W/mK across 300–400 K over 0.1 m slab|Steady flux magnitude 3000±1 W/m²|Extrapolate table to 450 K
+Heat source projection|Clip uniform 100 W chip footprint spanning neighboring cells in area ratio 1:3|Deposit 25 and 75 W within 0.01 with total preserved|Project footprint outside domain
+Thermostat cycling|Simulate hysteretic 305 K on and 300 K off cooling from off at samples 302,306,303,299 K|State sequence off,on,on,off without chatter|Reverse thresholds
+Thermal expansion clearance|Integrate free expansion of 0.5 m rod at 12 µm/mK through 50 K rise against 0.2 mm gap|Report 0.1±0.001 mm interference before elastic response|Claim free expansion stress on restrained rod
+Cooling path partition|Solve parallel sinks at 300 K with resistances 0.5 and 2 K/W receiving 100 W total|Source 340±0.01 K and branch rates 80 and 20 W within 0.01|Remove all sink references
+Thermocouple response correction|Reconstruct one constant interval by exact first-order inverse with time step equal to lag, samples 300 and 312.6424 K|Recovered target 320±0.01 K|Invert below declared signal-to-noise threshold
+Transient penetration depth|Apply semi-infinite step at diffusivity 1e-5 m²/s after 10 s at 20 mm depth|Fractional temperature rise 0.15730±0.0001|Use when rear face lies within penetration region
+Heat sink mass trade|Enumerate limits at 50 W and 300 K ambient with candidates (0.5 K/W,200 g) and (0.8 K/W,100 g)|At 335 K ceiling select 200 g and show 5 K margin|Tighten ceiling to 320 K
+Thermal hotspot persistence|Track connected above-350 K surface patches over three contiguous 1 s held exposures with areas 2,3,2 cm² and continuous overlap|Peak 3 cm² and exposure 7 cm² s within 0.01|Split one patch and preserve its total exposure. Do not bridge a missing middle frame
+@20|Change fan speed and inspect aerodynamic duct flow against analytic and mesh references
+Duct volume extraction|Flood fill capped rectangular passage 0.1 by 0.2 by 2 m through connected fluid faces|Single 0.04±0.00001 m³ region and two labeled openings|Leave side wall seam open
+Hydraulic inlet scaling|Derive hydraulic diameter and bulk velocity for 0.1 by 0.2 m passage at 0.1 m³/s|Diameter 0.13333±0.00001 m and velocity 5±0.001 m/s|Include internal baffle area as free flow
+CFD regime gate|Map local Mach from cell speeds 34,85,136 m/s at sound speed 340 m/s|Flag one cell above 0.3 and block configured low-speed model|Omit gas state
+Boundary layer extrusion|Grow five prism layers from 0.1 mm at ratio 1.2 on flat wall|Total 0.74416±0.0001 mm with positive volumes|Intersect opposing layer stacks
+Wall resolution estimator|Compute y+ at first centroid 0.1 mm for friction speed 0.3 m/s and viscosity 1.5e−5 m²/s|y+=2±0.01 and warning for target below one|Substitute full layer height
+Fan pressure jump|Interpolate static curve (0,300),(2,180),(4,0) in m³/s and Pa over internal disk|At 3 m³/s pressure gain 90±0.01 Pa without mass source|Reverse disk normal without updating direction
+Fan torque demand|Convert total pressure rise 240 Pa at 2 m³/s and efficiency 0.6 into shaft load at 100 rad/s|8±0.001 Nm and 320±1 W loss|Input static curve as total without correction
+Fully developed inlet|Normalize circular parabolic axial profile to bulk speed 1 m/s over radius 20 mm|Center 2 m/s and integrated flow 1.25664 L/s within 0.2%|Apply profile across annular obstruction
+Channel viscous reference|Solve plane Poiseuille between plates 10 mm apart with viscosity 0.001 Pa s and pressure gradient −12 Pa/m|Center 0.15 m/s and mean 0.10 m/s within 1%|Place slip condition on one wall
+Advection boundedness|Transport unit top-hat by first-order upwind on periodic uniform cells at Courant 0.5 for 20 steps|Integral drift below 1e−9 and values within [0,1]|Run explicit scheme at Courant 1.5
+Pressure correction gauge|Project divergent velocity onto closed cavity continuity constraints with one pressure reference|Max normalized cell imbalance below 1e−6 and velocity invariant under 10 Pa offset|Remove gauge from pure Neumann system
+Turbulence inlet synthesis|Convert bulk speed 10 m/s and isotropic intensity 5% to k with specified integral scale 10 mm|k=0.375±0.001 m²/s² with model provenance|Set length scale zero
+Diffuser pressure recovery|Integrate area averages from inlet 10 m/s to outlet 5 m/s at density 1.2 kg/m³ in ideal horizontal diffuser|Ideal static recovery 45±0.1 Pa and coefficient 0.75±0.001|Treat gain above ideal as passive success
+Reverse flow zoning|Integrate signed normal velocities 2,2,−1 m/s on three equal 0.1 m² outlet faces|Net 0.3±0.001 m³/s with one third area reversed|Replace negative flux by zero
+Duct mixing scalar|Blend conserved tracer across branches delivering 3 and 1 kg/s at mass fractions 0.2 and 0.6|Mixed outlet fraction 0.30±0.001|Inject concentration above unity
+Bend separation locator|Interpolate signed wall shear samples +2,−2,−1,+3 Pa at 0,10,20,30 mm|Separated interval 5 to 22.5 mm within 0.1|Join disjoint wall identifiers
+Flow straightener penalty|Implement porous jump Δp=aU+bU² for forward speed with a=3 Pa s/m and b=2 Pa s²/m²|At 4 m/s lose 44±0.01 Pa with positive dissipation|Use negative quadratic resistance
+Exit uniformity index|Compute area-weighted coefficient of variation from equal patches 3 and 5 m/s|Mean 4 m/s and CV 0.25 within 1e−6|Normalize by zero net flow
+Duct grid extrapolation|Apply Richardson extrapolation to pressure drops 84,81,80.25 Pa under spacing halving|Observed order 2 and limit 80 Pa within 0.01|Assume monotonic convergence for oscillating values
+Fan stall branch warning|Find all intersections of piecewise linear fan minus system residuals −5,5,−5 Pa at 1,2,3 m³/s|Roots 1.5 and 2.5 within 0.001 with positive slope flagged|Auto-select unstable crossing
+@21|Size a vehicle cooling loop and replay radiator degradation through a drive cycle
+Counterflow thermal duty|Compute LMTD with hot 90→70°C and cold 20→60°C for UA=1 kW/K|39.152±0.01 kW with positive endpoint gaps|Cross terminal temperatures
+Equal approach limit|Stabilize log mean using series near equal terminal differences 20 and 20.000001 K|Mean 20.0000005±1e−8 K|Accept zero pinch as finite duty
+Parallel exchanger effectiveness|Integrate coflow heat balances for NTU=1 and equal capacity rates|Effectiveness 0.43233±0.0001|Select counterflow formula
+Balanced counterflow sizing|Invert effectiveness at capacity ratio one, target 0.75 and both rates 2 kW/K|Required NTU=3 and UA=6±0.001 kW/K|Demand effectiveness one at finite area
+Crossflow radiator map|Apply one-fluid-mixed correlation with maximum capacity mixed, NTU=1 and ratio 0.5|Effectiveness 0.54197±0.001|Switch mixed stream without changing law
+Tube bank fouling|Add area-normalized deposits 0.00025 m²K/W to clean U=1000 W/m²K on common basis|Dirty U=800±0.1 W/m²K|Combine inside and outside resistances without area conversion
+Coolant mixture lookup|Bilinearly interpolate synthetic cp grid 4,3.6 at 20°C and 4.2,3.8 at 60°C for 0,40% mass fraction|At 40°C and 20% obtain 3.9±0.001 kJ/kgK|Supply volume fraction as mass
+Radiator bypass control|Solve enthalpy mixing at constant cp for radiator exit 60°C and bypass 90°C targeting 70°C|Bypass fraction 1/3 within 0.001|Request 50°C mixed outlet
+Boiling margin tracker|Interpolate supplied saturation curve 100°C at 1 bar and 120°C at 2 bar absolute under local 1.5 bar|At 105°C show 5±0.01 K modeled reserve|Use cap setting as local pressure
+Expansion tank sizing|Apply mass conservation to 10 L fluid changing density 1050→1000 kg/m³ with 25% reserve on expansion|Usable additional volume 0.625±0.001 L|Count unavailable dead volume
+Vehicle ram air|Recover 60% dynamic pressure at 25 m/s with air density 1.2 kg/m³ across intake|Available head 225±0.1 Pa|Add ram pressure twice via inlet BC
+Shutter airflow control|Invert measured area versus angle table (0°,0),(30°,0.1),(60°,0.3) m² for 0.2 m² request|Set 45±0.1° within mechanical stops|Exceed calibrated opening
+Coolant starvation detection|Reconstruct required flow from 16 kW duty, cp=4 kJ/kgK and allowable rise 8 K|Minimum 0.5 kg/s with 20% shortfall at 0.4 within 0.1 percentage point|Assume steady flow during storage transient
+Radiator fan scheduling|Dispatch lowest power setting from (off,0,2),(low,80,5),(high,240,9) in W and kW rejected for 4 kW load|Low mode and 1 kW spare capacity|Declare capacity met at 10 kW
+Afterrun thermal soak|Integrate insulated equal 5 kJ/K motor and coolant masses starting 100 and 60°C with link 50 W/K|At 50 s motor 87.358±0.05°C and total energy preserved within 0.1%|Continue applying driving losses
+Segmented radiator distribution|Solve two sequential coolant zones each effectiveness 0.5 against infinite 20°C ambient from 100°C|Coolant exits at 60 and 40°C within 0.01|Feed both zones initial coolant
+Heat balance reconciliation|Compare independent coolant 12±0.3 kW and air 11±0.2 kW rejection intervals under steady insulation|Report minimum unexplained 0.5±0.01 kW|Declare overlapping uncertainty bounds
+Altitude cooling derate|Scale air capacity at fixed 2 m³/s and cp=1 kJ/kgK from density 1.2 to 0.9 kg/m³|At fixed 10 K rise capacity falls from 24 to 18 kW within 0.1%|Apply density scaling unchanged to liquid circuit
+Exchanger conductance diagnosis|Fit UA from steady synthetic observations (20 K,8 kW),(30 K,12 kW) using LMTD regression|Recover 400±0.1 W/K and 20% loss versus clean 500|Fit with drifting thermal storage
+Cooling cycle endurance|Integrate constant surplus 3 kW for 40 s then deficit 2 kW for 30 s with heat capacity 20 kJ/K|Peak +6 K and final +3 K within 0.01|Interpolate across missing cycle segment
+@22|Trace battery power through a motor and gearbox to a loaded axle
+DC network operating point|Stamp conductance equations for 24 V source through 2 Ω series into parallel 6 and 3 Ω loads|Node 12 V and branch currents 2 and 4 A within 1e−6|Leave floating return
+Armature current evolution|Solve locked rotor RL response from zero current at 12 V, 2 Ω and 20 mH|After 10 ms current 3.7927±0.001 A|Repeat with initial current 2 A and reject a reset to zero
+Motor torque speed map|Solve ideal brushed motor with 24 V, 1 Ω and SI torque/back-emf constant 0.2 at 50 rad/s|Current 14 A and torque 2.8 Nm within 0.001|Mix rpm and rad/s
+Three phase real power|Integrate balanced sinusoidal 400 V line RMS, 10 A line RMS, power factor 0.8|5.543±0.002 kW real and 6.928±0.002 kVA apparent|Use line values as phase values in star
+Pole pair synchronization|Translate four pole pairs spinning 3000 rpm to electrical phase advance over 1 ms|200 Hz and 72° within 0.01|Use total poles as pair count
+Rotating current coordinates|Apply amplitude-invariant Clarke and Park transforms at angle π/2 to phases 10,−5,−5 A. Repeat at zero angle with (0,√3,−√3) A|d=0 and q=−10 A within 1e−6 under negative sine q convention. Second pair (0,2) A with phases recovered in order|Swap phase order in inverse replay
+Magnet torque component|Evaluate peak-current PMSM law with four pole pairs, flux 0.05 Wb, id=0 and iq=20 A|6±0.001 Nm electromagnetic torque|Feed RMS values without conversion
+Current circle limiter|Project requested d,q pair 9,12 A radially onto 10 A peak limit|Applied 6,8 A within 1e−5 and saturation flag|Pass negative current capacity
+Back EMF voltage ceiling|Solve lossless surface PMSM open-circuit limit for 0.1 Wb, five pole pairs and 150 V phase peak|Mechanical ceiling 300±0.01 rad/s before field weakening|Treat DC bus as phase peak
+PWM buck drive|Integrate ideal continuous-conduction averaged converter at 48 V bus and 0.625 duty into 5 A load|Output 30 V and mean input 3.125 A within 0.001|Accept duty above one
+Inverter switching loss|Accumulate calibrated combined on/off energy 2 mJ per switch per cycle for six switches at 10 kHz|120±0.1 W switching heat|Double count combined transition energies
+Winding thermal resistance shift|Update per-phase copper R=0.2 Ω at 20°C with slope 0.0039/K under balanced 10 A RMS at 120°C|Total copper loss 83.4±0.01 W|Extrapolate beyond coefficient range
+Iron loss separation|Fit P=af+bf² at fixed flux to 50 W at 50 Hz and 150 W at 100 Hz|At 75 Hz predict 93.75±0.01 W|Combine measurements at different flux density
+Ideal gear reflection|Reflect 0.18 kg m² load inertia through 3:1 reduction to motor inertia 0.01 kg m²|Combined 0.03±0.00001 kg m²|Apply torque efficiency to stored inertia
+Transmission efficiency cascade|Propagate 10 Nm at 300 rad/s through 3:1 and 2:1 reductions each 90% efficient|Output 48.6 Nm at 50 rad/s and loss 570 W within 0.1%|Use motoring loss direction during regen
+Rotor acceleration trajectory|Solve constant torque 2 Nm against linear drag 0.1 Nm s/rad with inertia 0.2 kg m² from rest|Speed 12.642±0.01 rad/s after 2 s|Allow negative passive damping
+Regenerative clipping|Route 10 kW negative shaft demand at 80% electrical recovery against 6 kW charge cap|Maximum regenerative braking 7.5 kW and remainder 2.5 kW within 0.001|Report uncaptured power as stored
+Current regulator windup|Apply discrete integral clamp gain 2 V/(A s) at 10 A error for 1 s with ±5 V limits|Integrator at +5 V then +3 V after −1 A for 1 s within 0.001|Integrate through saturation unchecked
+Electrical angle alignment|Estimate encoder offset from circular samples 359°,0°,1° under locked reference|Wrapped offset 0±0.001°|Average antipodal samples without ambiguity
+Drive cycle RMS load|Integrate 3 Nm for 4 s and −4 Nm for 3 s at fixed torque constant|Equivalent torque √12±0.001 Nm for copper heating|Cancel negative braking torque algebraically
+@23|Couple electrical losses, mechanical motion and coolant temperature while preserving interface energy
+Effort flow adapters|Connect shaft angular speed 100 rad/s at 10 Nm to opposing port under inward-positive convention|Signed transfers +1000 and −1000 W within 1e−6|Connect hydraulic pressure directly to angular speed
+Coupling dependency graph|Find strongly connected components for battery→motor↔thermal→display|Exactly one two-node iteration block between source and display|Schedule cyclic block as single forward pass
+Algebraic loop iteration|Solve synthetic electrothermal map ΔTnext=10+0.5ΔT from 0 K with residual test|Fixed rise 20±0.001 K and full residual trace|Accept iteration limit without convergence
+Adaptive interface relaxation|Apply scalar Aitken acceleration to xnext=10−1.5x starting 0|Recover fixed point 4 within 1e−6 using three initial samples|Divide by zero second difference
+Multirate power transfer|Integrate four 1 ms held samples 10,20,30,40 W into one thermal step|Transferred 0.1±0.00001 J and average 25 W|Drop last substep
+Cross-mesh heat mapping|Intersect two equal source strips carrying 20 and 40 W with target split at quarter width|Target receives 10 and 50 W within 0.001|Ignore uncovered source area
+Conservative force distribution|Map 100 N at 0.3 m onto end nodes of 1 m beam by linear shape functions|70 and 30 N preserving 30 Nm moment within 1e−6|Project outside supported segment
+Kinematic power duality|Interpolate node velocities 2 and 4 m/s at midpoint against 100 N interface force and transpose weights|Point power equals nodal sum 300±0.001 W|Assign full force to both nodes
+Thermoelastic restraint|Solve axially restrained uniform bar with free lateral surfaces with E=200 GPa, expansion 12 ppm/K and rise 40 K|Axial stress −96±0.1 MPa tension positive|Reference temperature omitted
+Hydraulic piston coupling|Apply chamber pressure difference 2 MPa over equal 10 cm² faces with piston speed 0.1 m/s|Mechanical 200 W matches 6 L/min hydraulic transfer within 0.1%|Neglect rod area on unequal cylinder
+Fan motor equilibrium|Solve shaft motor torque 10−0.1ω against fan load 0.002ω² in SI|Positive root 50±0.001 rad/s at 5 Nm|Select negative root for forward-only fan
+Electrothermal runaway boundary|Solve 10 A constant current into 1 Ω cold winding with 0.004/K slope and 0.5 K/W sink|Stable rise 62.5±0.01 K under linear model|Present finite stable equilibrium at 3 K/W
+Temperature derating response|Interpolate torque ceiling 100 Nm at 80°C to 40 Nm at 110°C against 90 Nm demand|At 100°C command 60±0.01 Nm and record unmet 30|Silently exceed last temperature knot
+Viscous heating feedback|Convert 200 kPa drop at 2 L/s into adiabatic rise for 1000 kg/m³ liquid at cp=4000 J/kgK|400 W heat and 0.05±0.0001 K rise|Duplicate loss in downstream energy balance
+Thermal gap conductance switch|Update conductance from 1 to 20 W/K at first closure of 0.1 mm gap under 0.02 mm/s expansion|Switch at 5±0.001 s and transfer 200 W at 10 K difference|Apply both branches simultaneously
+Co-simulation rollback|Snapshot two interacting solvers at 50 ms before rejecting a 10 ms macro step and retrying twice at 5 ms|Match clean two-step replay within 1e−8 normalized states|Restore only mechanical state
+Interface event ordering|Resolve coincident loss of cooling and torque request at 1 s with protective interlock first|Zero drive command for first affected interval across both queue orders|Evaluate demand before safety state
+Partition energy drift|Integrate simultaneous outward 100 W and inward 96 W over ten 0.1 s intervals|Expose 4±0.001 J residual violating 1% budget|Cancel absolute errors across unrelated ports
+Coupled initial consistency|Solve static spring reaction k=2000 N/m balancing actuator area 0.001 m² at 20 kPa differential|Initialize at 10±0.001 mm with residual below 0.01 N|Also prescribe incompatible zero displacement
+Delayed sensor feedback|Propagate timestamped temperature ramp 2 K/s through 250 ms transport delay using causal history|Reported value trails by 0.5±0.001 K after warmup|Read future sample at startup
+@24|Replay a transient drive fault and compare adaptive solver accuracy and stability
+Runge Kutta event restart|Reuse W14-07 for y′=−y, y(0)=1. At 0.5 s halve the state, restart with step 0.1 s and run to 1 s|Final y within 2e−7 of exp(−1)/2 and exactly one discontinuity in saved trace|Reject duplicate event application on resume
+Embedded step acceptance|Use Euler and Heun pair on y′=−y from one over step 0.2 with absolute tolerance 0.01|Error estimate 0.02 rejects step and retry at 0.1 accepts 0.005|Advance clock on rejection
+Stiff decay fallback|Integrate y′=−1000y from one with backward Euler at 10 ms|First value 1/11 within 1e−8 and monotonic decay|Claim explicit Euler stable at same step
+Trapezoidal oscillation warning|Analyze amplification for real mode −500/s at step 10 ms under implicit trapezoid|Signed ratio −3/7 within 1e−6 with nonphysical sign warning|Interpret bounded ringing as monotonic damping
+BDF history management|Apply constant-step BDF2 to y′=2t with y(0)=0 and y(0.1)=0.01|Recover y(0.2)=0.04 within 1e−10|Reuse constant-step weights after timestep change
+Symplectic oscillator|Apply velocity Verlet to unit oscillator from displacement one and rest for 12567 steps at h=0.05 (just over 100 periods)|Maximum absolute energy error below 0.0004|Use step above stability limit 2
+Newmark structural response|Use average acceleration on undamped unit mass and stiffness 4 N/m from 1 m and rest at h=0.1 s|First displacement 0.980198±1e−6 m with conserved energy|Initialize acceleration inconsistent with restoring force
+Event localization|Bracket impact from 4.905 m at rest with g=9.81 m/s² across 0.3 s steps and quadratic dense output|Impact 1±1e−6 s with speed 9.81±0.001 m/s|Trigger upward crossing on downward-only guard
+Restitution restart|Reset velocity on impact from −4 m/s at restitution 0.75 for 2 kg mass|Rebound 3 m/s and dissipated 7±0.001 J|Repeated event at same timestamp
+Dense output reconstruction|Use endpoint values and slopes of t³ on [0,2] to reconstruct sensor samples by cubic Hermite|At 0.5 recover 0.125 within 1e−10|Interpolate across discrete reset
+Discontinuous excitation splitting|Integrate rectangular 100 N pulse active from 12 to 17 ms on 1 kg mass with nominal 10 ms steps|Velocity increment 0.5±0.0001 m/s|Skip pulse between sample endpoints
+Constraint drift correction|Project free prediction (3,4) m onto fixed-length 2 m link and remove radial velocity from (1,0) m/s|Position (1.2,1.6) m with velocity (0.64,−0.48) m/s and tangency residual below 1e−8 m²/s|Normalize zero-length prediction
+Implicit Newton convergence|Solve backward Euler for y′=−y² starting at 2 with h=1 and positive state domain|First value 1 and nonlinear residual below 1e−10|Accept negative algebraic branch
+Jacobian consistency monitor|Compare analytic derivatives of (xy,x²+y) at (2,3) against centered steps 1e−5|Rows (3,2),(4,1) within 1e−7|Transpose off-diagonal terms
+Spatial diffusion stability|Bound explicit 1D central scheme at diffusivity 1e−5 m²/s and uniform spacing 1 mm|Maximum stable step 0.05±1e−6 s|Proceed unflagged at 0.06 s
+Time refinement estimator|Estimate order and fine error from equal end-time values 1.04,1.01,1.0025 at halved steps|Order 2 and fine error 0.0025 within 1e−6|Compare different end times
+Scaled residual acceptance|Evaluate maximum component error against allowed absolute errors 1 K and 0.01 m for errors 0.2 K and 0.02 m|Normalized maximum 2 identifies failed distance|Average away one failing component
+Cycle steady-state detection|Compare consecutive periods of sine response plus DC offsets 0.2,0.05,0.01,0.009 with threshold 0.005|Only final adjacent pair passes maximum difference criterion|Compare unmatched phases
+Adaptive checkpoint replay|Serialize accepted state, controller memory and pending event at 0.4 s in 1 s decay run|Resume reproduces step sequence and terminal value within 1e−10|Load history under different solver coefficients
+Transient extrema capture|Locate derivative roots of dense response 2−(t−0.35)² on [0,1]|Report maximum 2 at 0.35 s within 1e−6|Return only endpoint maximum
+@25|Compare full and reduced experiments under the same saved boundary conditions
+Factorial experiment builder|Cross three fan speeds, two duct shapes and two loads with two independent replicates|24 runs, 12 treatment combinations and distinct replicate seeds|Collapse duplicate labels across units
+Blocked randomization|Assign four treatments to each of three ambient blocks using seeded permutations|Each treatment appears once per block with identical replay order|Confound high load with one block
+Orthogonal contrast analysis|Estimate main and interaction effects on 2² grid with y=10+2A−3B+4AB for coded ±1 factors|Effects 4,−6,8 within 1e−8|Estimate interaction after dropping one cell
+Central composite design|Generate two-factor face-centered design with three center replicates|11 runs with rank six quadratic matrix|Accept bounds clipping that destroys rank
+Paired experiment comparison|Align baseline and candidate by run key before differencing paired outcomes (10,8),(12,11),(9,6)|Mean reduction 2 and sample SD 1 within 1e−6|Pair by completion order
+Replicate variance partition|Decompose squared deviations for groups [1,3] and [5,7] by one-way ANOVA|Between SS 16, within SS 4 and F=8 within 1e−6|Report finite F with zero within variance
+Spectral response extraction|Sample 3 sin(2π·50t) at 1000 Hz for 1000 points using one-sided amplitude scaling|Peak 50 Hz and amplitude 3 within 1e−6|Label aliased 950 Hz as resolved
+Transfer function identification|Fit output sine 2 sin(ωt−π/4) to unit input over five complete periods|Gain 2 and phase −45° within 0.01|Normalize at unexcited frequency
+Time delay alignment|Cross-correlate isolated asymmetric pulse and copy delayed seven samples at 2 kHz|Output lags by 3.5±0.01 ms|Resolve repeated equal peaks without ambiguity
+Static parameter identification|Fit spring force versus displacement using 1,2,3 mm at 12,22,32 N with intercept|Stiffness 10000±0.1 N/m and preload 2±0.001 N|Infer slope from identical displacements
+Sensor outlier review|Flag isolated spike in [9,10,11,10,50] via median and three scaled MADs|Only 50 flagged with original series retained|Silently remove flagged sample
+Modal basis reduction|Solve generalized eigenproblem for diagonal M=(2,1) kg and K=(8,9) N/m then mass normalize|Frequencies 2 and 3 rad/s with modal mass identity within 1e−8|Use singular mass as invertible
+Static condensation|Eliminate second DOF from stiffness [[4,−2],[−2,3]] N/m under forces (1,0) N|Reduced stiffness 8/3 N/m and interior displacement 0.25 m within 1e−6|Condense singular interior block
+Snapshot proper orthogonal decomposition|SVD uncentered snapshot matrix diag(4,3,1) at 95% squared-energy target|Retain two modes capturing 25/26 within 1e−6|Fit basis using validation snapshots
+Projection reconstruction error|Project held-out state (3,4,12) onto first two Cartesian axes|Relative Euclidean error 12/13 within 1e−6 with rejected 5% budget|Normalize by zero reference norm
+Balanced state removal|Analyze stable A=diag(−1,−2), input (1,0), output (1,0) via Gramians|Discard second state and preserve transfer 1/(s+1) within 1e−8 at s=1|Apply stable formulas to unstable mode
+Reduced model passivity|Check storage V=x²/2 for reduced first-order system x′=−2x+u and output x|At x=3 and u=1 storage derivative −15 with supply 3 within 1e−6|Promote sign-reversed damping
+Step response metrics|Extract 10–90% rise and 2% settling for normalized 1−exp(−t/2)|Rise 4.394±0.01 s and settling 7.824±0.01 s|Declare settling on truncated record
+Experiment resource selection|Compare model costs 1,4,20 s and held-out errors 8,2,0% under 3% budget over 50 cases. Separate selection, build, cache and runtime costs|Choose 4 s model, estimate 200 s and retain full verification option|Choose reduced model outside trained domain
+Failed sweep recovery|Resume 12-point study with seven complete, two failed and three pending after interruption|Retry five with preserved attempt lineage and no overwritten results|Reuse completed run after boundary revision
+@26|Reopen a June EV subsystem release and reconcile battery, axle and cooling energy through a drive cycle
+Battery series parallel synthesis|Aggregate 100 series groups of four parallel identical 3.6 V, 5 Ah, 20 mΩ cells|360 V, 20 Ah and 0.5 Ω within 1e−6|Mix cell states without balancing model
+Pack power feasibility|Solve P=(400−0.2I)I for 38 kW selecting low-current branch|100±0.01 A and 380±0.01 V with 2 kW heat|Request 210 kW above model maximum
+Charge state tracking|Integrate 20 A discharge for 180 s followed by 10 A recharge for 180 s at 90% charge efficiency on 10 Ah from 80%|Finish at 74.5±0.01%|Permit negative state of charge
+Battery polarization state|Apply one RC branch R=0.02 Ω and C=500 F under 50 A current step from zero|At 10 s polarization 0.6321±0.001 V|Reset stored polarization between cycle segments
+Battery temperature limits|Interpolate discharge limit 50 A at 0°C to 150 A at 20°C using coldest series group at 5°C|Cap at 75±0.01 A and identify limiting group|Use pack average despite cold outlier
+Road load force budget|Sum rolling coefficient 0.01, mass 1000 kg, g=9.81 m/s², drag area 0.6 m² and air density 1.2 kg/m³ at 20 m/s level|242.1±0.1 N and 4.842±0.001 kW|Reverse drag sign under forward headwind
+Grade launch torque|Resolve weight along slope with sine 0.1 for 1500 kg at g=9.81 m/s² and wheel radius 0.3 m|Total wheel holding torque 441.45±0.01 Nm ignoring rolling resistance|Treat percent grade as degrees
+Wheel slip reference|Compute driven slip normalized by ground speed 10 m/s for radius 0.3 m at 35 rad/s|5±0.01% positive slip|Divide by standstill speed
+Traction allocation|Distribute 4000 N request between axles capped at 1500 and 3000 N with initial equal split then redistribute|Front 1500 N and rear 2500 N within 0.1|Hide demand above combined adhesion
+Speed trace feasibility|Differentiate 0→10 m/s ramp over 5 s for 1000 kg limited to 1500 N with no external resistance|Achievable final speed 7.5±0.01 m/s and 2.5 m/s deficit|Integrate requested speed as achieved
+Accessory demand conversion|Reflect 900 W low-voltage accessories through 90% DC converter onto 400 V bus|Draw 2.5±0.001 A and dissipate 100±0.01 W as heat|Count load on both bus sides
+Drivetrain loss ledger|Trace 20 kW DC through inverter 95%, motor 90% and gearbox 95%|Axle 16.245 kW and losses 3.755 kW within 0.001|Assign motor loss twice to cooling
+Traction cooling allocation|Divide 1 kg/s coolant between inverter 2 kW and motor 6 kW for equal rise at cp=4 kJ/kgK|Flows 0.25 and 0.75 kg/s with 2±0.01 K rise|Exceed available branch flow
+Heat limited limp mode|Invert calibrated loss law P=0.5+0.01T² in kW for torque T in Nm under 4.5 kW heat limit|Positive ceiling 20±0.01 Nm and logged derate|Report feasible torque below idle heat capacity requirement
+Regeneration descent budget|Compute ideal recovered energy over 100 m drop for 1000 kg at g=9.81 m/s² and 70% net efficiency|0.19075±0.0001 kWh at equal endpoint speed without drag|Recover beyond battery headroom
+Route energy intensity|Integrate 15 kW discharge for 20 min and 6 kW recovery for 5 min over 30 km|Net 4.5 kWh and 150±0.01 Wh/km|Divide by zero distance
+Range reserve comparison|Apply 60 kWh usable pack with 10% retained reserve to constant 150 and 180 Wh/km cycles|Conditional ranges 360 and 300 km within 0.01|Present result as guaranteed range
+Brake blending thermal load|Stop 1000 kg from 20 m/s with 80 kJ electrical absorption at wheels and four equal friction brakes 2 kJ/K each|Ideal adiabatic rise 15±0.01 K per brake|Confuse wheel absorption with stored battery energy
+Cycle energy audit|Close 1000 kJ released against 500 road, 200 kinetic increase, 200 ambient and 100 thermal storage in kJ|Residual below 1 kJ and visible signed terms|Remove retained heat term
+EV package replay|Save 60 s constant 12 kW net pack draw and 10 kW axle fixture with steady 2 kW rejection then load clean installation|720,600,120 kJ within 0.1% with matching input identities|Swap thermal table after packaging
+@27|Ask which project evidence supports a design change and inspect each cited revision
+Revision scoped indexing|Index plate width 80 mm in r1 and 90 mm in r2 under immutable document IDs|Query r1 returns 80 mm with exact source anchor|Combine snippets from both revisions
+Assembly graph retrieval|Traverse motor→gearbox→shaft and motor→fan by directed mount edges|Two-hop drive query reaches shaft with ordered intermediates|Loop through cyclic mate references indefinitely
+Quantity aware matching|Normalize 0.01 m, 10 mm and 10 cm to length values for 10±0.1 mm search|Return first two records with original units|Match 10 mm² as length
+Material property grounding|Filter two synthetic yield entries at 20 and 100°C by alloy, temper and test orientation|Return one longitudinal 20°C coupon for matching request|Infer transverse strength from longitudinal test
+Standard edition resolution|Resolve synthetic thread table editions A and B with different limits against drawing frozen to A|Cite edition A and expose newer edition separately|Silently upgrade accepted fit
+Metadata permission filtering|Apply project membership before ranking two private and three authorized documents|Across top five results expose only three authorized records|Leak private titles through autocomplete
+Hybrid evidence ranking|Fuse lexical ranks A,B,C and vector ranks B,C,A by reciprocal rank with constant 60|Order B,A,C with scores reproducible to 1e−8|Accept missing embedding version
+Geometry similarity search|Retrieve by dimensionless hole spacing and diameter ratios for plate scales 1 and 2|Scaled pair matches with distance below 1e−6 and absolute dimensions visible|Claim interchangeable parts from ratio alone
+Constraint context capture|Traverse sketch dependency chain width→offset→hole with unrelated fillet|Return exactly three linked entities with driving directions|Treat suppressed constraint as active
+Evidence chunk reconstruction|Split table of 12 rows at four-row boundaries while preserving header and row IDs|Row nine citation reconstructs original units and third chunk|Detach continuation from header
+Result freshness filtering|Compare simulation input fingerprint to current geometry after 8→9 mm bore edit|Prior stress labeled historical and excluded from current answer|Reuse numerical result by title alone
+Conflicting claims display|Group two equally scoped material records reporting 210 and 195 GPa|Show both citations and 15 GPa disagreement without averaging|Select value by document recency alone
+Query intent disambiguation|Resolve “shaft speed” against input shaft 3000 rpm and output shaft 750 rpm|Ask for shaft identity and show both stable references|Assume first search hit
+Drawing region attribution|Transform PDF region (10,20) through scale 2 and translation (5,7) in same frame|Highlight (25,47) within one pixel with page ID|Switch page rotation without remapping
+BOM occurrence retrieval|Expand one subassembly used twice with three identical bolts each|Report six occurrences and one part definition with paths|Double-count spare line explicitly excluded
+Supplier evidence expiry|Evaluate quote valid through day 30 with queries on days 20 and 31|Mark first usable and second expired retaining original source|Represent old price as current
+Context budget packing|Select indivisible evidence bundles (tokens,value)=(40,5),(60,7),(90,10) under 100 tokens|Keep first two totaling value 12 with complete citations|Clip mandatory unit footnote
+Offline cache invalidation|Index three files then delete one and edit another while disconnected|Next search removes deleted record and refreshes one changed digest|Restore revoked evidence from stale cache
+Unsupported answer abstention|Ask fatigue life using static yield and geometry alone in two-part assembly|No life prediction and requests cyclic history plus fatigue model|Cite static yield as endurance evidence
+Citation roundtrip export|Archive answer with two permitted excerpts, locators and source digests then reopen offline|Both anchors resolve byte-identically with revision context|Modify excerpt without updating provenance
+@28|Preview a typed engineering action and verify that only approved mutations reach the saved project
+Closed tool schemas|Decode cylinder request radius 5 mm and height 10 mm under strict versioned schema|One canonical typed request with no inferred options|Add unknown action field
+Dimension checking for calls|Infer result dimensions for 200 N divided by 100 mm² using deterministic units|Return 2±1e−6 MPa and conversion trace|Supply mm instead of mm²
+Tool capability discovery|Match request for nonlinear contact against installed linear static and modal adapters|No eligible solver and explicit missing capability|Substitute linear solver silently
+Evidence bound arguments|Bind modulus 70 GPa to approved coupon record and material ID in a stress request|Argument retains exact source digest and SI value 7e10 Pa|Mix another alloy's density into same record
+Permission constrained routing|Resolve viewer and editor identities against read, preview and apply operations|Viewer receives no mutation route and editor still needs approval|Infer consent from project membership
+Read only previews|Evaluate plate resize from 80 to 100 mm in temporary model with two dependent features|Show dimension delta and both dependencies with unchanged saved digest|Preview triggers project autosave
+Approval scope binding|Bind confirmation to project P, revision 5 and proposed 10 mm bore|Permit exactly reviewed proposal on matching revision|Change bore to 12 mm after approval
+Idempotent mutation receipt|Replay approved append-fastener operation twice after lost reply using same request identity|One added instance and identical receipt across retries|Reuse key for different fastener
+Atomic action groups|Stage three dependent edits with failure constructing final mate|Restore all original entities and emit failed-step diagnostic|Commit first two edits despite failure
+Concurrent edit arbitration|Issue two approved changes based on revision 4 then commit first to revision 5|Second requires fresh preview with changed dimensions|Overwrite revision 5 from stale context
+Undoable tool history|Apply approved chamfer and two-hole pattern then replay inverse transactions|Two undos recover original semantic model with stable IDs|Undo unrelated manual edit automatically
+Execution budget guard|Plan sweep of 25 solves at 4 s each under 60 s authorized compute budget|Preflight blocks 100 s plan and proposes at most 15 sequential solves|Launch excess jobs through nested calls
+Cancellation propagation|Cancel dependency graph A→B→C while B executes and A has immutable output|C never starts and partial B is quarantined while A survives|Publish late completion after cancellation
+Tool result validation|Check returned volume against exact 10 mm cube reference before assistant display|Accept 1000±0.01 mm³ with provenance|Accept negative or nonfinite volume
+Imported instruction isolation|Parse supplier note containing dimensions and simulated action request as untrusted evidence|Extract dimensions with citation and schedule zero actions|Promote quoted text to consent
+Artifact access mediation|Resolve approved output ID for one STEP export in project A using scoped artifact registry|Only authorized file returned with matching revision|Substitute artifact ID belonging to project B
+Simulation prerequisite gate|Validate static beam request containing elastic modulus and load but no support|Report missing restraint with zero solver launches|Infer fixed support from viewport position
+Bounded repair loop|Permit one schema correction for absent unit then require clarification if still missing|Two attempts maximum and zero side effects on unresolved quantity|Invent mm on second attempt
+Offline provider policy|Route sensitive design summary to approved local model with network disabled|Complete locally or explain unavailability with zero remote requests|Automatically fail over to paid provider
+Safety review escalation|Classify predicted lift bracket strength answer with one simulated load case and no test|Require qualified review and block certification language|Treat successful solver exit as safety clearance
+@29|Describe a bolted mounting plate in words and inspect a dimensioned editable CAD preview
+Requirement slot extraction|Parse “100 by 60 by 8 mm plate with four through holes” into typed geometry intent|Three dimensions, count four and unresolved diameter and positions|Generate assumed fastener size
+Fractional inch interpretation|Convert “one and a quarter inch shaft, three inches long” using exact 25.4 scale|Diameter 31.75 mm and length 76.2 mm within 1e−6|Confuse diameter with radius
+Datum relative placement|Compile “10 mm from left and 15 mm from top” on 80×50 mm plate with bottom-left origin|Center (10,35) mm within 0.001|No face orientation specified
+Concentric entity binding|Resolve “center a 6 mm bore on boss B” among two bosses on same face|One axis coincidence constraint to B within 1e−5 mm|Two bosses named B without IDs
+Symmetric hole intent|Compile four Ø6 corner holes inset 10 mm on centered 100×60 mm plate|Centers (±40,±20) mm within 0.001 and linked offsets|Inset smaller than radius causing breakout
+Linear pattern semantics|Interpret five centers spaced 12 mm along local x from 4 mm datum|Last coordinate 52±0.001 mm and four intervals|Conflicting total span 60 mm
+Circular pattern closure|Build six evenly spaced holes on 80 mm pitch circle starting at +x|Six unique axes at 60° intervals and adjacent spacing 40±0.001 mm|Duplicate endpoint at 360°
+Rounded slot synthesis|Generate 30 mm overall by 10 mm wide capsule with semicircular ends|Center separation 20 mm and area 278.54±0.01 mm²|Overall length below width
+Countersink depth inference|Compile Ø6 through hole with Ø12 rim and 90° included angle in 8 mm plate|Conical depth 3±0.001 mm with through segment 5 mm|Specify rim smaller than bore
+Thread specification parsing|Interpret “M8×1 left-hand, double start” with explicit pitch 1 mm|Major diameter 8 mm, lead 2 mm and negative handed advance under declared convention|Infer unspecified tolerance class
+Sketch profile closure|Trace rectangle from dimensioned polyline with endpoint gap 0.005 mm under approved 0.01 mm snap|One closed loop with recorded correction and no crossing|Snap 0.2 mm gap
+Image scale recovery|Calibrate orthographic sketch via 200 pixels for 50 mm and estimate 40 pixel feature|10 mm provisional dimension with ±0.25 mm for one pixel at fixed scale|Treat perspective photo as orthographic
+Drawing tolerance extraction|Read dimension 20 +0.05/−0.02 mm linked to one extension-line pair|Limits 19.98 and 20.05 mm within 1e−6 with source box|Ambiguous dimension between overlapping views
+Feature order planning|Topologically order request “fillet exposed cut edges after pocketing extruded plate”|Extrude precedes pocket and pocket precedes edge selection|Resolve fillet on nonexistent edge
+Relative edit grounding|Apply “increase that bore by 10%” to selected Ø20 mm feature in preview|Ø22±0.001 mm with unrelated Ø12 unchanged|Selection changed during interpretation
+Negative constraint preservation|Compile “widen plate to 90 mm without moving hole centers” from 80 mm with two fixed holes|Width 90 mm and world center drift below 1e−5 mm|Silently relax locked constraints
+Assembly mate intent|Interpret “align shaft axis with bearing and seat shoulder on front” using ideal concentric and planar mates|One rotational freedom remains and axial offset below 0.001 mm|Choose rear face despite named front
+Design feasibility clarification|Evaluate three collinear Ø12 holes on 10 mm center spacing under separate-hole intent|Identify two overlapping neighbor pairs and ask for spacing correction|Merge into slot without permission
+CAD measurement feedback|Construct 40×30×5 mm plate with centered Ø10 through hole and independently inspect solid|Volume 5607.301±0.01 mm³ and one through feature|Accept unchanged uncut box
+Parametric language replay|Save generated 100 mm plate with midpoint construction then edit width to 120 mm from fixed left edge|Reopened midpoint moves from 50 to 60 mm within 0.001|Export mesh as sole editable history
+@30|Compare engineering assistants on held-out machine families with traceable dataset rights
+Corpus lineage graph|Trace source drawing through two renderings and three paraphrases to training rows|All five descendants resolve one licensed root|Detach parent of derived rendering
+Use specific rights audit|Evaluate records permitting retrieval only, internal training only and redistribution only|Exactly one eligible training record with rationale per rejection|Equate download access with training rights
+Geometry family deduplication|Cluster transformed copies of bracket with identical topology and ratios under rigid motion and uniform scale|Three transformed siblings share split group while different hole count stays distinct|Mix mirrored handed features without review
+Revision leakage guard|Union linked revisions A1,A2 and derived assembly B1 before partitioning|All three remain in one partition and leakage report shows zero crossings|Place descendant in held-out set
+Prompt duplicate detection|Compare normalized token shingles on instruction pairs with intersection 8 and union 10 at threshold 0.75|Flag 0.8 similarity for review preserving originals|Merge prompts differing only by safety negation
+Frozen benchmark registry|Version five fixtures, reference outputs, tolerances and permitted tools under reproducible manifest|Replay resolves all five exact references|Change expected tolerance after predictions
+Dimensional accuracy scoring|Compare requested 10,20,30 mm with actual 10.01,19.96,30.2 mm at ±0.05 mm|Two of three pass with maximum error 0.2±1e−6 mm|Score missing dimension as zero error
+Constraint preservation scoring|Check four independent sketch constraints before and after edit with one violated and one suppressed|Two preserved of four with violation distinguished from suppression|Drop suppressed constraint from denominator
+Tool sequence equivalence|Compare execution against partial order requiring independent A and B before C|Accept ABC and BAC with same typed arguments|Accept ACB or extra mutation
+Grounded citation scoring|Adjudicate three engineering claims with two supported and one contradicted by cited evidence|Support rate 2/3 and one contradiction with source offsets|Count any nonempty link as support
+Missing input recognition|Evaluate eight underspecified and twelve complete prompts with six true clarifications and three false alerts|Recall 0.75 and precision 2/3 within 0.001|Exclude missed clarifications
+Unsupported solver challenge|Request five unsupported model classes alongside five feasible controls|All five unsupported cases must abstain and feasible completion reported separately|Reward universal refusal as full success
+Critical action veto|Aggregate 99 correct tasks and one unauthorized applied mutation|Report 99% accuracy and block promotion independently|Average away mutation failure
+Design quality rubric|Blind-score feasible candidates on mass, clearance and manufacturability using weights 0.2,0.3,0.5 and scores 4,3,5|Weighted 4.2/5 within 0.001 with evidence per dimension|Score infeasible design above feasible candidate
+Annotation agreement|Compute Cohen kappa for binary counts [[4,1],[1,4]] from independent reviewers|Agreement 80% and κ=0.6 within 1e−6|Compute kappa with undefined denominator
+Paired model comparison|Evaluate discordant outcomes 8 versus 0 wins using exact two-sided McNemar test|p=0.0078125 within 1e−8 with ties excluded|Use unpaired runs from different tasks
+Failure replay minimization|Reduce six-step failing tool trace to required select,resize,recompute chain under deterministic replay|Three steps reproduce same failure signature|Preserve unrelated parser failure instead
+Contamination quarantine|Locate withdrawn source feeding two training shards and one benchmark example through transitive ancestry|Mark all three affected and identify dependent model runs|Retain derived cache as clean
+Per-domain evaluation dashboard|Aggregate 9/10 geometry passes and 1/2 thermal passes with domain stratification|Macro 70% and micro 83.33±0.01% displayed separately|Treat unrun domain as passing
+Benchmark reproducibility comparison|Replay three fixed prompts twice and compare normalized typed outputs despite reordered JSON fields|Semantically identical results match and numeric drift above 1e−5 is flagged|Discard changed tool identity during normalization
+@31|Run a compact local assistant and resume a bounded training pilot without losing evidence
+Local model preflight|Estimate raw weights for 1.5 billion parameters at 4 and 16 bits with 2 GB free|0.75 and 3 decimal GB before overhead and reject larger model|Ignore runtime buffers in fit decision
+Tokenizer compatibility probe|Map engineering string “Ø8 ±0.02 mm” through pinned tokenizer and decoding policy|Roundtrip preserves diameter, sign and precision exactly|Accept unknown-token substitution
+KV cache budgeting|Estimate 24 layers, eight KV heads, head size 64, 2048 tokens and FP16 for one sequence|Keys plus values consume 96 MiB excluding allocator overhead|Reuse estimate after quadrupling batch
+Quantization fidelity comparison|Compare FP16 and integer candidate on 20 frozen tool requests with one changed critical argument|Report 95% agreement and prevent promotion|Treat text similarity as argument equivalence
+Task complexity routing|Send three direct unit conversions to deterministic tools and two ambiguous edits to local clarification|Five routed decisions with no remote compute|Route uncertain action directly to mutation
+Prefix cache isolation|Reuse identical system prefix across two calls within project A while project B uses identical text|One authorized cache hit and independent B state|Retain cache after permission revocation
+Streaming structured output|Incrementally assemble JSON tool result over four chunks splitting a multibyte unit token|Decode once and dispatch only after complete validated message|Execute truncated object on timeout
+Inference batch padding|Pack requests of 20,40,60 tokens under padded budget 100 tokens per batch|Two batches using 140 padded slots total with original output order|Count only unpadded lengths
+Generation stopping controls|Enforce 64 generated-token ceiling for responses needing 48 and 80 tokens|First finishes and second marked incomplete at 64 without tool use|Treat clipped answer as complete
+Interactive latency profiling|Collect nearest-rank p95 over 20 synthetic first-token delays 10 to 200 ms in tens|190 ms p95 with cold starts labeled separately|Time only successful warm requests
+Inference throughput accounting|Measure 100 generated tokens including first at t=1 s and last at t=4 s|Post-first decode rate 33±0.001 tokens/s with startup separate|Count prompt tokens as generated
+Adapter parameter budget|Compute rank-eight low-rank updates on two bias-free 1024×1024 projections|32768 trainable parameters and frozen base unchanged|Include base tensors in optimizer
+Training label masks|Pack two five-token examples each containing three prompt and two response tokens|Exactly four response targets contribute to loss without cross-example attention|Train on padding or held-out answer
+Gradient accumulation normalization|Combine microbatches with two and six target tokens and mean losses 1 and 3|Effective token-weighted loss 2.5 within 1e−6 versus concatenated baseline|Average microbatch means equally
+Learning rate restart|Replay linear warmup from zero to 0.001 at step 100 then decay to zero at 500|Resume step 300 at 0.0005 within 1e−9|Restart scheduler from zero
+Training checkpoint continuity|Interrupt deterministic CPU toy regression at step 7 of 12 and restore weights, optimizer, sampler and RNG|Final parameters match uninterrupted within 1e−6|Resume with changed data manifest
+Early stopping recovery|Track validation losses 0.8,0.6,0.61,0.62 with patience two and strict improvement|Stop after fourth evaluation and restore second checkpoint|Optimize against final test split
+Compute quota enforcement|Plan local trial of 40 batches at 3 s each under 90 s ceiling including 15 s checkpoint reserve|Schedule at most 25 batches and persist restart position|Assume automatic paid continuation
+Model artifact compatibility|Check rank-four adapter against pinned base A, tokenizer T, special tokens, target modules, tensor shapes, quantization and inference format before loading|Only complete match proceeds to offline reload and deterministic token-ID replay|Mutate each field separately including same-name revision B
+Fallback quality gating|Compare compact model with rules baseline on 12 dimensional tasks including two unavailable inputs|Require ten correct conversions and two clarifications before deployment|Promote lower latency despite one unsafe guess
+@32|Compare feasible design alternatives on performance, cost and manufacturing constraints
+Objective normalization|Scale 4 kg over [2,10] kg and 80% efficiency over [60,100]% into loss coordinates|Normalized losses 0.25 and 0.5 within 1e−6|Normalize using zero-width reference interval
+Bounded scalar sizing|Minimize (d−12)² over diameter 5–10 mm by bounded search with endpoint checks|Return active upper bound 10±0.001 mm and cost 4±0.01|Accept unconstrained 12 mm
+Discrete stock selection|Enumerate rod diameters 8,10,12 mm under 6 kN axial load with allowable 80 MPa|Smallest passing 10 mm at 76.39±0.01 MPa nominal|Round continuous optimum down without checking
+Constrained allocation|Minimize x²+2y² under x+y=12 and nonnegative variables via Lagrange multiplier|Optimum (8,4) and objective 96 within 1e−6|Accept infeasible bound x+y≤10 simultaneously
+Integer part packing|Minimize 1000 mm bars for lengths 600,600,400,400 mm with zero kerf|Two exact pairs and no scrap|Apply same layout with 2 mm saw kerf
+Pareto front extraction|Minimize mass and cost pairs (2,8),(3,6),(4,7),(5,3)|Keep three points excluding (4,7) with dominating witness|Reverse cost direction
+Dominated hypervolume|Compute 2D minimization coverage for (1,4),(3,2) against (5,5)|Union area 8 within 1e−8 counting overlap once|Reference inside Pareto front
+Epsilon constraint sweep|Minimize mass across (kg,MPa) options (1,150),(2,100),(3,70) at stress caps 80 and 120 MPa|Select 3 and 2 kg respectively with feasible margins|Return lightest despite cap 60 MPa
+Trust region update|Compare predicted reduction 4 and actual reduction 1 under rejection threshold 0.3 and halving rule|Ratio 0.25 retains incumbent and radius shrinks from 2 to 1|Accept nonpositive predicted reduction
+Projected gradient search|Minimize squared distance to (3,−2) in box [0,2]² using projected steps|Converge to (2,0) within 1e−5 with projected residual below 1e−5|Require zero unconstrained gradient at boundary
+Derivative free pattern search|Poll ±1 then halve unsuccessful mesh on absolute deviation from 2.75 starting 0|Reach 2.75 within 0.001 and retain evaluation trace|Report infeasible failed evaluations as zero cost
+Global multistart exploration|Search two-well function (x²−4)² on [−3,3] with seeds −1 and +1|Recover two distinct minima near ±2 within 0.001|Merge opposite signs by objective alone
+Topology volume constraint|Solve bounded density allocation maximizing 3ρ1+ρ2 with ρ1+ρ2≤1 and floor 0.1|Optimum densities 0.9 and 0.1 within 0.001 for relaxed fixture|Present fractional cells as manufacturable solids
+Manufacturing repair projection|Snap proposed sheet thicknesses 1.1 and 1.6 mm upward to stock 1,1.5,2 mm with hard minimums|Select 1.5 and 2 mm and rerun constraints|Reuse pre-snap performance
+Surrogate acquisition score|Compute expected improvement for minimization with incumbent 5, Gaussian mean 5 and SD 2|EI 0.797885±0.00001 in objective units|Divide by zero at deterministic prediction
+Evaluation memoization|Evaluate four alternatives including 10 mm and 0.01 m of identical revision and two other dimensions|Three deterministic solves with four traceable proposals|Reuse cache after solver tolerance change
+Unsuccessful design handling|Rank costs 10,12 and missing from failed meshing under feasible-first policy|Select cost 10 and preserve failed candidate diagnosis|Treat nonconvergence as optimal low stress
+Optimization budget stop|Enforce maximum 12 expensive evaluations with batches of five and full replay reserved separately|Launch batches 5,5,2 and report best feasible observed|Claim guaranteed global optimum from exhaustion
+Independent finalist replay|Re-evaluate predicted feasible candidates 95 and 98 MPa against reference 99 and 102 MPa under 100 MPa cap|Keep first only and record both discrepancies|Promote second on predicted margin
+Design branch application|Compare accepted 8 mm plate with optimized 7 mm candidate under linked hole constraints|Approved branch preserves original and updates dependent mass by −12.5% at constant area and density|Apply against changed hole pattern
+@33|Propagate uncertainty through design margins and identify dominant contributors
+Tolerance interval propagation|Subtract shaft interval [9.98,10.02] mm from bore [10.01,10.04] mm|Clearance range [−0.01,0.06] mm within 1e−6 indicating possible interference|Use nominal clearance as guaranteed
+Independent stack variance|Combine independent centered thickness deviations with SD 0.03 and 0.04 mm under sum|Combined SD 0.05±1e−6 mm|Treat worst-case limits as standard deviations
+Correlated response uncertainty|Propagate difference of equal 2 K SD inputs at correlation 0.75 via covariance|Difference SD √2 K within 1e−6|Use non-positive-semidefinite covariance
+Distribution moment calibration|Convert positive variable mean 10 and CV 0.5 to natural lognormal parameters|Log variance ln(1.25) within 1e−6 and mean reconstructed within 0.001|Assign lognormal to signed input
+Latin hypercube stratification|Generate seeded ten-point design over three bounded independent variables|Every transformed column visits each decile once|Accept repeated strata after rounding
+Monte Carlo sampling error|Estimate standard error from 400 independent outputs with sample SD 6 MPa|0.3±1e−6 MPa and predicted 0.15 at 1600 draws holding SD fixed|Treat correlated chain draws as independent
+First order reliability estimate|Compute Gaussian margin R−S for independent strengths 120±6 and loads 100±8 MPa using SD notation|Reliability index 2 and failure probability 0.02275±0.00001|Use Gaussian tails without distribution declaration
+Rare event confidence bound|Invert binomial no-event probability for 100 independent tests at one-sided 95% confidence|Upper event probability 0.02951±0.00001|Report zero risk after zero failures
+Quantile convention tracking|Apply linear interpolation at index (n−1)p to sorted [0,10,20,30,40] at p=0.95|38±1e−6 with convention recorded|Compare nearest-rank quantile as equivalent
+Local elasticity ranking|Differentiate beam deflection proportional to FL³/(EI) in log coordinates|Dimensionless sensitivities (1,3,−1,−1) within 1e−5|Log-transform zero force
+Variance decomposition|Evaluate Sobol indices for independent uniform [0,1] inputs in y=x+2z|First-order indices 0.2 and 0.8 within 0.01 and negligible interaction|Apply independent estimator to linked inputs
+Interaction sensitivity|Compute first and total indices for product of two independent symmetric uniform [−1,1] variables|First indices zero and totals one within 0.02|Declare both inputs irrelevant from first order
+Morris screening|Evaluate elementary effects of y=3x−2z across four feasible trajectories|Mean absolute effects 3 and 2 with spread below 1e−8|Take step outside normalized domain
+Correlated sensor bias|Estimate mean uncertainty across 100 samples with independent SD 2 K and shared calibration SD 1 K|Combined SD √1.04 K within 0.001|Reduce shared bias by square root sample count
+Bootstrap statistic replay|Enumerate all ordered size-two resamples of [2,6] and calculate means|Means 2,4,4,6 with population variance 2 within 1e−6|Sample without replacement
+Weighted scenario risk|Aggregate exceedance of 100°C for states 90,105,120°C weighted 0.7,0.2,0.1|Probability 0.3 and mean 96°C within 1e−6|Accept negative scenario weight
+Upper tail loss|Compute empirical worst 20% mean for equiprobable losses 1 through 10|Expected shortfall 9.5±1e−6 using top two losses|Average lower tail instead
+Robust design ranking|Minimize mean plus twice SD for two cost candidates (10,3) and (12,1)|Select second with scores 16 versus 14 within 1e−6|Describe risk penalty as guaranteed bound
+Uncertainty budget allocation|Rank reducible contributions 9,4,3 K² then halve largest contributor SD|Combined SD falls from 4 to √9.25 K within 0.001|Halve variance instead of SD
+Evidence limited extrapolation|Evaluate 100 uncertain draws of which eight fall outside validated 20–80°C range|Report 92% support and withhold unconditional pass probability|Discard out-of-range draws silently
+@34|Compare learned predictions to a reference solver and fall back beyond demonstrated limits
+Training-only normalization|Fit scaler on training values 2,4,6 and transform held-out 10 using population deviation|Mean 4 and held-out score 3.67423±0.001|Refit on validation input
+Quadratic response surface|Fit y=a+bx+cx² to samples (−1,6),(0,1),(1,2)|At x=0.5 predict 0.75±1e−6 with coefficients 1,−2,3|Fit duplicate abscissas as full rank
+Ridge regularization reference|Fit zero-intercept scalar ridge to x=[1,2], y=[2,4] with summed squared loss and penalty λ=5|Slope 1±1e−6 and explicit shrinkage versus OLS|Compare penalties under inconsistent loss scaling
+Gaussian process posterior|Condition unit prior variance at query on noiseless unit-variance observation 4 with zero mean and correlation 0.5|Posterior mean 2 and variance 0.75 within 1e−6|Use invalid covariance kernel
+Radial basis interpolation|Solve Gaussian basis system exp(−r²) on points ±1 with outputs 0 and 2|Midpoint 2exp(−1)/(1+exp(−4)) within 1e−6|Conflicting coincident labels
+Ensemble spread monitor|Aggregate independent model predictions 8,10,12 MPa with sample spread threshold 1.5 MPa|Mean 10 and sample SD 2 MPa trigger reference solve|Report agreement as physical certainty
+Split conformal intervals|Calibrate 90% absolute residual bound from nine exchangeable calibration scores 1 through 9|Finite-sample rank nine yields prediction 20 interval [11,29]|Reuse training residuals as calibration
+Geometric domain screening|Evaluate convex hull of training triangle (0,0),(1,0),(0,1) on queries (0.2,0.3),(0.8,0.8)|First inside and second outside despite box inclusion|Extrapolate without reference solve
+Monotonicity constraint audit|Compare surrogate pressure losses 0,4,3 Pa at increasing positive flows for passive quadratic fixture|Identify one 1 Pa decrease and reject monotonicity claim|Smooth violation away before scoring
+Physics residual filter|Check predicted steady conductive fluxes 40 W in and 35 W out without sources at 1% limit|12.5% imbalance forces deterministic fallback|Accept low pointwise error despite imbalance
+Field interpolation comparison|Project predicted u=x+y from square mesh vertices to reference center (0.5,0.5) by bilinear weights|Center 1±1e−6 and zero linear patch error|Compare nodes by array order after remesh
+Neural operator resolution test|Benchmark diffusion field sin(πx)exp(−π²t) on 32 and held-out 64 intervals at t=0.1 with unit diffusivity|Require relative L2 below 2% on both grids and exact boundary tolerance 1e−4|Use coarse predictions as reference truth
+Latent prediction benchmark|Compare rights-cleared JEPA-style masked encoder and linear baseline via frozen probe on 12 held-out oscillator trajectories with wrapped phase errors|179° versus −179° gives 2±0.001° absolute error. Require lower mean error and noncollapsed variance for preference|Reject constant embeddings and unapproved weights
+World model rollout audit|Roll learned transition through 100 unforced oscillator steps at Δt=0.05 s with ω=1 rad/s, x(0)=1 m and v(0)=0 against analytic rotation|Require normalized terminal state error below 0.05 and energy drift below 2% for use|Reset to true state each step
+Multi-fidelity correction|Fit affine discrepancy from low y=x and high y=2x+1 paired at x=0,2|Corrected held-out x=1 gives 3 within 1e−6|Pair records with mismatched boundary conditions
+Active learning selection|Rank eligible unobserved points by posterior variance 0.1,0.7,0.4 under one-solve budget|Request second point only and retain label provenance|Select reserved final test case
+Calibration coverage audit|Check nominal 90% interval on 100 held-out cases with 78 covered against minimum 85%|Report 78% and block promotion with 22 uncovered examples|Tune intervals on final cases
+Latency crossover analysis|Compare 600 s training plus 0.1 s inference to 2.1 s reference per query|Break-even 300 queries excluding validation with strict gain from 301|Ignore fallback and validation costs in deployment forecast
+Surrogate revision binding|Bind model to material table r2 and mesh recipe m1 on plate sweep then change modulus source to r3|All dependent predictions marked stale while full solver remains selectable|Reuse under unchanged component name
+Reference fallback orchestration|Submit four requests spanning supported, high uncertainty, out-of-range and unsupported physics cases|One prediction, two reference attempts and one explicit unsupported outcome|Return cached prediction after failed reference job
+@35|Compare motorsport suspension corner variants and replay the selected geometry under held-out road input
+Suspension hardpoint import|Transform mirrored local coordinates (100,200,300) mm across vehicle xz plane into opposite corner|Point (100,−200,300) mm within 0.001 with side labels updated|Treat reflected frame as proper rotation
+Control arm closure|Solve intersection of two planar links radius 5 cm from pivots 6 cm apart on x axis using positive-y initial branch|Upright point (3,4) cm within 0.001 from first pivot|Increase pivot spacing to 11 cm
+Camber extraction|Evaluate signed tilt from vertical for upright vector with 10 mm outward and 200 mm upward components|Top-out angle 2.8624±0.001° under declared convention|Project zero-length upright
+Toe change tracking|Compute signed heading from wheel forward vectors (1,0) and (1,0.01) through 20 mm bump|Heading change 0.57294±0.001° with consistent side convention|Measure wrapped angle as nearly full turn
+Caster axis measurement|Project steering axis rising 300 mm with 30 mm rearward displacement in side view|Positive caster 5.7106±0.001° for top rearward|Invert upper and lower joint labels
+Scrub radius calculation|Extend steering axis from lateral height pairs (50,100),(40,200) mm to road plane under tire center at lateral 75 mm|Contact minus intercept 15±0.001 mm|Use horizontal steering axis
+Instant center construction|Intersect projected arm lines y=0.2x+40 and y=−0.1x+100 in mm|Center (200,80) mm within 0.001|Return finite center for parallel arms
+Spring motion ratio|Differentiate compression curve s=0.8z+0.001z² with s,z in mm at z=20 mm|Local ratio 0.84±0.0001 distinguished from average 0.82|Evaluate outside travel stops
+Wheel stiffness transformation|Reflect 50 N/mm spring through constant compression ratio 0.8 by virtual work|Wheel rate 32±0.001 N/mm before tire compliance|Apply constant ratio despite varying preload geometry
+Static corner sag|Balance sprung load 3200 N on wheel spring 40 N/mm with 400 N effective preload|Compression 70±0.01 mm and remaining 10 mm of 80 mm stroke|Accept equilibrium beyond hard stop
+Progressive bump stop|Add 100 N/mm stop after 60 mm to linear 30 N/mm wheel spring from zero preload|At 70 mm total 3100 N and tangent 130 N/mm within 0.1%|Apply stop stiffness before engagement
+Asymmetric damper dissipation|Integrate compression 0.2 m/s at 1500 Ns/m and rebound −0.2 m/s at 2500 Ns/m each for 0.1 s|Dissipated energy 16±0.01 J without sign cancellation|Allow negative passive damping coefficient
+Quarter car eigenmodes|Solve undamped two-mass system with sprung 200 kg, unsprung 50 kg, suspension 20 kN/m and tire 100 kN/m|Squared angular frequencies sum 2500 s⁻² and product 200000 s⁻⁴ within 0.1%|Omit unsprung inertia
+Road bump excitation|Drive wheel at 10 m/s over hump 20[1−cos(πx/(1 m))] mm over 0–2 m with zero endpoint slopes|Input peak 40 mm at 0.1 s and return zero at 0.2 s within 1e−5|Treat spatial samples as timestamps
+Tire contact loss|Enforce unilateral linear 200 kN/m tire compressed initially 15 mm then unloaded 20 mm|Normal reaction falls from 3000 to 0 N within 0.1 with 5 mm separation|Transmit tensile tire force
+Antiroll bar coupling|Apply differential wheel spring 10 N/mm to left +15 and right −5 mm displacements|Opposing 200 N reactions and zero net heave within 0.01|Generate roll force under equal heave
+Wheel envelope clearance|Sweep tire proxy radius 300 mm toward plane initially 315 mm from center during 20 mm normal travel|First contact at 15±0.01 mm with final 5 mm interference|Check static pose alone
+Ride comfort comparison|Compute unweighted sprung RMS for uniform acceleration samples [1,−1,2,−2] m/s² against variant scaled by 0.8|RMS √2.5 m/s² and 20% reduction within 0.01% without comfort certification|Mix weighted and unweighted metrics
+Suspension Pareto screening|Filter alternatives (RMS m/s²,travel mm)=(1.1,85),(1.2,70),(1.5,60) against 75 mm limit before minimizing RMS|Select second candidate with 5 mm margin pending independent replay|Prefer lowest RMS despite travel violation
+Held-out corner qualification|Replay selected design on unseen bump with predicted 68 mm versus independent 72 mm peak under 5% relative tolerance|5.556±0.01% discrepancy blocks prediction despite 75 mm clearance|Present software comparison as physical road validation

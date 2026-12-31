@@ -1,0 +1,574 @@
+{
+  "boundaries": {
+    "ARC-PROJECT-001": {
+      "boundary": "new ui/src/store/ProjectContext.tsx",
+      "api": "Project.preview, commit, snapshot, read",
+      "next": "Shadow commands behind the current provider. Reject torn updates and never expose two writers."
+    },
+    "ARC-COMPONENT-001": {
+      "boundary": "cad_service/part_contract.py",
+      "api": "definition_from_document, refresh, codec_roundtrip",
+      "next": "For a standard component extend cad_service/standard_parts.py and project one definition per authored variant. Reuse occurrence IDs across placements."
+    },
+    "ARC-UNITS-001": {
+      "boundary": "ai_service/solvers/units.py",
+      "api": "convert, validate_property, property_si",
+      "next": "Gate import on explicit source unit and quantity kind. Preserve display units."
+    },
+    "ARC-GEOMETRY-001": {
+      "boundary": "cad_service/main.py",
+      "api": "dimensions_mm, step_exchange, verify_step",
+      "next": "Update parameters by expected document revision. Bind exported assets to source and digest. Refresh scene buffers on mesh edits."
+    },
+    "ARC-ASSEMBLY-001": {
+      "boundary": "src/Assembly/AssemblyGraph.cpp",
+      "api": "compose, transform, calculations, inspectPair",
+      "next": "Validate both endpoints before swap. Compare matrix composition and residuals before marking a configuration solved."
+    },
+    "ARC-MATERIAL-001": {
+      "boundary": "cad_service/material_trace.py",
+      "api": "material_snapshot, property_si",
+      "next": "Add quantity kind and unit constraints before a material property. Carry unknowns through native and UI projections."
+    },
+    "ARC-RESULTS-001": {
+      "boundary": "cad_service/result_validity.py",
+      "api": "Graph.refresh, Graph.read, Jobs.current",
+      "next": "Add value checks at read and publish. Compare local and world quantities separately."
+    },
+    "ARC-SOLVER-001": {
+      "boundary": "ai_service/solvers/jobs.py",
+      "api": "Jobs.capabilities, start, complete, current, cancel, archive",
+      "next": "Register a reviewed descriptor with typed units, resources and quality gates. Test cancellation, restart and remesh."
+    },
+    "ARC-PERSISTENCE-001": {
+      "boundary": "new ui/src/offline/projectPersistence.ts",
+      "api": "encodeProjectFile, decodeProjectFile, open_copy, import_fixture, save",
+      "next": "Ship a copy-only importer first. Require verified reopen before choosing a replacement."
+    },
+    "ARC-AI-001": {
+      "boundary": "ai_service/design_workflow.py",
+      "api": "from_design, Proposal.preview, approve",
+      "next": "Register only the preview tool for a reviewed operation. Keep approval in trusted host code."
+    },
+    "ARC-TWIN-001": {
+      "boundary": "src/DigitalTwin/SensorTelemetry.cpp",
+      "api": "Sensor, Stream.append, replay, current",
+      "next": "Partition new sensors by installation and calibration revision. Keep measured and predicted channels separate."
+    },
+    "ARC-MANUFACTURING-001": {
+      "boundary": "ai_service/manufacturing_pipeline.py",
+      "api": "BuildSpec, Installation, ServiceEvent",
+      "next": "Require immutable drawing and inspection references. A preview cannot authorize manufacture."
+    },
+    "ARC-ASSET-001": {
+      "boundary": "ai_service/assets/permissions.py",
+      "api": "compute_effective_permissions, verify_step",
+      "next": "Resolve rights before import. Refuse changed bytes and preserve original assets during recovery."
+    },
+    "ARC-EXTENSION-001": {
+      "boundary": "src/Core/ExternalEngineManager.hpp",
+      "api": "Extensions.register, capabilities, run, disable",
+      "next": "Enable reviewed built-ins only. External loading awaits isolation and license approval."
+    }
+  },
+  "sources": {
+    "SRC-0001": {
+      "commercial": "review",
+      "hardware": "CPU, Python 3.12 on Linux x86-64",
+      "license": "BSD-3-Clause",
+      "maturity": "R3",
+      "name": "Cantera graphite C(gr) NASA7 reference",
+      "source": "https://github.com/Cantera/cantera/blob/4a8358eb80cfeb50474386b5f9ec0b3a83519889/data/graphite.yaml#L29",
+      "symbol": "C(gr)"
+    },
+    "SRC-0002": {
+      "commercial": "conditional",
+      "hardware": "CPU, Python 3.12 on Linux x86-64",
+      "license": "MIT",
+      "maturity": "R3",
+      "name": "steputils ISO 10303-21 entity reader",
+      "source": "https://github.com/mozman/steputils/blob/d1e158121b0f75b6bd5023481f420c696ea3abd7/src/steputils/p21.py#L1013",
+      "symbol": "loads"
+    },
+    "SRC-0003": {
+      "commercial": "review",
+      "hardware": "CPU, Python 3.12 on Linux x86-64",
+      "license": "Apache-2.0",
+      "maturity": "R2",
+      "name": "NVIDIA SimReady index and Forge package replay",
+      "source": "https://github.com/NVIDIA-Omniverse/simready-central/blob/51f2dcfe905d62aa8a0e33fc4570df139e2e9de4/submissions/nvidia/simready-assets#L373",
+      "symbol": "consumable_bearing_ball_a01"
+    },
+    "SRC-0004": {
+      "commercial": "review",
+      "hardware": "CPU, Python 3.12 on Linux x86-64",
+      "license": "LGPL-2.1-only WITH OCCT-exception-1.0",
+      "maturity": "R3",
+      "name": "Open CASCADE closed-solid volume integration",
+      "source": "https://github.com/Open-Cascade-SAS/OCCT/blob/bd2a789f15235755ce4d1a3b07379a2e062fdc2e/src/BRepGProp/BRepGProp.cxx#L309",
+      "symbol": "BRepGProp::VolumeProperties"
+    },
+    "SRC-0005": {
+      "commercial": "conditional",
+      "hardware": "CPU, Python 3.12 on Linux x86-64",
+      "license": "MIT",
+      "maturity": "R3",
+      "name": "trimesh inertia tensor transformation",
+      "source": "https://github.com/mikedh/trimesh/blob/b185452cfbb1059bb17349df0f5f41c30d44d582/trimesh/inertia.py#L179",
+      "symbol": "transform_inertia"
+    },
+    "SRC-0006": {
+      "commercial": "conditional",
+      "hardware": "CPU, Python 3.12 on Linux x86-64",
+      "license": "MIT",
+      "maturity": "R3",
+      "name": "rainflow finite-record cycle extraction",
+      "source": "https://github.com/iamlikeme/rainflow/blob/b6a71a798bba766fd0a36de8978630551edb722c/src/rainflow.py#L64",
+      "symbol": "extract_cycles"
+    },
+    "SRC-0007": {
+      "commercial": "conditional",
+      "hardware": "CPU, Python 3.12 on Linux x86-64",
+      "license": "ISC",
+      "maturity": "R3",
+      "name": "fatpack repeating-block rainflow ranges",
+      "source": "https://github.com/Gunnstein/fatpack/blob/9acb351e4ee53c80e0299fbdc4d99e48eaba35af/fatpack/rainflow.py#L465",
+      "symbol": "find_rainflow_ranges"
+    },
+    "SRC-0008": {
+      "commercial": "conditional",
+      "hardware": "CPU, Python 3.12 on Linux x86-64",
+      "license": "BSD-3-Clause",
+      "maturity": "R3",
+      "name": "scikit-learn Ridge with training-only standardization",
+      "source": "https://github.com/scikit-learn/scikit-learn/blob/646da0f072a8afef6a980aa427a710311e67eb9d/sklearn/linear_model/_ridge.py#L1028",
+      "symbol": "Ridge"
+    },
+    "SRC-0101": {
+      "commercial": "conditional",
+      "hardware": "Linux CPU, one small exact solid at a time. No GPU needed for the geometry call.",
+      "license": "Apache-2.0",
+      "maturity": "R2",
+      "name": "CadQuery",
+      "source": "https://github.com/CadQuery/cadquery/blob/037c089c891b346ef7522dafad7cbea5d933f960/cadquery/cq.py#L2925",
+      "symbol": "Workplane.hole"
+    },
+    "SRC-0102": {
+      "commercial": "conditional",
+      "hardware": "CPU for profile sampling, native CAD kernel for the solid. Compare point arrays first on limited RAM.",
+      "license": "Apache-2.0",
+      "maturity": "R2",
+      "name": "cq_gears",
+      "source": "https://github.com/meadiode/cq_gears/blob/e73874cf17a25447a99b1e7c22a4d5af38560e9c/cq_gears/spur_gear.py#L53",
+      "symbol": "SpurGear.__init__, tooth_points, gear_points, build"
+    },
+    "SRC-0103": {
+      "commercial": "conditional",
+      "hardware": "Linux CPU. Prefer scalar comparison over repeated B-rep construction on a low-memory host.",
+      "license": "Apache-2.0",
+      "maturity": "R2",
+      "name": "cq_warehouse",
+      "source": "https://github.com/gumyr/cq_warehouse/blob/a57bb7a24762d367d66369f280a24c38a64e73dd/src/cq_warehouse/thread.py#L408",
+      "symbol": "IsoThread.h_parameter, min_radius, __init__"
+    },
+    "SRC-0104": {
+      "commercial": "conditional",
+      "hardware": "CPU on a Python host. Drawing rasterization and GPU visualization are unnecessary for coordinate checks.",
+      "license": "MIT",
+      "maturity": "R2",
+      "name": "ezdxf",
+      "source": "https://github.com/mozman/ezdxf/blob/aa64a27b38efce32af0a696d817efce61eb3e516/src/ezdxf/render/dim_linear.py#L23",
+      "symbol": "LinearDimension.__init__"
+    },
+    "SRC-0105": {
+      "commercial": "review",
+      "hardware": "CPU in a supported FreeCAD desktop installation. Test the specification with owned data headlessly before any workbench trial.",
+      "license": "LGPL-2.1-only",
+      "maturity": "R2",
+      "name": "FreeCAD Fasteners Workbench",
+      "source": "https://github.com/shaise/FreeCAD_FastenersWB/blob/101c030a2d86cd9481f981e7efb92a7313135356/ScrewMaker.py#L426",
+      "symbol": "FSScrewMaker.FindClosest"
+    },
+    "SRC-0106": {
+      "commercial": "review",
+      "hardware": "CPU on Linux. Constrain element counts and meshing time before refining a 3D volume. A graphical window is unnecessary for batch work.",
+      "license": "GPL-2.0-or-later",
+      "maturity": "R2",
+      "name": "Gmsh",
+      "source": "https://github.com/live-clones/gmsh/blob/19749295a9973fa9db3a87dd81ec78bb17e25ed6/tutorials/python/t10.py#L43",
+      "symbol": "gmsh.model.mesh.field.add, setAsBackgroundMesh, setSizeCallback"
+    },
+    "SRC-0107": {
+      "commercial": "conditional",
+      "hardware": "CPU. Budget memory against both point count and maximum tag, particularly for sparse numbering.",
+      "license": "MIT",
+      "maturity": "R2",
+      "name": "meshio",
+      "source": "https://github.com/nschloe/meshio/blob/b2ee99842e119901349fdeee06b5bf61e01f450a/src/meshio/gmsh/_gmsh41.py#L35",
+      "symbol": "meshio.gmsh._gmsh41.read_buffer, _read_elements"
+    },
+    "SRC-0108": {
+      "commercial": "review",
+      "hardware": "Linux, macOS or Windows CPU for these operations. Restrict composition and cache size to the selected subtree.",
+      "license": "LicenseRef-Tomorrow-Open-Source-Technology-1.0",
+      "maturity": "R2",
+      "name": "OpenUSD",
+      "source": "https://github.com/PixarAnimationStudios/OpenUSD/blob/002504b4341baec8941d6dd83f6e3c9804f7ed28/pxr/usd/usdGeom/bboxCache.cpp#L336",
+      "symbol": "UsdGeomBBoxCache::ComputeWorldBound"
+    },
+    "SRC-0109": {
+      "commercial": "conditional",
+      "hardware": "Linux CPU for offline field queries. Bound target point counts and reuse a locator only for unchanged mesh coordinates.",
+      "license": "BSD-3-Clause",
+      "maturity": "R2",
+      "name": "VTK",
+      "source": "https://github.com/Kitware/VTK/blob/4da48db7a6e136f85c2bc061d8f25878cf8713d1/Filters/Core/vtkProbeFilter.cxx#L160",
+      "symbol": "vtkProbeFilter::RequestData, ProbeEmptyPointsWorklet"
+    },
+    "SRC-0110": {
+      "commercial": "conditional",
+      "hardware": "A compatible OpenXR runtime, graphics device and tracked display are required for physical validation. Desktop simulation can test flags and units only.",
+      "license": "Apache-2.0",
+      "maturity": "R2",
+      "name": "OpenXR SDK Source",
+      "source": "https://github.com/KhronosGroup/OpenXR-SDK-Source/blob/040046ba7934bf01265b6e95b8a2bd674a2f20f9/src/tests/hello_xr/openxr_program.cpp#L991",
+      "symbol": "OpenXrProgram::RenderLayer, xrLocateViews"
+    },
+    "SRC-0201": {
+      "commercial": "conditional",
+      "hardware": "CPU, Linux reference target. Sparse assembly scales with element contributions. Direct factorization can fill substantially beyond matrix storage.",
+      "license": "BSD-3-Clause",
+      "maturity": "R2",
+      "name": "scikit-fem",
+      "source": "https://github.com/kinnala/scikit-fem/blob/be3e812158102e4cbcbdcd9e66e242a260bdcd58/skfem/models/elasticity.py#L59",
+      "symbol": "linear_elasticity"
+    },
+    "SRC-0202": {
+      "commercial": "review",
+      "hardware": "Linux x86-64 CPU, Python 3.12.14. The reference stores two float64 components at 401 requested points. The queue needs a writable disposable directory and its own resource checks.",
+      "license": "BSD-3-Clause",
+      "maturity": "R4",
+      "name": "SciPy",
+      "source": "https://github.com/scipy/scipy/blob/8c75ae75176236f233824e9a0483c26a69e6dfec/scipy/integrate/_ivp/ivp.py#L161",
+      "symbol": "solve_ivp, DOP853"
+    },
+    "SRC-0203": {
+      "commercial": "conditional",
+      "hardware": "CPU, Linux reference target. Cache one reviewed immutable set of definitions per test process to limit startup and parser overhead.",
+      "license": "BSD-3-Clause",
+      "maturity": "R2",
+      "name": "Pint",
+      "source": "https://github.com/hgrecco/pint/blob/bbbb2451b8ffc5d65f6a1ae90f5e2b7ca7aa2703/pint/registry.py#L509",
+      "symbol": "UnitRegistry"
+    },
+    "SRC-0204": {
+      "commercial": "conditional",
+      "hardware": "CPU, Linux reference target. Scalar operations use bounded working storage. No mesh or accelerator is needed.",
+      "license": "MIT",
+      "maturity": "R2",
+      "name": "fluids",
+      "source": "https://github.com/CalebBell/fluids/blob/7737f7051109d4de62cfccfc38af37a9214c3103/fluids/friction.py#L2096",
+      "symbol": "friction_factor"
+    },
+    "SRC-0205": {
+      "commercial": "conditional",
+      "hardware": "CPU, Linux reference target. Continuous general-input exponential uses a dense square matrix of side n_states + 2 n_inputs. Bound state count and trajectory length.",
+      "license": "BSD-3-Clause",
+      "maturity": "R2",
+      "name": "python-control",
+      "source": "https://github.com/python-control/python-control/blob/bfe9380eedcfbc6e57c0a7117e77e633575e3a18/control/timeresp.py#L920",
+      "symbol": "forced_response"
+    },
+    "SRC-0206": {
+      "commercial": "review",
+      "hardware": "CPU, Linux C++ target. Start with two shaft coordinates and one constraint. Memory then depends on system solver and retained history. No visualization module needed.",
+      "license": "BSD-3-Clause",
+      "maturity": "R2",
+      "name": "Project Chrono",
+      "source": "https://github.com/projectchrono/chrono/blob/70b583c698292a446f291f2e7d26dc0e83e04a61/src/chrono/physics/ChShaftsGear.cpp#L43",
+      "symbol": "ChShaftsGear::Initialize"
+    },
+    "SRC-0207": {
+      "commercial": "conditional",
+      "hardware": "CPU, Linux reference target. Repeated string parsing and backend setup can dominate short scalar queries. Profile before caching state.",
+      "license": "MIT",
+      "maturity": "R2",
+      "name": "CoolProp",
+      "source": "https://github.com/CoolProp/CoolProp/blob/c12dea10cda30c689c6f7d1cca806680963e8222/src/CoolProp.cpp#L664",
+      "symbol": "PropsSI"
+    },
+    "SRC-0208": {
+      "commercial": "conditional",
+      "hardware": "CPU, Linux reference target. The scalar reference needs no MPI. A direct dense Jacobian factorization grows quadratically in storage and cubically in arithmetic.",
+      "license": "Apache-2.0",
+      "maturity": "R2",
+      "name": "OpenMDAO",
+      "source": "https://github.com/OpenMDAO/OpenMDAO/blob/cf04a4e798f21a7e0a2022a313bf0949d7627bb1/openmdao/components/balance_comp.py#L13",
+      "symbol": "BalanceComp"
+    },
+    "SRC-0209": {
+      "commercial": "conditional",
+      "hardware": "CPU, Linux experimental target. Two ideal stages need a small algebraic system. DAE compilation and state count depend on the surrounding model.",
+      "license": "BSD-3-Clause",
+      "maturity": "R2",
+      "name": "Modelica Standard Library",
+      "source": "https://github.com/modelica/ModelicaStandardLibrary/blob/7ac7a113d1dc96042e0e3d62db8d1c24093a5d99/Modelica/Mechanics/Rotational/Components/IdealGear.mo#L2",
+      "symbol": "IdealGear"
+    },
+    "SRC-0210": {
+      "commercial": "conditional",
+      "hardware": "CPU, Linux reference target. Bound the number of evaluations and retained trial history. Run serially for a fixed-seed replay. Solver cost typically dominates small studies.",
+      "license": "MIT",
+      "maturity": "R2",
+      "name": "Optuna",
+      "source": "https://github.com/optuna/optuna/blob/9fa7c90e431008144a828c90b4e09c5a347df06e/optuna/samplers/nsgaii/_sampler.py#L33",
+      "symbol": "NSGAIISampler"
+    },
+    "SRC-0301": {
+      "commercial": "conditional",
+      "hardware": "Linux CPU for metadata inspection. GPU optional only after a separate training budget.",
+      "license": "Apache-2.0",
+      "maturity": "R2",
+      "name": "PEFT",
+      "source": "https://github.com/huggingface/peft/blob/173dca9bd48a9252f56030a3e0e8763608b93b86/src/peft/tuners/lora/config.py#L514",
+      "symbol": "LoraConfig"
+    },
+    "SRC-0302": {
+      "commercial": "conditional",
+      "hardware": "Linux CPU for metadata inspection. GPU optional only after a separate training budget.",
+      "license": "Apache-2.0",
+      "maturity": "R2",
+      "name": "Safetensors",
+      "source": "https://github.com/huggingface/safetensors/blob/38c2808543cf871efc347b97ea11076170a3cc42/safetensors/src/tensor.rs#L464",
+      "symbol": "SafeTensors::read_metadata"
+    },
+    "SRC-0303": {
+      "commercial": "conditional",
+      "hardware": "Linux CPU for metadata inspection. GPU optional only after a separate training budget.",
+      "license": "Apache-2.0",
+      "maturity": "R2",
+      "name": "Hugging Face Datasets",
+      "source": "https://github.com/huggingface/datasets/blob/47755a1fb06c03c385e97484f0cc32faeeb8a483/src/datasets/arrow_dataset.py#L5075",
+      "symbol": "Dataset.train_test_split"
+    },
+    "SRC-0304": {
+      "commercial": "conditional",
+      "hardware": "Linux CPU for metadata inspection. No GPU for this trial.",
+      "license": "LicenseRef-Public-Domain",
+      "maturity": "R2",
+      "name": "SQLite FTS5",
+      "source": "https://github.com/sqlite/sqlite/blob/b0bd9841a570a7548fe027cecb06ade67664dafd/ext/fts5/fts5_main.c#L1490",
+      "symbol": "fts5FilterMethod"
+    },
+    "SRC-0305": {
+      "commercial": "conditional",
+      "hardware": "Linux CPU for metadata inspection. No GPU for this trial.",
+      "license": "Apache-2.0",
+      "maturity": "R2",
+      "name": "Hugging Face Hub",
+      "source": "https://github.com/huggingface/huggingface_hub/blob/c47d4698b21bee382c627a752344884298804dff/src/huggingface_hub/_snapshot_download.py#L49",
+      "symbol": "snapshot_download"
+    },
+    "SRC-0306": {
+      "commercial": "conditional",
+      "hardware": "Linux CPU for metadata inspection. No GPU for this trial.",
+      "license": "MIT",
+      "maturity": "R2",
+      "name": "Pydantic",
+      "source": "https://github.com/pydantic/pydantic/blob/42b926def1c5980216035d0144c5f365fbd8791b/pydantic/type_adapter.py#L362",
+      "symbol": "TypeAdapter.validate_python"
+    },
+    "SRC-1009": {
+      "commercial": "review",
+      "hardware": "Source inspection only. Device, timing and memory unmeasured.",
+      "license": "MIT",
+      "maturity": "R2",
+      "name": "llama.cpp",
+      "source": "https://github.com/ggml-org/llama.cpp/blob/80d05b1e6341d6b2c40833417e9b9ce9ea82d3b7/src/llama-grammar.cpp#L765",
+      "symbol": "llama_grammar_parser::parse"
+    },
+    "SRC-1035": {
+      "commercial": "review",
+      "hardware": "Source inspection only. Device, timing and memory unmeasured.",
+      "license": "Apache-2.0",
+      "maturity": "R2",
+      "name": "build123d",
+      "source": "https://github.com/build123d/build123d/blob/a57e0e9de57b6760ffa71b47b57fbf4bb48a6002/src/build123d/operations_part.py#L132",
+      "symbol": "extrude"
+    },
+    "SRC-1038": {
+      "commercial": "conditional",
+      "hardware": "CPU on Linux x86-64, CPython 3.12.14. Resident memory and device performance remain unqualified.",
+      "license": "Apache-2.0",
+      "maturity": "R4",
+      "name": "Manifold",
+      "source": "https://github.com/elalish/manifold/blob/32271a1a999ce721ffaf5ab10e9746ceeb696547/bindings/python/manifold3d.cpp#L243-L245",
+      "symbol": "Manifold.__sub__, __xor__, volume, min_gap, status"
+    },
+    "SRC-1040": {
+      "commercial": "review",
+      "hardware": "Source inspection only. Device, timing and memory unmeasured.",
+      "license": "MIT",
+      "maturity": "R2",
+      "name": "three-mesh-bvh",
+      "source": "https://github.com/gkjohnson/three-mesh-bvh/blob/37ea8d772c9260e73df9f9731a4935d6b015836d/src/core/MeshBVH.js#L488",
+      "symbol": "MeshBVH.refit"
+    },
+    "SRC-1046": {
+      "commercial": "review",
+      "hardware": "Source inspection only. Device, timing and memory unmeasured.",
+      "license": "MIT",
+      "maturity": "R2",
+      "name": "BoTorch",
+      "source": "https://github.com/meta-pytorch/botorch/blob/d9b087f50b8b7ce95634857e7ca91ce9b0e0edfe/botorch/acquisition/logei.py#L258",
+      "symbol": "qLogNoisyExpectedImprovement"
+    },
+    "SRC-1050": {
+      "commercial": "review",
+      "hardware": "Source inspection only. Device, timing and memory unmeasured.",
+      "license": "BSD-2-Clause",
+      "maturity": "R2",
+      "name": "pyMOR",
+      "source": "https://github.com/pymor/pymor/blob/e043fc7de0a2e5114b4e222fb581363bd1376c57/src/pymor/algorithms/pod.py#L18",
+      "symbol": "pod"
+    },
+    "SRC-1052": {
+      "commercial": "review",
+      "hardware": "Source inspection only. Device, timing and memory unmeasured.",
+      "license": "BSD-3-Clause",
+      "maturity": "R2",
+      "name": "MFEM",
+      "source": "https://github.com/mfem/mfem/blob/d7092697a389747b9ad35c7cff9393ccd6f2a3ba/fem/bilininteg.cpp#L3226",
+      "symbol": "ElasticityIntegrator::AssembleElementMatrix"
+    },
+    "SRC-1053": {
+      "commercial": "review",
+      "hardware": "Source inspection only. Device, timing and memory unmeasured.",
+      "license": "Apache-2.0",
+      "maturity": "R2",
+      "name": "JAX",
+      "source": "https://github.com/jax-ml/jax/blob/7f1f22d57bb7423f282fad741346a0c2ea528943/jax/_src/api.py#L408",
+      "symbol": "grad"
+    },
+    "SRC-1055": {
+      "commercial": "review",
+      "hardware": "Source inspection only. Device, timing and memory unmeasured.",
+      "license": "MIT",
+      "maturity": "R2",
+      "name": "NeuralOperator",
+      "source": "https://github.com/neuraloperator/neuraloperator/blob/a6648eeeb60fe0837f2d7d021517a945a159a0c8/neuralop/models/fno.py#L25",
+      "symbol": "FNO"
+    },
+    "SRC-1082": {
+      "commercial": "review",
+      "hardware": "Source inspection only. Device, timing and memory unmeasured.",
+      "license": "GPL-3.0-or-later",
+      "maturity": "R2",
+      "name": "OpenFOAM-dev",
+      "source": "https://github.com/OpenFOAM/OpenFOAM-dev/blob/1bcaaea14cbde47164d18dd8bb796ecefcb46bf2/applications/modules/incompressibleFluid/correctPressure.C#L39",
+      "symbol": "Foam::solvers::incompressibleFluid::correctPressure"
+    },
+    "SRC-1089": {
+      "commercial": "review",
+      "hardware": "Source inspection only. Device, timing and memory unmeasured.",
+      "license": "GPL-3.0",
+      "maturity": "R2",
+      "name": "sdynpy",
+      "source": "https://github.com/sandialabs/sdynpy/blob/6239a0a541380df4074d2b715bf8a33516d6e1ce/src/sdynpy/signal_processing/sdynpy_correlation.py#L32",
+      "symbol": "mac"
+    },
+    "SRC-1104": {
+      "commercial": "review",
+      "hardware": "Source inspection only. Device, timing and memory unmeasured.",
+      "license": "NASA Open Source Agreement 1.3 algorithms only",
+      "maturity": "R2",
+      "name": "NASA ProgPy",
+      "source": "https://github.com/nasa/progpy/blob/69d625fff76f554f83b43f4f3cc55d6b59eb0f0f/src/progpy/predictors/monte_carlo.py#L247",
+      "symbol": "MonteCarlo.predict"
+    },
+    "SRC-1105": {
+      "commercial": "review",
+      "hardware": "Source inspection only. Device, timing and memory unmeasured.",
+      "license": "MIT",
+      "maturity": "R2",
+      "name": "pycalphad",
+      "source": "https://github.com/pycalphad/pycalphad/blob/c4c58d7a36662a5e8c4db120f00e38d20b8486e4/pycalphad/core/equilibrium.py#L15",
+      "symbol": "equilibrium"
+    }
+  },
+  "skills": {
+    "CAP-0001": [
+      "SKL-0001"
+    ],
+    "CAP-0002": [
+      "SKL-0001",
+      "SKL-0006"
+    ],
+    "CAP-0003": [
+      "SKL-0003"
+    ],
+    "CAP-0004": [
+      "SKL-0002",
+      "SKL-0009"
+    ],
+    "CAP-0005": [
+      "SKL-0006"
+    ],
+    "CAP-0006": [
+      "SKL-0006"
+    ],
+    "CAP-0007": [
+      "SKL-0007",
+      "SKL-0011"
+    ],
+    "CAP-0008": [
+      "SKL-0006"
+    ],
+    "CAP-0009": [
+      "SKL-0008"
+    ],
+    "CAP-0010": [
+      "SKL-0004",
+      "SKL-0013"
+    ],
+    "CAP-0011": [
+      "SKL-0005",
+      "SKL-0014"
+    ],
+    "CAP-0012": [
+      "SKL-0006",
+      "SKL-0010"
+    ],
+    "CAP-0013": [
+      "SKL-0004"
+    ],
+    "CAP-0014": [
+      "SKL-0006",
+      "SKL-0009"
+    ],
+    "CAP-0015": [
+      "SKL-0008"
+    ],
+    "CAP-0016": [
+      "SKL-0008"
+    ],
+    "CAP-0017": [
+      "SKL-0006"
+    ],
+    "CAP-0018": [
+      "SKL-0003"
+    ],
+    "CAP-0019": [
+      "SKL-0002",
+      "SKL-0009",
+      "SKL-0012"
+    ],
+    "CAP-0020": [
+      "SKL-0001",
+      "SKL-0010"
+    ],
+    "CAP-0021": [
+      "SKL-0006"
+    ]
+  }
+}

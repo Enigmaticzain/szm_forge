@@ -1,0 +1,375 @@
+{
+  "planning_only": true,
+  "schedule": {
+    "worker_effort_h": 54404,
+    "worker_path_h": 2800,
+    "gate_path_h": 2176,
+    "sets_with_shared_files": 459,
+    "shared_reservations": 463,
+    "distinct_shared_files": 37,
+    "busiest": [
+      [
+        "cad_service/main.py",
+        36
+      ],
+      [
+        "scripts/verify_workshop_identity.py",
+        27
+      ],
+      [
+        "src/Assembly/KinematicSolver.cpp",
+        27
+      ],
+      [
+        "src/Simulation/SimulationEngine.cpp",
+        27
+      ]
+    ]
+  },
+  "old_expected": [
+    "254B.001",
+    3660
+  ],
+  "set11_decisions": {
+    "recover": 3,
+    "resume": 17,
+    "resolve duplicates": 4
+  },
+  "set11_returns": {
+    "working": 3,
+    "blocked": 19,
+    "ready": 3
+  },
+  "agents": {
+    "20": {
+      "lanes": [
+        16,
+        4,
+        8
+      ],
+      "core": {
+        "barriers": 1040,
+        "streamed": 1340,
+        "review": 1340,
+        "runners": 1340,
+        "cache": 1360,
+        "contracts": 1560,
+        "combined": 1560,
+        "measured_ci_proxy": 1560,
+        "no_worker_repairs": 2040,
+        "no_repairs": 2080,
+        "no_reserve_or_repairs": 2320,
+        "continuous": 6160,
+        "expanded_pools": 6220,
+        "stretch": 8740
+      },
+      "combined": {
+        "last": "146B.001",
+        "core": 1560,
+        "cases": 140,
+        "releases": 1,
+        "stopped_before": "147B.001"
+      },
+      "demand": {
+        "service_hours": {
+          "workers": 6360.0,
+          "repair": 3160.0,
+          "combined": 3490.333,
+          "failed": 147.667
+        },
+        "mean_staffed_hours": 280.9,
+        "peak_staffed_hours": 318.61,
+        "dec31_service_hours": 12.083,
+        "peak_weekly": {
+          "runner": 129.75,
+          "reviewer": 355.5,
+          "owner": 3.5,
+          "calls": 6200.0,
+          "scratch": 186.0
+        },
+        "uniform_time_cut_pct": 86.82
+      },
+      "reviewer_sweep": {
+        "core": 1680,
+        "reviewers": [
+          7,
+          8
+        ]
+      },
+      "stretch": {
+        "last": "514B.001",
+        "core": 8740,
+        "cases": 860,
+        "releases": 10,
+        "stopped_before": "515B.001"
+      },
+      "stretch_demand": {
+        "service_hours": {
+          "workers": 5736.0,
+          "repair": 532.0,
+          "combined": 3022.333,
+          "failed": 45.333
+        },
+        "mean_staffed_hours": 199.22,
+        "peak_staffed_hours": 221.94,
+        "dec31_service_hours": 12.083,
+        "peak_weekly": {
+          "runner": 120.25,
+          "reviewer": 327.0,
+          "owner": 3.5,
+          "calls": 5725.0,
+          "scratch": 171.75
+        },
+        "uniform_time_cut_pct": 24.31
+      }
+    },
+    "24": {
+      "lanes": [
+        20,
+        4,
+        8
+      ],
+      "core": {
+        "barriers": 1220,
+        "streamed": 1340,
+        "review": 1340,
+        "runners": 1340,
+        "cache": 1360,
+        "contracts": 1560,
+        "combined": 1560,
+        "measured_ci_proxy": 1560,
+        "no_worker_repairs": 2040,
+        "no_repairs": 2080,
+        "no_reserve_or_repairs": 2320,
+        "continuous": 6160,
+        "expanded_pools": 6220,
+        "stretch": 8740
+      },
+      "combined": {
+        "last": "146B.001",
+        "core": 1560,
+        "cases": 140,
+        "releases": 1,
+        "stopped_before": "147B.001"
+      },
+      "demand": {
+        "service_hours": {
+          "workers": 6360.0,
+          "repair": 3160.0,
+          "combined": 3490.333,
+          "failed": 147.667
+        },
+        "mean_staffed_hours": 280.9,
+        "peak_staffed_hours": 318.61,
+        "dec31_service_hours": 12.083,
+        "peak_weekly": {
+          "runner": 129.75,
+          "reviewer": 355.5,
+          "owner": 3.5,
+          "calls": 6200.0,
+          "scratch": 186.0
+        },
+        "uniform_time_cut_pct": 86.82
+      },
+      "reviewer_sweep": {
+        "core": 1680,
+        "reviewers": [
+          7,
+          8,
+          9,
+          10,
+          11,
+          12
+        ]
+      },
+      "stretch": {
+        "last": "514B.001",
+        "core": 8740,
+        "cases": 860,
+        "releases": 10,
+        "stopped_before": "515B.001"
+      },
+      "stretch_demand": {
+        "service_hours": {
+          "workers": 5736.0,
+          "repair": 532.0,
+          "combined": 3022.333,
+          "failed": 45.333
+        },
+        "mean_staffed_hours": 199.22,
+        "peak_staffed_hours": 221.94,
+        "dec31_service_hours": 12.083,
+        "peak_weekly": {
+          "runner": 120.25,
+          "reviewer": 327.0,
+          "owner": 3.5,
+          "calls": 5725.0,
+          "scratch": 171.75
+        },
+        "uniform_time_cut_pct": 24.31
+      }
+    },
+    "30": {
+      "lanes": [
+        20,
+        10,
+        8
+      ],
+      "core": {
+        "barriers": 1220,
+        "streamed": 1340,
+        "review": 1500,
+        "runners": 1560,
+        "cache": 1600,
+        "contracts": 1840,
+        "combined": 1840,
+        "measured_ci_proxy": 1820,
+        "no_worker_repairs": 2600,
+        "no_repairs": 2620,
+        "no_reserve_or_repairs": 2920,
+        "continuous": 6240,
+        "expanded_pools": 7380,
+        "stretch": 10400
+      },
+      "combined": {
+        "last": "161B.001",
+        "core": 1840,
+        "cases": 180,
+        "releases": 2,
+        "stopped_before": "162B.001"
+      },
+      "demand": {
+        "service_hours": {
+          "workers": 4280.0,
+          "repair": 3160.0,
+          "combined": 3490.333,
+          "failed": 147.667
+        },
+        "mean_staffed_hours": 236.45,
+        "peak_staffed_hours": 274.17,
+        "dec31_service_hours": 12.083,
+        "peak_weekly": {
+          "runner": 129.75,
+          "reviewer": 355.5,
+          "owner": 3.5,
+          "calls": 6200.0,
+          "scratch": 186.0
+        },
+        "uniform_time_cut_pct": 84.68
+      },
+      "reviewer_sweep": {
+        "core": 1840,
+        "reviewers": [
+          10
+        ]
+      },
+      "stretch": {
+        "last": "599B.001",
+        "core": 10400,
+        "cases": 1040,
+        "releases": 12,
+        "stopped_before": null
+      },
+      "stretch_demand": {
+        "service_hours": {
+          "workers": 3656.0,
+          "repair": 532.0,
+          "combined": 3022.333,
+          "failed": 45.333
+        },
+        "mean_staffed_hours": 154.78,
+        "peak_staffed_hours": 177.5,
+        "dec31_service_hours": 12.083,
+        "peak_weekly": {
+          "runner": 120.25,
+          "reviewer": 327.0,
+          "owner": 3.5,
+          "calls": 5725.0,
+          "scratch": 171.75
+        },
+        "uniform_time_cut_pct": 5.35
+      }
+    },
+    "50": {
+      "lanes": [
+        20,
+        20,
+        8
+      ],
+      "core": {
+        "barriers": 1220,
+        "streamed": 1340,
+        "review": 1500,
+        "runners": 1600,
+        "cache": 1640,
+        "contracts": 1920,
+        "combined": 1940,
+        "measured_ci_proxy": 1900,
+        "no_worker_repairs": 2760,
+        "no_repairs": 2820,
+        "no_reserve_or_repairs": 3140,
+        "continuous": 6240,
+        "expanded_pools": 7760,
+        "stretch": 10400
+      },
+      "combined": {
+        "last": "166B.001",
+        "core": 1940,
+        "cases": 180,
+        "releases": 2,
+        "stopped_before": "167B.001"
+      },
+      "demand": {
+        "service_hours": {
+          "workers": 3760.0,
+          "repair": 3160.0,
+          "combined": 3490.333,
+          "failed": 147.667
+        },
+        "mean_staffed_hours": 225.34,
+        "peak_staffed_hours": 263.06,
+        "dec31_service_hours": 12.083,
+        "peak_weekly": {
+          "runner": 129.75,
+          "reviewer": 355.5,
+          "owner": 3.5,
+          "calls": 6200.0,
+          "scratch": 186.0
+        },
+        "uniform_time_cut_pct": 84.03
+      },
+      "reviewer_sweep": {
+        "core": 1940,
+        "reviewers": [
+          20
+        ]
+      },
+      "stretch": {
+        "last": "599B.001",
+        "core": 10400,
+        "cases": 1040,
+        "releases": 12,
+        "stopped_before": null
+      },
+      "stretch_demand": {
+        "service_hours": {
+          "workers": 3136.0,
+          "repair": 532.0,
+          "combined": 3022.333,
+          "failed": 45.333
+        },
+        "mean_staffed_hours": 143.67,
+        "peak_staffed_hours": 166.39,
+        "dec31_service_hours": 12.083,
+        "peak_weekly": {
+          "runner": 120.25,
+          "reviewer": 327.0,
+          "owner": 3.5,
+          "calls": 5725.0,
+          "scratch": 171.75
+        },
+        "uniform_time_cut_pct": 0
+      }
+    }
+  }
+}

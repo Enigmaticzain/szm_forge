@@ -1,0 +1,267 @@
+{
+  "width": 20,
+  "seconds_per_page_sample": 4.5544,
+  "assumed_weekly_calls": 4000,
+  "annual_teams": {
+    "20": {
+      "minimum": {
+        "previous": 63095400,
+        "pages": 3160215,
+        "calls": 3240652
+      },
+      "including_modeled_retries": {
+        "history_calls": 3549275,
+        "total_calls": 3863825,
+        "peak_week_total": 142162,
+        "serialized_page_hours": 4378.78
+      },
+      "reduction_pct": 94.864,
+      "peak_week_history": 125002,
+      "week52_page_hours": 156.13,
+      "serialized_page_hours": 3998.02,
+      "prior_model_core": 160,
+      "indexed_original": {
+        "last": "132B.001",
+        "core": 1280,
+        "calls": 101487,
+        "worker_retries": 128,
+        "gate_retries": 3
+      },
+      "indexed_faster": {
+        "last": "139B.001",
+        "core": 1420,
+        "calls": 118791,
+        "worker_retries": 142,
+        "gate_retries": 3
+      },
+      "indexed_original_serial": {
+        "last": "131B.001",
+        "core": 1260,
+        "calls": 99111,
+        "worker_retries": 126,
+        "gate_retries": 3
+      },
+      "indexed_faster_serial": {
+        "last": "138B.001",
+        "core": 1400,
+        "calls": 116247,
+        "worker_retries": 140,
+        "gate_retries": 3
+      },
+      "full_year_service": {
+        "service_hours": {
+          "workers": 5320.0,
+          "repair": 3160.0,
+          "combined": 3490.333,
+          "failed": 147.667
+        },
+        "mean_staffed_hours": 258.67,
+        "peak_staffed_hours": 296.39,
+        "dec31_service_hours": 12.083,
+        "peak_weekly": {
+          "runner": 129.75,
+          "reviewer": 355.5,
+          "owner": 3.5,
+          "calls": 6200.0,
+          "scratch": 186.0
+        },
+        "uniform_time_cut_pct": 85.83
+      }
+    },
+    "24": {
+      "minimum": {
+        "previous": 63095400,
+        "pages": 3160215,
+        "calls": 3252143
+      },
+      "including_modeled_retries": {
+        "history_calls": 3561860,
+        "total_calls": 3876410,
+        "peak_week_total": 142409,
+        "serialized_page_hours": 4378.78
+      },
+      "reduction_pct": 94.846,
+      "peak_week_history": 125229,
+      "week52_page_hours": 156.13,
+      "serialized_page_hours": 3998.02,
+      "prior_model_core": 160,
+      "indexed_original": {
+        "last": "133B.001",
+        "core": 1300,
+        "calls": 105435,
+        "worker_retries": 130,
+        "gate_retries": 3
+      },
+      "indexed_faster": {
+        "last": "139B.001",
+        "core": 1420,
+        "calls": 120483,
+        "worker_retries": 142,
+        "gate_retries": 3
+      },
+      "indexed_original_serial": {
+        "last": "132B.001",
+        "core": 1280,
+        "calls": 103011,
+        "worker_retries": 128,
+        "gate_retries": 3
+      },
+      "indexed_faster_serial": {
+        "last": "138B.001",
+        "core": 1400,
+        "calls": 117915,
+        "worker_retries": 140,
+        "gate_retries": 3
+      },
+      "full_year_service": {
+        "service_hours": {
+          "workers": 5320.0,
+          "repair": 3160.0,
+          "combined": 3490.333,
+          "failed": 147.667
+        },
+        "mean_staffed_hours": 258.67,
+        "peak_staffed_hours": 296.39,
+        "dec31_service_hours": 12.083,
+        "peak_weekly": {
+          "runner": 129.75,
+          "reviewer": 355.5,
+          "owner": 3.5,
+          "calls": 6200.0,
+          "scratch": 186.0
+        },
+        "uniform_time_cut_pct": 85.83
+      }
+    },
+    "30": {
+      "minimum": {
+        "previous": 63095400,
+        "pages": 3160215,
+        "calls": 3275125
+      },
+      "including_modeled_retries": {
+        "history_calls": 3587030,
+        "total_calls": 3901580,
+        "peak_week_total": 142903,
+        "serialized_page_hours": 4378.78
+      },
+      "reduction_pct": 94.809,
+      "peak_week_history": 125683,
+      "week52_page_hours": 156.13,
+      "serialized_page_hours": 3998.02,
+      "prior_model_core": 160,
+      "indexed_original": {
+        "last": "135B.001",
+        "core": 1340,
+        "calls": 113547,
+        "worker_retries": 134,
+        "gate_retries": 3
+      },
+      "indexed_faster": {
+        "last": "140B.001",
+        "core": 1440,
+        "calls": 126507,
+        "worker_retries": 144,
+        "gate_retries": 3
+      },
+      "indexed_original_serial": {
+        "last": "134B.001",
+        "core": 1320,
+        "calls": 111027,
+        "worker_retries": 132,
+        "gate_retries": 3
+      },
+      "indexed_faster_serial": {
+        "last": "139B.001",
+        "core": 1420,
+        "calls": 123867,
+        "worker_retries": 142,
+        "gate_retries": 3
+      },
+      "full_year_service": {
+        "service_hours": {
+          "workers": 4280.0,
+          "repair": 3160.0,
+          "combined": 3490.333,
+          "failed": 147.667
+        },
+        "mean_staffed_hours": 236.45,
+        "peak_staffed_hours": 274.17,
+        "dec31_service_hours": 12.083,
+        "peak_weekly": {
+          "runner": 129.75,
+          "reviewer": 355.5,
+          "owner": 3.5,
+          "calls": 6200.0,
+          "scratch": 186.0
+        },
+        "uniform_time_cut_pct": 84.68
+      }
+    },
+    "50": {
+      "minimum": {
+        "previous": 63095400,
+        "pages": 3160215,
+        "calls": 3390035
+      },
+      "including_modeled_retries": {
+        "history_calls": 3712880,
+        "total_calls": 4027430,
+        "peak_week_total": 145373,
+        "serialized_page_hours": 4378.78
+      },
+      "reduction_pct": 94.627,
+      "peak_week_history": 127953,
+      "week52_page_hours": 156.13,
+      "serialized_page_hours": 3998.02,
+      "prior_model_core": 160,
+      "indexed_original": {
+        "last": "134B.001",
+        "core": 1320,
+        "calls": 126747,
+        "worker_retries": 132,
+        "gate_retries": 3
+      },
+      "indexed_faster": {
+        "last": "138B.001",
+        "core": 1400,
+        "calls": 137931,
+        "worker_retries": 140,
+        "gate_retries": 3
+      },
+      "indexed_original_serial": {
+        "last": "133B.001",
+        "core": 1300,
+        "calls": 124011,
+        "worker_retries": 130,
+        "gate_retries": 3
+      },
+      "indexed_faster_serial": {
+        "last": "137B.001",
+        "core": 1380,
+        "calls": 135099,
+        "worker_retries": 138,
+        "gate_retries": 3
+      },
+      "full_year_service": {
+        "service_hours": {
+          "workers": 3760.0,
+          "repair": 3160.0,
+          "combined": 3490.333,
+          "failed": 147.667
+        },
+        "mean_staffed_hours": 225.34,
+        "peak_staffed_hours": 263.06,
+        "dec31_service_hours": 12.083,
+        "peak_weekly": {
+          "runner": 129.75,
+          "reviewer": 355.5,
+          "owner": 3.5,
+          "calls": 6200.0,
+          "scratch": 186.0
+        },
+        "uniform_time_cut_pct": 84.03
+      }
+    }
+  }
+}

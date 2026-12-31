@@ -1,0 +1,562 @@
+{
+  "20": {
+    "clients": 20,
+    "synthetic": true,
+    "ownership_source": "ff73ca64526cb29b796ae9584efe8f7393f80638",
+    "history": {
+      "individual": {
+        "seconds": 0.36648,
+        "pages": 10980,
+        "rights": 10980,
+        "checked": 10980
+      },
+      "cold": {
+        "rebuilt": false,
+        "checked": 10975,
+        "reused": 0,
+        "batches": 531,
+        "first_change": "68B.001",
+        "causes": [
+          "new"
+        ],
+        "pages": 549,
+        "rights": 7,
+        "observed": 10975,
+        "seconds": 0.79405
+      },
+      "warm": {
+        "rebuilt": false,
+        "checked": 0,
+        "reused": 10975,
+        "batches": 531,
+        "first_change": null,
+        "causes": [],
+        "pages": 549,
+        "rights": 7,
+        "observed": 10975,
+        "seconds": 0.83013
+      },
+      "append": {
+        "rebuilt": false,
+        "checked": 5,
+        "reused": 10975,
+        "batches": 532,
+        "first_change": "599B.001",
+        "causes": [
+          "new"
+        ],
+        "pages": 549,
+        "rights": 7,
+        "observed": 10980,
+        "seconds": 0.78345
+      },
+      "full_warm": {
+        "rebuilt": false,
+        "checked": 0,
+        "reused": 10980,
+        "batches": 532,
+        "first_change": null,
+        "causes": [],
+        "pages": 549,
+        "rights": 7,
+        "observed": 10980,
+        "seconds": 0.56729
+      },
+      "dependency_change": {
+        "rebuilt": false,
+        "checked": 5490,
+        "reused": 5490,
+        "batches": 532,
+        "first_change": "334B.001",
+        "causes": [
+          "dependencies"
+        ],
+        "pages": 549,
+        "rights": 7,
+        "observed": 10980,
+        "seconds": 0.80849
+      },
+      "revocation": {
+        "rebuilt": false,
+        "checked": 0,
+        "reused": 0,
+        "batches": 0,
+        "first_change": "68B.001",
+        "causes": [
+          "reviews"
+        ],
+        "pages": 3,
+        "rights": 7,
+        "observed": 21,
+        "denied": "ValueError",
+        "invalidated": 532,
+        "seconds": 0.01529
+      },
+      "recovery": {
+        "rebuilt": false,
+        "checked": 10980,
+        "reused": 0,
+        "batches": 532,
+        "first_change": "68B.001",
+        "causes": [
+          "new"
+        ],
+        "pages": 549,
+        "rights": 7,
+        "observed": 10980,
+        "seconds": 0.94619
+      },
+      "full_rebuild": {
+        "rebuilt": true,
+        "checked": 10980,
+        "reused": 0,
+        "batches": 532,
+        "first_change": null,
+        "causes": [],
+        "pages": 549,
+        "rights": 7,
+        "observed": 10980,
+        "seconds": 0.93987
+      },
+      "index_bytes": 532480
+    },
+    "claims": {
+      "attempts": 21040,
+      "refused": 10592,
+      "early_gate_refused": 1052,
+      "gates": 532,
+      "peak_writers": 13,
+      "distinct_ids": 10980,
+      "seconds": 31.59517
+    },
+    "conditional_demand": {
+      "runner_hours": 6563.5,
+      "review_hours": 18075.0,
+      "owner_hours": 142.0,
+      "service_calls": 314550
+    },
+    "process_peak_KiB": 55528,
+    "seconds": 38.09417,
+    "pages_in_flight": 3
+  },
+  "24": {
+    "clients": 24,
+    "synthetic": true,
+    "ownership_source": "ff73ca64526cb29b796ae9584efe8f7393f80638",
+    "history": {
+      "individual": {
+        "seconds": 0.31516,
+        "pages": 10980,
+        "rights": 10980,
+        "checked": 10980
+      },
+      "cold": {
+        "rebuilt": false,
+        "checked": 10975,
+        "reused": 0,
+        "batches": 531,
+        "first_change": "68B.001",
+        "causes": [
+          "new"
+        ],
+        "pages": 549,
+        "rights": 8,
+        "observed": 10975,
+        "seconds": 0.83263
+      },
+      "warm": {
+        "rebuilt": false,
+        "checked": 0,
+        "reused": 10975,
+        "batches": 531,
+        "first_change": null,
+        "causes": [],
+        "pages": 549,
+        "rights": 8,
+        "observed": 10975,
+        "seconds": 0.77922
+      },
+      "append": {
+        "rebuilt": false,
+        "checked": 5,
+        "reused": 10975,
+        "batches": 532,
+        "first_change": "599B.001",
+        "causes": [
+          "new"
+        ],
+        "pages": 549,
+        "rights": 8,
+        "observed": 10980,
+        "seconds": 0.71886
+      },
+      "full_warm": {
+        "rebuilt": false,
+        "checked": 0,
+        "reused": 10980,
+        "batches": 532,
+        "first_change": null,
+        "causes": [],
+        "pages": 549,
+        "rights": 8,
+        "observed": 10980,
+        "seconds": 0.81187
+      },
+      "dependency_change": {
+        "rebuilt": false,
+        "checked": 5490,
+        "reused": 5490,
+        "batches": 532,
+        "first_change": "334B.001",
+        "causes": [
+          "dependencies"
+        ],
+        "pages": 549,
+        "rights": 8,
+        "observed": 10980,
+        "seconds": 0.78032
+      },
+      "revocation": {
+        "rebuilt": false,
+        "checked": 0,
+        "reused": 0,
+        "batches": 0,
+        "first_change": "68B.001",
+        "causes": [
+          "reviews"
+        ],
+        "pages": 3,
+        "rights": 8,
+        "observed": 21,
+        "denied": "ValueError",
+        "invalidated": 532,
+        "seconds": 0.00951
+      },
+      "recovery": {
+        "rebuilt": false,
+        "checked": 10980,
+        "reused": 0,
+        "batches": 532,
+        "first_change": "68B.001",
+        "causes": [
+          "new"
+        ],
+        "pages": 549,
+        "rights": 8,
+        "observed": 10980,
+        "seconds": 1.05916
+      },
+      "full_rebuild": {
+        "rebuilt": true,
+        "checked": 10980,
+        "reused": 0,
+        "batches": 532,
+        "first_change": null,
+        "causes": [],
+        "pages": 549,
+        "rights": 8,
+        "observed": 10980,
+        "seconds": 0.90829
+      },
+      "index_bytes": 532480
+    },
+    "claims": {
+      "attempts": 25248,
+      "refused": 14800,
+      "early_gate_refused": 1052,
+      "gates": 532,
+      "peak_writers": 16,
+      "distinct_ids": 10980,
+      "seconds": 51.52983
+    },
+    "conditional_demand": {
+      "runner_hours": 6563.5,
+      "review_hours": 18075.0,
+      "owner_hours": 142.0,
+      "service_calls": 314550
+    },
+    "process_peak_KiB": 56868,
+    "seconds": 58.11528,
+    "pages_in_flight": 3
+  },
+  "30": {
+    "clients": 30,
+    "synthetic": true,
+    "ownership_source": "ff73ca64526cb29b796ae9584efe8f7393f80638",
+    "history": {
+      "individual": {
+        "seconds": 0.33753,
+        "pages": 10980,
+        "rights": 10980,
+        "checked": 10980
+      },
+      "cold": {
+        "rebuilt": false,
+        "checked": 10975,
+        "reused": 0,
+        "batches": 531,
+        "first_change": "68B.001",
+        "causes": [
+          "new"
+        ],
+        "pages": 549,
+        "rights": 10,
+        "observed": 10975,
+        "seconds": 0.68801
+      },
+      "warm": {
+        "rebuilt": false,
+        "checked": 0,
+        "reused": 10975,
+        "batches": 531,
+        "first_change": null,
+        "causes": [],
+        "pages": 549,
+        "rights": 10,
+        "observed": 10975,
+        "seconds": 0.50832
+      },
+      "append": {
+        "rebuilt": false,
+        "checked": 5,
+        "reused": 10975,
+        "batches": 532,
+        "first_change": "599B.001",
+        "causes": [
+          "new"
+        ],
+        "pages": 549,
+        "rights": 10,
+        "observed": 10980,
+        "seconds": 0.66171
+      },
+      "full_warm": {
+        "rebuilt": false,
+        "checked": 0,
+        "reused": 10980,
+        "batches": 532,
+        "first_change": null,
+        "causes": [],
+        "pages": 549,
+        "rights": 10,
+        "observed": 10980,
+        "seconds": 0.54966
+      },
+      "dependency_change": {
+        "rebuilt": false,
+        "checked": 5490,
+        "reused": 5490,
+        "batches": 532,
+        "first_change": "334B.001",
+        "causes": [
+          "dependencies"
+        ],
+        "pages": 549,
+        "rights": 10,
+        "observed": 10980,
+        "seconds": 0.68558
+      },
+      "revocation": {
+        "rebuilt": false,
+        "checked": 0,
+        "reused": 0,
+        "batches": 0,
+        "first_change": "68B.001",
+        "causes": [
+          "reviews"
+        ],
+        "pages": 3,
+        "rights": 10,
+        "observed": 21,
+        "denied": "ValueError",
+        "invalidated": 532,
+        "seconds": 0.00795
+      },
+      "recovery": {
+        "rebuilt": false,
+        "checked": 10980,
+        "reused": 0,
+        "batches": 532,
+        "first_change": "68B.001",
+        "causes": [
+          "new"
+        ],
+        "pages": 549,
+        "rights": 10,
+        "observed": 10980,
+        "seconds": 0.8387
+      },
+      "full_rebuild": {
+        "rebuilt": true,
+        "checked": 10980,
+        "reused": 0,
+        "batches": 532,
+        "first_change": null,
+        "causes": [],
+        "pages": 549,
+        "rights": 10,
+        "observed": 10980,
+        "seconds": 0.9131
+      },
+      "index_bytes": 532480
+    },
+    "claims": {
+      "attempts": 15960,
+      "refused": 5512,
+      "early_gate_refused": 532,
+      "gates": 532,
+      "peak_writers": 20,
+      "distinct_ids": 10980,
+      "seconds": 109.30493
+    },
+    "conditional_demand": {
+      "runner_hours": 6563.5,
+      "review_hours": 18075.0,
+      "owner_hours": 142.0,
+      "service_calls": 314550
+    },
+    "process_peak_KiB": 57896,
+    "seconds": 114.81282,
+    "pages_in_flight": 3
+  },
+  "50": {
+    "clients": 50,
+    "synthetic": true,
+    "ownership_source": "ff73ca64526cb29b796ae9584efe8f7393f80638",
+    "history": {
+      "individual": {
+        "seconds": 2.15608,
+        "pages": 10980,
+        "rights": 10980,
+        "checked": 10980
+      },
+      "cold": {
+        "rebuilt": false,
+        "checked": 10975,
+        "reused": 0,
+        "batches": 531,
+        "first_change": "68B.001",
+        "causes": [
+          "new"
+        ],
+        "pages": 549,
+        "rights": 20,
+        "observed": 10975,
+        "seconds": 1.62802
+      },
+      "warm": {
+        "rebuilt": false,
+        "checked": 0,
+        "reused": 10975,
+        "batches": 531,
+        "first_change": null,
+        "causes": [],
+        "pages": 549,
+        "rights": 20,
+        "observed": 10975,
+        "seconds": 1.06682
+      },
+      "append": {
+        "rebuilt": false,
+        "checked": 5,
+        "reused": 10975,
+        "batches": 532,
+        "first_change": "599B.001",
+        "causes": [
+          "new"
+        ],
+        "pages": 549,
+        "rights": 20,
+        "observed": 10980,
+        "seconds": 0.84347
+      },
+      "full_warm": {
+        "rebuilt": false,
+        "checked": 0,
+        "reused": 10980,
+        "batches": 532,
+        "first_change": null,
+        "causes": [],
+        "pages": 549,
+        "rights": 20,
+        "observed": 10980,
+        "seconds": 4.19888
+      },
+      "dependency_change": {
+        "rebuilt": false,
+        "checked": 5490,
+        "reused": 5490,
+        "batches": 532,
+        "first_change": "334B.001",
+        "causes": [
+          "dependencies"
+        ],
+        "pages": 549,
+        "rights": 20,
+        "observed": 10980,
+        "seconds": 1.57781
+      },
+      "revocation": {
+        "rebuilt": false,
+        "checked": 0,
+        "reused": 0,
+        "batches": 0,
+        "first_change": "68B.001",
+        "causes": [
+          "reviews"
+        ],
+        "pages": 3,
+        "rights": 19,
+        "observed": 21,
+        "denied": "ValueError",
+        "invalidated": 532,
+        "seconds": 0.01001
+      },
+      "recovery": {
+        "rebuilt": false,
+        "checked": 10980,
+        "reused": 0,
+        "batches": 532,
+        "first_change": "68B.001",
+        "causes": [
+          "new"
+        ],
+        "pages": 549,
+        "rights": 20,
+        "observed": 10980,
+        "seconds": 1.06935
+      },
+      "full_rebuild": {
+        "rebuilt": true,
+        "checked": 10980,
+        "reused": 0,
+        "batches": 532,
+        "first_change": null,
+        "causes": [],
+        "pages": 549,
+        "rights": 20,
+        "observed": 10980,
+        "seconds": 1.68906
+      },
+      "index_bytes": 532480
+    },
+    "claims": {
+      "attempts": 26600,
+      "refused": 16152,
+      "early_gate_refused": 532,
+      "gates": 532,
+      "peak_writers": 20,
+      "distinct_ids": 10980,
+      "seconds": 83.67846
+    },
+    "conditional_demand": {
+      "runner_hours": 6563.5,
+      "review_hours": 18075.0,
+      "owner_hours": 142.0,
+      "service_calls": 314550
+    },
+    "process_peak_KiB": 58936,
+    "seconds": 99.77842,
+    "pages_in_flight": 3
+  }
+}

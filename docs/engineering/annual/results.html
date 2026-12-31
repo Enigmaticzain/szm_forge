@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>SZM Forge • 2027 engineering results</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f3f5f6;color:#142938;font:15px/1.5 system-ui,sans-serif}
+main,header>div{max-width:1170px;margin:auto;padding:26px 24px}
+header{background:#102838;color:#effaff;border-bottom:4px solid #1ab695}
+.brand,small,.tag{font:600 12px/1.5 ui-monospace,monospace;letter-spacing:.06em}
+.brand{display:flex;align-items:center;justify-content:space-between;color:#8eefda;flex-wrap:wrap;gap:6px}
+h1{font-size:clamp(30px,4vw,42px);letter-spacing:-.04em;margin:16px 0 5px}h2{font-size:22px;letter-spacing:-.02em;margin:0}
+p{color:#4b6171;margin:6px 0 16px}header p{color:#c2d6e3}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.stat{display:block;background:#1b3b4d;border:1px solid #345469;border-radius:9px;padding:13px 16px;color:#cde1ec;font-size:14px}
+.stat b{display:block;font-size:28px;font-weight:600;color:white;font-variant-numeric:tabular-nums}
+#examples{grid-template-columns:1fr 1fr;margin:12px 0 22px}.demo,details{background:white;border:1px solid #d2dce2;border-radius:8px;overflow-wrap:anywhere}
+.demo{padding:15px 17px}.demo strong{display:block;font-size:23px;margin:4px 0;color:#006b5c}.demo small{float:right}
+nav,.controls,.pager{display:flex;gap:9px;flex-wrap:wrap;align-items:center}nav{border-bottom:1px solid #b6c6ce;margin:14px 0 10px}
+button,select,input{font:inherit;color:inherit;border-radius:6px;background:white;border:1px solid #b4c5cf;padding:9px 12px;min-width:0}
+button,select,summary{cursor:pointer}button:hover,summary:hover{background:#edf9f7}button[disabled]{opacity:.5;cursor:default}
+nav button{border:0;border-bottom:3px solid transparent;border-radius:0;background:transparent;font-weight:600}
+button[aria-pressed=true]{border-color:#007865;color:#006957;background:#e1f3ef}
+input{flex:1;min-width:190px}.pager{margin:13px 0}.pager span:first-child{margin-right:auto}
+details{margin:6px 0}details[open]{border-color:#299381}summary{list-style:none;padding:13px 16px;display:grid;align-items:center;grid-template-columns:88px 1fr 32% 100px 16px;gap:8px}
+summary::-webkit-details-marker{display:none}summary:after{content:'+';font-size:21px;color:#0a7565}details[open] summary:after{content:'−'}
+summary em{display:block;font-style:normal;color:#4b6171;font-size:13px}code{font:13px/1.55 ui-monospace,monospace;white-space:pre-wrap}
+.tag{background:#edf1f5;color:#425667;text-align:center;padding:4px 9px;border-radius:6px;justify-self:start;letter-spacing:0}
+.pass{color:#006653;background:#dcf5e9}.fail{color:#992915;background:#ffebe6}
+dl{display:grid;grid-template-columns:165px minmax(0,1fr);gap:7px 10px;padding:15px 20px;border-top:1px solid #d6e0e3;margin:0;background:#f9fbfc}
+dt{font-weight:600}dd{margin:0;white-space:pre-wrap}a{color:#006c60}footer{padding:20px 0;font-size:13px;color:#496173}
+[hidden]{display:none!important}
+@media(max-width:800px){.grid{grid-template-columns:1fr 1fr}#examples{grid-template-columns:1fr}main,header>div{padding:18px 14px}
+summary{grid-template-columns:1fr auto 12px;gap:4px;padding:12px}summary span:nth-child(2),summary code{grid-column:1/-1}
+summary .tag{grid-row:1;grid-column:2}summary:after{grid-row:1;grid-column:3}dl{grid-template-columns:1fr;gap:1px;padding:12px}dd{margin-bottom:9px}
+.controls>*{flex:1 0 42%;max-width:100%}.controls input{flex:1 0 100%}.stat{padding:10px}.stat b{font-size:23px}
+.pager{font-size:13px}.pager span:first-child{width:100%}.demo small{display:block;float:none}}
+</style>
+<header><div>
+<div class="brand"><span>SZM FORGE &nbsp; / &nbsp; ENGINEERING</span><span id="revision"></span></div>
+<h1>2027 assignment results</h1>
+<p id="scope"></p>
+<div class="grid" id="stats"></div>
+</div></header>
+<main>
+<section id="trials"><h2>Local Forge checks</h2>
+<p>These checks call the existing CAD service in a temporary workspace. Assignment totals only include reports on main.</p>
+<div id="examples" class="grid"></div></section>
+<nav><button id="work" aria-pressed="true">Assignments</button><button id="libs" aria-pressed="false">Library checks</button></nav>
+<p id="hint"></p>
+<div class="controls">
+<input id="q" type="search" aria-label="Search" placeholder="Find an ID, feature, library or result">
+<select id="state" aria-label="Evidence state"></select>
+<select id="kind" aria-label="Assignment type"><option value="">All roles</option><option value="implementation">Implementation</option><option value="review">Review</option><option value="integration">Integration</option></select>
+<select id="mode" aria-label="Route used"><option value="">All routes</option></select>
+<select id="week" aria-label="Week"><option value="">All weeks</option></select>
+<button id="reset">Reset</button></div>
+<div class="pager"><span id="count" aria-live="polite"></span><button id="prev">Previous</button><span id="page"></span><button id="next">Next</button></div>
+<div id="list"></div>
+<footer>Offline snapshot • No automatic refresh. Rebuild from the planning checkout with <code>python3 -B scripts/plan.py --annual results --html --with-probes</code>. Read the <a id="guide">evidence guide</a> for scope and limitations.</footer>
+</main>
+<script>
+'use strict';
+const data=__FORGE_RESULTS__;
+const $=id=>document.getElementById(id);
+const fmt=n=>n.toLocaleString('en-US',{maximumSignificantDigits:12});
+const root='https://github.com/Enigmaticzain/szm_forge/blob/';
+const rows=data.assignments, n=25;
+const modes={extend:'Extend Forge',api:'Use an API',adapt:'Adapt source',reconstruct:'Reconstruct behavior',custom:'Build missing code',review:'Review',integration:'Integration'};
+const byOp=new Map(data.probes.map(p=>[p.operation,p]));
+const libs=Object.entries(data.operations).map(([op,def])=>{
+  const p=byOp.get(op);
+  return {op,...def,...p,state:p?(p.passed?'passed':'failed'):'untested',ids:rows.filter(r=>r.op===op).map(r=>r.id)};
+});
+const used=rows.filter(r=>['api','adapt','extend'].includes(r.mode));
+function el(tag,txt,cls){
+  const e=document.createElement(tag);if(txt!==undefined)e.textContent=txt;if(cls)e.className=cls;return e;
+}
+function badge(text,pass){return el('small',text,'tag '+(pass==null?'':pass?'pass':'fail'))}
+function measure(p){
+  if(!p)return 'No local check in this snapshot';
+  return p.error||('Expected '+p.expected+' · observed '+p.observed+' · version '+p.version);
+}
+$('revision').textContent='MAIN '+data.main.slice(0,9)+'  /  PLAN '+data.control.slice(0,9);
+$('guide').href=root+data.control+'/docs/engineering/annual/RESULTS.md';
+$('scope').textContent='Each brief names an operation to try. '+(data.counts.reported?'Open a report for the actual choice, measured change and rejected case.':'No 2027 assignment has published a verified evidence file on this main snapshot.');
+for(const [value,label] of [[fmt(rows.length),'Planned assignments'],[fmt(data.counts.reported||0),'Reported on main'],[fmt(used.length),'Reported Forge, API or source reuse'],[data.probes.length?data.probes.filter(p=>p.passed).length+' / '+libs.length:'Unrun','Library checks passed']]){
+  const c=el('div',undefined,'stat');c.append(el('b',value),label);$('stats').append(c);
+}
+$('trials').hidden=!data.examples.length;
+for(const x of data.examples){
+  const c=el('div',undefined,'demo');c.append(badge(x.passed?'Passed':'Failed',x.passed),el('b',x.name));
+  if(x.error)c.append(el('div',x.error));
+  else c.append(el('strong',fmt(x.before)+' → '+fmt(x.after)+' '+x.unit),el('div',x.rejection));
+  $('examples').append(c);
+}
+for(const w of new Set(rows.map(r=>r.week)))$('week').add(new Option('Week '+w,w));
+for(const [v,label] of Object.entries(modes))$('mode').add(new Option(label,v));
+let library=false,page=0,filtered=[];
+function display(r){
+  const d=el('details'),s=el('summary'),body=el('dl'),title=el('span');
+  const op=data.operations[r.op],trial=byOp.get(r.op);
+  function field(name,value){const v=el('dd');v.append(value);body.append(el('dt',name),v)}
+  title.append(el('b',library?r.api:r.title),el('em',library?r.scope:'Week '+r.week+' · '+r.role+(r.status==='held'?' · specialist hold':'')));
+  const state=r.state;
+  s.append(el('b',library?r.op:r.id),title,el('code',library?fmt(r.ids.length)+' assignments':r.technology||op.api),
+    badge(state,['passed','reported'].includes(state)?true:['failed','invalid','blocked'].includes(state)?false:null));
+  if(library){
+    field('Local check',measure(trial));
+    field('Run one example',el('code','python3 -B scripts/plan.py --annual probe '+r.ids[0]));
+    const b=el('button','View '+fmt(r.ids.length)+' assignments');b.onclick=()=>select(false,'@'+r.op);
+    field('Uses in plan',b);
+  }else{
+    if(r.mode){
+      for(const [label,v] of [['Used',modes[r.mode]+' · '+r.technology+' '+r.version],['Call site',r.entry],['Before',r.before],['After',r.after],['Rejection',r.rejection],['Alternative',r.alternative],['Decision',r.decision],['Provenance',r.source],['Replay',el('code',r.command)]])field(label,v);
+      const a=el('a',r.artifact+' at '+r.tested.slice(0,10));a.href=root+r.tested+'/docs/reports/'+r.id+'/'+r.artifact;field('Tested evidence',a);
+    }else field('Report',r.reason||'No return on this main snapshot. The values below are targets.');
+    field('Forge path',el('code',r.host));field('Candidate',op.api+' · '+op.scope);
+    if(r.status==='held')field('Specialist hold','A new independent control is required before credit.');
+    field('Target',r.target);field('Must reject',r.negative);field('Library check',measure(trial));
+    field('Read brief',el('code','python3 -B scripts/plan.py --annual prompt '+r.id));
+  }
+  d.append(s,body);return d;
+}
+function render(){
+  const pages=Math.max(1,Math.ceil(filtered.length/n));
+  $('count').textContent=fmt(filtered.length)+(library?' operations':' assignments');
+  $('page').textContent='Page '+(page+1)+' of '+pages;$('prev').disabled=page===0;$('next').disabled=page+1>=pages;
+  $('list').replaceChildren(...filtered.slice(page*n,(page+1)*n).map(display));
+  if(!filtered.length)$('list').append(el('p','No matches. Reset filters to see all entries.'));
+}
+function filter(){
+  const q=$('q').value.toLowerCase().trim(),state=$('state').value;
+  filtered=(library?libs:rows).filter(r=>{
+    if(state==='held'?r.status!=='held':state&&r.state!==state)return false;
+    if(!library&&['kind','week','mode'].some(k=>$(k).value&&String(r[k])!==$(k).value))return false;
+    if(!q)return true;
+    if(/^\d+b?\.\d{3}$/.test(q))return library?r.ids.includes(q.toUpperCase()):r.id.toLowerCase()===q;
+    if(q.startsWith('@'))return r.op===q.slice(1);
+    return [...Object.values(r),...Object.values(data.operations[r.op])].join(' ').toLowerCase().includes(q);
+  });
+  page=0;render();
+}
+function select(tab=false,q=''){
+  library=tab;$('q').value=q;
+  $('work').setAttribute('aria-pressed',String(!tab));$('libs').setAttribute('aria-pressed',String(tab));
+  $('hint').textContent=tab?'These small inputs exercise one operation each. Open a row to see expected and observed values or find related work.':'Open a row to see the application path and acceptance test. Reported means the evidence file and return match. Independent review is separate.';
+  for(const id of ['kind','week','mode']){$(id).value='';$(id).hidden=tab}
+  $('state').replaceChildren(new Option('All states',''));
+  for(const key of tab?['passed','failed','untested']:['planned','reported','working','blocked','invalid','held'])
+    $('state').add(new Option(key==='held'?'Specialist hold':key[0].toUpperCase()+key.slice(1),key));
+  filter();
+}
+$('work').onclick=()=>select();$('libs').onclick=()=>select(true);$('reset').onclick=()=>select(library);
+$('prev').onclick=()=>{page--;render()};$('next').onclick=()=>{page++;render()};
+for(const id of ['q','state','kind','week','mode'])$(id).oninput=filter;
+select();
+</script>
+</html>

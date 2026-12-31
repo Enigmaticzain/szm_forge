@@ -12,6 +12,10 @@ Physics-driven engineering platform for CAD, assemblies, simulation, engineering
 
 **[Latest assignment packets](https://github.com/Enigmaticzain/szm_forge/actions/workflows/forge-dispatch.yml)** · [Set 11 recovery map](docs/engineering/reviews/SET_11.md)
 
+**[2027 annual planning guide](agent_plans/annual/guide.md)** · [Operations and prerequisites](docs/reports/ops-planning-2027/OPERATIONS.md) · [Technology and measured results](docs/engineering/annual/RESULTS.md)
+
+Annual execution is disabled until the documented prerequisites pass. Use `python3 -B scripts/plan.py --next --live` for the next eligible assignment.
+
 From any existing Forge checkout run the following. Substitute your ID for `next` to resume one tab. Keep that tab’s branch and edits. Read and execute the returned assignment.
 
 ```sh
