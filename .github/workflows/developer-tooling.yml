@@ -140,7 +140,7 @@ jobs:
       - run: python -B -m unittest scripts.test_annual scripts.test_annual_handoff scripts.test_simulate_annual
       - run: python -B scripts/plan.py --check-plan
       - run: python -B scripts/plan.py --check
-      - run: python -B -m unittest scripts.test_dispatch scripts.test_finish scripts.test_returns scripts.test_plan scripts.test_set_cycle scripts.test_forge_dev scripts.test_agent_handoff scripts.test_claims scripts.test_health_dashboard scripts.test_ci_coverage scripts.test_repository_governance_check -v
+      - run: python -B -m unittest scripts.test_dispatch scripts.test_finish scripts.test_returns scripts.test_plan scripts.test_set_cycle scripts.test_forge_dev scripts.test_agent_handoff scripts.test_claims scripts.test_health_dashboard scripts.test_ci_coverage scripts.test_repository_governance_check scripts.test_delivery_verify -v
       - run: python scripts/forge_dev.py doctor
       # Preview only (no --run). verify-stack builds and tests the C++.
       - run: python scripts/forge_dev.py check native
