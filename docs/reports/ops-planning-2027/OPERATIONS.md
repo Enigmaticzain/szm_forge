@@ -61,6 +61,8 @@ The live audit recognizes the reviewed receiving fixes in #236 and #235 and the 
 
 After #216, the audit requires the merged report, original worker histories, combined C2 evidence, clean checks and a verified receiving commit. It can then report the ordinary Set 14 queue. The audit also recognizes [#251](https://github.com/Enigmaticzain/szm_forge/pull/251) at `32972170` directly after #216. It checks the owner, both parents, the two changed paths, the submitted tree, the independent review and CI on the submission and merge. This repair affects only the adapter tests and their return. The reviewed #156 must follow the verified base directly. Its fixed planning files must match the reviewed planning revision. Any other product or policy change requires a fresh comparison. This includes intervening architecture or research integration. A refusal leaves the annual queue empty. It never authorizes an alternate launch.
 
+The separate [#252](https://github.com/Enigmaticzain/szm_forge/pull/252) is recorded only as an open, unassigned branch at `b28ce157`. The audit checks its identity and excludes its head from main. A changed submission or disposition requires a new comparison. It receives no assignment or integration credit.
+
 ## Read the board
 
 Use Python 3.12 at the root of a full-history checkout containing the planning tools. The first invocation reads the recorded inventory. The live invocation requires authenticated GitHub read access and a current origin/main. It refuses changed inputs. The final two lookups compare an earlier contribution and a proposed future assignment.
