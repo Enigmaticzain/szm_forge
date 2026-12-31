@@ -16,7 +16,10 @@ vi.mock('./InteractivePartEditor', () => ({
   ),
 }));
 
-const steel: PartMaterial = { id: 'fixture-steel', name: 'Fixture steel', density: 7800, source: 'Independent fixture catalogue' };
+const steel: PartMaterial = {
+  id: 'fixture-steel', name: 'Fixture steel', density: 7800,
+  source: 'Independent fixture catalogue', provenance: 'authored',
+};
 const cube = (overrides: Partial<PartEvidenceShape> = {}): PartEvidenceShape => ({
   id: 'A', name: 'Cube A', type: 'box', lengthUnit: 'mm', revision: 1,
   position: { x: 0, y: 0, z: 0 }, size: { x: 10, y: 10, z: 10 }, materialId: steel.id,
@@ -61,7 +64,7 @@ describe('selection inspector part evidence', () => {
     expect(within(evidence()).getByText(/7800 kg\/m³/)).toBeInTheDocument();
     expect(within(evidence()).getByText(/Independent fixture catalogue/)).toBeInTheDocument();
     expect(within(evidence()).getByText(/OpenCascade_GProp/)).toBeInTheDocument();
-    expect(within(evidence()).getByText(/^High/)).toBeInTheDocument();
+    expect(within(evidence()).getByText(/Geometry measured .*authored density/)).toBeInTheDocument();
     expect(dimension('WIDTH (X)').valueAsNumber).toBe(10);
     fireEvent.change(dimension('WIDTH (X)'), { target: { value: '20' } });
     expect(within(evidence()).queryByText('7.8 g')).not.toBeInTheDocument();

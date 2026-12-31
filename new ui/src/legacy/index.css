@@ -1,30 +1,7 @@
 @import "tailwindcss";
 @source not "../../dist";
 
-@theme {
-  --color-forge-bg: #0a0c10;
-  --color-forge-surface: #111318;
-  --color-forge-panel: #161922;
-  --color-forge-border: #1e2230;
-  --color-forge-border-light: #2a2f3f;
-  --color-forge-text: #e4e8f0;
-  --color-forge-text-dim: #7a8299;
-  --color-forge-text-muted: #4a5068;
-  --color-forge-accent: #00c2ff;
-  --color-forge-accent-dim: #0088bb;
-  --color-forge-green: #00ff88;
-  --color-forge-green-dim: #00aa55;
-  --color-forge-warning: #ffaa00;
-  --color-forge-danger: #ff3344;
-  --color-forge-purple: #8855ff;
-  --color-forge-thermal-cold: #0044ff;
-  --color-forge-thermal-warm: #ff6600;
-  --color-forge-thermal-hot: #ff0033;
-  --color-forge-electrical: #00eeff;
-  --color-forge-stress-safe: #00cc66;
-  --color-forge-stress-warn: #ffcc00;
-  --color-forge-stress-crit: #ff3300;
-}
+/* Color utilities are centralized in src/index.css and design-system.css. */
 
 @font-face {
   font-family: 'JetBrains';

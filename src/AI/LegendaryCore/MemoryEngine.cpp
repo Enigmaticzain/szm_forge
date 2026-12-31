@@ -180,7 +180,7 @@ void MemoryEngine::SaveToFile(const std::string& filepath) {
         skillMap[name] = {
             {"name", s.name},
             {"level", s.level},
-            {"confidence", s.confidence},
+            {"confidence", s.confidence ? json(*s.confidence) : json(nullptr)},
             {"xp", s.xp},
             {"dependency_skills", s.dependency_skills},
             {"related_skills", s.related_skills},
@@ -272,7 +272,8 @@ void MemoryEngine::LoadFromFile(const std::string& filepath) {
             SkillEntry s;
             s.name = item.value("name", name);
             s.level = item.value("level", 1);
-            s.confidence = item.value("confidence", 0.0f);
+            // Persisted numeric confidence has no validated-provider provenance.
+            s.confidence = std::nullopt;
             s.xp = item.value("xp", 0.0f);
             if (item.contains("dependency_skills") && item["dependency_skills"].is_array()) {
                 s.dependency_skills = item["dependency_skills"].get<std::vector<std::string>>();

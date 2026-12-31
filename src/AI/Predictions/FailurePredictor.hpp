@@ -4,6 +4,7 @@
 #include <vector>
 #include <memory>
 #include <cstdint>
+#include <optional>
 
 namespace SZM::AI::Predictions {
 
@@ -17,9 +18,10 @@ namespace SZM::AI::Predictions {
             bool success = false;
             std::vector<float> stressMap;      // Per-vertex stress values
             std::vector<uint32_t> hotspots;    // Vertex indices of high-stress areas
-            float maxStress = 0.0f;
-            float confidenceScore = 0.0f;      // 0.0-1.0
-            float inferenceTimeMs = 0.0f;
+            std::optional<float> maxStress;       // Null without validated inference
+            std::optional<float> confidenceScore; // Null without validated inference
+            std::optional<float> inferenceTimeMs; // Null without a completed inference
+            std::string errorMessage;
         };
 
         StressPredictor() = default;
@@ -65,9 +67,10 @@ namespace SZM::AI::Predictions {
         struct ThermalResult {
             bool success = false;
             std::vector<float> temperatureMap;
-            float maxTemperature = 0.0f;
-            float timeToFailureHours = 0.0f;
-            float confidenceScore = 0.0f;
+            std::optional<float> maxTemperature;      // Null without validated inference
+            std::optional<float> timeToFailureHours;  // Null without validated inference
+            std::optional<float> confidenceScore;     // Null without validated inference
+            std::string errorMessage;
         };
 
         bool LoadModel(const std::string& modelPath);
@@ -85,9 +88,9 @@ namespace SZM::AI::Predictions {
     public:
         struct OptimizationSuggestion {
             std::string description;
-            float expectedStressReduction = 0.0f;  // Percentage
-            float expectedWeightReduction = 0.0f;
-            float feasibilityScore = 0.0f;         // 0.0-1.0
+            std::optional<float> expectedStressReduction;  // Validated percentage; null when unavailable
+            std::optional<float> expectedWeightReduction;  // Validated percentage; null when unavailable
+            std::optional<float> feasibilityScore;         // Null without validated optimization
             std::vector<uint32_t> affectedRegions;
         };
 

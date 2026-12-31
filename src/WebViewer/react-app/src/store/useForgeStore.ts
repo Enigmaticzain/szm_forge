@@ -16,17 +16,17 @@ export interface ForgeState {
   toggleTimeline: () => void;
   leftPanelWidth: number;
   rightPanelWidth: number;
-  solverProgress: number;
+  solverProgress: number | null;
 }
 
 export function useForgeStore(): ForgeState {
   const [workspace, setWorkspace] = useState<WorkspaceMode>('engineering');
   const [renderMode, setRenderMode] = useState<ViewportRenderMode>('shaded');
-  const [simulationStatus, setSimulationStatus] = useState<SimulationStatus>('complete');
-  const [selectedNode, setSelectedNode] = useState<string | null>('prt-1');
+  const [simulationStatus, setSimulationStatus] = useState<SimulationStatus>('idle');
+  const [selectedNode, setSelectedNode] = useState<string | null>(null);
   const [showAIPanel, setShowAIPanel] = useState(true);
   const [showTimeline, setShowTimeline] = useState(true);
-  const [solverProgress] = useState(87);
+  const [solverProgress] = useState<number | null>(null);
 
   const toggleAIPanel = useCallback(() => setShowAIPanel(v => !v), []);
   const toggleTimeline = useCallback(() => setShowTimeline(v => !v), []);

@@ -22,14 +22,12 @@ import EcsInspectorView from './components/EcsInspectorView';
 import SettingsView from './components/SettingsView';
 import MLLabsView from './components/MLLabsView';
 import LoadingScreen from './components/LoadingScreen';
-import { useSimulationData } from './hooks/useSimulationData';
 
 export default function App() {
   const [isLoading, setIsLoading] = useState(true);
   const [activeView, setActiveView] = useState('overview');
   const [viewHistory, setViewHistory] = useState<string[]>(['overview']);
   const [historyIndex, setHistoryIndex] = useState(0);
-  const { sensors, electricalField, simulationTime } = useSimulationData();
 
   const handleLoadComplete = useCallback(() => {
     setIsLoading(false);
@@ -76,7 +74,7 @@ export default function App() {
   const renderMainContent = () => {
     switch (activeView) {
       case 'overview':
-        return <OverviewDashboard sensors={sensors} simulationTime={simulationTime} />;
+        return <OverviewDashboard />;
       
       case 'stress':
         return (
@@ -103,9 +101,7 @@ export default function App() {
               </div>
             </div>
             <div className="w-64">
-              <TelemetryPanel sensors={sensors.filter(s => 
-                s.id.includes('temp') || s.id.includes('flow') || s.id.includes('press')
-              )} />
+              <TelemetryPanel />
             </div>
           </div>
         );
@@ -123,7 +119,7 @@ export default function App() {
         return <CircuitDesigner />;
       
       case 'digital-twin':
-        return <DigitalTwinView sensors={sensors} simulationTime={simulationTime} />;
+        return <DigitalTwinView />;
       
       case 'manufacturing':
         return <ManufacturingView />;
@@ -153,7 +149,7 @@ export default function App() {
         return <MLLabsView />;
       
       default:
-        return <OverviewDashboard sensors={sensors} simulationTime={simulationTime} />;
+        return <OverviewDashboard />;
     }
   };
 
@@ -185,60 +181,24 @@ export default function App() {
           </div>
           
           {/* Bottom bar */}
-          <BottomBar simulationTime={simulationTime} />
+          <BottomBar />
         </div>
       </div>
 
       {/* Status bar at the very bottom */}
-      <StatusBar simulationTime={simulationTime} sensors={sensors} />
+      <StatusBar />
     </div>
   );
 }
 
-function StatusBar({ simulationTime, sensors }: { simulationTime: number; sensors: { status: string }[] }) {
-  const criticalCount = sensors.filter(s => s.status === 'critical').length;
-  const warningCount = sensors.filter(s => s.status === 'warning').length;
-
+function StatusBar() {
   return (
     <div className="h-6 bg-forge-surface border-t border-forge-border flex items-center px-4 gap-6 text-[8px] text-forge-text-muted">
-      <div className="flex items-center gap-1.5">
-        <div className="w-1.5 h-1.5 rounded-full bg-forge-green animate-pulse-glow" />
-        <span className="tracking-wider">ENGINE: ACTIVE</span>
-      </div>
-      
-      <div className="w-px h-3 bg-forge-border" />
-      
-      <span className="font-mono">SIM TIME: {simulationTime}s</span>
-      
-      <div className="w-px h-3 bg-forge-border" />
-      
-      <span className="font-mono">MESH: 3.89M ELEM</span>
-      
-      <div className="w-px h-3 bg-forge-border" />
-      
-      <span className="font-mono">SOLVER: CONVERGED</span>
-      
-      <div className="w-px h-3 bg-forge-border" />
-      
-      <div className="flex items-center gap-1">
-        {criticalCount > 0 && (
-          <span className="text-forge-danger font-bold">{criticalCount} CRITICAL</span>
-        )}
-        {warningCount > 0 && (
-          <span className="text-forge-warning font-bold ml-2">{warningCount} WARNING</span>
-        )}
-        {criticalCount === 0 && warningCount === 0 && (
-          <span className="text-forge-green">ALL NOMINAL</span>
-        )}
-      </div>
-      
+      <span className="text-forge-warning">TELEMETRY: UNAVAILABLE</span>
+      <span>SIMULATION: UNAVAILABLE</span>
+      <span>REMOTE AI: UNAVAILABLE</span>
       <div className="flex-1" />
-      
-      <span className="tracking-wider">SZM FORGE v2.4.0</span>
-      <span className="text-forge-accent">|</span>
-      <span className="tracking-wider">GPU: NVIDIA RTX 6000</span>
-      <span className="text-forge-accent">|</span>
-      <span className="tracking-wider">RENDER: WebGPU</span>
+      <span className="tracking-wider">SZM FORGE</span>
     </div>
   );
 }

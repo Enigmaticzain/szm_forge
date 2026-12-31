@@ -38,13 +38,15 @@ export interface PartDensityAssumption {
   source: string;
 }
 
-export type PartDensitySourceKind = 'stored-material' | 'explicit-assumption';
+export type PartDensitySourceKind = 'stored-material' | 'explicit-assumption' | 'unverified-catalogue';
 
 export interface PartAnswerDensity {
   value: number;
   unit: 'kg/m³';
   source: string;
   sourceKind: PartDensitySourceKind;
+  /** Density provenance is independent of whether CAD measured the geometry. */
+  provenance: 'authored' | 'unverified';
   /** True only for a stated density, never for a catalogue material. */
   assumed: boolean;
 }
@@ -184,6 +186,7 @@ const methodFor = (
   status: 'resolved' | 'needs-density',
   kind: PartAnswerGeometry['kind'] | null,
   assumed: boolean,
+  sourceKind: PartDensitySourceKind = 'stored-material',
 ): PartAnswerMethod => {
   const shape = kind === 'cylinder' ? 'cylinder' : kind === 'box' ? 'box' : 'solid';
   if (status === 'needs-density') {
@@ -191,7 +194,7 @@ const methodFor = (
   }
   return {
     id: 'analytic-solid',
-    label: `Local analytic ${shape} volume × ${assumed ? 'stated' : 'stored'} density`,
+    label: `Local analytic ${shape} volume × ${assumed ? 'stated' : sourceKind === 'unverified-catalogue' ? 'unverified catalogue' : 'stored'} density`,
   };
 };
 
@@ -311,13 +314,15 @@ export async function answerPartMass(
         unit: DENSITY_UNITS,
         source: assumption.source || `User-provided follow-up: ${formatPartNumber(assumption.densityKgM3)} kg/m³ (not saved)`,
         sourceKind: 'explicit-assumption',
+        provenance: 'authored',
         assumed: true,
       }
     : {
         value: storedDensity as number,
         unit: DENSITY_UNITS,
-        source: input.density.source || 'Project material catalogue',
-        sourceKind: 'stored-material',
+        source: input.density.source || 'Project material catalogue (source not recorded)',
+        sourceKind: input.density.provenance === 'authored' ? 'stored-material' : 'unverified-catalogue',
+        provenance: input.density.provenance ?? 'unverified',
         assumed: false,
       };
 
@@ -330,6 +335,9 @@ export async function answerPartMass(
   const identity = identityFor(input, part.name, inputFingerprint);
   const localMassG = massGramsFrom(volumeMm3, density.value);
   const notes: string[] = [];
+  if (density.sourceKind === 'unverified-catalogue') {
+    notes.push('Density comes from an unverified material catalogue; the mass is an illustrative estimate requiring review.');
+  }
 
   if (options.measure && !density.assumed) {
     let evidence: PartEvidence | null = null;
@@ -407,7 +415,7 @@ export async function answerPartMass(
     status: 'resolved',
     ...identity,
     geometry,
-    method: methodFor('resolved', geometry.kind, density.assumed),
+    method: methodFor('resolved', geometry.kind, density.assumed, density.sourceKind),
     density,
     volumeMm3,
     massG: localMassG,
@@ -442,6 +450,13 @@ export function isPartMassQuestion(query: string): boolean {
 export function describePartAnswer(result: PartAnswerResult): string {
   if (result.status === 'unavailable') return result.message;
   if (result.status === 'needs-density') return result.message;
-  const assumption = result.density.assumed ? ' (stated density, not stored in the project)' : '';
-  return `“${result.partName}” weighs ${formatPartNumber(result.massG)} g${assumption}. Volume: ${formatPartNumber(result.volumeMm3)} mm³. Density: ${formatPartNumber(result.density.value)} kg/m³.`;
+  const liveCad = result.method.id === 'measured-brep' || result.method.id === 'measured-mesh';
+  const qualification = result.density.sourceKind === 'explicit-assumption'
+    ? ' (explicit user assumption; not stored in the project)'
+    : result.density.sourceKind === 'unverified-catalogue'
+      ? ' (unverified catalogue density; review required)'
+      : liveCad
+        ? ' (live CAD geometry + user-authored density; review required)'
+        : ' (user-authored project density; review required)';
+  return `“${result.partName}” has an estimated mass of ${formatPartNumber(result.massG)} g${qualification}. Volume: ${formatPartNumber(result.volumeMm3)} mm³. Density: ${formatPartNumber(result.density.value)} kg/m³.`;
 }

@@ -57,7 +57,8 @@ class TensorFlowModelManager:
         return {
             "estimated_properties": prediction.tolist(),
             "backend": "tensorflow",
-            "confidence": float(np.max(prediction))
+            "confidence": None,
+            "confidence_status": "unavailable — raw model output is not a calibrated confidence score"
         }
     
     def predict_failure_tf(self, load_data: Dict) -> Dict:
@@ -79,7 +80,8 @@ class TensorFlowModelManager:
         return {
             "failure_probability": float(failure_prob[0][0]),
             "backend": "tensorflow",
-            "model_confidence": 0.92
+            "model_confidence": None,
+            "confidence_status": "unavailable — no calibrated model confidence"
         }
     
     def export_tflite(self, model_name: str, output_path: str) -> bool:

@@ -4,6 +4,7 @@
 #include <vector>
 #include <memory>
 #include <chrono>
+#include <optional>
 #include <nlohmann/json.hpp>
 #include <opencv2/opencv.hpp>
 
@@ -41,7 +42,7 @@ struct VisualElement {
     std::string label;
     std::string text_content;
     cv::Rect bounding_box;
-    float confidence;
+    std::optional<float> confidence; // Null without validated visual detection
     std::vector<std::string> possible_actions;
     json metadata;
 };
@@ -61,7 +62,7 @@ struct ImageRegion {
     cv::Rect region;
     std::string description;
     std::vector<std::string> detected_objects;
-    float importance_score;
+    std::optional<float> importance_score; // Null without validated image analysis
 };
 
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
@@ -77,8 +78,8 @@ struct CaptureConfig {
     bool capture_overlays = true;
     std::string output_format = "png";
     int max_cache_size = 100;
-    bool enable_element_detection = true;
-    bool enable_ocr = true;
+    bool enable_element_detection = false;
+    bool enable_ocr = false;
 };
 
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━

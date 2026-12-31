@@ -47,17 +47,17 @@ export interface ForgeState {
 const ForgeStoreContext = createContext<ForgeState | null>(null);
 
 export const ForgeStoreProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const [workspace, setWorkspace] = useState<WorkspaceMode>('command-center');
+  const [workspace, setWorkspace] = useState<WorkspaceMode>('engineering');
   const [renderMode, setRenderMode] = useState<ViewportRenderMode>('shaded');
-  const [simulationStatus, setSimulationStatus] = useState<SimulationStatus>('complete');
+  const [simulationStatus, setSimulationStatus] = useState<SimulationStatus>('idle');
   const [simulationPaused, setSimulationPaused] = useState(false);
-  const [selectedNode, setSelectedNode] = useState<string | null>('prt-1');
+  const [selectedNode, setSelectedNode] = useState<string | null>(null);
   const [showAIPanel, setShowAIPanel] = useState(true);
-  const [showTimeline, setShowTimeline] = useState(true);
-  const [leftPanelWidth, setLeftPanelWidth] = useState(280);
-  const [rightPanelWidth, setRightPanelWidth] = useState(320);
-  const [timelineHeight, setTimelineHeight] = useState(130);
-  const [solverProgress, setSolverProgress] = useState(87);
+  const [showTimeline, setShowTimeline] = useState(false);
+  const [leftPanelWidth, setLeftPanelWidth] = useState(264);
+  const [rightPanelWidth, setRightPanelWidth] = useState(300);
+  const [timelineHeight, setTimelineHeight] = useState(112);
+  const [solverProgress, setSolverProgress] = useState(0);
   const [viewportZoom, setViewportZoom] = useState(1);
   const [showViewportGrid, setShowViewportGrid] = useState(true);
   const [toast, setToast] = useState<string | null>(null);

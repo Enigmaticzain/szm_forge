@@ -476,6 +476,15 @@ if(BUILD_TESTING)
     target_link_libraries(test_ai_modification_preview PRIVATE nlohmann_json::nlohmann_json)
     add_test(NAME test_ai_modification_preview COMMAND test_ai_modification_preview)
 
+    # AI inference and reliability calculations must fail closed without a
+    # validated provider; these tests do not require the graphics application.
+    add_executable(test_ai_engine_unavailable
+        tests/test_ai_engine_unavailable.cpp
+        src/AI/AIEngine.cpp
+        src/AI/Predictions/FailurePredictor.cpp)
+    target_include_directories(test_ai_engine_unavailable PRIVATE ${CMAKE_SOURCE_DIR}/src)
+    add_test(NAME test_ai_engine_unavailable COMMAND test_ai_engine_unavailable)
+
     # ── Plan 06: EnTT ECS suites ───────────────────────────────────────────
     if(TARGET entt)
         add_executable(ecs_core_test

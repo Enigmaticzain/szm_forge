@@ -38,7 +38,9 @@ export interface AIInsight {
   type: 'optimization' | 'warning' | 'recommendation' | 'diagnostic';
   title: string;
   description: string;
-  confidence: number;
+  /** Numeric confidence requires calibrated evidence; otherwise use status. */
+  confidence?: number | null;
+  confidenceStatus?: string;
   severity: SeverityLevel;
   timestamp: string;
 }

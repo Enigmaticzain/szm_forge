@@ -10,19 +10,19 @@ export default function LoadingScreen({ onComplete }: LoadingScreenProps) {
 
   const phases = [
     { at: 0, text: 'INITIALIZING RENDER ENGINE' },
-    { at: 15, text: 'LOADING GPU PIPELINE' },
-    { at: 30, text: 'COMPILING SHADER PROGRAMS' },
-    { at: 45, text: 'LOADING SIMULATION DATA' },
-    { at: 60, text: 'BUILDING MESH TOPOLOGY' },
-    { at: 75, text: 'CONNECTING TELEMETRY STREAMS' },
-    { at: 85, text: 'INITIALIZING AI MODULES' },
+    { at: 15, text: 'LOADING INTERFACE STYLES' },
+    { at: 30, text: 'PREPARING VIEWPORT' },
+    { at: 45, text: 'LOADING PROJECT INTERFACE' },
+    { at: 60, text: 'PREPARING WORKSPACES' },
+    { at: 75, text: 'CHECKING CAPABILITY STATUS' },
+    { at: 85, text: 'CHECKING REMOTE AI AVAILABILITY' },
     { at: 95, text: 'READY' },
   ];
 
   useEffect(() => {
     const interval = setInterval(() => {
       setProgress(prev => {
-        const next = prev + (Math.random() * 3 + 1);
+        const next = prev + 2;
         if (next >= 100) {
           clearInterval(interval);
           setTimeout(onComplete, 500);
@@ -89,11 +89,11 @@ export default function LoadingScreen({ onComplete }: LoadingScreenProps) {
 
         {/* System info */}
         <div className="flex items-center justify-center gap-6 text-[8px] text-forge-text-muted tracking-wider">
-          <span>ENGINE v2.4.0</span>
+          <span>SZM FORGE INTERFACE</span>
           <span className="text-forge-border">|</span>
-          <span>WebGPU RENDERER</span>
+          <span>LOCAL VIEWER</span>
           <span className="text-forge-border">|</span>
-          <span>64-BIT PRECISION</span>
+          <span>CAPABILITIES: CHECK</span>
         </div>
       </div>
 

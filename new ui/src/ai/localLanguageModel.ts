@@ -71,7 +71,8 @@ export interface LocalModelAnswer {
   answer: string;
   matchedTerms: string[];
   citations: LocalModelCitation[];
-  confidence: number;
+  /** Lexical retrieval does not provide a calibrated confidence score. */
+  confidence: null;
 }
 
 const STOP_WORDS = new Set([
@@ -574,7 +575,7 @@ export function answerWithLocalModel(model: LocalLanguageModel, prompt: string):
       answer: 'No training data is loaded yet. Paste English text or import documents in the Train tab first.',
       matchedTerms: [],
       citations: [],
-      confidence: 0,
+      confidence: null,
     };
   }
 
@@ -587,7 +588,7 @@ export function answerWithLocalModel(model: LocalLanguageModel, prompt: string):
       answer: `${createOverview(model)} Ask me about any topic that appears in your training documents.`,
       matchedTerms: [],
       citations: [],
-      confidence: 0.92,
+      confidence: null,
     };
   }
 
@@ -598,7 +599,7 @@ export function answerWithLocalModel(model: LocalLanguageModel, prompt: string):
       answer: `${createOverview(model)} ${evidence}`.trim(),
       matchedTerms: model.topTerms.slice(0, 5).map((item) => item.term),
       citations: [],
-      confidence: 0.88,
+      confidence: null,
     };
   }
 
@@ -610,7 +611,7 @@ export function answerWithLocalModel(model: LocalLanguageModel, prompt: string):
       answer: `${createOverview(model)} Try asking about a keyword, component, process, or sentence from your documents.`,
       matchedTerms: [],
       citations: [],
-      confidence: 0.65,
+      confidence: null,
     };
   }
 
@@ -636,7 +637,7 @@ export function answerWithLocalModel(model: LocalLanguageModel, prompt: string):
       answer: `I could not find direct evidence for "${trimmedPrompt}" in the trained documents yet. Try using words that appear in your sources, or add more text to the model.`,
       matchedTerms: [],
       citations: [],
-      confidence: 0.12,
+      confidence: null,
     };
   }
 
@@ -657,7 +658,7 @@ export function answerWithLocalModel(model: LocalLanguageModel, prompt: string):
       excerpt: createPreview(excerpt, 220),
       score,
     })),
-    confidence: Math.min(0.98, 0.35 + rankedChunks[0].score / 3),
+    confidence: null,
   };
 }
 

@@ -140,7 +140,11 @@ export const ProjectHierarchy: React.FC<Props> = ({ selectedNode, setSelectedNod
 
       {/* Tree */}
       <div className="flex-1 overflow-y-auto py-1">
-        {projectTree.map(node => (
+        {projectTree.length === 0 ? (
+          <p className="p-3 text-[10px] leading-relaxed text-forge-text-muted" role="status">
+            No project hierarchy is available. Demo assemblies and simulation records were removed.
+          </p>
+        ) : projectTree.map(node => (
           <TreeItem
             key={node.id}
             node={node}
@@ -151,22 +155,8 @@ export const ProjectHierarchy: React.FC<Props> = ({ selectedNode, setSelectedNod
         ))}
       </div>
 
-      {/* Footer Stats */}
-      <div className="px-3 py-2 border-t border-forge-border bg-forge-dark/50">
-        <div className="grid grid-cols-3 gap-2">
-          <div className="text-center">
-            <div className="text-[9px] font-mono text-forge-text-muted">PARTS</div>
-            <div className="text-[11px] font-bold text-forge-text font-mono">8</div>
-          </div>
-          <div className="text-center">
-            <div className="text-[9px] font-mono text-forge-text-muted">SIMS</div>
-            <div className="text-[11px] font-bold text-forge-accent font-mono">4</div>
-          </div>
-          <div className="text-center">
-            <div className="text-[9px] font-mono text-forge-text-muted">TWINS</div>
-            <div className="text-[11px] font-bold text-forge-green font-mono">2</div>
-          </div>
-        </div>
+      <div className="px-3 py-2 border-t border-forge-border bg-forge-dark/50 text-[9px] font-mono text-forge-text-muted">
+        PROJECT DATA: UNAVAILABLE
       </div>
     </div>
   );

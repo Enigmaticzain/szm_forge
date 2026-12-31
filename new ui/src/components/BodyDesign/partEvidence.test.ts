@@ -10,7 +10,10 @@ import {
   type PartMaterial,
 } from './partEvidence';
 
-const steel: PartMaterial = { id: 'fixture-steel', name: 'Independent fixture steel', density: 7800, source: 'Independent fixture catalogue' };
+const steel: PartMaterial = {
+  id: 'fixture-steel', name: 'Independent fixture steel', density: 7800,
+  source: 'Independent fixture catalogue', provenance: 'authored',
+};
 const cube = (overrides: Partial<PartEvidenceShape> = {}): PartEvidenceShape => ({
   id: 'A', name: 'Cube A', type: 'box', lengthUnit: 'mm', revision: 4,
   position: { x: 0, y: 0, z: 0 }, size: { x: 10, y: 10, z: 10 }, materialId: steel.id,
@@ -69,6 +72,18 @@ describe('part evidence adapter', () => {
     expect(result?.raw?.massKg).toBe(0.0078);
     expect(result?.mass?.value).toBe(7.8);
     expect(buildPartEvidenceInput(cube({ revision: 'rev-A' }), [steel])?.revision).toBe('rev-A');
+  });
+
+  it('keeps missing provenance unverified even for a manually constructed known-density input', () => {
+    const input = buildPartEvidenceInput(cube(), [steel])!;
+    const withoutProvenance = {
+      ...input,
+      density: { ...input.density, provenance: undefined },
+    };
+    const parsed = parsePartEvidenceResponse(withoutProvenance, response());
+    expect(parsed.confidence.level).toBe('medium');
+    expect(parsed.confidence.label).toMatch(/density unverified/);
+    expect(parsed.message).toMatch(/missing or unverified density provenance/);
   });
 
   it('converts an explicitly metre-tagged cube and doubles one dimension independently', async () => {
@@ -138,7 +153,7 @@ describe('part evidence adapter', () => {
     const noMaterial = buildPartEvidenceInput(cube({ materialId: undefined }), [steel])!;
     expect(parsePartEvidenceResponse(noMaterial, response()).mass).toBeNull();
     expect(parsePartEvidenceResponse(input, response(1000, 0.0078, 'OpenCascade_GProp', { occurrence_id: 'A', input_fingerprint: input.fingerprint, revision: 4 })).massG).toBe(7.8);
-    expect(parsePartEvidenceResponse(input, response(1000, 0.0078, 'OpenCascade_GProp', { density_kg_m3: undefined })).massG).toBe(7.8);
+    expect(parsePartEvidenceResponse(input, response(1000, 0.0078, 'OpenCascade_GProp', { density_kg_m3: undefined }))).toMatchObject({ status: 'invalid-response', mass: null });
   });
 
   it('allows independent service rounding but rejects mass outside that precision', () => {
@@ -192,5 +207,13 @@ describe('part evidence adapter', () => {
     const options = buildMaterialOptions([steel, { ...steel, name: 'duplicate' }]);
     expect(options.filter(option => option.id === steel.id)).toHaveLength(1);
     expect(options.find(option => option.id === 'MAT-SS-17-4PH')).toMatchObject({ density: 7800, source: 'Machine Creation KB Part 1' });
+  });
+
+  it('does not promote a material with unrecorded provenance to authored data', () => {
+    const legacy = { ...steel, provenance: undefined };
+    const options = buildMaterialOptions([legacy]);
+    expect(options.find(option => option.id === legacy.id)?.provenance).toBe('unverified');
+    const input = buildPartEvidenceInput(cube({ materialId: legacy.id }), [legacy]);
+    expect(input?.density.provenance).toBe('unverified');
   });
 });

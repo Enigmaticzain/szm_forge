@@ -804,6 +804,8 @@ export const ComponentDesignView: React.FC<Props> = ({ parts: objects, setParts:
                   <div className="flex justify-between gap-2"><span>Mass</span><span className="text-forge-text" title={visibleEvidence.raw?.massKg != null ? `CAD API: ${visibleEvidence.raw.massKg} kg` : undefined}>{visibleEvidence.mass ? `${formatPartEvidenceNumber(visibleEvidence.mass.value)} g` : '—'}</span></div>
                   <div>Density: <span className="text-forge-text">{visibleEvidence.density.value === null ? 'Unavailable' : `${formatPartEvidenceNumber(visibleEvidence.density.value)} kg/m³`}</span></div>
                   <div>Density source: <span className="text-forge-text">{visibleEvidence.densitySource ?? 'Not available'}</span></div>
+                  <div>Density provenance: <span className="text-forge-text">{visibleEvidence.density.status === 'known' ? visibleEvidence.density.provenance === 'authored' ? 'User-authored assumption' : 'Unverified material catalogue' : 'Unavailable'}</span></div>
+                  <div>Measurement origin: <span className="text-forge-text">{visibleEvidence.measurementOrigin === 'live-cad' ? 'Live CAD geometry (not density validation)' : 'Not measured'}</span></div>
                   <div>Method: <span className="text-forge-text">{visibleEvidence.method ?? 'Not measured'}</span></div>
                   <div>Confidence: <span className="text-forge-text">{visibleEvidence.confidence.label}</span></div>
                   <div title={visibleEvidence.fingerprint}>Revision: <span className="text-forge-text">{visibleEvidence.revisionSource === 'occurrence' ? visibleEvidence.revision : `input ${visibleEvidence.fingerprint.slice(0, 8)}`}</span></div>

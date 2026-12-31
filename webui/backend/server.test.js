@@ -59,6 +59,9 @@ async function invokeRoute(method, path, request = {}) {
       body: request.body || {},
       params: request.params || {},
       query: request.query || {},
+      originalUrl: request.originalUrl || path,
+      method: method.toUpperCase(),
+      headers: request.headers || { 'content-type': 'application/json' },
     },
     response,
   );
@@ -108,7 +111,7 @@ describe('SZM Forge backend integration routes', () => {
     ).toBe(true);
   });
 
-  test('synthesizes and promotes a chemistry-derived material candidate', async () => {
+  test('retains chemistry input without promoting an unvalidated material assessment', async () => {
     const synthesizeResponse = await invokeRoute('post', '/api/materials/synthesize', {
       body: {
         name: 'Synth Alpha Alloy',
@@ -124,25 +127,73 @@ describe('SZM Forge backend integration routes', () => {
       },
     });
 
-    expect(synthesizeResponse.statusCode).toBe(201);
+    expect(synthesizeResponse.statusCode).toBe(200);
     expect(synthesizeResponse.body).toMatchObject({
-      status: 'success',
-      viable: true,
-      promoted: true,
-      material: {
-        name: 'Synth Alpha Alloy',
-        family: 'Synthesized Alloy',
-      },
+      status: 'unavailable',
+      viable: null,
+      promoted: false,
+      material: null,
+      scores: { manufacturing: null, performance: null, confidence: null },
     });
-    expect(synthesizeResponse.body.material.density).toBeGreaterThan(0);
-    expect(synthesizeResponse.body.scores.confidence).toBeGreaterThan(0.6);
+    expect(synthesizeResponse.body.confidence_status).toMatch(/unavailable/);
+    expect(synthesizeResponse.body.input.constituents).toHaveLength(3);
+    expect(synthesizeResponse.body.recommendations).toEqual([]);
 
     const listResponse = await invokeRoute('get', '/api/materials', {
       query: { filter: 'synth alpha' },
     });
 
     expect(listResponse.statusCode).toBe(200);
-    expect(listResponse.body.some((material) => material.name === 'Synth Alpha Alloy')).toBe(true);
+    expect(listResponse.body.some((material) => material.name === 'Synth Alpha Alloy')).toBe(false);
+  });
+
+  test('uses the same composition normalization without dropping submitted symbols', async () => {
+    const response = await invokeRoute('post', '/api/materials/synthesize', {
+      body: {
+        constituents: [
+          { symbol: 'al', percent: 85 },
+          { element: 'Mg', fraction: 14 },
+          { name: 'CustomPhase', fraction: 1 },
+        ],
+      },
+    });
+
+    expect(response.statusCode).toBe(200);
+    expect(response.body.input.constituents).toEqual([
+      { symbol: 'Al', fraction: 0.85, percent: 85 },
+      { symbol: 'Mg', fraction: 0.14, percent: 14 },
+      { symbol: 'Customphase', fraction: 0.01, percent: 1 },
+    ]);
+    expect(response.body.material).toBeNull();
+    expect(response.body.promoted).toBe(false);
+  });
+
+  test('empty and zero-total synthesis requests do not invent a default composition', async () => {
+    const empty = await invokeRoute('post', '/api/materials/synthesize', { body: {} });
+    expect(empty.statusCode).toBe(200);
+    expect(empty.body).toMatchObject({
+      status: 'unavailable',
+      material: null,
+      viable: null,
+      confidence: null,
+      promoted: false,
+      input: { name: '', family: '', constituents: [] },
+      targetApplication: '',
+      manufacturingProcess: '',
+    });
+
+    const zeroTotal = await invokeRoute('post', '/api/materials/synthesize', {
+      body: {
+        constituents: [
+          { symbol: 'Al', fraction: 0 },
+          { symbol: 'Mg', percent: -2 },
+        ],
+      },
+    });
+    expect(zeroTotal.statusCode).toBe(200);
+    expect(zeroTotal.body.input.constituents).toEqual([]);
+    expect(zeroTotal.body.material).toBeNull();
+    expect(zeroTotal.body.promoted).toBe(false);
   });
 
   test('creates a workshop component, adds it to the assembly, and removes it again', async () => {
@@ -191,7 +242,7 @@ describe('SZM Forge backend integration routes', () => {
     ).toBe(false);
   });
 
-  test('submits a job against a selected assembly component and advances it to completion', async () => {
+  test('submits a job against a selected assembly component and refuses canned solver output', async () => {
     const jobResponse = await invokeRoute('post', '/api/jobs', {
       body: {
         templateId: 'structural_static',
@@ -211,12 +262,17 @@ describe('SZM Forge backend integration routes', () => {
     });
 
     expect(getJob.statusCode).toBe(200);
-    expect(getJob.body.status).toBe('completed');
+    expect(getJob.body.status).toBe('failed');
     expect(getJob.body.componentName).toBe('Frame Base');
     expect(getJob.body.result).toMatchObject({
-      success: true,
+      success: false,
+      status: 'unavailable',
       target: 'Frame Base',
+      confidence: null,
     });
+    expect(getJob.body.result).not.toHaveProperty('maxStressMPa');
+    expect(getJob.body.result).not.toHaveProperty('utilization');
+    expect(getJob.body.result).not.toHaveProperty('maxDisplacementMm');
   });
 
   test('returns enriched scene metadata for advanced viewer controls', async () => {
@@ -293,9 +349,43 @@ describe('SZM Forge backend integration routes', () => {
     );
     expect(capabilities).toMatchObject({
       'Material estimation': 'unavailable',
+      'Causal reasoning': 'unavailable',
       'Failure prediction': 'unavailable',
       'Design optimization': 'unavailable',
     });
+  });
+
+  test('does not expose canned AI recommendations in the analysis overview', async () => {
+    const response = await invokeRoute('get', '/api/analysis/overview');
+
+    expect(response.statusCode).toBe(200);
+    expect(response.body.recommendations).toEqual([]);
+    expect(response.body.recommendation_status).toMatch(/unavailable/);
+    expect(JSON.stringify(response.body)).not.toContain('rec_thermal_followup');
+  });
+
+  test('does not turn AI job templates into canned predictions or confidence', async () => {
+    for (const templateId of ['failure_prediction', 'design_optimization', 'material_estimation']) {
+      const created = await invokeRoute('post', '/api/jobs', { body: { templateId } });
+      expect(created.statusCode).toBe(201);
+      for (let index = 0; index < 20; index += 1) advanceJobQueue();
+
+      const response = await invokeRoute('get', '/api/jobs/:jobId', {
+        params: { jobId: created.body.jobId },
+      });
+      expect(response.body.status).toBe('failed');
+      expect(response.body.result).toMatchObject({
+        success: false,
+        status: 'unavailable',
+        confidence: null,
+      });
+      expect(response.body.result).not.toHaveProperty('probability');
+      expect(response.body.result).not.toHaveProperty('riskDrivers');
+      expect(response.body.result).not.toHaveProperty('recommendation');
+      expect(response.body.result).not.toHaveProperty('recommendedChanges');
+      expect(response.body.result).not.toHaveProperty('predictedYoungsModulusGPa');
+      expect(response.body.result).not.toHaveProperty('predictedYieldStrengthMPa');
+    }
   });
 });
 
@@ -308,48 +398,226 @@ describe('Plan 06 ECS inspector routes', () => {
     stopJobWorker();
   });
 
-  test('serves registry stats, entities and toggles systems', async () => {
+  test('retains catalog metadata without inventing physics or scheduler state', async () => {
     const stats = await invokeRoute('get', '/api/ecs/stats');
     expect(stats.statusCode).toBe(200);
-    expect(stats.body).toMatchObject({ ok: true, backend: 'web-estimate' });
-    expect(stats.body.entityCount).toBeGreaterThan(0);
-    expect(stats.body.components.length).toBeGreaterThan(0);
-    expect(stats.body.systems.map((system) => system.name)).toEqual([
-      'TransformHierarchy',
-      'StructuralThermal',
-    ]);
+    expect(stats.body).toMatchObject({
+      ok: true,
+      backend: 'web-catalog',
+      analysisStatus: 'unavailable',
+      componentBytes: null,
+      entityCount: null,
+      rootEntityCount: null,
+      componentTypes: null,
+      componentInstances: null,
+      nextEntityId: null,
+      frame: null,
+      systems: [],
+      systemStatus: 'unavailable',
+    });
+    expect(stats.body.components).toEqual([]);
+    expect(stats.body.catalog).toMatchObject({
+      assemblyCount: expect.any(Number),
+      instanceCount: expect.any(Number),
+      componentCount: expect.any(Number),
+      materialCount: expect.any(Number),
+    });
+    expect(stats.body.catalog.instanceCount).toBeGreaterThan(0);
 
     const entities = await invokeRoute('get', '/api/ecs/entities', {
-      query: { limit: '1' },
+      query: { limit: '500' },
     });
     expect(entities.statusCode).toBe(200);
-    expect(entities.body.returned).toBe(1);
+    expect(entities.body).toMatchObject({ analysisStatus: 'unavailable' });
+    expect(entities.body.returned).toBe(entities.body.total);
     expect(entities.body.total).toBeGreaterThan(0);
     expect(entities.body.entities[0].usdPath).toMatch(/^\/Root\//);
+    expect(entities.body.entities[0]).toMatchObject({
+      hasPhysics: false,
+      physicsStatus: 'unavailable',
+      stress: null,
+      temperature: null,
+      stressRatio: null,
+      tempRatio: null,
+      dangerous: null,
+    });
+    const catalogPart = entities.body.entities.find((entity) => entity.catalogRecordType === 'instance');
+    expect(catalogPart).toMatchObject({
+      catalogComponentId: expect.any(String),
+      catalogMaterialId: expect.any(String),
+      catalogMassKg: expect.any(Number),
+      catalogYieldStrengthMPa: expect.any(Number),
+    });
+
+    const systems = await invokeRoute('get', '/api/ecs/systems');
+    expect(systems.statusCode).toBe(503);
+    expect(systems.body).toMatchObject({ ok: false, status: 'unavailable', systems: [] });
 
     const disable = await invokeRoute('post', '/api/ecs/systems/:name/enabled', {
       body: { enabled: false },
       params: { name: 'StructuralThermal' },
     });
-    expect(disable.statusCode).toBe(200);
-    expect(disable.body).toMatchObject({ ok: true, enabled: false });
+    expect(disable.statusCode).toBe(503);
+    expect(disable.body).toMatchObject({ ok: false, status: 'unavailable' });
+  });
+});
 
-    const systems = await invokeRoute('get', '/api/ecs/systems');
-    expect(
-      systems.body.systems.find((system) => system.name === 'StructuralThermal').enabled,
-    ).toBe(false);
+describe('causal reasoning proxy', () => {
+  const originalAdapter = axios.defaults.adapter;
 
-    const enable = await invokeRoute('post', '/api/ecs/systems/:name/enabled', {
-      body: { enabled: true },
-      params: { name: 'StructuralThermal' },
+  beforeEach(() => {
+    resetState();
+  });
+
+  afterEach(() => {
+    axios.defaults.adapter = originalAdapter;
+  });
+
+  afterAll(() => {
+    stopJobWorker();
+  });
+
+  test('fails closed when the AI service is unavailable', async () => {
+    axios.defaults.adapter = jest.fn().mockRejectedValue(new Error('AI service offline'));
+
+    const response = await invokeRoute('post', '/api/ai/reason', {
+      body: { problem: 'Review the current design', reasoning_mode: 'forward_chain' },
     });
-    expect(enable.body.enabled).toBe(true);
 
-    const missing = await invokeRoute('post', '/api/ecs/systems/:name/enabled', {
-      body: { enabled: true },
-      params: { name: 'DoesNotExist' },
+    expect(response.statusCode).toBe(503);
+    expect(response.body).toEqual({ detail: 'AI service offline' });
+    expect(response.body).not.toHaveProperty('result');
+    expect(response.body).not.toHaveProperty('verdict');
+    expect(response.body).not.toHaveProperty('derived_facts');
+  });
+
+  test('does not forward a legacy placeholder as a validated answer', async () => {
+    axios.defaults.adapter = jest.fn().mockResolvedValue({
+      status: 200,
+      statusText: 'OK',
+      headers: {},
+      config: {},
+      request: {},
+      data: {
+        mode: 'forward_chain',
+        verdict: 'FEASIBLE WITH FOLLOW-UPS',
+        derived_facts: ['invented engineering fact'],
+      },
     });
-    expect(missing.statusCode).toBe(404);
+
+    const response = await invokeRoute('post', '/api/ai/reason', {
+      body: { problem: 'Review the current design' },
+    });
+
+    expect(response.statusCode).toBe(503);
+    expect(response.body).toEqual({
+      detail: 'Causal reasoning is unavailable: no validated project facts or calibrated reasoning provider are configured.',
+    });
+    expect(response.body).not.toHaveProperty('result');
+    expect(response.body).not.toHaveProperty('derived_facts');
+    expect(response.body).not.toHaveProperty('verdict');
+  });
+
+  test('preserves a structured FastAPI 503 detail through the proxy', async () => {
+    axios.defaults.adapter = jest.fn().mockResolvedValue({
+      status: 503,
+      statusText: 'Service Unavailable',
+      headers: {},
+      config: {},
+      request: {},
+      data: { detail: 'Causal reasoning is unavailable: upstream validation failed' },
+    });
+
+    const response = await invokeRoute('post', '/api/ai/reason', {
+      body: { problem: 'Review the current design' },
+    });
+
+    expect(response.statusCode).toBe(503);
+    expect(response.body).toEqual({
+      detail: 'Causal reasoning is unavailable: upstream validation failed',
+    });
+  });
+
+  test('removes the design-solution fallback and returns a structured 503', async () => {
+    axios.defaults.adapter = jest.fn().mockRejectedValue(new Error('AI service offline'));
+
+    const response = await invokeRoute('post', '/api/ai/solve-design-problem', {
+      body: { problem_description: 'Design a bracket' },
+    });
+
+    expect(response.statusCode).toBe(503);
+    expect(response.body).toEqual({ detail: 'AI service offline' });
+    expect(response.body).not.toHaveProperty('result');
+    expect(response.body).not.toHaveProperty('proposal');
+  });
+
+  test('direct reasoning proxy uses the same structured 503 on connection failure', async () => {
+    axios.defaults.adapter = jest.fn().mockRejectedValue(new Error('connection refused'));
+
+    const response = await invokeRoute('post', '/api/reason', {
+      body: { problem: 'Review the current design' },
+    });
+
+    expect(response.statusCode).toBe(503);
+    expect(response.body).toEqual({ detail: 'AI service unreachable: connection refused' });
+  });
+
+  test('direct reasoning proxy preserves an upstream structured error', async () => {
+    axios.defaults.adapter = jest.fn().mockResolvedValue({
+      status: 503,
+      headers: { 'content-type': 'application/json' },
+      config: {},
+      request: {},
+      data: { detail: 'upstream reasoning unavailable' },
+    });
+
+    const response = await invokeRoute('post', '/api/reason', {
+      body: { problem: 'Review the current design' },
+    });
+
+    expect(response.statusCode).toBe(503);
+    expect(response.body).toEqual({ detail: 'upstream reasoning unavailable' });
+  });
+
+  test('generic AI proxy converts an unavailable 200 DTO to a structured 503', async () => {
+    axios.defaults.adapter = jest.fn().mockResolvedValue({
+      status: 200,
+      headers: { 'content-type': 'application/json' },
+      config: {},
+      request: {},
+      data: { status: 'unavailable', error: 'graph is not connected', confidence: null },
+    });
+    const handler = getRouteHandler('post', '/api/graphrag/*');
+    const response = createResponse();
+
+    await handler({
+      originalUrl: '/api/graphrag/query',
+      method: 'POST',
+      body: { query: 'stress joint' },
+      headers: { 'content-type': 'application/json' },
+    }, response);
+
+    expect(response.statusCode).toBe(503);
+    expect(response.body).toEqual({ detail: 'graph is not connected' });
+  });
+
+  test('direct reasoning proxy rejects a legacy 200 payload', async () => {
+    axios.defaults.adapter = jest.fn().mockResolvedValue({
+      status: 200,
+      headers: { 'content-type': 'application/json' },
+      config: {},
+      request: {},
+      data: { verdict: 'FEASIBLE WITH FOLLOW-UPS', derived_facts: ['invented'] },
+    });
+
+    const response = await invokeRoute('post', '/api/reason', {
+      body: { problem: 'Review the current design' },
+    });
+
+    expect(response.statusCode).toBe(503);
+    expect(response.body).toEqual({
+      detail: 'Causal reasoning is unavailable: no validated project facts or calibrated reasoning provider are configured.',
+    });
   });
 });
 

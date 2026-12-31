@@ -64,7 +64,7 @@ class Entity:
     created_at: datetime = field(default_factory=datetime.now)
     updated_at: datetime = field(default_factory=datetime.now)
     source: Optional[str] = None  # Paper, patent, standard, etc.
-    confidence: float = 0.95  # Confidence level (0-1)
+    confidence: Optional[float] = None  # Explicit evidence confidence; null when unknown
     
     def to_dict(self) -> Dict[str, Any]:
         return {
@@ -86,7 +86,7 @@ class Relationship:
     source_id: str
     target_id: str
     relation_type: RelationType
-    strength: float = 0.8  # Strength of relationship (0-1)
+    strength: Optional[float] = None  # Explicit relationship weight; null when unknown
     causal: bool = False  # Is this a causal relationship?
     reasoning: str = ""  # Why does this relationship exist?
     evidence: List[str] = field(default_factory=list)  # References
@@ -132,7 +132,7 @@ class KnowledgeGraph:
         description: str,
         properties: Optional[Dict[str, Any]] = None,
         source: Optional[str] = None,
-        confidence: float = 0.95,
+        confidence: Optional[float] = None,
         metadata: Optional[Dict[str, Any]] = None,
         entity_id: Optional[str] = None,
     ) -> Entity:
@@ -168,7 +168,7 @@ class KnowledgeGraph:
         source_id: str,
         target_id: str,
         relation_type: RelationType,
-        strength: float = 0.8,
+        strength: Optional[float] = None,
         causal: bool = False,
         reasoning: str = "",
         evidence: Optional[List[str]] = None,
@@ -338,7 +338,7 @@ class KnowledgeGraph:
                 description=entity_data["description"],
                 properties=entity_data.get("properties", {}),
                 source=entity_data.get("source"),
-                confidence=entity_data.get("confidence", 0.95),
+                confidence=entity_data.get("confidence"),
                 metadata=entity_data.get("metadata", {})
             )
             self.entities[entity.id] = entity
@@ -355,7 +355,7 @@ class KnowledgeGraph:
                 source_id=rel_data["source"],
                 target_id=rel_data["target"],
                 relation_type=RelationType(rel_data["type"]),
-                strength=rel_data.get("strength", 0.8),
+                strength=rel_data.get("strength"),
                 causal=rel_data.get("causal", False),
                 reasoning=rel_data.get("reasoning", ""),
                 evidence=rel_data.get("evidence", [])
@@ -397,7 +397,7 @@ def Node(
     properties: Optional[Dict[str, Any]] = None,
     source: Optional[str] = None,
     description: str = "",
-    confidence: float = 0.95,
+    confidence: Optional[float] = None,
     metadata: Optional[Dict[str, Any]] = None,
     **_ignored,
 ) -> "Entity":

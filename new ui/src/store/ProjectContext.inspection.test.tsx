@@ -8,10 +8,10 @@
  * The fetch double below speaks the EXACT contract traced on this base —
  * `POST /cad/assembly-report` (cad_service/main.py:702, handler
  * `assembly_report(req: AssemblyReportRequest)`) — including the documented
- * F05 behaviour: per-item `bbox_size_mm` and `system` bounds come from each
- * mesh's UNTRANSFORMED local bounds, while `center_of_mass_mm` is transformed
- * by `translate ∘ Rz ∘ Ry ∘ Rx` (deg) exactly like `_item_placement`. World
- * extents are cross-checked against an independent rotation computation.
+ * The service transforms each mesh's vertices before computing per-item
+ * `bbox_size_mm` and `system` bounds. `center_of_mass_mm` is transformed by
+ * `translate ∘ Rz ∘ Ry ∘ Rx` (deg) exactly like `_item_placement`; the fake
+ * below independently rotates all eight corners for the world extents.
  *
  * Set `SZM_CAD_SERVICE_URL` to also run the live probe against a real
  * `uvicorn cad_service.main:app`; without it the probe shows up as skipped.
@@ -81,12 +81,14 @@ function fakeMesh(spec: { kind: string; [k: string]: unknown }): {
 
 /** Mirror of `assembly_report` aggregation on this base (F05-faithful). */
 function fakeAssemblyReport(req: AssemblyReportRequestWire): Record<string, unknown> {
-  const density = req.density_kg_m3 ?? 7850.0;
-  const byIndex = new Map<number, number>();
+  const density = req.density_kg_m3 ?? null;
+  const byIndex = new Map<number, number | null>();
   for (const d of req.item_densities) if (d.index !== undefined) byIndex.set(d.index, d.density_kg_m3);
   const items: Record<string, unknown>[] = [];
   let totalVolume = 0.0;
-  let totalMass = 0.0;
+  let totalMass: number | null = 0.0;
+  let knownMass = 0.0;
+  const unknownIndices: number[] = [];
   const comAcc: Vec3mm = [0, 0, 0];
   const bboxLo: Vec3mm = [Infinity, Infinity, Infinity];
   const bboxHi: Vec3mm = [-Infinity, -Infinity, -Infinity];
@@ -97,13 +99,22 @@ function fakeAssemblyReport(req: AssemblyReportRequestWire): Record<string, unkn
     // Transform each center and all eight corners in the fixture's own frame.
     const com = rotateXyzDeg([0, 0, 0], it.rx, it.ry, it.rz);
     const worldCom: Vec3mm = [com[0] + it.x, com[1] + it.y, com[2] + it.z];
-    const itemDensity = byIndex.get(idx) ?? density;
-    const mass = vol * 1e-9 * itemDensity;
+    const itemDensity = byIndex.has(idx) ? byIndex.get(idx)! : density;
+    const mass = itemDensity === null ? null : vol * 1e-9 * itemDensity;
+    const densityStatus = itemDensity === null ? 'unknown' : it.material_id ? 'unverified_material' : 'assumption';
     totalVolume += vol;
-    totalMass += mass;
-    comAcc[0] += mass * worldCom[0];
-    comAcc[1] += mass * worldCom[1];
-    comAcc[2] += mass * worldCom[2];
+    if (mass === null) {
+      totalMass = null;
+      unknownIndices.push(idx);
+    } else {
+      knownMass += mass;
+      if (totalMass !== null) totalMass += mass;
+    }
+    if (mass !== null) {
+      comAcc[0] += mass * worldCom[0];
+      comAcc[1] += mass * worldCom[1];
+      comAcc[2] += mass * worldCom[2];
+    }
     const corners = [mesh.lo[0], mesh.hi[0]].flatMap(x =>
       [mesh.lo[1], mesh.hi[1]].flatMap(y =>
         [mesh.lo[2], mesh.hi[2]].map(z => rotateXyzDeg([x, y, z], it.rx, it.ry, it.rz))));
@@ -124,7 +135,8 @@ function fakeAssemblyReport(req: AssemblyReportRequestWire): Record<string, unkn
       label: it.label || `item-${idx}`,
       volume_mm3: Math.round(vol * 100) / 100,
       density_kg_m3: itemDensity,
-      mass_kg: Math.round(mass * 10000) / 10000,
+      density_status: densityStatus,
+      mass_kg: mass === null ? null : Math.round(mass * 10000) / 10000,
       center_of_mass_mm: worldCom.map(v => Math.round(v * 100) / 100),
       bbox_size_mm: size,
       triangles: 12,
@@ -135,15 +147,20 @@ function fakeAssemblyReport(req: AssemblyReportRequestWire): Record<string, unkn
         row_id: key,
         label: (it.label || `item-${idx}`).split(' #')[0],
         spec_kind: it.spec.kind,
+        material_id: it.material_id,
+        density_kg_m3: itemDensity,
+        density_status: densityStatus,
         quantity: 1,
         unit_volume_mm3: Math.round(vol * 100) / 100,
-        unit_mass_kg: Math.round(mass * 10000) / 10000,
-        total_mass_kg: Math.round(mass * 10000) / 10000,
+        unit_mass_kg: mass === null ? null : Math.round(mass * 10000) / 10000,
+        total_mass_kg: mass === null ? null : Math.round(mass * 10000) / 10000,
+        known_total_mass_kg: mass === null ? 0 : Math.round(mass * 10000) / 10000,
       });
     } else {
       row.quantity = (row.quantity as number) + 1;
       if (row.unit_mass_kg !== null && row.unit_mass_kg !== undefined) {
         row.total_mass_kg = Math.round((row.unit_mass_kg as number) * (row.quantity as number) * 10000) / 10000;
+        row.known_total_mass_kg = row.total_mass_kg;
       }
     }
   });
@@ -155,8 +172,8 @@ function fakeAssemblyReport(req: AssemblyReportRequestWire): Record<string, unkn
       (a, b) => ((b.total_mass_kg as number) ?? 0) - ((a.total_mass_kg as number) ?? 0),
     ),
     system: {
-      center_of_mass_mm: totalMass
-        ? [0, 1, 2].map(k => Math.round((comAcc[k] / totalMass) * 100) / 100)
+      center_of_mass_mm: totalMass !== null && totalMass > 0
+        ? [0, 1, 2].map(k => Math.round((comAcc[k] / totalMass!) * 100) / 100)
         : null,
       bbox_min_mm: totalVolume ? bboxLo.map(v => Math.round(v * 100) / 100) : null,
       bbox_max_mm: totalVolume ? bboxHi.map(v => Math.round(v * 100) / 100) : null,
@@ -167,7 +184,10 @@ function fakeAssemblyReport(req: AssemblyReportRequestWire): Record<string, unkn
     total: {
       count: items.length,
       volume_mm3: Math.round(totalVolume * 100) / 100,
-      mass_kg: Math.round(totalMass * 10000) / 10000,
+      mass_kg: totalMass === null ? null : Math.round(totalMass * 10000) / 10000,
+      known_mass_kg: Math.round(knownMass * 10000) / 10000,
+      mass_complete: unknownIndices.length === 0,
+      unknown_density_item_indices: unknownIndices,
       note: 'volumes summed without overlap correction — run /cad/assembly-clash for the full pairwise matrix',
     },
   };
@@ -279,7 +299,7 @@ const STEEL = getMaterialById('MAT-STEEL-STRUCT')!;
 if (STEEL.density_kg_m3 == null) throw new Error('Fixture steel needs an explicit density');
 const STEEL_DENSITY = STEEL.density_kg_m3;
 
-const makeCube = (id: string, name: string, x: number, size: number, materialId = 'm1'): SceneObject => ({
+const makeCube = (id: string, name: string, x: number, size: number, materialId = 'MAT-STEEL-STRUCT'): SceneObject => ({
   id,
   name,
   type: 'box',
@@ -292,7 +312,8 @@ const wrapper = ({ children }: { children: React.ReactNode }) => (
   <ProjectProvider>{children}</ProjectProvider>
 );
 
-const materialLookup = (id: string) => {
+const materialLookup = (id: string | null) => {
+  if (!id) return undefined;
   const m = getMaterialById(id);
   return m && m.density_kg_m3 != null && Number.isFinite(m.density_kg_m3) && m.density_kg_m3 > 0
       ? { name: m.name, density: m.density_kg_m3 } : undefined;
@@ -374,8 +395,8 @@ describe('10.007 · ported inspector contract (previous-contract replay)', () =>
     expect(rM.local.size.x).toBeCloseTo(0.01, 9);
     expect(rMm.local.volumeM3).toBeCloseTo(1e-6, 12);
     expect(rM.local.volumeM3).toBeCloseTo(1e-6, 12);
-    expect(rMm.local.massKg).toBeCloseTo(0.0078, 12); // 7.8 g at 7800 kg/m³
-    expect(rM.local.massKg).toBeCloseTo(rMm.local.massKg, 12);
+    expect(rMm.local.massKg!).toBeCloseTo(0.0078, 12); // 7.8 g at 7800 kg/m³
+    expect(rM.local.massKg!).toBeCloseTo(rMm.local.massKg!, 12);
     // Estimates are distinctly labeled (F25) even without live data.
     expect(rMm.valueSources).toEqual({ local: 'estimate', world: 'estimate', mass: 'estimate', bom: 'estimate' });
     expect(rMm.live).toBeNull();
@@ -400,8 +421,33 @@ describe('10.007 · ported inspector contract (previous-contract replay)', () =>
     const rows = computeBomRows(occs, materialLookup);
     expect(rows).toHaveLength(1);
     expect(rows[0].quantity).toBe(2);
-    const density = getMaterialById('m1')?.density_kg_m3 ?? 7850;
-    expect(rows[0].unitMassKg).toBeCloseTo(1e-6 * density, 12);
+    const density = getMaterialById('MAT-STEEL-STRUCT')?.density_kg_m3 ?? 7850;
+    expect(rows[0].unitMassKg!).toBeCloseTo(1e-6 * density, 12);
+  });
+
+  it('keeps unknown and unassigned material mass unavailable end to end', () => {
+    const unknown = { ...makeCube('unknown', 'Unknown material', 0, 0.01), materialId: 'not-in-catalogue' };
+    const unassigned = { ...makeCube('unassigned', 'Unassigned', 0.05, 0.01), materialId: undefined };
+    const occurrences = resolveOccurrences([unknown, unassigned], [], { bodyUnit: 'm' });
+    const report = computeOccurrenceReport(occurrences[0], occurrences, () => undefined);
+    expect(report.densityKgM3).toBeNull();
+    expect(report.local.massKg).toBeNull();
+    expect(report.valueSources.mass).toBe('unavailable');
+
+    const rows = computeBomRows(occurrences, () => undefined);
+    expect(rows).toHaveLength(2);
+    expect(rows.every(row => row.unitMassKg === null && row.totalMassKg === null)).toBe(true);
+
+    const { request } = buildAssemblyReportRequest(occurrences, () => undefined);
+    expect(request.item_densities).toEqual([
+      { index: 0, material_id: 'not-in-catalogue', density_kg_m3: null },
+      { index: 1, material_id: null, density_kg_m3: null },
+    ]);
+    expect(request.spec.items[1].material_id).toBeNull();
+    const parsed = parseAssemblyReportResponse(fakeAssemblyReport(request));
+    expect(parsed).not.toBeNull();
+    expect(parsed!.items.every(item => item.densityKgM3 === null && item.massKg === null)).toBe(true);
+    expect(parsed!.total.massKg).toBeNull();
   });
 
   it('keeps occurrence ids stable across an edit (port)', () => {
@@ -428,14 +474,15 @@ describe('10.007 · ported inspector contract (previous-contract replay)', () =>
     expect(sentOccurrenceIds).toEqual(['body:a', 'body:b']);
     expect(request.spec.kind).toBe('assembly');
     expect(request.spec.items[0]).toEqual({
-      id: 'body:a', material_id: 'm1',
+      id: 'body:a', material_id: 'MAT-STEEL-STRUCT',
       label: 'Cube 1',
       spec: { kind: 'box', length: 10, width: 10, height: 10 },
       x: 0, y: 0, z: 0, rx: 0, ry: 0, rz: 0,
     });
     expect(request.item_densities[1]).toEqual({
       index: 1,
-      density_kg_m3: getMaterialById('m1')?.density_kg_m3 ?? 7850,
+      material_id: 'MAT-STEEL-STRUCT',
+      density_kg_m3: getMaterialById('MAT-STEEL-STRUCT')?.density_kg_m3 ?? 7850,
     });
 
     // Response parsed from the exact endpoint shape (the fake mirrors `assembly_report`).
@@ -449,7 +496,7 @@ describe('10.007 · ported inspector contract (previous-contract replay)', () =>
     expect(live!.index).toBe(1);
     expect(live!.revision).toBe(7);
     expect(live!.bomRow!.label).toBe('Cube 2');
-    const density = getMaterialById('m1')?.density_kg_m3 ?? 7850;
+    const density = getMaterialById('MAT-STEEL-STRUCT')?.density_kg_m3 ?? 7850;
     expect(live!.massKg).toBeCloseTo(8e-6 * density, 9);
 
     // World AABB helper agrees with the report's world block (pinned updateWorldMatrix path).
@@ -492,8 +539,8 @@ describe('10.007 · real requests against the traced /cad/assembly-report contra
     expect(req.spec.items[0].ry).toBe(30);
     // per-item densities by index, resolved through the material table.
     expect(req.item_densities).toEqual([
-      { index: 0, density_kg_m3: STEEL_DENSITY },
-      { index: 1, density_kg_m3: STEEL_DENSITY },
+      { index: 0, material_id: 'MAT-STEEL-STRUCT', density_kg_m3: STEEL_DENSITY },
+      { index: 1, material_id: 'MAT-STEEL-STRUCT', density_kg_m3: STEEL_DENSITY },
     ]);
 
     // Service-state transitions come from the real request outcome.
@@ -794,7 +841,7 @@ describe('10.007 · prove: second rotated occurrence vs the live response', () =
     const afterFailure = result.current.inspect({ occurrenceId: secondMember })!;
     // Estimates and selection survive the failure intact.
     expect(afterFailure.occurrenceId).toBe(before.occurrenceId);
-    expect(afterFailure.local.massKg).toBeCloseTo(before.local.massKg, 12);
+    expect(afterFailure.local.massKg!).toBeCloseTo(before.local.massKg!, 12);
 
     // Failing control 2: rejected input — wrong revision and unknown occurrence.
     expect(result.current.inspect({ occurrenceId: secondMember, revision: 9999 })).toBeNull();
@@ -822,7 +869,7 @@ describe('10.007 · prove: second rotated occurrence vs the live response', () =
     expect(result.current.occurrences).toHaveLength(2);
     expect(result.current.selectedOccurrenceId).toBe(secondMember); // navigation survives
     const after = result.current.inspect({ occurrenceId: secondMember })!;
-    expect(after.local.massKg).toBeCloseTo(before.local.massKg, 12);
+    expect(after.local.massKg!).toBeCloseTo(before.local.massKg!, 12);
     expect(after.world.min.x).toBeCloseTo(before.world.min.x, 9);
     // Reopening is an edit: the old live response can no longer be revision-matched.
     expect(after.live).toBeNull();

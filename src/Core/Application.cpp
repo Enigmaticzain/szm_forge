@@ -28,8 +28,6 @@
 #include "../UI/UITooltipHelper.hpp"
 #include "../WebAPI/FastAPIBridge.hpp"
 #include "../WebAPI/TableProjectService.hpp"
-#include "../AI/AIEngine.hpp"
-#include "../AI/MachineLearningSystem/MachineLearningSystem.hpp"
 #include "../Thermal/ThermalSolver.hpp"
 #include "../Electrical/CircuitSolver.hpp"
 #include <glad/gl.h>
@@ -220,10 +218,6 @@ void Application::Init(const WindowConfig& config) {
     const uint16_t kApiPort = ResolveEmbeddedApiPort();
     const bool apiReady = WebAPI::APIManager::GetInstance().Initialize(kApiPort, uiBundle.distPath.string());
     std::cout << "[SZM Forge] Embedded API port: " << kApiPort << std::endl;
-    // Plan 5: machine-learning system (ingests ./machine_data + learns patterns).
-    // After SimulationEngine::Init() so an ECS Scene exists for generated machines.
-    SZM::AI::Machines::MachineLearningSystem::GetInstance().Initialize();
-    AI::AIEngine::GetInstance().Init();
     Thermal::ThermalSolver::GetInstance().Init();
     Electrical::CircuitSolver::GetInstance().Init();
 
@@ -458,7 +452,6 @@ void Application::Run() {
 
 // --------------------------------------------------------------- Shutdown --
 void Application::Shutdown() {
-    SZM::AI::Machines::MachineLearningSystem::GetInstance().Shutdown();
     m_Phase5PhysicsIntegration.Shutdown();
     Workshop3D::WorkshopManager::GetInstance().Shutdown();
     WebAPI::APIManager::GetInstance().Shutdown();

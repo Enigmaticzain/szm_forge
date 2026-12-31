@@ -5,6 +5,7 @@
 #include <map>
 #include <memory>
 #include <functional>
+#include <optional>
 #include <nlohmann/json.hpp>
 
 namespace SZM::AI::Machines {
@@ -120,8 +121,8 @@ struct LearnedPattern {
     std::vector<std::string> machine_types;
     std::vector<std::string> component_types;
     json pattern_data;
-    float confidence;
-    int occurrence_count;
+    std::optional<float> confidence; // Null without validated learning
+    int occurrence_count = 0;
     std::vector<std::string> examples;
 };
 
@@ -145,9 +146,9 @@ struct GeneratedMachine {
     std::vector<MachineBehavior> behaviors;
     std::string generated_code_path;
     std::vector<std::string> imported_patterns;
-    float confidence_score;
-    bool is_compiled;
-    bool is_validated;
+    std::optional<float> confidence_score; // Null without validated generation
+    bool is_compiled = false;
+    bool is_validated = false;
 };
 
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
@@ -172,7 +173,7 @@ struct GeneratedCode {
     std::map<std::string, std::string> class_definitions;
     std::map<std::string, std::string> method_implementations;
     std::string cmake_snippet;
-    bool compiles_successfully;
+    bool compiles_successfully = false;
     std::string error_log;
 };
 
@@ -350,9 +351,6 @@ private:
     void AnalyzeParameterCorrelations();
     void LearnDesignHeuristics();
     
-    // Constants
-    static constexpr int MIN_PATTERN_OCCURRENCES = 3;
-    static constexpr float MIN_PATTERN_CONFIDENCE = 0.6f;
 };
 
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━

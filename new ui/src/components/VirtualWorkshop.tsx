@@ -5,6 +5,9 @@
  *
  * Left: virtual store room (catalogue) · Centre: immersive 3D workshop ·
  * Right: layout / test bench / run history.
+ *
+ * All telemetry and PASS/FAIL results are synthetic virtual-workshop outputs,
+ * never validated acceptance reports or engineering certification.
  */
 import React, { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react';
 import {
@@ -209,11 +212,11 @@ export const VirtualWorkshop: React.FC = () => {
         record.status === 'aborted'
           ? 'Test aborted'
           : evaluation.passed
-            ? `Acceptance test PASSED · ${run.profileName}`
-            : `Acceptance test FAILED · ${run.profileName}`,
+            ? `Virtual acceptance check PASSED (synthetic, not validated) · ${run.profileName}`
+            : `Virtual acceptance check FAILED (synthetic, not validated) · ${run.profileName}`,
         record.status === 'aborted' ? 'info' : evaluation.passed ? 'success' : 'error',
       );
-      addEvent('simulation', `Virtual test ${record.status}: ${run.profileName}`, evaluation.passed ? 'success' : 'critical');
+      addEvent('simulation', `Virtual synthetic test ${record.status} (not validated): ${run.profileName}`, evaluation.passed ? 'success' : 'critical');
     };
   });
 
@@ -348,6 +351,9 @@ export const VirtualWorkshop: React.FC = () => {
 
   return (
     <div className="flex flex-col h-full min-h-0 bg-forge-black">
+      <div className="px-3 py-1.5 border-b border-forge-warning/30 bg-forge-warning/10 text-[9px] font-mono text-forge-warning" role="status">
+        VIRTUAL / SYNTHETIC WORKSHOP — telemetry and PASS/FAIL output are not validated engineering results.
+      </div>
       {/* ── Session bar ─────────────────────────────────────────────────────── */}
       <div className="flex items-center gap-3 px-3 py-2 border-b border-forge-border/30 bg-forge-dark/70 flex-shrink-0">
         <div className="flex items-center gap-2">
@@ -366,7 +372,7 @@ export const VirtualWorkshop: React.FC = () => {
           {summary.placedCount} ITEMS · {summary.totalMassKg} kg · {summary.totalPowerKw} kW
         </span>
         <span className="text-[9px] font-mono text-forge-text-muted">
-          {summary.passedRuns}/{summary.testRuns} TESTS PASS
+          {summary.passedRuns}/{summary.testRuns} VIRTUAL CHECKS PASS
         </span>
         <div className="ml-auto flex items-center gap-1.5">
           {session.placed.length === 0 && (
@@ -856,7 +862,7 @@ const TestBenchPanel: React.FC<TestBenchPanelProps> = ({
       {/* Live telemetry */}
       <div className="rounded border border-forge-border/40 bg-forge-surface/30 p-2">
         <div className="flex items-center justify-between">
-          <span className="text-[8px] font-mono text-forge-text-muted">LIVE TELEMETRY</span>
+          <span className="text-[8px] font-mono text-forge-text-muted">VIRTUAL TELEMETRY (SYNTHETIC)</span>
           {activeRun && (
             <span className="text-[8px] font-mono text-forge-green">
               RUNNING · {liveSamples.length ? liveSample?.t.toFixed(1) : '0.0'} s
@@ -882,7 +888,7 @@ const TestBenchPanel: React.FC<TestBenchPanelProps> = ({
               <TriangleAlert size={13} className={lastResult.status === 'aborted' ? 'text-forge-yellow' : 'text-forge-red'} />
             )}
             <span className={`text-[11px] font-mono ${lastResult.status === 'passed' ? 'text-forge-green' : lastResult.status === 'aborted' ? 'text-forge-yellow' : 'text-forge-red'}`}>
-              {lastResult.status === 'passed' ? 'PASS' : lastResult.status === 'aborted' ? 'ABORTED' : 'FAIL'}
+              {lastResult.status === 'passed' ? 'VIRTUAL PASS' : lastResult.status === 'aborted' ? 'ABORTED' : 'VIRTUAL FAIL'}
             </span>
             <span className="text-[8px] font-mono text-forge-text-muted ml-auto">{lastResult.profileName}</span>
           </div>
@@ -896,7 +902,7 @@ const TestBenchPanel: React.FC<TestBenchPanelProps> = ({
               </div>
             ))}
           </div>
-          <p className="text-[8px] font-sans text-forge-text-muted mt-1.5">{lastResult.summary}</p>
+          <p className="text-[8px] font-sans text-forge-text-muted mt-1.5">Synthetic virtual result — not a validated acceptance report. {lastResult.summary}</p>
         </div>
       )}
     </div>
@@ -966,7 +972,7 @@ const HistoryPanel: React.FC<{ session: WorkshopSession; onSelectRun: (run: Test
         >
           <div className="flex items-center justify-between gap-2">
             <span className={`px-1.5 py-0.5 rounded border text-[8px] font-mono ${tone}`}>
-              {run.status.toUpperCase()}
+              {`VIRTUAL ${run.status.toUpperCase()}`}
             </span>
             <span className="text-[8px] font-mono text-forge-text-muted">
               {new Date(run.startedAt).toLocaleTimeString()}
@@ -978,7 +984,7 @@ const HistoryPanel: React.FC<{ session: WorkshopSession; onSelectRun: (run: Test
           </div>
           <div className="flex items-center gap-1 mt-1 text-[8px] font-mono text-forge-text-muted">
             <ChevronRight size={9} />
-            {run.results.filter(r => r.passed).length}/{run.results.length} checks
+            {run.results.filter(r => r.passed).length}/{run.results.length} virtual checks
           </div>
         </button>
       );

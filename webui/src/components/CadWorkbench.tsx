@@ -477,10 +477,11 @@ export default function CadWorkbench() {
   }
   const [aiPlan, setAiPlan] = useState<{
     success: boolean;
-    reward: number;
+    /** Null when the provider did not supply a finite reward. */
+    reward: number | null;
     chosen: string;
     justification: string;
-    confidence: number;
+    confidenceStatus: string;
     steps: string[];
     thicknessMm: number | null;
     episodeId: string;
@@ -1443,7 +1444,11 @@ export default function CadWorkbench() {
       body: JSON.stringify(body),
     });
     const j = await res.json().catch(() => null);
-    if (!res.ok) throw new Error(j?.detail ? JSON.stringify(j.detail).slice(0, 200) : `HTTP ${res.status}`);
+    if (!res.ok) {
+      const detail = j?.detail ?? j?.error ?? j?.result?.error ?? j?.result?.detail;
+      const message = typeof detail === 'string' ? detail : detail ? JSON.stringify(detail) : `HTTP ${res.status}`;
+      throw new Error(message);
+    }
     return j;
   };
 
@@ -1509,6 +1514,7 @@ export default function CadWorkbench() {
     setAiBusy(true);
     setAiErr(null);
     setMfgErr(null);
+    setAiPlan(null);
     try {
       const plan = await postMfg('/api/ai/solve-design-problem', {
         problem_description: aiProblem || 'Design a rectangular bracket plate for static load',
@@ -1516,21 +1522,41 @@ export default function CadWorkbench() {
       });
       const r = plan?.result ?? plan;
       const reasoning = (r?.reasoning ?? {}) as Record<string, any>;
-      const chosen = String(reasoning.chosen_design ?? '');
+      if (
+        !r
+        || r.status === 'unavailable'
+        || r.status === 'fallback'
+        || r.error
+        || r.validated !== true
+        || typeof r.answer !== 'string'
+        || !r.answer.trim()
+        || typeof reasoning.chosen_design !== 'string'
+        || !reasoning.chosen_design.trim()
+      ) {
+        throw new Error('AI design service returned no validated design; no geometry was changed');
+      }
+      if (r.reward !== undefined && r.reward !== null
+        && (typeof r.reward !== 'number' || !Number.isFinite(r.reward))) {
+        throw new Error('AI design service returned a malformed reward; no geometry was changed');
+      }
+      const chosen = reasoning.chosen_design;
       const m = /Thickness:\s*([0-9.]+)\s*m/i.exec(chosen);
       const thicknessMm = m ? Math.max(Math.round(Number(m[1]) * 1000), 1) : null;
       setAiPlan({
-        success: Boolean(r?.success),
-        reward: Number(r?.reward ?? 0),
+        success: Boolean(r.success),
+        reward: typeof r.reward === 'number' ? r.reward : null,
         chosen,
-        justification: String(reasoning.justification ?? ''),
-        confidence: Number(reasoning.confidence ?? 0),
+        justification: String(reasoning.justification ?? r.answer),
+        confidenceStatus: typeof reasoning.confidence_status === 'string'
+          ? reasoning.confidence_status
+          : 'Confidence not reported',
         steps: Array.isArray(reasoning.reasoning_steps) ? reasoning.reasoning_steps.map(String) : [],
         thicknessMm,
-        episodeId: String(r?.episode_id ?? ''),
+        episodeId: String(r.episode_id ?? ''),
       });
       if (thicknessMm) {
-        // apply the AI hypothesis to the part spec and chain the pipeline
+        // The request explicitly asked for the build pipeline. A validated
+        // design is required before any generated dimension can be applied.
         setLoadedSpec(null);
         setKind('box');
         setDims(d => ({ ...d, height: thicknessMm }));
@@ -1547,6 +1573,7 @@ export default function CadWorkbench() {
         }
       }
     } catch (e) {
+      setAiPlan(null);
       setAiErr(e instanceof Error ? e.message : String(e));
     } finally {
       setAiBusy(false);
@@ -2192,13 +2219,11 @@ export default function CadWorkbench() {
                     {aiPlan.success ? 'SUCCESS' : 'FAILED'}
                   </span>
                   <span className="rounded bg-slate-800 px-1.5 py-0.5 text-[10px] text-slate-300">
-                    reward {aiPlan.reward.toFixed(2)}
-                  </span>
-                  <span className="rounded bg-slate-800 px-1.5 py-0.5 text-[10px] text-slate-300">
-                    conf {(aiPlan.confidence * 100).toFixed(0)}%
+                    {aiPlan.reward === null ? 'reward not reported' : `reward ${aiPlan.reward.toFixed(2)}`}
                   </span>
                 </span>
               </div>
+              <div className="mb-1 text-[10px] text-slate-400">{aiPlan.confidenceStatus}</div>
               <div className="text-[11px] text-slate-300">{aiPlan.chosen || '—'}</div>
               {aiPlan.justification && (
                 <div className="text-[10px] italic text-slate-500">{aiPlan.justification}</div>

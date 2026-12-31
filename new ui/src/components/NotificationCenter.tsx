@@ -1,171 +1,118 @@
-import React, { useState } from 'react';
-import {
-  Bell, AlertTriangle, CheckCircle, Info, XCircle,
-  X, Clock, Trash2, Eye, Settings
-} from 'lucide-react';
-
-interface Notification {
-  id: string;
-  type: 'info' | 'success' | 'warning' | 'critical';
-  title: string;
-  message: string;
-  timestamp: string;
-  read: boolean;
-  source: string;
-}
-
-const notifications: Notification[] = [
-  { id: 'n1', type: 'critical', title: 'Thermal Limit Exceeded', message: 'Blade root temperature has exceeded the design limit of 1200°C. Current: 1247°C.', timestamp: '2 min ago', read: false, source: 'Thermal Simulation' },
-  { id: 'n2', type: 'warning', title: 'Safety Factor Below Threshold', message: 'Fatigue safety factor dropped to 1.82, below the 2.0 target.', timestamp: '5 min ago', read: false, source: 'FEA Solver' },
-  { id: 'n3', type: 'success', title: 'Simulation Complete', message: 'Static structural FEA converged successfully in 847 iterations.', timestamp: '8 min ago', read: false, source: 'Solver Engine' },
-  { id: 'n4', type: 'info', title: 'AI Recommendation Available', message: 'Topology optimization suggests 12.4% mass reduction opportunity.', timestamp: '12 min ago', read: true, source: 'AI Engine' },
-  { id: 'n5', type: 'warning', title: 'Pump P-01 Vibration Alert', message: 'Bearing vibration exceeding normal operating range.', timestamp: '18 min ago', read: true, source: 'Digital Twin' },
-  { id: 'n6', type: 'success', title: 'Mesh Generated', message: '8.4M elements created with 98.4% quality score.', timestamp: '25 min ago', read: true, source: 'Mesh Engine' },
-  { id: 'n7', type: 'info', title: 'Material Updated', message: 'Ti-6Al-4V properties synced from material database.', timestamp: '32 min ago', read: true, source: 'Material Library' },
-  { id: 'n8', type: 'critical', title: 'System Beta-01 Efficiency Drop', message: 'Operating efficiency has fallen below 90% threshold.', timestamp: '45 min ago', read: true, source: 'Fleet Monitor' },
-];
-
-const typeConfig = {
-  info: { icon: <Info size={14} />, color: 'text-forge-accent', bg: 'bg-forge-accent/10', border: 'border-forge-accent/20' },
-  success: { icon: <CheckCircle size={14} />, color: 'text-forge-green', bg: 'bg-forge-green/10', border: 'border-forge-green/20' },
-  warning: { icon: <AlertTriangle size={14} />, color: 'text-forge-yellow', bg: 'bg-forge-yellow/10', border: 'border-forge-yellow/20' },
-  critical: { icon: <XCircle size={14} />, color: 'text-forge-red', bg: 'bg-forge-red/10', border: 'border-forge-red/20' },
-};
+import React, { useMemo, useState } from 'react';
+import { Bell, AlertTriangle, CheckCircle, Info, XCircle, X, Clock, Trash2, Eye } from 'lucide-react';
+import { useSessionEvents, type SessionEventSeverity } from '../store/SessionEventContext';
 
 interface Props {
   isOpen: boolean;
   onClose: () => void;
 }
 
+const typeConfig = {
+  info: { icon: <Info size={14} />, color: 'text-[var(--szm-info)]' },
+  success: { icon: <CheckCircle size={14} />, color: 'text-[var(--szm-success)]' },
+  warning: { icon: <AlertTriangle size={14} />, color: 'text-[var(--szm-warning)]' },
+  critical: { icon: <XCircle size={14} />, color: 'text-[var(--szm-danger)]' },
+};
+
 export const NotificationCenter: React.FC<Props> = ({ isOpen, onClose }) => {
+  const { events } = useSessionEvents();
   const [filter, setFilter] = useState<'all' | 'unread' | 'critical'>('all');
-  
+  const [readIds, setReadIds] = useState<Set<string>>(() => new Set());
+  const [clearedIds, setClearedIds] = useState<Set<string>>(() => new Set());
+
+  const notifications = useMemo(() => events
+    .filter(event => !clearedIds.has(event.id))
+    .map(event => ({
+      id: event.id,
+      type: event.severity as SessionEventSeverity,
+      title: event.title,
+      timestamp: event.time,
+      read: readIds.has(event.id),
+      source: event.type,
+    })), [events, clearedIds, readIds]);
+
   if (!isOpen) return null;
 
-  const unreadCount = notifications.filter(n => !n.read).length;
-  const criticalCount = notifications.filter(n => n.type === 'critical').length;
-
-  const filtered = notifications.filter(n => {
-    if (filter === 'unread') return !n.read;
-    if (filter === 'critical') return n.type === 'critical';
+  const unreadCount = notifications.filter(notification => !notification.read).length;
+  const criticalCount = notifications.filter(notification => notification.type === 'critical').length;
+  const filtered = notifications.filter(notification => {
+    if (filter === 'unread') return !notification.read;
+    if (filter === 'critical') return notification.type === 'critical';
     return true;
   });
 
-  return (
-    <div className="fixed inset-0 z-[100] flex justify-end">
-      {/* Backdrop */}
-      <div className="absolute inset-0 bg-black/50 backdrop-blur-sm" onClick={onClose} />
-      
-      {/* Panel */}
-      <div className="relative w-[420px] h-full bg-forge-panel border-l border-forge-border flex flex-col animate-fade-in">
-        {/* Header */}
-        <div className="h-[56px] border-b border-forge-border px-4 flex items-center justify-between flex-shrink-0">
-          <div className="flex items-center gap-2">
-            <Bell size={16} className="text-forge-accent" />
-            <span className="text-[12px] font-bold tracking-widest text-forge-text">NOTIFICATIONS</span>
-            {unreadCount > 0 && (
-              <span className="px-1.5 py-0.5 rounded-full text-[9px] font-mono bg-forge-accent/20 text-forge-accent">
-                {unreadCount}
-              </span>
-            )}
-          </div>
-          <div className="flex items-center gap-1">
-            <button className="p-1.5 rounded hover:bg-forge-surface text-forge-text-muted hover:text-forge-text-dim transition-colors">
-              <Settings size={14} />
-            </button>
-            <button className="p-1.5 rounded hover:bg-forge-surface text-forge-text-muted hover:text-forge-text-dim transition-colors" onClick={onClose}>
-              <X size={14} />
-            </button>
-          </div>
-        </div>
+  const toggleRead = (id: string) => {
+    setReadIds(previous => {
+      const next = new Set(previous);
+      if (next.has(id)) next.delete(id); else next.add(id);
+      return next;
+    });
+  };
 
-        {/* Filters */}
-        <div className="px-4 py-2 border-b border-forge-border/50 flex items-center gap-2">
+  return (
+    <div className="fixed inset-0 z-[100] flex justify-end" role="dialog" aria-modal="true" aria-label="Notifications">
+      <button type="button" aria-label="Close notifications" className="absolute inset-0 cursor-default bg-black/45" onClick={onClose} />
+      <section className="relative flex h-full w-[min(420px,100vw)] flex-col border-l border-[var(--szm-border)] bg-[var(--szm-panel)]">
+        <header className="flex min-h-12 items-center justify-between border-b border-[var(--szm-border)] px-4">
+          <div className="flex items-center gap-2">
+            <Bell size={16} className="text-[var(--szm-accent)]" />
+            <h2 className="m-0 text-[12px] font-semibold text-[var(--szm-text)]">Notifications</h2>
+            {unreadCount > 0 && <span className="bg-[var(--szm-accent-soft)] px-1.5 py-0.5 font-mono text-[10px] text-[var(--szm-accent)]">{unreadCount}</span>}
+          </div>
+          <button type="button" aria-label="Close notifications" className="p-1.5 text-[var(--szm-text-muted)] hover:text-[var(--szm-text)]" onClick={onClose}><X size={16} /></button>
+        </header>
+
+        <div className="flex items-center gap-1 border-b border-[var(--szm-border)] px-3 py-2">
           {[
             { id: 'all', label: 'All', count: notifications.length },
             { id: 'unread', label: 'Unread', count: unreadCount },
             { id: 'critical', label: 'Critical', count: criticalCount },
-          ].map(f => (
-            <button
-              key={f.id}
-              onClick={() => setFilter(f.id as typeof filter)}
-              className={`px-2.5 py-1 rounded text-[9px] font-mono transition-all ${
-                filter === f.id
-                  ? 'bg-forge-accent/10 text-forge-accent border border-forge-accent/30'
-                  : 'text-forge-text-muted hover:text-forge-text-dim border border-transparent'
-              }`}
-            >
-              {f.label} ({f.count})
+          ].map(item => (
+            <button key={item.id} type="button" onClick={() => setFilter(item.id as typeof filter)} className={`min-h-7 border px-2 text-[11px] ${filter === item.id ? 'border-[var(--szm-accent)] bg-[var(--szm-accent-soft)] text-[var(--szm-accent)]' : 'border-transparent text-[var(--szm-text-muted)] hover:text-[var(--szm-text)]'}`}>
+              {item.label} ({item.count})
             </button>
           ))}
           <div className="ml-auto flex items-center gap-1">
-            <button className="p-1 rounded hover:bg-forge-surface text-forge-text-muted hover:text-forge-text-dim transition-colors" title="Mark all read">
-              <Eye size={12} />
-            </button>
-            <button className="p-1 rounded hover:bg-forge-surface text-forge-text-muted hover:text-forge-red transition-colors" title="Clear all">
-              <Trash2 size={12} />
-            </button>
+            <button type="button" aria-label="Mark all notifications read" title="Mark all read" disabled={unreadCount === 0} className="p-1.5 text-[var(--szm-text-muted)] hover:text-[var(--szm-text)] disabled:opacity-40" onClick={() => setReadIds(new Set(notifications.map(notification => notification.id)))}><Eye size={13} /></button>
+            <button type="button" aria-label="Clear all notifications" title="Clear all" disabled={notifications.length === 0} className="p-1.5 text-[var(--szm-text-muted)] hover:text-[var(--szm-danger)] disabled:opacity-40" onClick={() => setClearedIds(new Set(notifications.map(notification => notification.id)))}><Trash2 size={13} /></button>
           </div>
         </div>
 
-        {/* Notifications List */}
-        <div className="flex-1 overflow-y-auto">
+        <div className="min-h-0 flex-1 overflow-y-auto">
           {filtered.length === 0 ? (
-            <div className="flex flex-col items-center justify-center h-full text-forge-text-muted">
-              <Bell size={32} className="opacity-30 mb-2" />
-              <span className="text-[10px] font-mono">No notifications</span>
+            <div className="flex h-full flex-col items-center justify-center p-6 text-center text-[var(--szm-text-muted)]">
+              <Bell size={24} className="mb-2 opacity-60" />
+              <span className="text-[12px]">{notifications.length === 0 ? 'No session notifications' : 'No notifications in this view'}</span>
+              <span className="mt-1 max-w-64 text-[11px] leading-relaxed">Imports, geometry generation, exports and analyses appear here as they happen.</span>
             </div>
           ) : (
-            <div className="p-2 space-y-1">
-              {filtered.map(notif => {
-                const config = typeConfig[notif.type];
+            <div className="space-y-1 p-2">
+              {filtered.map(notification => {
+                const config = typeConfig[notification.type];
                 return (
-                  <div
-                    key={notif.id}
-                    className={`p-3 rounded-lg border transition-all cursor-pointer hover:border-forge-accent/30 ${
-                      notif.read ? 'border-forge-border/30 bg-forge-surface/10' : `${config.border} ${config.bg}`
-                    }`}
-                  >
+                  <button key={notification.id} type="button" aria-pressed={notification.read} onClick={() => toggleRead(notification.id)} className={`w-full border p-3 text-left transition-colors ${notification.read ? 'border-[var(--szm-border)] bg-[var(--szm-surface)]' : 'border-[var(--szm-border-strong)] bg-[var(--szm-surface-raised)] hover:border-[var(--szm-accent)]'}`}>
                     <div className="flex items-start gap-2.5">
-                      <div className={`flex-shrink-0 ${config.color}`}>
-                        {config.icon}
-                      </div>
-                      <div className="flex-1 min-w-0">
-                        <div className="flex items-center justify-between gap-2 mb-0.5">
-                          <span className={`text-[10px] font-semibold ${notif.read ? 'text-forge-text-dim' : 'text-forge-text'}`}>
-                            {notif.title}
-                          </span>
-                          {!notif.read && (
-                            <div className="w-1.5 h-1.5 rounded-full bg-forge-accent flex-shrink-0" />
-                          )}
-                        </div>
-                        <p className="text-[9px] text-forge-text-muted leading-relaxed mb-1.5">
-                          {notif.message}
-                        </p>
-                        <div className="flex items-center gap-3">
-                          <span className="text-[8px] font-mono text-forge-text-muted flex items-center gap-1">
-                            <Clock size={8} />{notif.timestamp}
-                          </span>
-                          <span className="text-[8px] font-mono text-forge-accent">
-                            {notif.source}
-                          </span>
-                        </div>
-                      </div>
+                      <span className={`mt-0.5 flex-shrink-0 ${config.color}`}>{config.icon}</span>
+                      <span className="min-w-0 flex-1">
+                        <span className="flex items-start justify-between gap-2">
+                          <span className={`text-[11px] font-semibold leading-snug ${notification.read ? 'text-[var(--szm-text-dim)]' : 'text-[var(--szm-text)]'}`}>{notification.title}</span>
+                          {!notification.read && <span className="szm-status-dot mt-1 flex-shrink-0" data-tone="info" title="Unread" />}
+                        </span>
+                        <span className="mt-2 flex items-center gap-3 text-[10px] text-[var(--szm-text-muted)]">
+                          <span className="flex items-center gap-1"><Clock size={11} />{notification.timestamp}</span>
+                          <span className="capitalize">{notification.source}</span>
+                          <span className="ml-auto">{notification.read ? 'Read' : 'Unread'}</span>
+                        </span>
+                      </span>
                     </div>
-                  </div>
+                  </button>
                 );
               })}
             </div>
           )}
         </div>
-
-        {/* Footer */}
-        <div className="h-[40px] border-t border-forge-border px-4 flex items-center justify-center">
-          <button className="text-[9px] font-mono text-forge-accent hover:text-forge-cyan transition-colors">
-            View All Notifications
-          </button>
-        </div>
-      </div>
+        <footer className="border-t border-[var(--szm-border)] px-4 py-2 text-[10px] text-[var(--szm-text-muted)]">{notifications.length} session event{notifications.length === 1 ? '' : 's'} · select an event to toggle read state</footer>
+      </section>
     </div>
   );
 };

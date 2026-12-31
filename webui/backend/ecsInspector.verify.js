@@ -1,10 +1,6 @@
 'use strict';
 
-/**
- * Verification for the Plan 06 ECS inspector backend module.
- * Run with:  node webui/backend/ecsInspector.verify.js
- */
-
+/** Verification for the catalog-only standalone ECS compatibility module. */
 const assert = require('assert');
 const {
   createEcsInspector,
@@ -32,24 +28,24 @@ function check(condition, label) {
   assert.ok(condition, label);
 }
 
-const { entities, nextEntityId } = buildEntities({ components, instances, assemblies, materials });
+const { entities } = buildEntities({ components, instances, assemblies, materials });
 check(entities.length === 3, 'one assembly root + two part entities');
-check(nextEntityId === 4, 'next id after three entities');
 check(entities[0].parentHandle === 0, 'assembly is a root');
 check(entities[1].parentHandle === entities[0].handle, 'parts parented to the assembly');
 check(entities[0].childCount === 2, 'assembly child count');
-check(entities[1].hasMesh && entities[1].hasMaterial && entities[1].hasPhysics, 'part components');
+check(entities[1].hasMesh && entities[1].hasMaterial, 'catalog component metadata');
 check(entities[1].usdPath.startsWith('/Root/'), 'USD path');
-check(entities[1].stress > 0, 'stress derived from mass');
-check(entities[1].stressRatio >= 0 && entities[1].stressRatio <= 1, 'stress ratio clamp');
-check(entities[1].temperature >= 293.15, 'temperature above ambient');
+check(entities[1].hasPhysics === false, 'catalog data does not claim a physics component');
+check(entities[1].physicsStatus === 'unavailable', 'physics status is explicit');
+check(entities[1].stress === null && entities[1].stressRatio === null, 'stress is not derived from mass');
+check(entities[1].temperature === null && entities[1].tempRatio === null, 'temperature is not seeded');
+check(entities[1].dangerous === null, 'danger verdict is not inferred');
 
 const componentStats = buildComponentStats(entities);
-const byName = Object.fromEntries(componentStats.map(c => [c.name, c.count]));
-check(byName.Tag === 3, 'every entity has a tag');
-check(byName.Mesh === 2, 'two mesh instances');
-check(byName.Hierarchy === 1, 'only the assembly carries hierarchy children');
-check(componentStats.every(c => c.totalBytes === c.count * c.bytesPerInstance), 'byte math');
+check(componentStats.length === 0, 'catalog rows are not represented as EnTT component pools');
+check(entities[1].catalogComponentId === 'part_frame_base', 'component metadata is retained');
+check(entities[1].catalogMaterialId === 'MAT-STEEL-STRUCT', 'material metadata is retained');
+check(entities[1].catalogMassKg === 24.8 && entities[1].catalogYieldStrengthMPa === 250, 'catalog inputs are retained without computing stress');
 
 const api = createEcsInspector({
   getComponents: () => components,
@@ -57,38 +53,25 @@ const api = createEcsInspector({
   getAssemblies: () => assemblies,
   getMaterials: () => materials,
 });
-
 const stats = api.getStats();
-check(stats.ok === true, 'stats ok');
-check(stats.backend === 'web-estimate', 'stats tagged as estimate');
-check(stats.entityCount === 3, 'stats entity count');
-check(stats.componentInstances > 0, 'stats component instances');
-check(stats.systems.length === 2, 'two systems');
-check(stats.systems[0].name === 'TransformHierarchy', 'system ordering');
-check(stats.systems[1].name === 'StructuralThermal', 'solver registered');
-
-const firstStats = api.getStats();
-check(firstStats.frame > stats.frame, 'frame advances per snapshot');
-check(firstStats.systems[0].runs > stats.systems[0].runs, 'systems run each snapshot');
+check(stats.ok === true && stats.status === 'catalog_only', 'catalog stats are explicitly scoped');
+check(stats.backend === 'web-catalog' && stats.analysisStatus === 'unavailable', 'catalog backend is labeled');
+check(stats.entityCount === null && stats.componentTypes === null && stats.componentInstances === null, 'registry counts are unavailable');
+check(stats.catalog.instanceCount === 2 && stats.catalog.componentCount === 2, 'explicit catalog counts are retained');
+check(stats.componentBytes === null && stats.frame === null, 'memory and frame are unavailable');
+check(stats.systems.length === 0 && stats.systemStatus === 'unavailable', 'no fake scheduler systems');
 
 const list = api.getEntities(1);
-check(list.total === 3, 'entities total');
-check(list.returned === 1 && list.entities.length === 1, 'limit honoured');
-
-const runsBeforeDisable = api.getSystems().systems[1].runs;
+check(list.total === 3 && list.returned === 1 && list.entities.length === 1, 'limit honoured');
+check(list.analysisStatus === 'unavailable', 'entity analysis is unavailable');
+const systems = api.getSystems();
+check(systems.ok === false && systems.status === 'unavailable' && systems.systems.length === 0, 'scheduler is unavailable');
 const disabled = api.setSystemEnabled('StructuralThermal', false);
-check(disabled && disabled.enabled === false, 'system disabled');
-const afterDisable = api.getSystems();
-check(afterDisable.systems[1].enabled === false, 'disabled state reported');
-check(afterDisable.systems[1].runs === runsBeforeDisable, 'disabled system did not run');
-check(afterDisable.systems[0].runs > 0, 'other systems keep running');
-
-check(api.setSystemEnabled('Nope', true) === null, 'unknown system rejected');
+check(disabled && disabled.ok === false && disabled.status === 'unavailable', 'scheduler mutation fails closed');
 
 const empty = buildEntities({});
 check(empty.entities.length === 0, 'empty catalog yields no entities');
 
-// Route registration is a thin wrapper; assert it wires the four handlers.
 const registered = [];
 const fakeApp = {
   get(path) { registered.push(`GET ${path}`); },
@@ -100,4 +83,4 @@ check(registered.includes('GET /api/ecs/entities'), 'entities route');
 check(registered.includes('GET /api/ecs/systems'), 'systems route');
 check(registered.includes('POST /api/ecs/systems/:name/enabled'), 'toggle route');
 
-console.log(`ECS inspector backend verification: ${checks} checks passed`);
+console.log(`ECS inspector catalog/unavailable verification: ${checks} checks passed`);

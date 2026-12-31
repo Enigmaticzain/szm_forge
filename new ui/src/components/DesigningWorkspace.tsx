@@ -16,21 +16,38 @@ export const DesigningWorkspace: React.FC = () => {
   const [activeTab, setActiveTab] = useState<DesignTab>('body');
   const { addMaterial, customMaterials } = useProject();
 
-  const [matName, setMatName] = useState('Custom Polymer');
-  const [matRestitution, setMatRestitution] = useState(0.75);
-  const [matDensity, setMatDensity] = useState(1200);
-  const [matYield, setMatYield] = useState(50);
-  const [matColor, setMatColor] = useState('#ff00ff');
+  const [matName, setMatName] = useState('');
+  const [matSource, setMatSource] = useState('');
+  const [matRestitution, setMatRestitution] = useState<number | null>(null);
+  const [matDensity, setMatDensity] = useState<number | null>(null);
+  const [matYield, setMatYield] = useState<number | null>(null);
+  const [matColor, setMatColor] = useState('#888888');
+  const [matError, setMatError] = useState('');
 
   const handleSynthesize = () => {
-    addMaterial({
-      name: matName,
-      density: matDensity,
-      yieldStrength: matYield,
-      restitution: matRestitution,
-      color: matColor,
-      category: 'custom'
-    });
+    if (!matName.trim() || !matSource.trim()
+      || matDensity === null || !Number.isFinite(matDensity) || matDensity <= 0
+      || matYield === null || !Number.isFinite(matYield) || matYield < 0
+      || matRestitution === null || !Number.isFinite(matRestitution)
+      || matRestitution < 0 || matRestitution > 1) {
+      setMatError('Enter a name, source, positive density, non-negative yield strength, and restitution from 0 to 1.');
+      return;
+    }
+    try {
+      addMaterial({
+        name: matName.trim(),
+        source: matSource.trim(),
+        provenance: 'authored',
+        density: matDensity,
+        yieldStrength: matYield,
+        restitution: matRestitution,
+        color: matColor,
+        category: 'custom'
+      });
+      setMatError('');
+    } catch (error) {
+      setMatError(error instanceof Error ? error.message : String(error));
+    }
   };
 
   return (
@@ -136,55 +153,76 @@ export const DesigningWorkspace: React.FC = () => {
               </div>
               
               <div className="bg-forge-black/50 border border-forge-border p-3 rounded-lg mb-4">
-                <div className="flex items-center justify-between mb-3">
-                  <span className="text-[9px] font-mono text-forge-text-muted">MATERIAL NAME</span>
-                  <input 
-                    type="text" 
-                    value={matName} 
-                    onChange={e => setMatName(e.target.value)} 
-                    className="bg-forge-dark border border-forge-border rounded px-2 py-1 text-[9px] font-mono text-forge-text w-24" 
+                <p className="text-[8px] leading-relaxed text-forge-text-muted mb-3">
+                  Authored assumption only. Supply every engineering input and its source; no demo material is inserted.
+                </p>
+                <label className="block mb-3 text-[9px] font-mono text-forge-text-muted">
+                  MATERIAL NAME
+                  <input
+                    aria-label="Material name"
+                    type="text"
+                    value={matName}
+                    onChange={e => setMatName(e.target.value)}
+                    className="mt-1 bg-forge-dark border border-forge-border rounded px-2 py-1 text-[9px] font-mono text-forge-text w-full"
                   />
-                </div>
-                <div className="flex flex-col mb-3">
-                  <span className="text-[9px] font-mono text-forge-text-muted mb-1">RESTITUTION: {matRestitution.toFixed(2)}</span>
-                  <input 
-                    type="range" 
-                    min="0" max="1" step="0.05" 
-                    value={matRestitution} 
-                    onChange={e => setMatRestitution(parseFloat(e.target.value))} 
-                    className="w-full accent-forge-yellow" 
+                </label>
+                <label className="block mb-3 text-[9px] font-mono text-forge-text-muted">
+                  SOURCE / EVIDENCE
+                  <input
+                    aria-label="Material source"
+                    type="text"
+                    value={matSource}
+                    onChange={e => setMatSource(e.target.value)}
+                    placeholder="Required source or document"
+                    className="mt-1 bg-forge-dark border border-forge-border rounded px-2 py-1 text-[9px] font-mono text-forge-text w-full"
                   />
-                </div>
-                <div className="flex flex-col mb-3">
-                  <span className="text-[9px] font-mono text-forge-text-muted mb-1">DENSITY: {matDensity}</span>
-                  <input 
-                    type="range" 
-                    min="100" max="10000" step="100" 
-                    value={matDensity} 
-                    onChange={e => setMatDensity(parseInt(e.target.value))} 
-                    className="w-full accent-forge-yellow" 
+                </label>
+                <label className="block mb-3 text-[9px] font-mono text-forge-text-muted">
+                  RESTITUTION (0–1)
+                  <input
+                    aria-label="Restitution"
+                    type="number"
+                    min="0" max="1" step="any"
+                    value={matRestitution ?? ''}
+                    onChange={e => setMatRestitution(e.target.value === '' ? null : Number(e.target.value))}
+                    className="mt-1 bg-forge-dark border border-forge-border rounded px-2 py-1 text-[9px] font-mono text-forge-text w-full"
                   />
-                </div>
-                <div className="flex flex-col mb-3">
-                  <span className="text-[9px] font-mono text-forge-text-muted mb-1">YIELD STRENGTH: {matYield}</span>
-                  <input 
-                    type="range" 
-                    min="10" max="2000" step="10" 
-                    value={matYield} 
-                    onChange={e => setMatYield(parseInt(e.target.value))} 
-                    className="w-full accent-forge-yellow" 
+                </label>
+                <label className="block mb-3 text-[9px] font-mono text-forge-text-muted">
+                  DENSITY (kg/m³)
+                  <input
+                    aria-label="Density (kg/m³)"
+                    type="number"
+                    min="0" step="any"
+                    value={matDensity ?? ''}
+                    onChange={e => setMatDensity(e.target.value === '' ? null : Number(e.target.value))}
+                    className="mt-1 bg-forge-dark border border-forge-border rounded px-2 py-1 text-[9px] font-mono text-forge-text w-full"
                   />
-                </div>
+                </label>
+                <label className="block mb-3 text-[9px] font-mono text-forge-text-muted">
+                  YIELD STRENGTH (MPa)
+                  <input
+                    aria-label="Yield strength (MPa)"
+                    type="number"
+                    min="0" step="any"
+                    value={matYield ?? ''}
+                    onChange={e => setMatYield(e.target.value === '' ? null : Number(e.target.value))}
+                    className="mt-1 bg-forge-dark border border-forge-border rounded px-2 py-1 text-[9px] font-mono text-forge-text w-full"
+                  />
+                </label>
                 <div className="flex items-center justify-between mb-3">
                   <span className="text-[9px] font-mono text-forge-text-muted">COLOR</span>
-                  <input 
-                    type="color" 
-                    value={matColor} 
-                    onChange={e => setMatColor(e.target.value)} 
-                    className="bg-transparent border-none cursor-pointer w-6 h-6 p-0" 
+                  <input
+                    aria-label="Material color"
+                    type="color"
+                    value={matColor}
+                    onChange={e => setMatColor(e.target.value)}
+                    className="bg-transparent border-none cursor-pointer w-6 h-6 p-0"
                   />
                 </div>
-                <button 
+                {matError && <p role="alert" className="mb-3 text-[8px] text-forge-red">{matError}</p>}
+                <button
+                  type="button"
                   onClick={handleSynthesize}
                   className="w-full py-1.5 bg-forge-yellow/20 text-forge-yellow border border-forge-yellow/50 rounded font-mono text-[9px] tracking-wider hover:bg-forge-yellow/30 transition-colors"
                 >

@@ -2,28 +2,44 @@
 SZM Forge - Machine Learning Training Service
 =============================================
 
-This service trains the AI to learn from machine data and generate
-new machine capabilities for the application.
+This module ingests real machine JSON data for inspection. Heuristic
+training, pattern learning, and machine/code generation are disabled until a
+validated provider is configured.
 
 Usage:
     python machine_learning_training.py --ingest ./machines_data/
-    python machine_learning_training.py --learn
-    python machine_learning_training.py --generate --type cnc_mill --count 5
-    python machine_learning_training.py --train-model
+
+Pattern learning and machine/code generation currently fail closed because no
+validated provider is configured. Real JSON ingestion remains available.
 """
 
-import os
 import sys
 import json
 import argparse
 from pathlib import Path
-from dataclasses import dataclass, asdict, field
-from typing import List, Dict, Optional, Tuple, Any
-from datetime import datetime
-import random
+from dataclasses import dataclass, field
+from typing import List, Dict, Optional, Any
 import logging
 
 logger = logging.getLogger(__name__)
+
+
+class AIProviderUnavailable(RuntimeError):
+    """Raised when a heuristic AI/ML operation has no validated provider."""
+
+
+ML_LEARN_UNAVAILABLE_DETAIL = (
+    "ML pattern learning is unavailable: no validated training dataset or "
+    "project-specific design provider is configured."
+)
+MACHINE_GENERATION_UNAVAILABLE_DETAIL = (
+    "Machine generation is unavailable: no validated model or project-specific "
+    "design provider is configured."
+)
+
+
+def _refuse_ml_operation(detail: str):
+    raise AIProviderUnavailable(detail)
 
 # Optional ML imports
 try:
@@ -31,7 +47,7 @@ try:
     NUMPY_AVAILABLE = True
 except ImportError:
     NUMPY_AVAILABLE = False
-    print("Warning: NumPy not available. Using fallback implementations.")
+    print("Warning: NumPy not available; no ML fallback is enabled.")
 
 try:
     import torch
@@ -40,7 +56,7 @@ try:
     TORCH_AVAILABLE = True
 except ImportError:
     TORCH_AVAILABLE = False
-    print("Warning: PyTorch not available. Using fallback implementations.")
+    print("Warning: PyTorch not available; ML training remains unavailable.")
 
 try:
     from datasets import Dataset, load_dataset
@@ -103,7 +119,7 @@ class LearnedPattern:
     machine_types: List[str] = field(default_factory=list)
     component_types: List[str] = field(default_factory=list)
     pattern_data: Dict[str, Any] = field(default_factory=dict)
-    confidence: float = 0.0
+    confidence: Optional[float] = None
     occurrence_count: int = 0
     examples: List[str] = field(default_factory=list)
 
@@ -114,7 +130,7 @@ class GeneratedMachine:
     name: str
     machine_type: str
     specification: Dict
-    confidence_score: float
+    confidence_score: Optional[float]
     generated_code_path: str = ""
     is_compiled: bool = False
 
@@ -128,7 +144,7 @@ class MachineDataParser:
     Parses machine data from various formats:
     - JSON specification files
     - CSV parameter tables
-    - STEP/IGES CAD files (placeholder)
+    - STEP/IGES CAD files (unavailable without a validated geometry kernel)
     - Simulation result files
     """
     
@@ -223,20 +239,11 @@ class MachineDataParser:
     
     @staticmethod
     def parse_cad_file(filepath: str) -> Optional[Dict]:
-        """Parse CAD file (STEP/IGES) - placeholder implementation."""
-        # In production, this would use CAD kernels like OpenCASCADE
-        extension = filepath.lower().split('.')[-1]
-        
-        if extension in ['stp', 'step', 'iges', 'igs']:
-            return {
-                'type': 'cad_file',
-                'format': extension,
-                'filepath': filepath,
-                'bounding_box': [0, 0, 0, 100, 100, 50],  # Placeholder
-                'features': [],
-                'note': 'CAD parsing placeholder - implement with OpenCASCADE or Mayo'
-            }
-        
+        """Return no CAD result until a validated geometry kernel is configured.
+
+        A fixed bounding box or empty feature list would be fabricated geometry,
+        not a parsed STEP/IGES result.
+        """
         return None
 
 
@@ -245,141 +252,29 @@ class MachineDataParser:
 # =============================================================================
 
 class PatternLearningEngine:
-    """
-    Analyzes machine data to discover patterns and relationships.
-    """
-    
+    """Compatibility surface for learning, which is currently unavailable."""
+
     def __init__(self):
         self.patterns = []
         self.machines = []
-    
+
     def learn_from_machines(self, machines: List[MachineSpecification]):
-        """Learn patterns from a collection of machines."""
-        self.machines = machines
-        self.patterns = []
-        print(f"Learning from {len(machines)} machines...")
-        
-        self.learn_parameter_ranges()
-        self.learn_structural_patterns()
-        self.learn_component_relationships()
-        self.learn_design_constraints()
-        
-        print(f"Learned {len(self.patterns)} patterns")
-        return self.patterns
-    
+        _refuse_ml_operation(ML_LEARN_UNAVAILABLE_DETAIL)
+
     def learn_parameter_ranges(self):
-        """Learn typical parameter ranges across machines."""
-        param_values = {}
-        
-        for machine in self.machines:
-            for comp in machine.components:
-                for param in comp.parameters:
-                    if param.name not in param_values:
-                        param_values[param.name] = []
-                    param_values[param.name].append(param.current_value)
-        
-        for name, values in param_values.items():
-            if len(values) >= 1:
-                machine_types = sorted({
-                    m.machine_type
-                    for m in self.machines
-                    for c in m.components
-                    for p in c.parameters
-                    if p.name == name
-                })
-                pattern = LearnedPattern(
-                    id=f"param_range_{name}",
-                    pattern_type="parameter_range",
-                    description=f"Parameter '{name}' typical range",
-                    machine_types=machine_types,
-                    pattern_data={
-                        'param': name,
-                        'min': min(values),
-                        'max': max(values),
-                        'mean': sum(values) / len(values),
-                        'std': self.std_dev(values) if len(values) > 1 else 0
-                    },
-                    confidence=min(1.0, len(values) / 3.0),
-                    occurrence_count=len(values)
-                )
-                self.patterns.append(pattern)
-    
+        _refuse_ml_operation(ML_LEARN_UNAVAILABLE_DETAIL)
+
     def learn_structural_patterns(self):
-        """Learn common structural patterns (component combinations)."""
-        structures = {}
+        _refuse_ml_operation(ML_LEARN_UNAVAILABLE_DETAIL)
 
-        for machine in self.machines:
-            comp_names = sorted([c.name for c in machine.components])
-            key = '+'.join(comp_names)
-            entry = structures.setdefault(key, {'count': 0, 'machine_types': set()})
-            entry['count'] += 1
-            entry['machine_types'].add(machine.machine_type)
-
-        for structure, entry in structures.items():
-            count = entry['count']
-            if count >= 1:
-                pattern = LearnedPattern(
-                    id=f"structure_{len(self.patterns)}",
-                    pattern_type="structure",
-                    description=f"Common component combination: {structure}",
-                    machine_types=sorted(entry['machine_types']),
-                    pattern_data={'components': structure, 'frequency': count},
-                    confidence=min(1.0, count / 3.0),
-                    occurrence_count=count
-                )
-                self.patterns.append(pattern)
-    
     def learn_component_relationships(self):
-        """Learn which components commonly appear together."""
-        relationships = {}
-        
-        for machine in self.machines:
-            comp_names = [c.name for c in machine.components]
-            for i, c1 in enumerate(comp_names):
-                for c2 in comp_names[i+1:]:
-                    key = f"{c1}<->{c2}"
-                    relationships[key] = relationships.get(key, 0) + 1
-        
-        for relationship, count in relationships.items():
-            if count >= 2:
-                parts = relationship.split('<->')
-                pattern = LearnedPattern(
-                    id=f"relationship_{len(self.patterns)}",
-                    pattern_type="component_relationship",
-                    description=f"{parts[0]} commonly paired with {parts[1]}",
-                    component_types=parts,
-                    pattern_data={'frequency': count, 'components': parts},
-                    confidence=min(1.0, count / 10.0),
-                    occurrence_count=count
-                )
-                self.patterns.append(pattern)
-    
+        _refuse_ml_operation(ML_LEARN_UNAVAILABLE_DETAIL)
+
     def learn_design_constraints(self):
-        """Learn constraints between parameters."""
-        for machine in self.machines:
-            for comp in machine.components:
-                if len(comp.parameters) >= 2:
-                    # Learn pairwise relationships
-                    for i, p1 in enumerate(comp.parameters):
-                        for p2 in comp.parameters[i+1:]:
-                            if p1.category == p2.category:
-                                pattern = LearnedPattern(
-                                    id=f"constraint_{len(self.patterns)}",
-                                    pattern_type="constraint",
-                                    description=f"{p1.name} related to {p2.name}",
-                                    component_types=[comp.name],
-                                    pattern_data={
-                                        'param1': p1.name,
-                                        'param2': p2.name,
-                                        'category': p1.category
-                                    },
-                                    confidence=0.6,
-                                    occurrence_count=1
-                                )
-                                self.patterns.append(pattern)
-    
+        _refuse_ml_operation(ML_LEARN_UNAVAILABLE_DETAIL)
+
     def std_dev(self, values: List[float]) -> float:
-        """Calculate standard deviation."""
+        """Deterministic descriptive statistic; not a learned AI result."""
         if len(values) < 2:
             return 0.0
         mean = sum(values) / len(values)
@@ -392,54 +287,14 @@ class PatternLearningEngine:
 # =============================================================================
 
 class MachineGenerator:
-    """
-    Generates new machine configurations based on learned patterns.
-    """
-    
+    """Compatibility surface for machine generation, currently unavailable."""
+
     def __init__(self, patterns: List[LearnedPattern]):
         self.patterns = patterns
-    
-    # Display names and fallback component layouts (name, type, preferred params)
-    # used when no learned structure pattern covers the requested type.
-    _DISPLAY_NAMES = {
-        'cnc_mill': 'CNC Mill',
-        'cnc_lathe': 'CNC Lathe',
-        'robot_arm': 'Robot Arm',
-        'printer_3d': '3D Printer',
-    }
-    _DEFAULT_COMPONENTS = {
-        'cnc_mill': [
-            ('Machine Frame', 'frame', ['weight', 'footprint_x', 'footprint_y']),
-            ('Work Table', 'linear_motion', ['travel_x', 'travel_y', 'travel_z', 'feed_rate']),
-            ('Main Spindle', 'spindle', ['power', 'max_speed', 'spindle_speed', 'torque']),
-            ('X Axis', 'linear_motion', ['travel_x', 'feed_rate']),
-            ('Y Axis', 'linear_motion', ['travel_y', 'feed_rate']),
-            ('Z Axis', 'linear_motion', ['travel_z', 'feed_rate']),
-        ],
-        'cnc_lathe': [
-            ('Machine Bed', 'frame', ['weight', 'footprint_x', 'footprint_y']),
-            ('Headstock', 'spindle', ['power', 'max_speed', 'spindle_speed', 'torque']),
-            ('Carriage', 'linear_motion', ['travel_x', 'travel_z', 'feed_rate']),
-            ('Tailstock', 'linear_motion', ['travel_z', 'feed_rate']),
-        ],
-        'robot_arm': [
-            ('Base', 'frame', ['payload', 'reach']),
-            ('Shoulder Joint', 'motor', ['payload', 'reach', 'degrees_of_freedom']),
-            ('Elbow Joint', 'motor', ['payload', 'reach']),
-            ('Wrist Joint', 'motor', ['degrees_of_freedom', 'reach']),
-            ('Gripper', 'custom', ['payload']),
-        ],
-        'printer_3d': [
-            ('Frame', 'frame', ['build_volume_x', 'build_volume_y', 'build_volume_z']),
-            ('Gantry', 'linear_motion', ['build_volume_x', 'layer_height']),
-            ('Print Head', 'custom', ['layer_height']),
-            ('Build Plate', 'linear_motion', ['build_volume_x', 'build_volume_y', 'build_volume_z']),
-        ],
-    }
 
     @staticmethod
     def normalize_machine_type(machine_type: str) -> str:
-        """Normalize free-form type strings ('CNC Mill', 'robot arm', ...) to canonical keys."""
+        """Normalize a type label without generating a machine specification."""
         key = str(machine_type or 'generic').strip().lower().replace('-', '_').replace(' ', '_')
         aliases = {
             'cncmill': 'cnc_mill', 'mill': 'cnc_mill', 'milling_machine': 'cnc_mill',
@@ -455,117 +310,7 @@ class MachineGenerator:
         parameters: Dict[str, float],
         required_capabilities: List[str] = None
     ) -> GeneratedMachine:
-        """Generate a new machine based on type and parameters."""
-
-        machine_type = self.normalize_machine_type(machine_type)
-        parameters = parameters or {}
-        print(f"Generating {machine_type} machine...")
-
-        # Coerce parameters to floats (API/CLI callers may pass strings/ints)
-        clean_params: Dict[str, float] = {}
-        for name, value in parameters.items():
-            try:
-                clean_params[str(name)] = float(value)
-            except (TypeError, ValueError):
-                continue
-        if 'spindle_speed' in clean_params and 'max_speed' not in clean_params:
-            clean_params['max_speed'] = clean_params['spindle_speed']
-        parameters = clean_params
-
-        # Get structural patterns for this type
-        structure_patterns = [p for p in self.patterns
-                             if p.pattern_type == 'structure'
-                             and machine_type in p.machine_types]
-
-        # Get parameter ranges
-        param_patterns = {p.pattern_data.get('param', p.id.replace('param_range_', '')): p
-                         for p in self.patterns
-                         if p.pattern_type == 'parameter_range'}
-
-        display_name = self._DISPLAY_NAMES.get(machine_type, machine_type.replace('_', ' ').title())
-
-        # Build specification
-        spec = {
-            'id': f'generated_{datetime.now().strftime("%Y%m%d_%H%M%S")}_{random.randint(1000, 9999)}',
-            'name': f'Generated {display_name}',
-            'machine_type': machine_type,
-            'components': [],
-            'capabilities': required_capabilities or [],
-            'specifications': parameters
-        }
-
-        def make_component(comp_name: str, comp_type: str, preferred_params=None) -> Dict:
-            comp = {
-                'id': f'gen_comp_{len(spec["components"])}',
-                'name': comp_name.strip(),
-                'type': comp_type,
-                'parameters': []
-            }
-            if preferred_params:
-                selected = {k: parameters[k] for k in preferred_params if k in parameters}
-                if not selected:
-                    selected = dict(parameters)
-            else:
-                selected = dict(parameters)
-
-            for param_name, value in selected.items():
-                param_pattern = param_patterns.get(param_name)
-                if param_pattern:
-                    min_val = param_pattern.pattern_data.get('min', value * 0.5)
-                    max_val = param_pattern.pattern_data.get('max', value * 1.5)
-                else:
-                    min_val = value * 0.5
-                    max_val = value * 1.5
-
-                comp['parameters'].append({
-                    'name': param_name,
-                    'category': 'performance',
-                    'min': min_val,
-                    'max': max_val,
-                    'default': value,
-                    'current': value
-                })
-            return comp
-
-        def infer_component_type(comp_name: str) -> str:
-            lowered = comp_name.lower()
-            if 'spindle' in lowered or 'headstock' in lowered:
-                return 'spindle'
-            if 'table' in lowered or 'axis' in lowered or 'gantry' in lowered or 'carriage' in lowered:
-                return 'linear_motion'
-            if 'frame' in lowered or 'base' in lowered or 'bed' in lowered:
-                return 'frame'
-            if 'joint' in lowered or 'motor' in lowered:
-                return 'motor'
-            return 'generated'
-
-        # Add components based on structure patterns
-        for pattern in structure_patterns[:3]:  # Top 3 patterns
-            components = pattern.pattern_data.get('components', '').split('+')
-            for comp_name in components[:5]:  # Max 5 components
-                spec['components'].append(make_component(comp_name, infer_component_type(comp_name)))
-
-        # Fallback: default layout for the type when nothing was learned for it,
-        # so generation never returns an empty machine.
-        if not spec['components']:
-            for comp_name, comp_type, preferred in self._DEFAULT_COMPONENTS.get(machine_type, []):
-                spec['components'].append(make_component(comp_name, comp_type, preferred))
-        if not spec['components']:
-            spec['components'].append(make_component(f'{display_name} Assembly', 'custom'))
-
-        # Calculate confidence
-        confidence = 0.5 if structure_patterns else 0.4
-        for pattern in structure_patterns:
-            confidence += pattern.confidence * 0.1
-        confidence = min(1.0, confidence)
-
-        return GeneratedMachine(
-            id=spec['id'],
-            name=spec['name'],
-            machine_type=machine_type,
-            specification=spec,
-            confidence_score=confidence
-        )
+        _refuse_ml_operation(MACHINE_GENERATION_UNAVAILABLE_DETAIL)
 
     def generate_variants(
         self,
@@ -573,31 +318,7 @@ class MachineGenerator:
         count: int = 5,
         variation_factor: float = 0.2
     ) -> List[GeneratedMachine]:
-        """Generate variants of an existing machine."""
-        variants = []
-        
-        # Extract parameters from base machine
-        base_params = {}
-        for comp in base_machine.components:
-            for param in comp.parameters:
-                base_params[param.name] = param.current_value
-        
-        # Generate variations
-        for i in range(count):
-            modified_params = {}
-            for name, value in base_params.items():
-                # Add random variation
-                variation = random.uniform(-variation_factor, variation_factor) * value
-                modified_params[name] = value + variation
-            
-            variant = self.generate_machine(
-                base_machine.machine_type,
-                modified_params
-            )
-            variant.name = f"{variant.name} Variant {i+1}"
-            variants.append(variant)
-        
-        return variants
+        _refuse_ml_operation(MACHINE_GENERATION_UNAVAILABLE_DETAIL)
 
 
 # =============================================================================
@@ -605,154 +326,26 @@ class MachineGenerator:
 # =============================================================================
 
 class CodeGenerator:
-    """
-    Generates C++ code for machine implementations.
-    """
-    
+    """Compatibility surface for source generation, currently unavailable."""
+
     def generate_machine_code(self, machine: GeneratedMachine) -> Dict[str, str]:
-        """Generate C++ header and source files for a machine."""
-        
-        class_name = self.to_camel_case(machine.name.replace(' ', ''))
-        
-        # Generate header
-        header = self.generate_header(machine, class_name)
-        
-        # Generate source
-        source = self.generate_source(machine, class_name)
-        
-        # Generate CMake snippet
-        cmake = self.generate_cmake(machine, class_name)
-        
-        return {
-            'header': f'{class_name}.hpp',
-            'source': f'{class_name}.cpp',
-            'header_content': header,
-            'source_content': source,
-            'cmake_snippet': cmake
-        }
-    
+        _refuse_ml_operation(MACHINE_GENERATION_UNAVAILABLE_DETAIL)
+
     def generate_header(self, machine: GeneratedMachine, class_name: str) -> str:
-        """Generate C++ header file."""
-        
-        spec = machine.specification
-        
-        header = f"""#pragma once
+        _refuse_ml_operation(MACHINE_GENERATION_UNAVAILABLE_DETAIL)
 
-#include <string>
-#include <vector>
-#include <map>
-
-namespace SZM::Machines::Generated {{
-
-/**
- * Generated Machine: {spec['name']}
- * Type: {spec['machine_type']}
- * Confidence: {machine.confidence_score:.1%}
- * Generated: {datetime.now().isoformat()}
- */
-class {class_name} {{
-public:
-    {class_name}();
-    virtual ~{class_name}() = default;
-    
-    // Component access
-"""
-        
-        for comp in spec.get('components', []):
-            header += f"\n    // Component: {comp['name']}\n"
-            for param in comp.get('parameters', []):
-                param_name = param['name']
-                setter = f"Set{self.to_pascal_case(param_name)}"
-                getter = f"Get{self.to_pascal_case(param_name)}"
-                header += f"    void {setter}(float value);\n"
-                header += f"    float {getter}() const;\n"
-        
-        header += """
-    
-    // Simulation
-    void Initialize();
-    void Update(float delta_time);
-    
-private:
-"""
-        
-        for comp in spec.get('components', []):
-            header += f"    // {comp['name']} state\n"
-            for param in comp.get('parameters', []):
-                header += f"    float m_{param['name']} = {param['default']}f;\n"
-        
-        header += "};\n\n} // namespace SZM::Machines::Generated\n"
-        
-        return header
-    
     def generate_source(self, machine: GeneratedMachine, class_name: str) -> str:
-        """Generate C++ source file."""
-        
-        spec = machine.specification
-        
-        source = f"""#include "{class_name}.hpp"
+        _refuse_ml_operation(MACHINE_GENERATION_UNAVAILABLE_DETAIL)
 
-namespace SZM::Machines::Generated {{
-
-{class_name}::{class_name}() {{
-    Initialize();
-}}
-
-void {class_name}::Initialize() {{
-    // Initialize machine components
-"""
-        
-        for comp in spec.get('components', []):
-            source += f"    // {comp['name']} initialization\n"
-        
-        source += f"""}}
-
-void {class_name}::Update(float delta_time) {{
-    // Update machine simulation
-"""
-        
-        for behavior in spec.get('behaviors', []):
-            source += f"    // Behavior: {behavior.get('name', 'unnamed')}\n"
-        
-        source += """}
-
-"""
-        
-        for comp in spec.get('components', []):
-            for param in comp.get('parameters', []):
-                param_name = param['name']
-                setter = f"Set{self.to_pascal_case(param_name)}"
-                getter = f"Get{self.to_pascal_case(param_name)}"
-                
-                source += f"void {class_name}::{setter}(float value) {{\n"
-                source += f"    m_{param_name} = value;\n"
-                source += "}\n\n"
-                
-                source += f"float {class_name}::{getter}() const {{\n"
-                source += f"    return m_{param_name};\n"
-                source += "}\n\n"
-        
-        source += "} // namespace SZM::Machines::Generated\n"
-        
-        return source
-    
     def generate_cmake(self, machine: GeneratedMachine, class_name: str) -> str:
-        """Generate CMake snippet."""
-        
-        return f"""# Generated machine: {machine.name}
-add_library({class_name} STATIC)
-target_sources({class_name} PRIVATE ${{CMAKE_CURRENT_BINARY_DIR}}/{class_name}.cpp)
-target_include_directories({class_name} PUBLIC ${{CMAKE_CURRENT_SOURCE_DIR}})
-"""
-    
+        _refuse_ml_operation(MACHINE_GENERATION_UNAVAILABLE_DETAIL)
+
     @staticmethod
     def to_camel_case(name: str) -> str:
-        """Convert name to CamelCase."""
         return ''.join(word.capitalize() for word in name.replace('-', ' ').split())
-    
+
     @staticmethod
     def to_pascal_case(name: str) -> str:
-        """Convert name to PascalCase."""
         return ''.join(word.capitalize() for word in name.replace('_', ' ').split())
 
 
@@ -761,9 +354,7 @@ target_include_directories({class_name} PUBLIC ${{CMAKE_CURRENT_SOURCE_DIR}})
 # =============================================================================
 
 class MachineLearningPipeline:
-    """
-    Main pipeline for machine learning workflow.
-    """
+    """Real data ingestion and dataset utilities; AI/ML generation is disabled."""
     
     def __init__(self, data_dir: str = './machine_data'):
         self.data_dir = Path(data_dir)
@@ -790,163 +381,27 @@ class MachineLearningPipeline:
         return count
     
     def learn_patterns(self) -> int:
-        """Learn patterns from ingested machines."""
-        print("Learning patterns...")
-        
-        self.patterns = self.pattern_engine.learn_from_machines(self.machines)
-        self.generator = MachineGenerator(self.patterns)
-        
-        print(f"Learned {len(self.patterns)} patterns")
-        return len(self.patterns)
-    
+        _refuse_ml_operation(ML_LEARN_UNAVAILABLE_DETAIL)
+
     def generate_machines(
         self,
         machine_type: str,
         count: int = 1,
         parameters: Dict[str, float] = None
     ) -> List[GeneratedMachine]:
-        """Generate new machines."""
-        if not self.generator:
-            # Auto-train so API callers don't have to sequence ingest/learn first
-            if not self.machines:
-                self.ingest_data()
-            if self.machines:
-                self.learn_patterns()
-        if not self.generator:
-            print("Error: No patterns learned yet")
-            return []
-        
-        params = parameters or self.get_typical_parameters(machine_type)
-        
-        machines = []
-        for i in range(count):
-            machine = self.generator.generate_machine(machine_type, params)
-            machines.append(machine)
-        
-        return machines
-    
-    def get_typical_parameters(self, machine_type: str) -> Dict[str, float]:
-        """Get typical parameters for a machine type."""
-        # Extract from patterns
-        param_patterns = [p for p in self.patterns if p.pattern_type == 'parameter_range']
-        
-        params = {}
-        for pattern in param_patterns:
-            if 'mean' in pattern.pattern_data:
-                params[pattern.pattern_data.get('param', pattern.id.replace('param_range_', ''))] = pattern.pattern_data['mean']
-        
-        # Add defaults if not enough
-        if machine_type == 'cnc_mill':
-            params.setdefault('power', 5.0)
-            params.setdefault('spindle_speed', 3000.0)
-            params.setdefault('travel_x', 1000.0)
-            params.setdefault('travel_y', 500.0)
-            params.setdefault('travel_z', 500.0)
-        elif machine_type == 'robot_arm':
-            params.setdefault('degrees_of_freedom', 6.0)
-            params.setdefault('payload', 10.0)
-            params.setdefault('reach', 1500.0)
-        elif machine_type == 'printer_3d':
-            params.setdefault('build_volume_x', 200.0)
-            params.setdefault('build_volume_y', 200.0)
-            params.setdefault('build_volume_z', 200.0)
-            params.setdefault('layer_height', 0.2)
-        
-        return params
-    
-    def generate_code(self, machine: GeneratedMachine) -> Dict[str, str]:
-        """Generate code for a machine."""
-        return self.code_generator.generate_machine_code(machine)
-    
-    def save_output(self, machine: GeneratedMachine, output_dir: str = './generated'):
-        """Save generated machine to files."""
-        output_path = Path(output_dir)
-        output_path.mkdir(exist_ok=True)
-        
-        # Generate and save code
-        code = self.generate_code(machine)
-        
-        for filename, content in [('header_content', 'header'), ('source_content', 'source')]:
-            filepath = output_path / f"{machine.id}_{code[filename.replace('_content', '')]}"
-            with open(filepath, 'w') as f:
-                f.write(code[filename])
-            print(f"Saved: {filepath}")
-        
-        # Generate USD for Omniverse
-        usd_file = self.generate_usd(machine, str(output_path))
-        if usd_file:
-            print(f"Saved USD: {usd_file}")
+        _refuse_ml_operation(MACHINE_GENERATION_UNAVAILABLE_DETAIL)
 
-        
-        # Save specification
-        spec_path = output_path / f"{machine.id}_spec.json"
-        with open(spec_path, 'w') as f:
-            json.dump(machine.specification, f, indent=2)
-        
-        # Save metadata
-        meta = {
-            'id': machine.id,
-            'name': machine.name,
-            'machine_type': machine.machine_type,
-            'confidence': machine.confidence_score,
-            'generated_at': datetime.now().isoformat(),
-            'files': {
-                'header': code['header'],
-                'source': code['source'],
-                'specification': f"{machine.id}_spec.json"
-            }
-        }
-        meta_path = output_path / f"{machine.id}_meta.json"
-        with open(meta_path, 'w') as f:
-            json.dump(meta, f, indent=2)
-        
-        return str(output_path)
+    def get_typical_parameters(self, machine_type: str) -> Dict[str, float]:
+        _refuse_ml_operation(MACHINE_GENERATION_UNAVAILABLE_DETAIL)
+
+    def generate_code(self, machine: GeneratedMachine) -> Dict[str, str]:
+        _refuse_ml_operation(MACHINE_GENERATION_UNAVAILABLE_DETAIL)
+
+    def save_output(self, machine: GeneratedMachine, output_dir: str = './generated'):
+        _refuse_ml_operation(MACHINE_GENERATION_UNAVAILABLE_DETAIL)
 
     def generate_usd(self, machine: GeneratedMachine, output_dir: str) -> Optional[str]:
-        """Generate USD file for Omniverse/Isaac Sim integration."""
-        try:
-            from pxr import Usd, UsdGeom, UsdPhysics, Gf
-        except ImportError:
-            print("Notice: usd-core not installed. Skipping USD generation for Omniverse.")
-            return None
-            
-        try:
-            usd_path = Path(output_dir) / f"{machine.id}.usd"
-            stage = Usd.Stage.CreateNew(str(usd_path))
-            
-            # Root Xform
-            root_path = f"/{self.code_generator.to_pascal_case(machine.name).replace(' ', '_')}"
-            root_xform = UsdGeom.Xform.Define(stage, root_path)
-            
-            # Add Physics Scene
-            scene = UsdPhysics.Scene.Define(stage, f"{root_path}/PhysicsScene")
-            scene.CreateGravityDirectionAttr().Set(Gf.Vec3f(0.0, 0.0, -1.0))
-            scene.CreateGravityMagnitudeAttr().Set(981.0) # cm/s^2 for Omniverse
-            
-            # Articulation Root for Robot/Machine
-            UsdPhysics.ArticulationRootAPI.Apply(root_xform.GetPrim())
-            
-            # Create base components as primitive shapes for now
-            offset_z = 0.0
-            for i, comp in enumerate(machine.specification.get('components', [])):
-                comp_name = self.code_generator.to_pascal_case(comp['name']).replace(' ', '_')
-                comp_path = f"{root_path}/{comp_name}_{i}"
-                cube = UsdGeom.Cube.Define(stage, comp_path)
-                cube.CreateSizeAttr().Set(10.0) # 10cm base size
-                
-                # Stack them vertically for a basic physical representation
-                UsdGeom.XformCommonAPI(cube).SetTranslate(Gf.Vec3d(0, 0, offset_z))
-                offset_z += 10.0
-                
-                # Add rigid body and collision
-                UsdPhysics.RigidBodyAPI.Apply(cube.GetPrim())
-                UsdPhysics.CollisionAPI.Apply(cube.GetPrim())
-            
-            stage.GetRootLayer().Save()
-            return str(usd_path)
-        except Exception as e:
-            print(f"Error generating USD: {e}")
-            return None
+        _refuse_ml_operation(MACHINE_GENERATION_UNAVAILABLE_DETAIL)
 
     # ------------------------------------------------------------------
     # HUGGING FACE DATASETS INTEGRATION (resource-efficient, CPU-safe)
@@ -970,7 +425,7 @@ class MachineLearningPipeline:
             print(f"[HF] Loaded dataset from {target}: {ds.info}")
             return info
         except Exception as exc:
-            print(f"[HF] Dataset load failed (will fall back to raw JSONL): {exc}")
+            print(f"[HF] Dataset could not be loaded; no AI result was generated: {exc}")
             return None
 
     def push_to_hf_hub(self, repo_id: str = "szm_forge/machine-spec-training", private: bool = False):
@@ -1007,146 +462,52 @@ def main():
     parser = argparse.ArgumentParser(description="SZM Forge Machine Learning Training")
     parser.add_argument('--data_dir', default='./machine_data', help='Machine data directory')
     parser.add_argument('--output_dir', default='./generated', help='Output directory')
-    parser.add_argument('--ingest', action='store_true', help='Ingest machine data')
-    parser.add_argument('--learn', action='store_true', help='Learn patterns')
-    parser.add_argument('--generate', action='store_true', help='Generate machines')
+    parser.add_argument('--ingest', action='store_true', help='Ingest real machine JSON files')
+    parser.add_argument('--learn', action='store_true', help='Learn patterns (currently unavailable)')
+    parser.add_argument('--generate', action='store_true', help='Generate machines (currently unavailable)')
     parser.add_argument('--type', default='cnc_mill', help='Machine type to generate')
     parser.add_argument('--count', type=int, default=1, help='Number of machines to generate')
     parser.add_argument('--params', help='Parameters as JSON string')
     parser.add_argument('--load-dataset', action='store_true', help='Load dataset via HF datasets (CPU-safe, no model weights)')
-    parser.add_argument('--push-to-hub', action='store_true', help='Push dataset JSONL to HF Hub (free, no compute cost)')
+    parser.add_argument('--push-to-hub', action='store_true', help='Push dataset JSONL to HF Hub')
     parser.add_argument('--hub-repo-id', default='szm_forge/machine-spec-training', help='HF Hub dataset repo ID')
-    
     args = parser.parse_args()
-    
-    # Create pipeline
+
     pipeline = MachineLearningPipeline(args.data_dir)
-    
-    # Ingest data
-    if args.ingest or args.learn:
-        count = pipeline.ingest_data()
-        if count == 0:
-            print("No machine data found. Creating sample data...")
-            create_sample_data(args.data_dir)
+    try:
+        if args.ingest or args.learn:
             count = pipeline.ingest_data()
-    
-    # Learn patterns
-    if args.learn:
-        pattern_count = pipeline.learn_patterns()
-        print(f"Learned {pattern_count} patterns")
-    
-    # Generate machines
-    if args.generate:
-        # Learn first if not done
-        if not pipeline.patterns:
-            pipeline.ingest_data()
+            if count == 0:
+                print("No machine data found; refusing to create sample training data.", file=sys.stderr)
+                return 2
+        if args.learn:
             pipeline.learn_patterns()
-        
-        # Parse parameters
-        params = json.loads(args.params) if args.params else None
-        
-        # Generate machines
-        machines = pipeline.generate_machines(args.type, args.count, params)
-        
-        for machine in machines:
-            print(f"\nGenerated: {machine.name}")
-            print(f"  Confidence: {machine.confidence_score:.1%}")
-            print(f"  Components: {len(machine.specification['components'])}")
-            
-            # Save output
-            output = pipeline.save_output(machine, args.output_dir)
-            print(f"  Saved to: {output}")
-    
-    # HF Datasets integration (CPU-safe, no model weights)
-    if args.load_dataset:
-        info = pipeline.load_hf_dataset()
-        if info:
-            print(f"[HF] Dataset verified: {info['size']} rows, columns={info['columns']}")
-    
-    if args.push_to_hub:
-        ok = pipeline.push_to_hf_hub(repo_id=args.hub_repo_id, private=False)
-        if ok:
-            print(f"[HF] Dataset backed up to Hub (free, no compute used)")
-    
+        if args.generate:
+            try:
+                params = json.loads(args.params) if args.params else None
+            except json.JSONDecodeError as exc:
+                print(f"Invalid --params JSON: {exc}", file=sys.stderr)
+                return 2
+            machines = pipeline.generate_machines(args.type, args.count, params)
+            for machine in machines:
+                print(f"\nGenerated: {machine.name}")
+                output = pipeline.save_output(machine, args.output_dir)
+                print(f"  Saved to: {output}")
+        if args.load_dataset:
+            info = pipeline.load_hf_dataset()
+            if info:
+                print(f"[HF] Dataset verified: {info['size']} rows, columns={info['columns']}")
+        if args.push_to_hub:
+            pipeline.push_to_hf_hub(repo_id=args.hub_repo_id, private=False)
+    except AIProviderUnavailable as exc:
+        print(str(exc), file=sys.stderr)
+        return 2
     return 0
 
 
 def create_sample_data(output_dir: str):
-    """Create sample machine data for testing."""
-    sample_dir = Path(output_dir)
-    sample_dir.mkdir(exist_ok=True)
-    
-    # Sample CNC Mill
-    cnc_mill = {
-        'id': 'cnc_mill_001',
-        'name': 'Sample CNC Mill',
-        'manufacturer': 'Generic',
-        'model': 'CNC-1000',
-        'type': 'cnc_mill',
-        'components': [
-            {
-                'id': 'spindle_001',
-                'name': 'Main Spindle',
-                'type': 'spindle',
-                'parameters': [
-                    {'name': 'power', 'category': 'performance', 'min': 1, 'max': 15, 'default': 5},
-                    {'name': 'max_speed', 'category': 'performance', 'min': 1000, 'max': 10000, 'default': 5000},
-                    {'name': 'torque', 'category': 'performance', 'min': 10, 'max': 100, 'default': 50}
-                ]
-            },
-            {
-                'id': 'table_001',
-                'name': 'Work Table',
-                'type': 'linear_motion',
-                'parameters': [
-                    {'name': 'travel_x', 'category': 'geometry', 'min': 500, 'max': 2000, 'default': 1000},
-                    {'name': 'travel_y', 'category': 'geometry', 'min': 300, 'max': 1000, 'default': 500},
-                    {'name': 'travel_z', 'category': 'geometry', 'min': 300, 'max': 800, 'default': 500}
-                ]
-            }
-        ],
-        'capabilities': ['kinematics', 'dynamics'],
-        'tags': ['cnc', 'milling', '3-axis']
-    }
-    
-    with open(sample_dir / 'sample_cnc_mill.json', 'w') as f:
-        json.dump(cnc_mill, f, indent=2)
-    
-    # Sample Robot Arm
-    robot_arm = {
-        'id': 'robot_arm_001',
-        'name': 'Sample Robot Arm',
-        'manufacturer': 'Generic',
-        'model': 'RA-6X',
-        'type': 'robot_arm',
-        'components': [
-            {
-                'id': 'base_001',
-                'name': 'Base Joint',
-                'type': 'rotary_joint',
-                'parameters': [
-                    {'name': 'max_torque', 'category': 'performance', 'min': 100, 'max': 1000, 'default': 500},
-                    {'name': 'max_speed', 'category': 'performance', 'min': 50, 'max': 200, 'default': 100}
-                ]
-            },
-            {
-                'id': 'arm_001',
-                'name': 'Arm Segment',
-                'type': 'linkage',
-                'parameters': [
-                    {'name': 'length', 'category': 'geometry', 'min': 500, 'max': 2000, 'default': 1000},
-                    {'name': 'weight', 'category': 'physical', 'min': 5, 'max': 50, 'default': 20}
-                ]
-            }
-        ],
-        'capabilities': ['kinematics', 'inverse_kinematics'],
-        'tags': ['robot', 'arm', '6-axis']
-    }
-    
-    with open(sample_dir / 'sample_robot_arm.json', 'w') as f:
-        json.dump(robot_arm, f, indent=2)
-    
-    print(f"Created sample data in: {output_dir}")
+    """Refuse to fabricate training data; real input files must be supplied."""
+    _refuse_ml_operation(MACHINE_GENERATION_UNAVAILABLE_DETAIL)
 
 
 if __name__ == '__main__':

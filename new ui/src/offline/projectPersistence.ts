@@ -220,8 +220,8 @@ function buildPayload(input: PersistInput) {
     members: input.members,
     bodyParts: input.bodyParts.map(o => serializeSceneObject(o, droppedGeometry)),
     bodyJoints: input.bodyJoints,
-    parts: input.parts,
-    customMaterials: input.customMaterials,
+    parts: retainedParts(input.project, input.parts),
+    customMaterials: normalizeCustomMaterials(input.customMaterials),
     gearboxStudy: input.gearboxStudy,
     sketch: input.sketch ?? null,
   };
@@ -292,8 +292,59 @@ function hasFields(
     && numbers.every(key => Number.isFinite(value[key]));
 }
 
+const LEGACY_MATERIAL_SOURCE = 'Legacy project material; provenance not recorded';
+
+/**
+ * Normalize the pre-provenance v1 material shape without promoting it to an
+ * authored fact. New writes use the same boundary, so an incomplete runtime
+ * input cannot be saved in a shape that the decoder would later reinterpret.
+ */
+function normalizeCustomMaterials(value: unknown): CustomMaterial[] {
+  if (!Array.isArray(value)) throw new Error('Project field "customMaterials" must be an array.');
+  return value.map((entry, index) => {
+    if (!isRecord(entry)) throw new Error(`Invalid project record at customMaterials[${index}].`);
+    const hasSource = entry.source !== undefined;
+    const hasProvenance = entry.provenance !== undefined;
+    if (hasSource !== hasProvenance) {
+      throw new Error(`Material at customMaterials[${index}] must provide both source and provenance.`);
+    }
+    const normalized: Record<string, unknown> = {
+      ...entry,
+      source: hasSource ? entry.source : LEGACY_MATERIAL_SOURCE,
+      provenance: hasProvenance ? entry.provenance : 'unverified',
+    };
+    const valid = hasFields(
+      normalized,
+      ['id', 'name', 'source', 'color', 'category'],
+      ['density', 'yieldStrength', 'restitution'],
+    )
+      && typeof normalized.id === 'string' && normalized.id.trim().length > 0
+      && typeof normalized.name === 'string' && normalized.name.trim().length > 0
+      && typeof normalized.source === 'string' && normalized.source.trim().length > 0
+      && (normalized.provenance === 'authored' || normalized.provenance === 'unverified')
+      && typeof normalized.density === 'number' && normalized.density > 0
+      && typeof normalized.yieldStrength === 'number' && normalized.yieldStrength >= 0
+      && typeof normalized.restitution === 'number'
+      && normalized.restitution >= 0 && normalized.restitution <= 1;
+    if (!valid) throw new Error(`Invalid material at customMaterials[${index}].`);
+    return normalized as unknown as CustomMaterial;
+  });
+}
+
 const coordinates = ['x', 'y', 'z'] as const;
 const furnitureTypes = ['table', 'chair', 'ladder', 'motor'];
+const analysisFields = ['stress_MPa', 'yield_MPa', 'stressRatio'] as const;
+
+/**
+ * Only explicit motor-unavailable rows are safe to restore without a solver
+ * input revision. Structural result rows remain legacy cache data and are
+ * discarded, while motor authored records survive file/recovery round trips.
+ */
+function retainedParts(project: ProjectState | null, parts: FurniturePart[]): FurniturePart[] {
+  if (project?.furnitureType !== 'motor') return [];
+  return parts.filter(part => part.status === 'UNAVAILABLE'
+    && analysisFields.every(field => part[field] == null));
+}
 
 function validateRows(
   rows: unknown,
@@ -310,6 +361,38 @@ function validateRows(
       ids.add(row.id);
     }
   });
+}
+
+export function validateCircuitProject(value: unknown): void {
+  if (!isRecord(value)) throw new Error('Invalid circuit project.');
+  validateRows(value.components, 'circuit.components', row =>
+    hasFields(row, ['id', 'type', 'value', 'label'], ['x', 'y', 'rotation'])
+    && String(row.id).trim().length > 0 && String(row.type).trim().length > 0
+    && ['rpm', 'torque', 'teeth', 'diameter', 'turns', 'magneticStrength', 'x', 'y', 'rotation'].every(key =>
+      row[key] === undefined || Number.isFinite(row[key]))
+    && (row.rpm === undefined || Number(row.rpm) >= 0)
+    && (row.teeth === undefined || Number(row.teeth) > 0)
+    && (row.diameter === undefined || Number(row.diameter) > 0)
+    && (row.turns === undefined || Number(row.turns) >= 0)
+    && (row.direction === undefined || row.direction === 'cw' || row.direction === 'ccw')
+    && ['material', 'lubricant', 'chainStartId', 'chainEndId'].every(key =>
+      row[key] === undefined || typeof row[key] === 'string'), true);
+  validateRows(value.wires, 'circuit.wires', row =>
+    hasFields(row, ['id'], ['startX', 'startY', 'endX', 'endY'])
+    && String(row.id).trim().length > 0, true);
+  validateRows(value.chains, 'circuit.chains', row =>
+    hasFields(row, ['id', 'startSprocketId', 'endSprocketId'], ['startAngle', 'endAngle'])
+    && String(row.id).trim().length > 0
+    && String(row.startSprocketId).trim().length > 0
+    && String(row.endSprocketId).trim().length > 0, true);
+
+  const componentIds = new Set((value.components as Array<{ id: string }>).map(row => row.id));
+  for (const chain of value.chains as Array<{ startSprocketId: string; endSprocketId: string }>) {
+    if (!componentIds.has(chain.startSprocketId) || !componentIds.has(chain.endSprocketId)
+      || chain.startSprocketId === chain.endSprocketId) {
+      throw new Error('Invalid circuit chain reference.');
+    }
+  }
 }
 
 /**
@@ -649,12 +732,37 @@ function decodeProject(raw: string, strict: boolean): LoadResult {
   const payload: Record<string, unknown> = {
     project: null, members: [], bodyParts: [], bodyJoints: [], parts: [], customMaterials: [], ...value,
   };
+  payload.customMaterials = normalizeCustomMaterials(payload.customMaterials);
   if (!Number.isFinite(payload.savedAt)) throw new Error('Invalid project save timestamp.');
   const { project } = payload;
   if (project !== null && !(hasFields(project, ['projectName', 'materialId', 'material'], ['loadKg'])
     && typeof project.hasFurniture === 'boolean' && typeof project.aiImproved === 'boolean'
     && (project.furnitureType === null || furnitureTypes.some(type => type === project.furnitureType)))) {
     throw new Error('Invalid project properties.');
+  }
+  if (project && project.furnitureType === 'motor') {
+    if (project.motorRpm !== undefined
+      && (!Number.isFinite(project.motorRpm) || Number(project.motorRpm) < 0)) {
+      throw new Error('Invalid motor RPM.');
+    }
+    if (project.motorParts !== undefined) {
+      validateRows(project.motorParts, 'project.motorParts', row =>
+        hasFields(row, ['id', 'type'], [])
+        && String(row.id).trim().length > 0 && String(row.type).trim().length > 0
+        && ['name', 'material', 'lubricant', 'value', 'label'].every(key =>
+          row[key] === undefined || typeof row[key] === 'string')
+        && ['turns', 'magneticStrength', 'rpm', 'torque', 'teeth', 'diameter', 'x', 'y', 'rotation'].every(key =>
+          row[key] === undefined || Number.isFinite(row[key]))
+        && (row.rpm === undefined || Number(row.rpm) >= 0)
+        && (row.teeth === undefined || Number(row.teeth) > 0)
+        && (row.diameter === undefined || Number(row.diameter) > 0)
+        && (row.turns === undefined || Number(row.turns) >= 0)
+        && (row.direction === undefined || row.direction === 'cw' || row.direction === 'ccw'), true);
+    }
+  }
+  if (project && project.circuit !== undefined) {
+    if (project.furnitureType !== 'motor') throw new Error('Circuit snapshots require a motor project.');
+    validateCircuitProject(project.circuit);
   }
   validateRows(payload.members, 'members', row =>
     hasFields(row, ['id', 'name', 'kind', 'materialId', 'attachEnd'],
@@ -693,11 +801,17 @@ function decodeProject(raw: string, strict: boolean): LoadResult {
   );
   if (incompatibleJoint) throw new Error(incompatibleJoint);
   validateRows(payload.parts, 'parts', row =>
-    hasFields(row, ['name', 'status'], ['stress_MPa', 'yield_MPa', 'stressRatio'])
+    hasFields(row, ['name', 'status'], [])
+    && ['stress_MPa', 'yield_MPa', 'stressRatio'].every(key => row[key] == null || Number.isFinite(row[key]))
     && (row.force_N === undefined || Number.isFinite(row.force_N))
     && (row.material === undefined || typeof row.material === 'string'));
   validateRows(payload.customMaterials, 'customMaterials', row =>
-    hasFields(row, ['id', 'name', 'color', 'category'], ['density', 'yieldStrength', 'restitution']), true);
+    hasFields(row, ['id', 'name', 'color', 'category', 'source'], ['density', 'yieldStrength', 'restitution'])
+    && String(row.id).trim().length > 0 && String(row.name).trim().length > 0
+    && String(row.source).trim().length > 0
+    && (row.provenance === 'authored' || row.provenance === 'unverified')
+    && Number(row.density) > 0 && Number(row.yieldStrength) >= 0
+    && Number(row.restitution) >= 0 && Number(row.restitution) <= 1, true);
 
   if ('gearboxStudy' in payload && !isGearboxStudy(payload.gearboxStudy)) {
     throw new Error('Invalid gearbox operating study or revision.');
@@ -764,8 +878,9 @@ export function restoreProjectFile(raw: string): NonNullable<LoadResult['data']>
     );
   }
 
-  // Old files can contain solver output with no recorded input revision.
-  const data = { ...decoded, savedAt: Date.now(), parts: [] };
+  // Structural solver output has no input revision in legacy files and is not
+  // restored. Explicit motor UNAVAILABLE rows are authored state and survive.
+  const data = { ...decoded, savedAt: Date.now(), parts: retainedParts(decoded.project, decoded.parts) };
   let snapshot: string;
   try {
     snapshot = encodeProjectFile(data);
@@ -820,7 +935,14 @@ export function loadPersistedProject(): LoadResult {
   if (!raw) return { data: null, warnings };
 
   try {
-    return decodeProject(raw, false);
+    const decoded = decodeProject(raw, false);
+    return {
+      ...decoded,
+      data: decoded.data ? {
+        ...decoded.data,
+        parts: retainedParts(decoded.data.project, decoded.data.parts),
+      } : null,
+    };
   } catch (error) {
     return { data: null, warnings: [error instanceof Error ? error.message : 'Could not restore saved project.'] };
   }

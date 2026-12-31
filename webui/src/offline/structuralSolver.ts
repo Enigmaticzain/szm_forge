@@ -1,6 +1,6 @@
 import type { StructuralMember } from '../workshop/structuralAssembly';
 import type { FurniturePart } from '../workshop/furnitureEngine';
-import { getMaterialLabel, getYieldMPa, getYoungsGPa } from './materials';
+import { getMaterialById, getMaterialLabel } from './materials';
 
 const G = 9.81;
 
@@ -36,9 +36,9 @@ function vonMises(axial: number, bending: number): number {
 }
 
 function statusFromRatio(ratio: number): string {
-  if (ratio >= 1) return 'FAIL';
-  if (ratio >= 0.8) return 'WARN';
-  return 'SAFE';
+  if (ratio >= 1) return 'ABOVE_YIELD';
+  if (ratio >= 0.8) return 'REVIEW_REQUIRED';
+  return 'CALCULATED';
 }
 
 function loadShare(member: StructuralMember, members: StructuralMember[]): number {
@@ -78,16 +78,42 @@ export function solveStructural(
   materialId: string,
   loadKg: number,
 ): { ok: boolean; parts: FurniturePart[]; solver: string; error?: string } {
-  if (!members.length) {
-    return { ok: false, parts: [], solver: 'SZM Offline Structural', error: 'No members' };
+  const unavailable = (error: string) => ({
+    ok: false as const,
+    parts: [] as FurniturePart[],
+    solver: 'SZM Offline Structural',
+    error,
+  });
+  if (!members.length) return unavailable('No members');
+  const projectMaterial = getMaterialById(materialId);
+  if (materialId && (!projectMaterial
+    || !Number.isFinite(projectMaterial.yieldStrength_MPa) || projectMaterial.yieldStrength_MPa <= 0
+    || !Number.isFinite(projectMaterial.youngsModulus_GPa) || projectMaterial.youngsModulus_GPa <= 0)) {
+    return unavailable(`Material ${materialId} has no verified structural properties.`);
+  }
+  if (!Number.isFinite(loadKg) || loadKg < 0) {
+    return unavailable('Load must be a finite, non-negative number of kilograms.');
+  }
+  for (const m of members) {
+    if (![m.length, m.width, m.height, m.cx, m.cy, m.cz, m.rotY].every(Number.isFinite)
+      || m.length <= 0 || m.width <= 0 || m.height <= 0) {
+      return unavailable(`Member ${m.name || m.id} has invalid dimensions or placement.`);
+    }
+    const matId = m.materialId || materialId;
+    const material = getMaterialById(matId);
+    if (!material || !Number.isFinite(material.yieldStrength_MPa) || material.yieldStrength_MPa <= 0
+      || !Number.isFinite(material.youngsModulus_GPa) || material.youngsModulus_GPa <= 0) {
+      return unavailable(`Material ${matId || '(not assigned)'} has no verified structural properties.`);
+    }
   }
 
   const parts: FurniturePart[] = [];
 
   for (const m of members) {
     const matId = m.materialId || materialId;
-    const yieldMPa = getYieldMPa(matId);
-    const E_GPa = getYoungsGPa(matId);
+    const material = getMaterialById(matId)!;
+    const yieldMPa = material.yieldStrength_MPa;
+    const E_GPa = material.youngsModulus_GPa;
 
     const cs = crossSection(m);
     const share = loadShare(m, members);
@@ -112,7 +138,7 @@ export function solveStructural(
       }
     }
 
-    const ratio = yieldMPa > 0 ? sigma / yieldMPa : 0;
+    const ratio = sigma / yieldMPa;
 
     parts.push({
       name: m.name,
@@ -128,6 +154,6 @@ export function solveStructural(
   return {
     ok: true,
     parts,
-    solver: 'SZM Offline Structural (bundled MaterialDatabase + beam/rod mechanics)',
+    solver: 'SZM Offline Structural (bundled material properties + approximate beam/rod mechanics; not certified FEA)',
   };
 }

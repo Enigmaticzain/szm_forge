@@ -219,8 +219,8 @@ export default function ChemistryLabView() {
         atom2: b.atom2Id,
         type: b.type,
       })),
-      steps: 500,
-      temperature_k: 298,
+      // Do not invent solver steps or temperature when the caller did not
+      // provide them. A real provider must reject an incomplete request.
     };
     try {
       const res = await fetch('/api/chemistry/md', {
@@ -228,19 +228,20 @@ export default function ChemistryLabView() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload),
       });
-      if (res.ok) {
-        const data = await res.json();
-        setMdResult(
-          typeof data === 'string' ? data : JSON.stringify(data).slice(0, 240),
-        );
-      } else {
+      if (!res.ok) {
         throw new Error(`HTTP ${res.status}`);
       }
+      const data = await res.json();
+      if (!data || data.ok === false || data.status === 'unavailable' || data.error) {
+        throw new Error(data?.error || 'The molecular-dynamics provider is unavailable.');
+      }
+      if (data.ok !== true && data.status !== 'success') {
+        throw new Error('The molecular-dynamics provider returned no validated result.');
+      }
+      setMdResult(JSON.stringify(data).slice(0, 240));
     } catch (e: unknown) {
-      // Graceful offline estimate from atom count / mass
-      const ke = (3 / 2) * atoms.length * 0.001987 * 298;
       setMdResult(
-        `MD offline fallback · N=${atoms.length} · E_kin≈${ke.toFixed(3)} kcal/mol · ${e instanceof Error ? e.message : 'no /api/chemistry/md'}`,
+        `UNAVAILABLE — no molecular-dynamics result was generated. ${e instanceof Error ? e.message : 'No configured provider.'}`,
       );
     } finally {
       setMdBusy(false);
@@ -973,12 +974,12 @@ export default function ChemistryLabView() {
             onClick={runMolecularDynamics}
             disabled={mdBusy || atoms.length === 0}
             className="px-2 py-1 rounded text-[8px] font-bold font-mono border border-forge-purple/40 text-forge-purple hover:bg-forge-purple/10 disabled:opacity-40"
-            title="POST /api/chemistry/md"
+            title="Check whether a configured molecular-dynamics provider is available; no offline estimate is substituted"
           >
-            {mdBusy ? 'MD…' : 'RUN MD'}
+            {mdBusy ? 'MD…' : 'CHECK MD'}
           </button>
           {mdResult && (
-            <span className="text-[7px] font-mono text-forge-text-muted max-w-[280px] truncate" title={mdResult}>
+            <span role="status" className="text-[7px] font-mono text-forge-text-muted max-w-[280px] truncate" title={mdResult}>
               {mdResult}
             </span>
           )}

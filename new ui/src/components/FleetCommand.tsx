@@ -1,350 +1,123 @@
-import React, { useState, useEffect, useRef } from 'react';
-import { machineFleet } from '../data/mockData';
-import {
-  Activity, Globe, Cpu,
-  AlertTriangle, CheckCircle, XCircle,
-  Signal, Wifi, MapPin, Eye, Zap
-} from 'lucide-react';
+import React, { useState } from 'react';
+import { Activity, Globe, Signal, Wifi, Cpu, AlertTriangle, CheckCircle, XCircle } from 'lucide-react';
+import { readOpcUa, startMqtt } from '../services/forgeApi';
+import { useForgeStore } from '../store/ForgeStoreContext';
+import { useSessionEvents } from '../store/SessionEventContext';
+import { ToolButton } from './ui/ToolButton';
 
-const statusColors: Record<string, string> = {
-  online: '#00ff88',
-  degraded: '#ffcc00',
-  maintenance: '#ff8800',
-  offline: '#555570',
-  critical: '#ff3355',
-};
+interface LogEntry { id: number; time: string; message: string; tone: 'info' | 'success' | 'error' }
 
+/** Fleet uplink controls. No simulated machines, alerts, or remote actions. */
 export const FleetCommand: React.FC = () => {
-  const canvasRef = useRef<HTMLCanvasElement>(null);
-  const containerRef = useRef<HTMLDivElement>(null);
-  const animRef = useRef(0);
-  const timeRef = useRef(0);
-  // Real alert sources (MQTT uplink, twin mirroring) populate this; until one is
-  // connected the list is honestly empty. Never seeded with fabricated incidents.
-  const [alerts] = useState<{ id: number; msg: string; severity: string; time: string }[]>([]);
+  const store = useForgeStore();
+  const { addEvent } = useSessionEvents();
+  const [mqttBroker, setMqttBroker] = useState('');
+  const [opcuaEndpoint, setOpcuaEndpoint] = useState('');
+  const [busy, setBusy] = useState<'mqtt' | 'opcua' | null>(null);
+  const [connection, setConnection] = useState('No uplink connected');
+  const [log, setLog] = useState<LogEntry[]>([]);
 
-  useEffect(() => {
-    const canvas = canvasRef.current;
-    const container = containerRef.current;
-    if (!canvas || !container) return;
-    const ctx = canvas.getContext('2d');
-    if (!ctx) return;
+  const record = (message: string, tone: LogEntry['tone'] = 'info') => {
+    const now = new Date();
+    setLog(previous => [...previous.slice(-19), {
+      id: now.getTime(),
+      time: now.toLocaleTimeString(),
+      message,
+      tone,
+    }]);
+  };
 
-    const resize = () => {
-      const rect = container.getBoundingClientRect();
-      canvas.width = rect.width;
-      canvas.height = rect.height;
-    };
-    resize();
-    window.addEventListener('resize', resize);
+  const handleMqtt = async () => {
+    const [broker, rawPort] = mqttBroker.trim().split(':');
+    const port = Number(rawPort ?? 1883);
+    if (!broker || !Number.isInteger(port) || port < 1 || port > 65535) {
+      store.showToast('Enter a valid MQTT broker in host:port form.', 'error');
+      return;
+    }
+    setBusy('mqtt');
+    try {
+      const result = await startMqtt(broker, port);
+      if (result?.status !== 'success') throw new Error(result?.error ?? 'MQTT service did not confirm a connection');
+      const message = `MQTT subscriber started at ${broker}:${port}`;
+      setConnection(message);
+      record(message, 'success');
+      addEvent('system', message, 'success');
+      store.showToast(message, 'success');
+    } catch (error) {
+      const message = `MQTT connection failed: ${error instanceof Error ? error.message : String(error)}`;
+      setConnection('MQTT connection failed');
+      record(message, 'error');
+      addEvent('system', message, 'critical');
+      store.showToast(message, 'error');
+    } finally {
+      setBusy(null);
+    }
+  };
 
-    const draw = () => {
-      timeRef.current += 0.01;
-      const t = timeRef.current;
-      const w = canvas.width;
-      const h = canvas.height;
-
-      ctx.fillStyle = '#0a0a0f';
-      ctx.fillRect(0, 0, w, h);
-
-      // Hex grid background
-      const hexR = 30;
-      const hexH = hexR * Math.sqrt(3);
-      for (let row = -1; row < h / hexH + 1; row++) {
-        for (let col = -1; col < w / (hexR * 3) + 1; col++) {
-          const cx = col * hexR * 3 + (row % 2 === 0 ? 0 : hexR * 1.5);
-          const cy = row * hexH * 0.5;
-          ctx.beginPath();
-          for (let i = 0; i < 6; i++) {
-            const angle = (Math.PI / 3) * i + Math.PI / 6;
-            const hx = cx + hexR * 0.9 * Math.cos(angle);
-            const hy = cy + hexR * 0.9 * Math.sin(angle);
-            if (i === 0) ctx.moveTo(hx, hy);
-            else ctx.lineTo(hx, hy);
-          }
-          ctx.closePath();
-          ctx.strokeStyle = 'rgba(30, 30, 42, 0.25)';
-          ctx.lineWidth = 0.5;
-          ctx.stroke();
-        }
-      }
-
-      // Machine nodes
-      const centerX = w * 0.5;
-      const centerY = h * 0.5;
-      const orbitR = Math.min(w, h) * 0.32;
-
-      // Central command hub
-      const hubPulse = Math.sin(t * 2) * 0.2 + 0.8;
-      ctx.beginPath();
-      ctx.arc(centerX, centerY, 30, 0, Math.PI * 2);
-      ctx.fillStyle = `rgba(0, 212, 255, ${0.1 * hubPulse})`;
-      ctx.fill();
-      ctx.strokeStyle = `rgba(0, 212, 255, ${0.5 * hubPulse})`;
-      ctx.lineWidth = 2;
-      ctx.stroke();
-
-      ctx.beginPath();
-      ctx.arc(centerX, centerY, 50, 0, Math.PI * 2);
-      ctx.strokeStyle = 'rgba(0, 212, 255, 0.1)';
-      ctx.lineWidth = 1;
-      ctx.setLineDash([4, 4]);
-      ctx.stroke();
-      ctx.setLineDash([]);
-
-      ctx.fillStyle = '#00d4ff';
-      ctx.font = 'bold 8px "JetBrains Mono"';
-      ctx.textAlign = 'center';
-      ctx.fillText('COMMAND', centerX, centerY - 4);
-      ctx.fillText('HUB', centerX, centerY + 6);
-
-      // Draw machines in orbit
-      machineFleet.forEach((machine, i) => {
-        const angle = (Math.PI * 2 * i) / machineFleet.length + t * 0.05;
-        const mx = centerX + Math.cos(angle) * orbitR;
-        const my = centerY + Math.sin(angle) * orbitR;
-        const nodeR = 18;
-        const color = statusColors[machine.status];
-
-        // Connection line to hub
-        ctx.beginPath();
-        ctx.moveTo(centerX, centerY);
-        ctx.lineTo(mx, my);
-        ctx.strokeStyle = color + '20';
-        ctx.lineWidth = 1;
-        ctx.stroke();
-
-        // Data pulse along connection
-        const pulsePos = (t * 0.5 + i * 0.3) % 1;
-        const px = centerX + (mx - centerX) * pulsePos;
-        const py = centerY + (my - centerY) * pulsePos;
-        ctx.beginPath();
-        ctx.arc(px, py, 2, 0, Math.PI * 2);
-        ctx.fillStyle = color + '80';
-        ctx.fill();
-
-        // Node glow
-        const glowGrad = ctx.createRadialGradient(mx, my, 0, mx, my, nodeR * 2);
-        glowGrad.addColorStop(0, color + '20');
-        glowGrad.addColorStop(1, 'transparent');
-        ctx.fillStyle = glowGrad;
-        ctx.fillRect(mx - nodeR * 2, my - nodeR * 2, nodeR * 4, nodeR * 4);
-
-        // Node circle
-        ctx.beginPath();
-        ctx.arc(mx, my, nodeR, 0, Math.PI * 2);
-        ctx.fillStyle = '#111118';
-        ctx.fill();
-        ctx.strokeStyle = color;
-        ctx.lineWidth = 1.5;
-        ctx.stroke();
-
-        // Health arc
-        ctx.beginPath();
-        ctx.arc(mx, my, nodeR + 4, -Math.PI / 2, -Math.PI / 2 + (Math.PI * 2 * machine.health / 100));
-        ctx.strokeStyle = color + '60';
-        ctx.lineWidth = 2;
-        ctx.stroke();
-
-        // Status dot
-        ctx.beginPath();
-        ctx.arc(mx + nodeR * 0.6, my - nodeR * 0.6, 3, 0, Math.PI * 2);
-        ctx.fillStyle = color;
-        ctx.fill();
-
-        // Label
-        ctx.fillStyle = '#e8e8f0';
-        ctx.font = '7px "JetBrains Mono"';
-        ctx.textAlign = 'center';
-        ctx.fillText(machine.name.split(' ').pop() || '', mx, my + 2);
-
-        // Health text below
-        ctx.fillStyle = color;
-        ctx.font = '8px "JetBrains Mono"';
-        ctx.fillText(`${machine.health}%`, mx, my + nodeR + 14);
-      });
-
-      // Orbit ring
-      ctx.beginPath();
-      ctx.arc(centerX, centerY, orbitR, 0, Math.PI * 2);
-      ctx.strokeStyle = 'rgba(30, 30, 42, 0.3)';
-      ctx.lineWidth = 1;
-      ctx.setLineDash([2, 6]);
-      ctx.stroke();
-      ctx.setLineDash([]);
-
-      animRef.current = requestAnimationFrame(draw);
-    };
-
-    draw();
-    return () => {
-      cancelAnimationFrame(animRef.current);
-      window.removeEventListener('resize', resize);
-    };
-  }, []);
+  const handleOpcUa = async () => {
+    const endpoint = opcuaEndpoint.trim();
+    if (!endpoint) {
+      store.showToast('Enter an OPC-UA endpoint before reading.', 'error');
+      return;
+    }
+    setBusy('opcua');
+    try {
+      const result = await readOpcUa(endpoint, 'ns=1;i=1001');
+      const message = `OPC-UA read completed at ${endpoint}`;
+      setConnection(message);
+      record(message, 'success');
+      addEvent('system', message, 'success');
+      store.showToast(message, 'success');
+      if (result !== null && result !== undefined) record(`PLC response: ${JSON.stringify(result).slice(0, 500)}`);
+    } catch (error) {
+      const message = `OPC-UA read failed: ${error instanceof Error ? error.message : String(error)}`;
+      setConnection('OPC-UA read failed');
+      record(message, 'error');
+      addEvent('system', message, 'critical');
+      store.showToast(message, 'error');
+    } finally {
+      setBusy(null);
+    }
+  };
 
   return (
-    <div className="h-full flex flex-col bg-forge-black">
-      {/* Header */}
-      <div className="h-[56px] border-b border-forge-border bg-forge-dark px-4 flex items-center gap-6 flex-shrink-0">
-        <div className="flex items-center gap-2">
-          <Globe size={14} className="text-forge-accent" />
-          <div>
-            <div className="text-[10px] font-bold tracking-widest text-forge-accent">FLEET COMMAND CENTER</div>
-            <div className="text-[8px] font-mono text-forge-text-muted">AUTONOMOUS OPERATIONS • DISTRIBUTED INTELLIGENCE • REAL-TIME ORCHESTRATION</div>
-          </div>
-        </div>
-        <div className="ml-auto flex items-center gap-4">
-          <div className="flex items-center gap-1.5">
-            <Signal size={10} className="text-forge-yellow" />
-            <span className="text-[9px] font-mono text-forge-yellow">DEMO VISUALIZATION — NO NETWORK LINK</span>
-          </div>
-        </div>
-      </div>
+    <div className="flex h-full min-h-0 flex-col bg-[var(--szm-bg)] text-[var(--szm-text)]">
+      <header className="szm-panel-header flex-shrink-0">
+        <Globe size={14} className="text-[var(--szm-info)]" />
+        <span className="szm-panel-title">FLEET COMMAND</span>
+        <span className="ml-auto flex items-center gap-1.5 font-mono text-[10px] text-[var(--szm-text-muted)]"><Signal size={11} />{connection}</span>
+      </header>
 
-      <div className="flex-1 flex overflow-hidden">
-        {/* Fleet Visualization */}
-        <div ref={containerRef} className="flex-1 relative">
-          <canvas ref={canvasRef} className="absolute inset-0 w-full h-full" />
-
-          {/* Overlay stats — the orbiting nodes are simulated sample machines */}
-          <div className="absolute top-3 left-3 z-10 space-y-2">
-            <div className="px-3 py-2 rounded bg-forge-dark/80 border border-forge-yellow/30 backdrop-blur-sm">
-              <div className="text-[8px] font-mono text-forge-yellow">SIMULATED SAMPLE MACHINES</div>
-              <div className="text-[7px] font-mono text-forge-text-muted mt-1">
-                Connect an MQTT uplink (right panel) to visualize real assets — until then no counts are claimed.
-              </div>
-            </div>
+      <div className="flex min-h-0 flex-1 flex-col lg:flex-row">
+        <section className="flex min-h-0 flex-1 items-center justify-center p-6">
+          <div className="max-w-md border border-dashed border-[var(--szm-border-strong)] p-8 text-center">
+            <Wifi size={26} className="mx-auto mb-3 text-[var(--szm-text-muted)]" />
+            <h1 className="m-0 text-[16px] font-semibold">No fleet telemetry connected</h1>
+            <p className="mt-3 text-[11px] leading-relaxed text-[var(--szm-text-muted)]">Connect an MQTT subscriber or read a real OPC-UA endpoint. Machines, health, alerts, and remote shutdown actions are not fabricated when no source is available.</p>
+            <div className="mt-5 flex items-center justify-center gap-2 font-mono text-[10px] text-[var(--szm-text-muted)]"><Cpu size={12} />LOCAL CONTROLS ONLY</div>
           </div>
+        </section>
 
-          <div className="absolute bottom-3 left-3 z-10">
-            <div className="px-3 py-2 rounded bg-forge-dark/80 border border-forge-border/50 backdrop-blur-sm">
-              <div className="flex items-center gap-2">
-                <Wifi size={10} className="text-forge-text-muted" />
-                <span className="text-[8px] font-mono text-forge-text-muted">UPLINK: not connected</span>
-                <span className="text-[8px] font-mono text-forge-text-muted">|</span>
-                <Cpu size={10} className="text-forge-text-muted" />
-                <span className="text-[8px] font-mono text-forge-text-muted">EDGE COMPUTE: idle</span>
-              </div>
-            </div>
-          </div>
-        </div>
+        <aside className="w-full flex-shrink-0 overflow-y-auto border-t border-[var(--szm-border)] bg-[var(--szm-panel)] lg:w-[340px] lg:border-l lg:border-t-0" aria-label="Fleet uplink controls">
+          <section className="border-b border-[var(--szm-border)] p-4">
+            <h2 className="m-0 flex items-center gap-2 text-[12px] font-semibold"><Wifi size={14} className="text-[var(--szm-success)]" />MQTT subscriber</h2>
+            <label htmlFor="mqttBroker" className="mt-3 block text-[11px] text-[var(--szm-text-muted)]">Broker host and port</label>
+            <input id="mqttBroker" value={mqttBroker} onChange={event => setMqttBroker(event.target.value)} placeholder="broker.example:1883" className="mt-1 h-8 w-full border border-[var(--szm-border)] bg-[var(--szm-surface-raised)] px-2 font-mono text-[11px]" />
+            <ToolButton label={busy === 'mqtt' ? 'Connecting…' : 'Start uplink'} icon={<Wifi size={13} />} variant="primary" className="mt-3 w-full" disabled={busy !== null} onClick={() => void handleMqtt()} />
+          </section>
 
-        {/* Alerts Panel */}
-        <div className="w-[300px] border-l border-forge-border bg-forge-panel overflow-y-auto">
-          <div className="px-3 py-2.5 border-b border-forge-border flex items-center gap-1.5">
-            <AlertTriangle size={11} className="text-forge-yellow" />
-            <span className="text-[9px] font-semibold tracking-widest text-forge-text-dim">LIVE ALERTS</span>
-          </div>
-          <div className="p-2 space-y-1.5">
-            {alerts.length === 0 && (
-              <div className="p-3 text-center border border-dashed border-forge-border/50 rounded-lg">
-                <AlertTriangle size={12} className="mx-auto text-forge-text-muted mb-1.5" />
-                <p className="text-[8px] font-mono text-forge-text-muted leading-relaxed">
-                  No alerts — no monitoring source is connected. Real alerts appear
-                  here once the MQTT uplink below is started.
-                </p>
-              </div>
-            )}
-            {alerts.map(alert => (
-              <div
-                key={alert.id}
-                className={`p-2.5 rounded border transition-all ${
-                  alert.severity === 'critical' ? 'border-forge-red/20 bg-forge-red/5' :
-                  alert.severity === 'warning' ? 'border-forge-yellow/20 bg-forge-yellow/5' :
-                  alert.severity === 'success' ? 'border-forge-green/20 bg-forge-green/5' :
-                  'border-forge-accent/20 bg-forge-accent/5'
-                }`}
-              >
-                <div className="flex items-center gap-1.5 mb-1">
-                  {alert.severity === 'critical' ? <XCircle size={9} className="text-forge-red" /> :
-                   alert.severity === 'warning' ? <AlertTriangle size={9} className="text-forge-yellow" /> :
-                   alert.severity === 'success' ? <CheckCircle size={9} className="text-forge-green" /> :
-                   <Eye size={9} className="text-forge-accent" />}
-                  <span className="text-[8px] font-mono text-forge-text-muted">{alert.time}</span>
-                  <span className={`text-[7px] font-mono tracking-wider ml-auto ${
-                    alert.severity === 'critical' ? 'text-forge-red' :
-                    alert.severity === 'warning' ? 'text-forge-yellow' :
-                    alert.severity === 'success' ? 'text-forge-green' :
-                    'text-forge-accent'
-                  }`}>{alert.severity.toUpperCase()}</span>
-                </div>
-                <p className="text-[9px] text-forge-text-dim leading-relaxed">{alert.msg}</p>
-              </div>
-            ))}
-          </div>
+          <section className="border-b border-[var(--szm-border)] p-4">
+            <h2 className="m-0 flex items-center gap-2 text-[12px] font-semibold"><Globe size={14} className="text-[var(--szm-info)]" />OPC-UA reader</h2>
+            <label htmlFor="opcuaEndpoint" className="mt-3 block text-[11px] text-[var(--szm-text-muted)]">Endpoint</label>
+            <input id="opcuaEndpoint" value={opcuaEndpoint} onChange={event => setOpcuaEndpoint(event.target.value)} placeholder="opc.tcp://host:4840" className="mt-1 h-8 w-full border border-[var(--szm-border)] bg-[var(--szm-surface-raised)] px-2 font-mono text-[11px]" />
+            <ToolButton label={busy === 'opcua' ? 'Reading…' : 'Read PLC'} icon={<Activity size={13} />} className="mt-3 w-full" disabled={busy !== null} onClick={() => void handleOpcUa()} />
+          </section>
 
-          {/* Quick Actions */}
-          <div className="px-3 py-3 border-t border-forge-border">
-            <span className="text-[9px] font-semibold tracking-widest text-forge-text-dim">QUICK ACTIONS</span>
-            <div className="space-y-1 mt-2">
-              {[
-                { label: 'Emergency Shutdown All', icon: <XCircle size={10} />, color: 'text-forge-red' },
-                { label: 'Rebalance Fleet Load', icon: <Activity size={10} />, color: 'text-forge-accent' },
-                { label: 'Run Fleet Diagnostics', icon: <Zap size={10} />, color: 'text-forge-purple' },
-                { label: 'Export Fleet Report', icon: <MapPin size={10} />, color: 'text-forge-text-dim' },
-              ].map((action, i) => (
-                <button
-                  key={i}
-                  className={`w-full flex items-center gap-2 px-2 py-1.5 rounded text-[9px] font-mono ${action.color} hover:bg-forge-surface transition-all text-left`}
-                >
-                  {action.icon}
-                  {action.label}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          {/* Uplink Control */}
-          <div className="px-3 py-3 border-t border-forge-border">
-            <span className="text-[9px] font-semibold tracking-widest text-forge-text-dim">UPLINK CONTROL (IoT)</span>
-            <div className="mt-2 space-y-2">
-              <div className="p-2 border border-forge-green/20 bg-forge-green/5 rounded flex flex-col gap-2">
-                <div className="flex items-center gap-1.5 text-[9px] font-mono text-forge-green font-bold">
-                  <Wifi size={10} /> MQTT SUBSCRIBER
-                </div>
-                <input id="mqttBroker" defaultValue="localhost:1883" className="w-full bg-forge-dark border border-forge-border rounded p-1 text-[9px] font-mono outline-none focus:border-forge-green" />
-                <button className="w-full py-1.5 bg-forge-green/10 text-forge-green hover:bg-forge-green/20 border border-forge-green/30 rounded text-[9px] font-bold font-mono transition-colors"
-                  onClick={async () => {
-                    const { startMqtt } = await import('../services/forgeApi');
-                    const brokerInput = (document.getElementById('mqttBroker') as HTMLInputElement).value;
-                    const [broker, port] = brokerInput.split(':');
-                    try {
-                      const res = await startMqtt(broker, parseInt(port) || 1883);
-                      if (res.status === 'success') alert('MQTT Subscriber started successfully on ' + broker);
-                    } catch (e: any) {
-                      alert('Failed to connect MQTT: ' + e.message);
-                    }
-                  }}
-                >
-                  START UPLINK
-                </button>
-              </div>
-
-              <div className="p-2 border border-forge-accent/20 bg-forge-accent/5 rounded flex flex-col gap-2">
-                <div className="flex items-center gap-1.5 text-[9px] font-mono text-forge-accent font-bold">
-                  <Globe size={10} /> OPC-UA READER
-                </div>
-                <input id="opcuaEndpoint" placeholder="opc.tcp://..." className="w-full bg-forge-dark border border-forge-border rounded p-1 text-[9px] font-mono outline-none focus:border-forge-accent" />
-                <button className="w-full py-1.5 bg-forge-accent/10 text-forge-accent hover:bg-forge-accent/20 border border-forge-accent/30 rounded text-[9px] font-bold font-mono transition-colors"
-                  onClick={async () => {
-                    const { readOpcUa } = await import('../services/forgeApi');
-                    const endpoint = (document.getElementById('opcuaEndpoint') as HTMLInputElement).value;
-                    if (!endpoint) return alert('Enter OPC-UA endpoint');
-                    try {
-                      await readOpcUa(endpoint, 'ns=1;i=1001');
-                      alert('Successfully connected to PLC endpoint.');
-                    } catch (e: any) {
-                      alert('Failed to read PLC: ' + e.message);
-                    }
-                  }}
-                >
-                  PING PLC
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>
+          <section className="p-4" aria-label="Connection log">
+            <h2 className="m-0 text-[12px] font-semibold">Connection log</h2>
+            {log.length === 0 ? <p className="mt-3 text-[11px] leading-relaxed text-[var(--szm-text-muted)]">No connection attempts yet.</p> : <div className="mt-3 space-y-2">{log.map(entry => <div key={entry.id} className="border-b border-[var(--szm-border)] pb-2 text-[10px]"><div className="flex items-center gap-1 font-mono text-[var(--szm-text-muted)]">{entry.tone === 'success' ? <CheckCircle size={11} /> : entry.tone === 'error' ? <XCircle size={11} /> : <AlertTriangle size={11} />}{entry.time}</div><p className="mt-1 break-words leading-relaxed">{entry.message}</p></div>)}</div>}
+          </section>
+        </aside>
       </div>
     </div>
   );

@@ -1,20 +1,39 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { Layers, Droplet, Filter } from 'lucide-react';
 import { useProject } from '../../store/ProjectContext';
+import { getMaterialById } from '../../offline/materials';
+import { buildMaterialOptions } from './partEvidence';
 import { ViewportThree } from '../ViewportThree';
 
-const materialCategories = [
-  { id: 'steel', name: 'Steels & Alloys' },
-  { id: 'alu', name: 'Aluminum Alloys' },
-  { id: 'composite', name: 'Composites' },
-  { id: 'plastic', name: 'Polymers & Plastics' },
-  { id: 'custom', name: 'Custom Lab' }
-];
-
 export const MaterialSelectionView: React.FC = () => {
-  const [activeCat, setActiveCat] = useState('alu');
+  const [activeCat, setActiveCat] = useState('all');
   const [selectedPartId, setSelectedPartId] = useState<string | null>(null);
   const { bodyParts, setBodyParts, customMaterials } = useProject();
+
+  // The project catalogue is empty until the user authors a material. The
+  // bundled KB entries are separate, explicitly unverified catalogue data;
+  // neither group is silently replaced with the removed demo defaults.
+  const library = useMemo(() => buildMaterialOptions(customMaterials).map(option => {
+    const custom = customMaterials.find(material => material.id === option.id);
+    // A project record owns its engineering values even when it reuses a
+    // bundled ID; never fill a missing custom value from the other catalogue.
+    const bundled = custom ? undefined : getMaterialById(option.id);
+    return {
+      ...option,
+      yieldStrength: custom ? custom.yieldStrength : bundled?.yieldStrength_MPa ?? null,
+      color: custom?.color,
+      category: custom?.category ?? bundled?.category ?? 'Uncategorized',
+      provenance: (option.provenance ?? 'unverified') as 'authored' | 'unverified',
+    };
+  }), [customMaterials]);
+  const categories = useMemo(() => [
+    { id: 'all', name: 'All materials' },
+    ...Array.from(new Set(library.map(material => material.category))).sort()
+      .map(category => ({ id: category, name: category })),
+  ], [library]);
+  const filteredMaterials = library.filter(material =>
+    activeCat === 'all' || material.category === activeCat,
+  );
 
   const handleAssignMaterial = (matId: string) => {
     if (!selectedPartId) return;
@@ -29,7 +48,7 @@ export const MaterialSelectionView: React.FC = () => {
           <h3 className="text-[10px] font-bold tracking-widest text-forge-text-dim mb-3 px-1">MATERIAL LIBRARY</h3>
           
           <div className="flex gap-1 overflow-x-auto pb-1 hide-scrollbar">
-            {materialCategories.map(cat => (
+            {categories.map(cat => (
               <button
                 key={cat.id}
                 onClick={() => setActiveCat(cat.id)}
@@ -51,9 +70,9 @@ export const MaterialSelectionView: React.FC = () => {
             <span className="text-[8px] font-mono uppercase">Select part in BOM, click material</span>
           </div>
 
-          {customMaterials.filter(m => m.category === activeCat).map(mat => (
-            <div 
-              key={mat.id} 
+          {filteredMaterials.map(mat => (
+            <div
+              key={mat.id}
               onClick={() => handleAssignMaterial(mat.id)}
               className="p-2 border border-forge-border bg-forge-surface/30 rounded cursor-pointer hover:border-forge-accent/50 transition-colors group"
             >
@@ -64,12 +83,15 @@ export const MaterialSelectionView: React.FC = () => {
               <div className="flex gap-3">
                 <div>
                   <div className="text-[7px] font-mono text-forge-text-muted uppercase">Density</div>
-                  <div className="text-[9px] font-mono text-forge-text">{mat.density} kg/m³</div>
+                  <div className="text-[9px] font-mono text-forge-text">{mat.density === null ? 'Unknown' : `${mat.density} kg/m³`}</div>
                 </div>
                 <div>
                   <div className="text-[7px] font-mono text-forge-text-muted uppercase">Yield Strength</div>
-                  <div className="text-[9px] font-mono text-forge-text">{mat.yieldStrength} MPa</div>
+                  <div className="text-[9px] font-mono text-forge-text">{mat.yieldStrength === null ? 'Unknown' : `${mat.yieldStrength} MPa`}</div>
                 </div>
+              </div>
+              <div className="mt-1 text-[7px] font-mono text-forge-text-muted">
+                {mat.source} · {mat.provenance === 'authored' ? 'authored assumption' : 'unverified catalogue'}
               </div>
             </div>
           ))}
@@ -91,7 +113,7 @@ export const MaterialSelectionView: React.FC = () => {
           </div>
           <div className="p-3 overflow-y-auto space-y-2 flex-1">
             {bodyParts.map(part => {
-              const assignedMat = customMaterials.find(m => m.id === part.materialId);
+              const assignedMat = library.find(m => m.id === part.materialId);
               return (
                 <div 
                   key={part.id} 

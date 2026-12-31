@@ -5,10 +5,11 @@ import { useEffect, useState, type Dispatch, type SetStateAction } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AIChatBot } from './AIChatBot';
 import { ForgeStoreProvider } from '../store/ForgeStoreContext';
-import { DEFAULT_MATERIALS, ProjectProvider, useProject } from '../store/ProjectContext';
+import { ProjectProvider, useProject } from '../store/ProjectContext';
 import { useForgeStore } from '../store/ForgeStoreContext';
 import type { PartAnswerPart, PartMeasurement } from '../ai/partAnswer';
 import {
+  buildMaterialOptions,
   buildPartEvidenceInput,
   parsePartEvidenceResponse,
   type PartEvidence,
@@ -16,13 +17,13 @@ import {
 
 /**
  * The same occurrence authored in metres and in millimetres. Both are the
- * 10 × 10 × 10 mm solid; the project material (`m1`, AISI 1020 Steel) stores
- * 7870 kg/m³, so each must weigh 7.87 g.
+ * 10 × 10 × 10 mm solid; the bundled structural-steel material stores
+ * 7850 kg/m³, so each must weigh 7.85 g.
  */
 const metreCube: PartAnswerPart = {
   id: 'cube-m', name: 'Cube', type: 'box',
   position: { x: 0, y: 0, z: 0 }, size: { x: 0.01, y: 0.01, z: 0.01 },
-  lengthUnit: 'm', materialId: 'm1',
+  lengthUnit: 'm', materialId: 'MAT-STEEL-STRUCT',
 };
 
 const millimetreCube: PartAnswerPart = {
@@ -99,8 +100,8 @@ const ask = async (text = 'What does this part weigh?') => {
 const evidenceCard = () => screen.getByTestId('part-answer-evidence');
 
 /** The service's published exact reply for this occurrence. */
-function readyEvidence(part: PartAnswerPart, volumeMm3: number, density = 7870): PartEvidence {
-  const input = buildPartEvidenceInput(part, DEFAULT_MATERIALS);
+function readyEvidence(part: PartAnswerPart, volumeMm3: number, density = 7850): PartEvidence {
+  const input = buildPartEvidenceInput(part, buildMaterialOptions([]));
   if (!input) throw new Error('fixture input missing');
   const evidence = parsePartEvidenceResponse(input, {
     volume_mm3: volumeMm3,
@@ -124,7 +125,7 @@ describe('10.004 · AIChatBot cites the live part measurement', () => {
     }), { status: 200 }));
     render(<Harness initial={[{ ...metreCube, materialId: 'MAT-STEEL-STRUCT' }]} />);
     await ask();
-    expect(await screen.findByText(/“Cube” weighs 7.85 g/)).toBeInTheDocument();
+    expect(await screen.findByText(/“Cube” has an estimated mass of 7.85 g/)).toBeInTheDocument();
     expect(globalThis.fetch).toHaveBeenCalledExactlyOnceWith('/api/cad/mass-properties', expect.objectContaining({
       method: 'POST',
       body: JSON.stringify({ spec: { kind: 'box', length: 10, width: 10, height: 10 }, density_kg_m3: 7850 }),
@@ -136,15 +137,15 @@ describe('10.004 · AIChatBot cites the live part measurement', () => {
     renderChat([metreCube]);
     await ask();
 
-    expect(await screen.findByText('“Cube” weighs 7.87 g. Volume: 1000 mm³. Density: 7870 kg/m³.')).toBeInTheDocument();
+    expect(await screen.findByText('“Cube” has an estimated mass of 7.85 g (unverified catalogue density; review required). Volume: 1000 mm³. Density: 7850 kg/m³.')).toBeInTheDocument();
     const card = evidenceCard();
     expect(within(card).getByText('LOCAL CALCULATION')).toBeInTheDocument();
     expect(within(card).getByText('CURRENT')).toBeInTheDocument();
     expect(within(card).getByText(/Dimensions: 10 × 10 × 10 mm \(authored m\)/)).toBeInTheDocument();
     expect(within(card).getByText('Occurrence: cube-m')).toBeInTheDocument();
-    expect(within(card).getByText(/Method: Local analytic box volume × stored density/)).toBeInTheDocument();
-    expect(within(card).getByText(/Project material catalogue/)).toBeInTheDocument();
-    expect(within(card).getByText('STORED MATERIAL')).toBeInTheDocument();
+    expect(within(card).getByText(/Method: Local analytic box volume × unverified catalogue density/)).toBeInTheDocument();
+    expect(within(card).getByText(/Machine Creation KB Part 1/)).toBeInTheDocument();
+    expect(within(card).getByText('UNVERIFIED CATALOGUE — REVIEW REQUIRED')).toBeInTheDocument();
     expect(within(card).getByText(/Evidence revision: part-[\da-f]{8}/)).toBeInTheDocument();
     expect(within(card).getByText(/part revision: [\da-f]{8}/)).toBeInTheDocument();
     expect(globalThis.fetch).not.toHaveBeenCalled();
@@ -162,7 +163,7 @@ describe('10.004 · AIChatBot cites the live part measurement', () => {
     expect(screen.getByRole('option', { name: 'Cube — cube-mm' })).toBeInTheDocument();
 
     await ask();
-    expect(await screen.findByText('“Cube” weighs 7.87 g. Volume: 1000 mm³. Density: 7870 kg/m³.')).toBeInTheDocument();
+    expect(await screen.findByText('“Cube” has an estimated mass of 7.85 g (unverified catalogue density; review required). Volume: 1000 mm³. Density: 7850 kg/m³.')).toBeInTheDocument();
     expect(within(evidenceCard()).getByText(/Evidence revision: part-[\da-f]{8}/).textContent)
       .toMatch(/part-[\da-f]{8}/);
     const metreRevision = within(evidenceCard()).getByText(/Evidence revision:/).textContent;
@@ -194,7 +195,7 @@ describe('10.004 · AIChatBot cites the live part measurement', () => {
 
     fireEvent.click(within(evidenceCard()).getByText('Recalculate with current inputs'));
 
-    expect(await screen.findByText('“Cube” weighs 15.74 g. Volume: 2000 mm³. Density: 7870 kg/m³.')).toBeInTheDocument();
+    expect(await screen.findByText('“Cube” has an estimated mass of 15.7 g (unverified catalogue density; review required). Volume: 2000 mm³. Density: 7850 kg/m³.')).toBeInTheDocument();
     const latest = screen.getAllByTestId('part-answer-evidence').at(-1) as HTMLElement;
     expect(within(latest).getByText('CURRENT')).toBeInTheDocument();
     expect(latest).toHaveTextContent('Dimensions: 20 × 10 × 10 mm');
@@ -228,7 +229,7 @@ describe('10.004 · AIChatBot cites the live part measurement', () => {
 
     await ask('7800 kg/m³');
 
-    expect(await screen.findByText('“Cube” weighs 7.8 g (stated density, not stored in the project). Volume: 1000 mm³. Density: 7800 kg/m³.')).toBeInTheDocument();
+    expect(await screen.findByText('“Cube” has an estimated mass of 7.8 g (explicit user assumption; not stored in the project). Volume: 1000 mm³. Density: 7800 kg/m³.')).toBeInTheDocument();
     const cards = screen.getAllByTestId('part-answer-evidence');
     expect(within(cards[1]).getByText('EXPLICIT ASSUMPTION — not stored')).toBeInTheDocument();
     expect(within(cards[1]).getByText(/User-provided follow-up: 7800 kg\/m³ \(not saved\)/)).toBeInTheDocument();
@@ -277,7 +278,7 @@ describe('10.004 · AIChatBot cites the live part measurement', () => {
     await act(async () => {
       pending.get('cube-mm')?.(readyEvidence(millimetreCube, 1000));
     });
-    expect(await screen.findByText('“Cube” weighs 7.87 g. Volume: 1000 mm³. Density: 7870 kg/m³.')).toBeInTheDocument();
+    expect(await screen.findByText('“Cube” has an estimated mass of 7.85 g (unverified catalogue density; review required). Volume: 1000 mm³. Density: 7850 kg/m³.')).toBeInTheDocument();
     const firstCard = evidenceCard();
     expect(firstCard).toHaveTextContent('Occurrence: cube-mm');
     expect(within(firstCard).getByText(/Method: OpenCascade GProp B-Rep measurement/)).toBeInTheDocument();
@@ -292,12 +293,12 @@ describe('10.004 · AIChatBot cites the live part measurement', () => {
     expect(globalThis.fetch).not.toHaveBeenCalled();
   });
 
-  it('keeps general guidance and the remote route for weight-optimization prompts', async () => {
+  it('reports remote reasoning unavailable instead of inventing optimization guidance', async () => {
     renderChat([metreCube]);
     await ask('Recommend a weight-saving optimization');
 
-    expect(await screen.findByText(/The best optimization targets are usually/)).toBeInTheDocument();
-    expect(globalThis.fetch).toHaveBeenCalledTimes(1);
+    expect(await screen.findByText(/Remote AI reasoning is unavailable in offline mode/)).toBeInTheDocument();
+    expect(globalThis.fetch).not.toHaveBeenCalled();
     expect(screen.queryByTestId('part-answer-evidence')).not.toBeInTheDocument();
   });
 });

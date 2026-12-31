@@ -1,21 +1,7 @@
-import React, { useEffect } from 'react';
-import { useTheme } from './store/ThemeContext';
+import React from 'react';
 import ModernApp from './ModernApp';
-import LegacyApp from './LegacyApp';
 
-const App: React.FC = () => {
-  const { activeTheme } = useTheme();
-
-  // Apply a global class to the body to scope theme-specific CSS
-  useEffect(() => {
-    document.body.className = activeTheme === 'theme1' ? 'legacy-theme' : 'modern-theme';
-  }, [activeTheme]);
-
-  if (activeTheme === 'theme1') {
-    return <LegacyApp />;
-  }
-
-  return <ModernApp />;
-};
+/** The supported application is the project-aware engineering workbench. */
+const App: React.FC = () => <ModernApp />;
 
 export default App;

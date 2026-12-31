@@ -133,6 +133,7 @@ export default function Viewport3D({ mode }: Viewport3DProps) {
   const [autoRotate, setAutoRotate] = useState(false);
   const [hover, setHover] = useState<HoverInfo | null>(null);
   const [maxRatio, setMaxRatio] = useState(0);
+  const [analysisError, setAnalysisError] = useState<string | null>(null);
   const [physicsBodies, setPhysicsBodies] = useState(0);
   const [relScale, setRelScale] = useState(true);
 
@@ -164,8 +165,8 @@ export default function Viewport3D({ mode }: Viewport3DProps) {
     for (const v of visualsRef.current) {
       const m = v.member;
       const mesh = v.mesh;
-      // lift each part a little and add random impulse -> real fall & tumble
-      const lift = 0.35 + Math.random() * 0.45;
+      // A deterministic gravity drop; no random engineering input is invented.
+      const lift = 0.35;
       const body = world.createRigidBody(
         RAPIER.RigidBodyDesc.dynamic()
           .setTranslation(mesh.position.x, mesh.position.y + lift, mesh.position.z)
@@ -177,7 +178,8 @@ export default function Viewport3D({ mode }: Viewport3DProps) {
           .setAngularDamping(0.2)
       );
       // real densities from the bundled materials knowledge base
-      const density = getMaterialById(m.materialId)?.density_kg_m3 ?? 2500;
+      const density = getMaterialById(m.materialId)?.density_kg_m3;
+      if (density === undefined || !Number.isFinite(density) || density <= 0) continue;
       const rodRadius = Math.max(m.width / 2, 0.005);
       const rodBorderRadius = Math.min(0.005, rodRadius / 2);
       const cd =
@@ -190,15 +192,6 @@ export default function Viewport3D({ mode }: Viewport3DProps) {
             );
       cd.setDensity(density).setRestitution(0.12).setFriction(0.85);
       world.createCollider(cd, body);
-      const mass = Math.max(body.mass(), 0.5);
-      body.applyImpulse(
-        { x: (Math.random() - 0.5) * mass * 1.4, y: 0, z: (Math.random() - 0.5) * mass * 1.4 },
-        true
-      );
-      body.setAngvel(
-        { x: (Math.random() - 0.5) * 3, y: (Math.random() - 0.5) * 3, z: (Math.random() - 0.5) * 3 },
-        true
-      );
       entries.push({ body, mesh });
     }
     physicsRef.current = { world, entries };
@@ -288,7 +281,7 @@ export default function Viewport3D({ mode }: Viewport3DProps) {
       hoveredRef.current = mesh;
       if (mesh) {
         const v = visualsRef.current.find(v => v.mesh === mesh);
-        if (v) {
+        if (v?.stress) {
           const mat = v.mesh.material as THREE.MeshStandardMaterial;
           if (mat.emissive) mat.emissive.setHex(0x224466);
           setHover({
@@ -390,19 +383,20 @@ export default function Viewport3D({ mode }: Viewport3DProps) {
 
     const members = PRESETS[presetKey].build(materialId);
     const solved = solveStructural(members, materialId, loadKg);
+    setAnalysisError(solved.ok ? null : solved.error ?? 'Structural analysis unavailable');
     const stressByName = new Map(solved.parts.map((part) => [part.name, part]));
     let maxR = 0;
     for (const part of solved.parts) {
       maxR = Math.max(maxR, part.stressRatio);
     }
-    setMaxRatio(maxR);
+    setMaxRatio(solved.ok ? maxR : 0);
 
-    const showHeat = mode === 'thermal';
+    const showHeat = mode === 'thermal' && solved.ok;
     const box = new THREE.Box3();
 
     for (const m of members) {
       const stress = stressByName.get(m.name);
-      const ratio = stress?.stressRatio ?? 0.2;
+      const ratio = stress?.stressRatio ?? 0;
       let geometry: THREE.BufferGeometry;
       if (m.kind === 'rod') {
         geometry = new THREE.CylinderGeometry(m.width / 2, m.width / 2, m.length, 20);
@@ -427,7 +421,7 @@ export default function Viewport3D({ mode }: Viewport3DProps) {
         });
       } else {
         const base =
-          mode === 'stress'
+          mode === 'stress' && solved.ok
             ? new THREE.Color().setRGB(
                 stressToRgb(relScale ? ratio / Math.max(maxR, 1e-6) : ratio).r / 255,
                 stressToRgb(relScale ? ratio / Math.max(maxR, 1e-6) : ratio).g / 255,
@@ -477,13 +471,14 @@ export default function Viewport3D({ mode }: Viewport3DProps) {
   }, [autoRotate]);
 
   const worst = useMemo(() => {
+    if (analysisError) return 'UNAVAILABLE';
     const statuses = visualsRef.current
       .map((visual) => visual.stress?.status)
       .filter((status): status is string => typeof status === 'string');
-    if (statuses.some((status) => status === 'FAIL')) return 'FAIL';
-    if (statuses.some((status) => status === 'WARN')) return 'WARN';
-    return 'SAFE';
-  }, [maxRatio, presetKey, materialId, loadKg]);
+    if (statuses.some((status) => status === 'ABOVE_YIELD')) return 'ABOVE_YIELD';
+    if (statuses.some((status) => status === 'REVIEW_REQUIRED')) return 'REVIEW_REQUIRED';
+    return 'CALCULATED';
+  }, [maxRatio, presetKey, materialId, loadKg, analysisError]);
 
   const chip =
     'pointer-events-auto rounded-md border border-white/10 bg-black/55 px-2.5 py-1.5 text-[11px] leading-tight text-slate-200 backdrop-blur';
@@ -498,6 +493,14 @@ export default function Viewport3D({ mode }: Viewport3DProps) {
           {PRESETS[presetKey].label}
         </div>
         <div className={chip}>
+          <span className="font-semibold uppercase tracking-wide text-amber-300">Local approximation — not certified FEA</span>
+        </div>
+        {analysisError ? (
+          <div className={chip}>
+            <span className="font-semibold text-amber-300">ANALYSIS UNAVAILABLE: {analysisError}</span>
+          </div>
+        ) : (
+        <div className={chip}>
           Load <span className="font-mono text-amber-300">{loadKg} kg</span>
           <span className="mx-1.5 text-slate-500">|</span>
           Peak utilization{' '}
@@ -505,11 +508,12 @@ export default function Viewport3D({ mode }: Viewport3DProps) {
             {(maxRatio * 100).toFixed(0)}%
           </span>
           <span className="mx-1.5 text-slate-500">|</span>
-          <span className={worst === 'FAIL' ? 'text-red-400' : worst === 'WARN' ? 'text-amber-300' : 'text-emerald-300'}>{worst}</span>
+          <span className={worst === 'ABOVE_YIELD' ? 'text-red-400' : worst === 'REVIEW_REQUIRED' ? 'text-amber-300' : 'text-cyan-300'}>ESTIMATE: {worst}</span>
         </div>
+        )}
         {physicsBodies > 0 && (
           <div className={chip}>
-            <span className="font-semibold text-emerald-300">Rapier physics</span>
+            <span className="font-semibold text-emerald-300">Rapier physics (illustrative)</span>
             <span className="mx-1.5 text-slate-500">|</span>
             <span className="font-mono">{physicsBodies}</span> rigid bodies · g = 9.81 m/s²
           </div>
@@ -608,8 +612,8 @@ export default function Viewport3D({ mode }: Viewport3DProps) {
         >
           <div className="font-semibold text-cyan-300">{hover.name}</div>
           <div>σ {hover.stress_MPa.toFixed(1)} MPa · {(hover.ratio * 100).toFixed(0)}% yield</div>
-          <div className={hover.status === 'FAIL' ? 'text-red-400' : hover.status === 'WARN' ? 'text-amber-300' : 'text-emerald-300'}>
-            {hover.status} · {hover.material || getMaterialById(materialId)?.name}
+          <div className={hover.status === 'ABOVE_YIELD' ? 'text-red-400' : hover.status === 'REVIEW_REQUIRED' ? 'text-amber-300' : 'text-cyan-300'}>
+            ESTIMATE: {hover.status} · {hover.material || getMaterialById(materialId)?.name}
           </div>
         </div>
       )}

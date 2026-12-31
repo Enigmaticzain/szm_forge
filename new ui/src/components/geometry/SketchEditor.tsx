@@ -2,9 +2,8 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import * as THREE from 'three';
 import {
   Circle, Minus, MousePointer2, Play, Square, Layers,
-  Ruler, AlignHorizontalJustifyCenter, AlignVerticalJustifyCenter,
-  Spline, Scissors, CircleDot, Move, RotateCw, Crosshair,
-  AlertTriangle, CheckCircle2, Link2,
+  Ruler, Spline, Scissors, CircleDot, Move, RotateCw, Crosshair,
+  AlertTriangle, CheckCircle2,
 } from 'lucide-react';
 import {
   extrudeSketch, solveSketch, SketchDto, SketchEntityDto,
@@ -152,6 +151,7 @@ export const SketchEditor: React.FC = () => {
   }>>([]);
   const [editingDimId, setEditingDimId] = useState<string | null>(null);
   const [editingDimValue, setEditingDimValue] = useState<string>('');
+  const [additionalWidth, setAdditionalWidth] = useState<string>('');
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
   const [conflictMessage, setConflictMessage] = useState<string | null>(null);
   const svgRef = useRef<SVGSVGElement>(null);
@@ -360,22 +360,33 @@ export const SketchEditor: React.FC = () => {
       }
       return;
     }
-    // Legacy freehand solve.
+    // Legacy freehand solve. Never turn a missing solver or an unconstrained
+    // drawing into a successful/zero-residual result.
     setBusy(true);
-    const result = await solveSketch(buildSketch());
-    if (result?.entities) setFreeEntities(result.entities as SketchEntityDto[]);
-    setSolveResult({
-      status: result?.solved ? 'fully_constrained' : 'under_constrained',
-      converged: !!result?.solved,
-      iterations: 0,
-      max_residual: 0,
-      dof: result?.dof ?? 0,
-      residual_rank: 0,
-      diagnostics: [],
-      redundant_constraints: [],
-      conflicting_constraints: [],
-    });
-    setBusy(false);
+    try {
+      const result = await solveSketch(buildSketch());
+      if (!result || result.status === 'unavailable') {
+        setSolveResult(null);
+        setConflictMessage(null);
+        setStatusMessage(result?.diagnostics?.[0] ?? 'Sketch solver is unavailable; the drawing was not changed.');
+        return;
+      }
+      if (result.solved) {
+        if (result.entities) setFreeEntities(result.entities as SketchEntityDto[]);
+        setSolveResult(null);
+        setStatusMessage(
+          `Solver returned a solved profile; DOF ${Number.isFinite(result.dof) ? result.dof : 'not reported'}. Residual metrics were not reported.`,
+        );
+      } else {
+        setSolveResult(null);
+        setStatusMessage('The solver did not return a validated constrained result; the drawing was not changed.');
+      }
+    } catch (error) {
+      setSolveResult(null);
+      setStatusMessage(error instanceof Error ? error.message : 'Sketch solver is unavailable; the drawing was not changed.');
+    } finally {
+      setBusy(false);
+    }
   };
 
   const handleEditDimension = (constraintId: string, nextValue: number) => {
@@ -406,33 +417,36 @@ export const SketchEditor: React.FC = () => {
     }
   };
 
-  const handleAddConflictingWidth = () => {
-    // Explicit "conflict" demo action used for acceptance/verification.
+  const handleAddWidthConstraint = () => {
     if (!sketchModel) return;
-    // Try to add a second incompatible width on the top edge (p3-p4).
-    // If the plate has named points p3/p4, use them; otherwise use the last two points.
-    const refs = sketchModel.points['p3'] && sketchModel.points['p4'] ? ['p3', 'p4'] : null;
-    if (!refs) {
-      setConflictMessage('No top edge (p3,p4) found for conflict demo.');
+    const value = Number(additionalWidth);
+    if (!additionalWidth.trim() || !Number.isFinite(value) || value <= 0) {
+      setConflictMessage('Enter a positive, finite additional width in millimetres.');
       return;
     }
-    const incompatible = 150; // mm, conflicts with 100/120 width
+    const refs = sketchModel.points['p3'] && sketchModel.points['p4'] ? ['p3', 'p4'] : null;
+    if (!refs) {
+      setConflictMessage('The current sketch has no top-edge points for this width constraint.');
+      return;
+    }
     const model = cloneSketch(sketchModel);
     const { constraintId, result, rolledBack } = addConstraintAndSolve(
       model,
       'distance',
       refs,
-      { value: incompatible, label: 'width-conflict', id: 'dim_width_conflict' },
+      { value, label: 'additional-width' },
     );
     setSketchModel(model);
     setSolveResult(result);
+    setAdditionalWidth('');
     if (rolledBack) {
       setConflictMessage(
-        `Conflicting dimension ${constraintId}=${incompatible} mm was identified [${result.conflicting_constraints.join(', ')}]. Original valid sketch remains usable.`,
+        `Additional width ${constraintId}=${value} mm conflicts [${result.conflicting_constraints.join(', ')}]. Original valid sketch remains usable.`,
       );
-      addEvent('generate', `Sketch: conflicting dimension ${constraintId} identified; original sketch preserved`, 'warning');
+      addEvent('generate', `Sketch: additional width ${constraintId} conflicted; original sketch preserved`, 'warning');
     } else {
       setConflictMessage(null);
+      setStatusMessage(`Added additional width ${constraintId}=${value} mm. ${formatSolveStatus(result)}.`);
     }
   };
 
@@ -696,23 +710,6 @@ export const SketchEditor: React.FC = () => {
         setDraft(null);
       }
     }
-  };
-
-  const addConstraint = (type: string) => {
-    // Legacy freehand constraint button (kept for UI continuity).
-    if (sketchModel) {
-      // For constrained model, offer to add a centerline constraint note.
-      if (type === 'horizontal' || type === 'vertical') {
-        setStatusMessage(`Constrained model: ${type} constraints are already explicit on rectangle edges (see constraints list).`);
-      } else {
-        setStatusMessage(`Constrained model: use dimension edit or the plate preset for stable constraints.`);
-      }
-      return;
-    }
-    if (freeEntities.length < 1) return;
-    // no-op placeholder in legacy mode (solver was fake anyway)
-    setSolveResult(null);
-    setStatusMessage(`Legacy sketch: ${type} constraint noted (use Plate 100×60 for real constraints).`);
   };
 
   const runExtrude = async () => {
@@ -1104,34 +1101,32 @@ export const SketchEditor: React.FC = () => {
               })}
             </div>
 
+            <label className="text-[8px] font-mono text-forge-text-muted">
+              Additional width (mm)
+              <input
+                type="number"
+                min="0.1"
+                step="0.1"
+                value={additionalWidth}
+                onChange={event => setAdditionalWidth(event.target.value)}
+                aria-label="Additional width (mm)"
+                className="mt-1 w-full bg-forge-black border border-forge-border rounded px-1.5 py-1 text-[9px] font-mono text-forge-text"
+              />
+            </label>
             <button
-              onClick={handleAddConflictingWidth}
-              className="flex items-center justify-center gap-1.5 py-1.5 rounded bg-red-500/10 text-red-300 border border-red-500/30 text-[8px] font-mono hover:bg-red-500/20"
-              title="Add a second incompatible width dimension (demonstrates conflict detection)"
+              onClick={handleAddWidthConstraint}
+              className="flex items-center justify-center gap-1.5 py-1.5 rounded bg-forge-surface/30 text-forge-text border border-forge-border/50 text-[8px] font-mono hover:border-forge-accent/50"
+              title="Add a user-entered width constraint and solve it with the existing constraints"
             >
-              <AlertTriangle size={10} /> Add conflicting width (demo)
+              <AlertTriangle size={10} /> ADD WIDTH CONSTRAINT
             </button>
           </div>
         )}
 
         {!sketchModel && (
-          <>
-            <div className="text-[9px] font-bold tracking-widest text-forge-text-muted mt-2">CONSTRAINTS (legacy)</div>
-            <div className="flex flex-col gap-1">
-              <button onClick={() => addConstraint('horizontal')}
-                className="flex items-center gap-1.5 px-2 py-1 rounded text-[8px] font-mono bg-forge-surface/30 border border-forge-border/50 hover:border-forge-accent/40">
-                <AlignHorizontalJustifyCenter size={10} /> Horizontal
-              </button>
-              <button onClick={() => addConstraint('vertical')}
-                className="flex items-center gap-1.5 px-2 py-1 rounded text-[8px] font-mono bg-forge-surface/30 border border-forge-border/50 hover:border-forge-accent/40">
-                <AlignVerticalJustifyCenter size={10} /> Vertical
-              </button>
-              <button onClick={() => addConstraint('coincident')}
-                className="flex items-center gap-1.5 px-2 py-1 rounded text-[8px] font-mono bg-forge-surface/30 border border-forge-border/50 hover:border-forge-accent/40">
-                <Link2 size={10} /> Coincident
-              </button>
-            </div>
-          </>
+          <p className="text-[8px] leading-relaxed text-forge-text-muted">
+            Freehand constraint editing is unavailable. Create the constrained plate to edit real dimensions.
+          </p>
         )}
 
         <div className="mt-auto flex flex-col gap-2 pt-2">

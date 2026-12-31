@@ -2,11 +2,9 @@
 SZM Forge - Custom AI Training Service
 ========================================
 
-This service integrates with your custom-trained AI model to enable:
-- Vision-based learning from screen captures
-- Action pattern training from user demonstrations
-- Continuous learning from success/failure feedback
-- Multi-modal understanding (screen + actions)
+This module records screen/action observations only. The base custom-model
+interface fails closed: no validated inference, pattern-learning, or training
+provider is configured, so it does not invent predictions or metrics.
 
 Usage:
     python custom_ai_training.py --train --data_dir ./training_data
@@ -24,6 +22,17 @@ from pathlib import Path
 from dataclasses import dataclass, asdict
 from typing import List, Dict, Optional, Tuple
 from datetime import datetime
+
+
+CUSTOM_AI_UNAVAILABLE_DETAIL = (
+    "Custom AI inference and training are unavailable: no validated model "
+    "runtime is configured."
+)
+
+
+class CustomAIUnavailableError(RuntimeError):
+    """Raised when a caller requests an unavailable custom-AI operation."""
+
 
 # Optional imports with fallbacks
 try:
@@ -92,9 +101,9 @@ class LearningPattern:
     description: str
     actions: List[str]
     trigger_context: str
-    success_rate: float
-    confidence: float
-    times_demonstrated: int
+    success_rate: Optional[float] = None
+    confidence: Optional[float] = None
+    times_demonstrated: int = 0
 
 
 @dataclass
@@ -132,23 +141,10 @@ class CustomAIModel:
         Load your trained model from disk.
         Returns True if successful, False otherwise.
         """
-        if not os.path.exists(self.model_path):
-            print(f"Model not found at: {self.model_path}")
-            print("Please train a model first or provide a valid model path.")
-            return False
-            
-        # Example: Load PyTorch model
-        # self.model = torch.load(self.model_path)
-        
-        # Example: Load TensorFlow model
-        # self.model = tf.saved_model.load(self.model_path)
-        
-        # Placeholder - implement your model loading logic
-        print(f"Loading model from: {self.model_path}")
-        print("WARNING: Implement actual model loading in CustomAIModel.load_model()")
-        
-        self.is_loaded = True
-        return True
+        self.is_loaded = False
+        self.model = None
+        print(CUSTOM_AI_UNAVAILABLE_DETAIL)
+        return False
         
     def preprocess_input(self, image_data, actions: List[Dict]) -> any:
         """
@@ -198,26 +194,14 @@ class CustomAIModel:
             - reasoning: Explanation of the prediction
             - detected_intents: Recognized user intentions
         """
-        if not self.is_loaded:
-            return {
-                "suggested_action": None,
-                "confidence": 0.0,
-                "reasoning": "Model not loaded",
-                "detected_intents": []
-            }
-            
-        # Preprocess input
-        # model_input = self.preprocess_input(screen_capture, context.get("recent_actions", []))
-        
-        # Run inference
-        # predictions = self.model(model_input)
-        
-        # Placeholder - implement your inference logic
         return {
+            "status": "unavailable",
             "suggested_action": None,
-            "confidence": 0.0,
-            "reasoning": "Implement inference in CustomAIModel.predict()",
-            "detected_intents": []
+            "confidence": None,
+            "confidence_status": "unavailable — no validated custom model inference",
+            "reasoning": CUSTOM_AI_UNAVAILABLE_DETAIL,
+            "detected_intents": [],
+            "error": CUSTOM_AI_UNAVAILABLE_DETAIL,
         }
         
     def train(self, training_batch: List[Tuple[ScreenCapture, UserAction]], 
@@ -233,46 +217,25 @@ class CustomAIModel:
         Returns:
             Training metrics dictionary
         """
-        if not self.is_loaded:
-            return {"error": "Model not loaded"}
-            
-        # Prepare training data
-        # X_train, y_train = self._prepare_training_data(training_batch)
-        
-        # Training loop
-        # for epoch in range(epochs):
-        #     loss = self._train_epoch(X_train, y_train, learning_rate)
-        #     metrics = self._evaluate(X_train, y_train)
-        
-        # Placeholder - implement your training logic
         return {
-            "epochs_completed": epochs,
-            "average_loss": 0.0,
-            "accuracy": 0.0,
-            "note": "Implement training in CustomAIModel.train()"
+            "status": "unavailable",
+            "error": CUSTOM_AI_UNAVAILABLE_DETAIL,
+            "confidence": None,
         }
         
     def save_model(self, output_path: str) -> bool:
         """
         Save the trained model to disk.
         """
-        if not self.is_loaded:
-            return False
-            
-        # torch.save(self.model, output_path)
-        # or
-        # tf.saved_model.save(self.model, output_path)
-        
-        print(f"Model saved to: {output_path}")
-        return True
+        print(CUSTOM_AI_UNAVAILABLE_DETAIL)
+        return False
         
     def export_for_inference(self, output_path: str, format: str = "onnx") -> bool:
         """
         Export model in inference-optimized format.
         """
-        # Convert to ONNX, TensorRT, or other optimized format
-        print(f"Exporting model to {format} format: {output_path}")
-        return True
+        print(CUSTOM_AI_UNAVAILABLE_DETAIL)
+        return False
 
 
 # =============================================================================
@@ -535,32 +498,8 @@ class ActionCaptureService:
         self.record_action(action)
         
     def detect_action_patterns(self) -> List[LearningPattern]:
-        """Analyze recorded actions to detect common patterns."""
-        if len(self.actions) < 2:
-            return []
-            
-        patterns = []
-        
-        # Detect 2-action sequences
-        for i in range(len(self.actions) - 1):
-            action1 = self.actions[i]
-            action2 = self.actions[i + 1]
-            
-            # Create pattern for common sequence
-            if action1.action_type == "mouse_click" and action2.action_type == "keyboard_input":
-                pattern = LearningPattern(
-                    id=f"pattern_{i}",
-                    pattern_type="sequence",
-                    description=f"Click then type: {action2.element_text[:20]}",
-                    actions=[action1.action_type, action2.action_type],
-                    trigger_context=action1.element_type,
-                    success_rate=0.9,  # Would calculate from outcomes
-                    confidence=0.7,
-                    times_demonstrated=1
-                )
-                patterns.append(pattern)
-                
-        return patterns
+        """Refuse to turn recorded actions into unvalidated learned patterns."""
+        raise CustomAIUnavailableError(CUSTOM_AI_UNAVAILABLE_DETAIL)
 
 
 # =============================================================================
@@ -634,7 +573,7 @@ class TrainingPipeline:
         if not self.model.is_loaded:
             print("Loading model...")
             if not self.model.load_model():
-                return {"error": "Failed to load model"}
+                return {"status": "unavailable", "error": CUSTOM_AI_UNAVAILABLE_DETAIL}
                 
         print(f"Starting training for {epochs} epochs...")
         
@@ -656,27 +595,40 @@ class TrainingPipeline:
             # Train
             print(f"Epoch {epoch + 1}/{epochs} - Training on {len(batch)} samples...")
             metrics = self.model.train(batch, epochs=1)
-            
-            # Track metrics
-            metrics_history["train_loss"].append(metrics.get("average_loss", 0))
-            metrics_history["train_accuracy"].append(metrics.get("accuracy", 0))
-            
-            print(f"  Loss: {metrics.get('average_loss', 'N/A')}, "
-                  f"Accuracy: {metrics.get('accuracy', 'N/A')}")
-            
+            if metrics.get("status") == "unavailable":
+                return metrics
+
+            loss = metrics.get("average_loss")
+            accuracy = metrics.get("accuracy")
+            if not isinstance(loss, (int, float)) or not isinstance(accuracy, (int, float)):
+                return {
+                    "status": "unavailable",
+                    "error": "The custom model returned no measured training metrics.",
+                }
+
+            # Track only metrics actually returned by the model.
+            metrics_history["train_loss"].append(loss)
+            metrics_history["train_accuracy"].append(accuracy)
+            print(f"  Loss: {loss}, Accuracy: {accuracy}")
+
+        if not metrics_history["train_loss"]:
+            return {
+                "status": "unavailable",
+                "error": "No measured training result is available.",
+            }
         return metrics_history
         
     def save_checkpoint(self, name: str = "latest"):
         """Save a model checkpoint."""
-        self.checkpoints_dir.mkdir(exist_ok=True)
         checkpoint_path = self.checkpoints_dir / f"model_{name}.pt"
-        self.model.save_model(str(checkpoint_path))
+        if not self.model.save_model(str(checkpoint_path)):
+            raise CustomAIUnavailableError(CUSTOM_AI_UNAVAILABLE_DETAIL)
         
     def export_inference_model(self, format: str = "onnx"):
         """Export model for inference."""
-        self.checkpoints_dir.mkdir(exist_ok=True)
         export_path = self.checkpoints_dir / f"model_inference.{format}"
-        self.model.export_for_inference(str(export_path), format)
+        if not self.model.export_for_inference(str(export_path), format):
+            raise CustomAIUnavailableError(CUSTOM_AI_UNAVAILABLE_DETAIL)
 
 
 # =============================================================================
@@ -719,11 +671,13 @@ def main():
             training_data = TrainingData(
                 captures=captures,
                 actions=action_service.actions,
-                patterns=action_service.detect_action_patterns(),
+                # Recording is available; learned-pattern detection is not.
+                patterns=[],
                 metadata={
                     "session_id": session_id,
                     "duration": args.duration,
-                    "timestamp": datetime.now().isoformat()
+                    "timestamp": datetime.now().isoformat(),
+                    "pattern_learning": "unavailable — no validated pattern provider",
                 }
             )
             
@@ -774,6 +728,10 @@ def main():
             batch_size=args.batch_size
         )
         
+        if metrics.get("status") == "unavailable":
+            print(metrics.get("error", CUSTOM_AI_UNAVAILABLE_DETAIL))
+            return 1
+
         # Save checkpoint
         pipeline.save_checkpoint("latest")
         

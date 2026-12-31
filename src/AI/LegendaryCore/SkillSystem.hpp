@@ -4,6 +4,7 @@
 #include <vector>
 #include <map>
 #include <memory>
+#include <optional>
 #include <nlohmann/json.hpp>
 
 namespace SZM::AI::Legendary {
@@ -38,8 +39,8 @@ struct SkillDefinition {
 
 struct SkillCapability {
     std::string skill_id;
-    int current_level;
-    float confidence;
+    int current_level = 0;
+    std::optional<float> confidence; // Null unless validated progression is available
     std::vector<std::string> unlocked_capabilities;
 };
 

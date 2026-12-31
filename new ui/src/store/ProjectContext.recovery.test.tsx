@@ -28,7 +28,7 @@ const Probe: React.FC = () => {
       <div data-testid="restored">{persistStatus.restored ? 'RESTORED' : 'FRESH'}</div>
       <button onClick={() => void newProject('Wipe Test')}>NEW</button>
       <button onClick={() => void applyLoad(100)}>APPLY</button>
-      <button onClick={() => saveMotorProject([{ type: 'bearing' }], 900)}>MOTOR</button>
+      <button onClick={() => saveMotorProject([{ id: 'bearing-0', type: 'bearing' }], 900)}>MOTOR</button>
       <button onClick={() => setBodyParts([{ ...extrudedPart, id: 'interrupted-edit', position: { x: 0.2, y: 0.05, z: 0 } }])}>EDIT</button>
     </div>
   );
@@ -203,9 +203,9 @@ it('keeps the latest structural result when solves finish out of order and disca
     ok: true, parts: [{ name: 'beam-1', status: 'SAFE', stress_MPa: stress, yield_MPa: 250, stressRatio: stress / 250 }],
   });
   try {
-    act(() => result.current.addMember(
-      'beam', { length: 1, width: 0.05, height: 0.05 }, 'MAT-STEEL-STRUCT', null, 'end',
-    ));
+    act(() => {
+      void result.current.loadPreset('table', 'MAT-STEEL-STRUCT', 100);
+    });
     act(() => result.current.previewLoad(400));
     expect(result.current.parts).toEqual([]);
     await act(async () => solves[1](solved(2)));
@@ -238,9 +238,10 @@ it('discards structural solve results across edits, semantic undo, and reopen', 
   try {
     const current = renderHook(useProject, { wrapper: ProjectProvider });
     dispose = current.unmount;
-    act(() => current.result.current.addMember(
-      'beam', { length: 1, width: 0.05, height: 0.05 }, 'MAT-STEEL-STRUCT', null, 'end',
-    ));
+    act(() => {
+      void current.result.current.loadPreset('table', 'MAT-STEEL-STRUCT', 100);
+    });
+    act(() => current.result.current.setSelectedMemberId(current.result.current.members[0].id));
     const authoredLength = current.result.current.members[0].length;
     await act(async () => { solves[0](solved(1)); });
     expect(current.result.current.parts[0].stress_MPa).toBe(1);

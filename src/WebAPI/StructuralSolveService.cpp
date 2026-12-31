@@ -59,13 +59,17 @@ float vonMises(float axial, float bending) {
 }
 
 std::string statusFromRatio(float ratio) {
+    if (!std::isfinite(ratio) || ratio < 0.0f) {
+        return "UNAVAILABLE";
+    }
     if (ratio >= 1.0f) {
-        return "FAIL";
+        return "ABOVE_YIELD";
     }
     if (ratio >= 0.8f) {
-        return "WARN";
+        return "REVIEW_REQUIRED";
     }
-    return "SAFE";
+    // This is an approximate tributary calculation, not a safety certificate.
+    return "CALCULATED";
 }
 
 float loadShare(const Member& member, const std::vector<Member>& members) {
@@ -121,22 +125,43 @@ Member parseMember(const nlohmann::json& j) {
 } // namespace
 
 nlohmann::json StructuralSolveService::Solve(const nlohmann::json& body) {
-    auto& db = Materials::MaterialDatabase::GetInstance();
-    db.LoadStandardLibraries();
+    try {
+        auto& db = Materials::MaterialDatabase::GetInstance();
+        db.LoadStandardLibraries();
 
-    const auto membersJson = body.value("members", nlohmann::json::array());
-    if (membersJson.empty()) {
-        return {{"ok", false}, {"error", "No members provided"}};
-    }
+        const auto membersJson = body.value("members", nlohmann::json::array());
+        if (!membersJson.is_array()) {
+            return {{"ok", false}, {"status", "unavailable"}, {"error", "Members must be an array."}};
+        }
+        if (membersJson.empty()) {
+            return {{"ok", false}, {"status", "unavailable"}, {"error", "No members provided"}};
+        }
 
-    const std::string defaultMatId = body.value("materialId", "MAT-STEEL-STRUCT");
-    const float loadKg = body.value("loadKg", 200.0f);
-    const float totalN = loadKg * kG;
+        const std::string defaultMatId = body.value("materialId", "MAT-STEEL-STRUCT");
+        const float loadKg = body.value("loadKg", 200.0f);
+        if (!std::isfinite(loadKg) || loadKg < 0.0f) {
+            return {{"ok", false}, {"status", "unavailable"},
+                {"error", "Load must be a finite, non-negative number of kilograms."}};
+        }
+        const float totalN = loadKg * kG;
 
     std::vector<Member> members;
     members.reserve(membersJson.size());
     for (const auto& j : membersJson) {
-        members.push_back(parseMember(j));
+        Member member = parseMember(j);
+        if (member.kind != "beam" && member.kind != "rod" && member.kind != "plate" && member.kind != "block") {
+            return {{"ok", false}, {"status", "unavailable"},
+                {"error", "Member " + (member.name.empty() ? member.id : member.name) + " has an unsupported kind."}};
+        }
+        if (!std::isfinite(member.length) || !std::isfinite(member.width) ||
+            !std::isfinite(member.height) || !std::isfinite(member.cx) ||
+            !std::isfinite(member.cy) || !std::isfinite(member.cz) ||
+            member.length <= 0.0f || member.width <= 0.0f || member.height <= 0.0f) {
+            return {{"ok", false}, {"status", "unavailable"},
+                {"error", "Member " + (member.name.empty() ? member.id : member.name) +
+                    " has invalid dimensions or placement."}};
+        }
+        members.push_back(member);
     }
 
     nlohmann::json parts = nlohmann::json::array();
@@ -144,11 +169,13 @@ nlohmann::json StructuralSolveService::Solve(const nlohmann::json& body) {
         const std::string resolvedMatId = m.materialId.empty() ? defaultMatId : m.materialId;
         const auto matOpt = db.GetMaterial(resolvedMatId);
         if (!matOpt.has_value()) {
-            return {{"ok", false}, {"error", "Unknown material ID: " + resolvedMatId}};
+            return {{"ok", false}, {"status", "unavailable"}, {"error", "Unknown material ID: " + resolvedMatId}};
         }
         const auto& mat = *matOpt;
-        if (mat.yieldStrength <= 0.0 || mat.youngsModulus <= 0.0) {
-            return {{"ok", false}, {"error", "Material lacks positive yield/elastic modulus: " + mat.id}};
+        if (!std::isfinite(mat.yieldStrength) || !std::isfinite(mat.youngsModulus)
+            || mat.yieldStrength <= 0.0 || mat.youngsModulus <= 0.0) {
+            return {{"ok", false}, {"status", "unavailable"},
+                {"error", "Material lacks positive yield/elastic modulus: " + mat.id}};
         }
 
         const float yieldMPa = static_cast<float>(mat.yieldStrength);
@@ -178,6 +205,10 @@ nlohmann::json StructuralSolveService::Solve(const nlohmann::json& body) {
         }
 
         const float ratio = yieldMPa > 0.0f ? sigma / yieldMPa : 0.0f;
+        if (!std::isfinite(sigma) || !std::isfinite(ratio) || ratio < 0.0f) {
+            return {{"ok", false}, {"status", "unavailable"},
+                {"error", "Structural calculation did not produce a finite result for " + m.name}};
+        }
         const std::string status = statusFromRatio(ratio);
 
         parts.push_back({
@@ -197,8 +228,17 @@ nlohmann::json StructuralSolveService::Solve(const nlohmann::json& body) {
             {"height", m.height},
         });
 
+    }
+
+    // Publish snapshots only after every member has solved successfully.
+    for (const auto& part : parts) {
         APIManager::GetInstance().PushComponentSnapshot(
-            m.name, sigma, 25.0f, ratio, 0.2f, 0.0);
+            part.at("name").get<std::string>(),
+            part.at("stress_MPa").get<float>(),
+            25.0f,
+            part.at("stressRatio").get<float>(),
+            0.2f,
+            0.0);
     }
 
     return {
@@ -209,7 +249,12 @@ nlohmann::json StructuralSolveService::Solve(const nlohmann::json& body) {
         {"materialId", defaultMatId},
         {"solver", "SZM Structural (MaterialDatabase + tributary beam/rod mechanics)"},
         {"solver_scope", "simplified_tributary_euler_bernoulli"},
+        {"qualification", "Approximate tributary calculation; not certified FEA or a safety case"},
     };
+    } catch (const nlohmann::json::exception& e) {
+        return {{"ok", false}, {"status", "unavailable"},
+            {"error", std::string("Invalid structural request: ") + e.what()}};
+    }
 }
 
 } // namespace SZM::WebAPI

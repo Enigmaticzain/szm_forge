@@ -27,7 +27,9 @@ export interface LimitSweepRow {
 export interface AIInsightDto {
   title: string;
   description: string;
-  confidence: number;
+  /** Legacy heuristic scores are not calibrated confidence evidence. */
+  confidence?: number | null;
+  confidenceStatus?: string;
   actions?: string[];
   type: string;
 }

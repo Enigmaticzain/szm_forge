@@ -20,9 +20,9 @@ import {
   boxesForLadder,
   boxesForTable,
 } from '../utils/viewportFurniture3d';
-import { fetchSceneJson } from '../services/forgeApi';
 import { stressRatioToHex } from '../utils/stressColor';
 import { useForgeStore } from '../store/ForgeStoreContext';
+import { useTheme } from '../store/ThemeContext';
 import { ViewportGuard } from './viewport/ViewportGuard';
 import type { ViewportRenderMode } from '../types';
 
@@ -128,32 +128,40 @@ const electricalFragmentShader = `
   }
 `;
 
+export type ViewportViewMode = 'perspective' | 'isometric';
+
 interface Props {
   renderMode: ViewportRenderMode;
+  viewMode?: ViewportViewMode;
   furnitureType?: FurnitureType;
   assemblyMembers?: StructuralMember[];
   bodyParts?: SceneObject[];
   bodyJoints?: Joint[];
   partStress?: Record<string, number>;
   loadKg?: number;
-  preferBackendScene?: boolean;
 }
 
 export const ViewportThree: React.FC<Props> = ({
   renderMode,
+  viewMode = 'perspective',
   furnitureType,
   assemblyMembers,
   bodyParts,
   bodyJoints,
   partStress = {},
   loadKg = 0,
-  preferBackendScene = false,
 }) => {
   const containerRef = useRef<HTMLDivElement>(null);
   const rendererRef = useRef<THREE.WebGLRenderer | null>(null);
   const sceneRef = useRef<THREE.Scene | null>(null);
-  const cameraRef = useRef<THREE.PerspectiveCamera | null>(null);
+  const cameraRef = useRef<THREE.PerspectiveCamera | THREE.OrthographicCamera | null>(null);
   const controlsRef = useRef<OrbitControls | null>(null);
+  const animateRef = useRef<(() => void) | null>(null);
+  const reducedMotionRef = useRef(false);
+  const viewModeRef = useRef<ViewportViewMode>(viewMode);
+  const viewportZoomRef = useRef(1);
+  const ambientLightRef = useRef<THREE.AmbientLight | null>(null);
+  const directionalLightRef = useRef<THREE.DirectionalLight | null>(null);
   const meshesRef = useRef<THREE.Object3D[]>([]);
   const activeShadersRef = useRef<THREE.ShaderMaterial[]>([]);
   const frameRef = useRef<number>(0);
@@ -161,6 +169,9 @@ export const ViewportThree: React.FC<Props> = ({
   const buildVersionRef = useRef(0);
   const mountedRef = useRef(true);
   const { viewportZoom, showViewportGrid } = useForgeStore();
+  const { colorMode, reducedMotion } = useTheme();
+  reducedMotionRef.current = reducedMotion;
+  viewportZoomRef.current = viewportZoom;
 
   const clearMeshes = useCallback((scene: THREE.Scene) => {
     for (const m of meshesRef.current) {
@@ -179,7 +190,7 @@ export const ViewportThree: React.FC<Props> = ({
   const getMaterialForRenderMode = (
     mode: ViewportRenderMode,
     color: number | string,
-    ratio: number,
+    ratio: number | null,
     bMin: number,
     bMax: number
   ): THREE.Material => {
@@ -204,6 +215,9 @@ export const ViewportThree: React.FC<Props> = ({
         clearcoatRoughness: 0.1,
         envMapIntensity: 1.5,
       });
+    } else if (ratio === null) {
+      // Analysis modes must not turn missing solver data into a heat map.
+      return new THREE.MeshStandardMaterial({ color, roughness: 0.5, metalness: 0.15 });
     } else {
       let fragShader = heatmapFragmentShader;
       if (mode === 'thermal') fragShader = thermalFragmentShader;
@@ -230,51 +244,6 @@ export const ViewportThree: React.FC<Props> = ({
       clearMeshes(scene);
 
       try {
-        if (preferBackendScene && !assemblyMembers?.length) {
-          const data = (await fetchSceneJson()) as {
-            geometries?: { uuid: string; type: string; width?: number; height?: number; depth?: number }[];
-            materials?: { uuid: string; color?: number }[];
-            object?: {
-              children?: {
-                name: string;
-                geometry: string;
-                material: string;
-                userData?: { stressRatio?: number };
-              }[];
-            };
-          } | null;
-
-          if (data?.geometries?.length && data.object?.children?.length) {
-            const geomMap = new Map(data.geometries.map(g => [g.uuid, g]));
-            const matMap = new Map(data.materials?.map(m => [m.uuid, m]) ?? []);
-            for (const child of data.object.children) {
-              if (!mountedRef.current || buildVersion !== buildVersionRef.current) return;
-              const g = geomMap.get(child.geometry);
-              if (!g || g.type !== 'BoxGeometry') continue;
-              const geo = new THREE.BoxGeometry(g.width ?? 0.5, g.height ?? 0.5, g.depth ?? 0.5);
-              const matEntry = matMap.get(child.material);
-              const ratio = child.userData?.stressRatio ?? 0.3;
-              const color = matEntry?.color ?? stressRatioToHex(ratio);
-              
-              geo.computeBoundingBox();
-              const bbox = geo.boundingBox;
-              let mat = getMaterialForRenderMode(
-                renderMode, 
-                color, 
-                ratio, 
-                bbox?.min.y ?? -1, 
-                bbox?.max.y ?? 1
-              );
-              
-              const mesh = new THREE.Mesh(geo, mat);
-              mesh.name = child.name;
-              scene.add(mesh);
-              meshesRef.current.push(mesh);
-            }
-            return;
-          }
-        }
-
         let boxes = assemblyMembers?.length
           ? membersToViewportBoxes(assemblyMembers, partStress)
           : [];
@@ -289,11 +258,12 @@ export const ViewportThree: React.FC<Props> = ({
           if (!mountedRef.current || buildVersion !== buildVersionRef.current) return;
           const geo = new THREE.BoxGeometry(b.w, b.h, b.d);
           
-          const color = stressRatioToHex(b.stressRatio);
+          const ratio = b.stressRatio;
+          const color = ratio === null ? 0x8a969c : stressRatioToHex(ratio);
           let mat = getMaterialForRenderMode(
             renderMode,
             color,
-            b.stressRatio,
+            ratio,
             b.cy,
             b.cy + b.h
           );
@@ -324,10 +294,11 @@ export const ViewportThree: React.FC<Props> = ({
             // Same boundary as the part editor: authored numbers render in the
             // common display frame (metres), whichever unit the part was made in.
             const geo = buildDisplayGeometry(obj, createBendedGeometry);
-            const partRatio = partStress[obj.id] ?? 0.2;
+            const stressValue = partStress[obj.id];
+            const partRatio = typeof stressValue === 'number' && Number.isFinite(stressValue) ? stressValue : null;
             const display = toDisplayPart(obj);
 
-            const color = stressRatioToHex(partRatio);
+            const color = partRatio === null ? 0x8a969c : stressRatioToHex(partRatio);
             geo.computeBoundingBox();
             const bbox = geo.boundingBox;
             let mat = getMaterialForRenderMode(
@@ -379,10 +350,47 @@ export const ViewportThree: React.FC<Props> = ({
       furnitureType,
       renderMode,
       loadKg,
-      preferBackendScene,
       clearMeshes,
     ]
   );
+
+  /** Frame the actual model bounds, not the much larger reference grid. */
+  const fitCameraToScene = useCallback(() => {
+    const camera = cameraRef.current;
+    const controls = controlsRef.current;
+    if (!camera || !controls || meshesRef.current.length === 0) return;
+    const bounds = new THREE.Box3();
+    meshesRef.current.forEach(object => bounds.expandByObject(object));
+    if (bounds.isEmpty()) return;
+    const size = bounds.getSize(new THREE.Vector3());
+    const center = bounds.getCenter(new THREE.Vector3());
+    const maxSize = Math.max(size.x, size.y, size.z, 0.01);
+    if (gridRef.current) gridRef.current.position.y = bounds.min.y - maxSize * 0.01;
+    const container = containerRef.current;
+    const aspect = Math.max(container?.clientWidth ?? 1, 1) / Math.max(container?.clientHeight ?? 1, 1);
+    const zoom = viewportZoomRef.current;
+    const direction = viewModeRef.current === 'isometric'
+      ? new THREE.Vector3(1, 1, 1).normalize()
+      : new THREE.Vector3(1, 0.8, 1).normalize();
+
+    controls.target.copy(center);
+    if (camera instanceof THREE.OrthographicCamera) {
+      const halfHeight = Math.max(maxSize * 0.8, maxSize * 0.8 / aspect);
+      camera.left = -halfHeight * aspect;
+      camera.right = halfHeight * aspect;
+      camera.top = halfHeight;
+      camera.bottom = -halfHeight;
+      camera.zoom = zoom;
+      camera.position.copy(center).add(direction.multiplyScalar(Math.max(maxSize * 3, 0.5)));
+    } else if (camera instanceof THREE.PerspectiveCamera) {
+      const fitHeight = maxSize / (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)));
+      const distance = Math.max(fitHeight, fitHeight / aspect) * 1.5;
+      camera.userData.fitDistance = distance;
+      camera.position.copy(center).add(direction.multiplyScalar(distance / zoom));
+    }
+    camera.updateProjectionMatrix();
+    controls.update();
+  }, []);
 
   useEffect(() => {
     const el = containerRef.current;
@@ -390,7 +398,7 @@ export const ViewportThree: React.FC<Props> = ({
 
     mountedRef.current = true;
     const scene = new THREE.Scene();
-    scene.background = new THREE.Color(0x0a0a0f);
+    scene.background = new THREE.Color(0x151a1d);
     sceneRef.current = scene;
 
     const camera = new THREE.PerspectiveCamera(50, el.clientWidth / Math.max(el.clientHeight, 1), 0.01, 200);
@@ -398,18 +406,21 @@ export const ViewportThree: React.FC<Props> = ({
     cameraRef.current = camera;
 
     const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
     renderer.setSize(el.clientWidth, el.clientHeight);
     el.appendChild(renderer.domElement);
     rendererRef.current = renderer;
 
     const controls = new OrbitControls(camera, renderer.domElement);
-    controls.enableDamping = true;
+    controls.enableDamping = !reducedMotionRef.current;
     controls.target.set(0, 0.5, 0);
     controlsRef.current = controls;
 
-    scene.add(new THREE.AmbientLight(0x404060, 0.9));
+    const ambient = new THREE.AmbientLight(0x404060, 0.9);
+    ambientLightRef.current = ambient;
+    scene.add(ambient);
     const dir = new THREE.DirectionalLight(0x00d4ff, 1.1);
+    directionalLightRef.current = dir;
     dir.position.set(3, 5, 2);
     scene.add(dir);
 
@@ -420,26 +431,37 @@ export const ViewportThree: React.FC<Props> = ({
 
     const animate = () => {
       if (!mountedRef.current) return;
-      frameRef.current = requestAnimationFrame(animate);
-      
+      const activeCamera = cameraRef.current;
+      const activeControls = controlsRef.current;
+      if (!activeCamera || !activeControls) return;
+
       const t = performance.now() * 0.001;
       activeShadersRef.current.forEach(shader => {
-        if (shader.uniforms && shader.uniforms.uTime) {
-          shader.uniforms.uTime.value = t;
-        }
+        if (shader.uniforms?.uTime) shader.uniforms.uTime.value = t;
       });
-      
-      controls.update();
-      renderer.render(scene, camera);
+      activeControls.update();
+      renderer.render(scene, activeCamera);
+      frameRef.current = reducedMotionRef.current ? 0 : requestAnimationFrame(animate);
     };
+    animateRef.current = animate;
     animate();
 
     const onResize = () => {
       const w = el.clientWidth;
-      const h = el.clientHeight;
-      camera.aspect = w / Math.max(h, 1);
-      camera.updateProjectionMatrix();
+      const h = Math.max(el.clientHeight, 1);
+      const activeCamera = cameraRef.current;
+      if (activeCamera instanceof THREE.PerspectiveCamera) {
+        activeCamera.aspect = w / h;
+      } else if (activeCamera instanceof THREE.OrthographicCamera) {
+        const halfHeight = 1.4;
+        activeCamera.left = -halfHeight * (w / h);
+        activeCamera.right = halfHeight * (w / h);
+        activeCamera.top = halfHeight;
+        activeCamera.bottom = -halfHeight;
+      }
+      activeCamera?.updateProjectionMatrix();
       renderer.setSize(w, h);
+      if (reducedMotionRef.current && sceneRef.current && activeCamera) renderer.render(scene, activeCamera);
     };
     const ro = new ResizeObserver(onResize);
     ro.observe(el);
@@ -447,6 +469,7 @@ export const ViewportThree: React.FC<Props> = ({
     return () => {
       mountedRef.current = false;
       cancelAnimationFrame(frameRef.current);
+      animateRef.current = null;
       ro.disconnect();
       controls.dispose();
       clearMeshes(scene);
@@ -456,37 +479,129 @@ export const ViewportThree: React.FC<Props> = ({
       sceneRef.current = null;
       cameraRef.current = null;
       controlsRef.current = null;
+      ambientLightRef.current = null;
+      directionalLightRef.current = null;
       gridRef.current = null;
       meshesRef.current = [];
-      if (el.contains(renderer.domElement)) {
-        el.removeChild(renderer.domElement);
-      }
+      if (el.contains(renderer.domElement)) el.removeChild(renderer.domElement);
     };
   }, []);
 
   useEffect(() => {
     const scene = sceneRef.current;
-    if (scene) void rebuildModel(scene);
-  }, [rebuildModel]);
+    if (!scene) return;
+    void rebuildModel(scene).then(() => {
+      fitCameraToScene();
+      if (reducedMotionRef.current && rendererRef.current && cameraRef.current) {
+        rendererRef.current.render(scene, cameraRef.current);
+      }
+    });
+  }, [rebuildModel, fitCameraToScene]);
+
+  useEffect(() => {
+    if (viewModeRef.current === viewMode) return;
+    viewModeRef.current = viewMode;
+    const el = containerRef.current;
+    const renderer = rendererRef.current;
+    const scene = sceneRef.current;
+    if (!el || !renderer || !scene) return;
+
+    const width = Math.max(el.clientWidth, 1);
+    const height = Math.max(el.clientHeight, 1);
+    const aspect = width / height;
+    const nextCamera = viewMode === 'isometric'
+      ? new THREE.OrthographicCamera(-1.4 * aspect, 1.4 * aspect, 1.4, -1.4, 0.01, 200)
+      : new THREE.PerspectiveCamera(50, aspect, 0.01, 200);
+    if (nextCamera instanceof THREE.PerspectiveCamera) nextCamera.position.set(2.2, 1.6, 2.4);
+    else nextCamera.position.set(2.4, 2.4, 2.4);
+    nextCamera.lookAt(0, 0.5, 0);
+
+    controlsRef.current?.dispose();
+    const nextControls = new OrbitControls(nextCamera, renderer.domElement);
+    nextControls.enableDamping = !reducedMotionRef.current;
+    nextControls.target.set(0, 0.5, 0);
+    nextControls.update();
+    cameraRef.current = nextCamera;
+    controlsRef.current = nextControls;
+    fitCameraToScene();
+    if (reducedMotionRef.current) renderer.render(scene, nextCamera);
+  }, [viewMode, fitCameraToScene]);
+
+  useEffect(() => {
+    let frame = 0;
+    const applyPalette = () => {
+      const scene = sceneRef.current;
+      if (!scene) return;
+      const tokens = getComputedStyle(document.documentElement);
+      const background = tokens.getPropertyValue('--szm-viewport').trim();
+      if (background) scene.background = new THREE.Color(background);
+      const light = colorMode === 'light';
+      if (ambientLightRef.current) {
+        ambientLightRef.current.color.set(light ? 0xffffff : 0x404060);
+        ambientLightRef.current.intensity = light ? 1.25 : 0.9;
+      }
+      if (directionalLightRef.current) {
+        directionalLightRef.current.color.set(light ? 0xffffff : 0x00d4ff);
+        directionalLightRef.current.intensity = light ? 1.35 : 1.1;
+      }
+      const grid = gridRef.current;
+      const colors = grid?.geometry.getAttribute('color');
+      if (grid && colors) {
+        const color = new THREE.Color(light ? '#a8b2aa' : '#343c41');
+        for (let index = 0; index < colors.count; index += 1) colors.setXYZ(index, color.r, color.g, color.b);
+        colors.needsUpdate = true;
+      }
+      if (reducedMotionRef.current && rendererRef.current && cameraRef.current) {
+        rendererRef.current.render(scene, cameraRef.current);
+      }
+    };
+    applyPalette();
+    frame = requestAnimationFrame(applyPalette);
+    return () => cancelAnimationFrame(frame);
+  }, [colorMode]);
+
+  useEffect(() => {
+    reducedMotionRef.current = reducedMotion;
+    if (controlsRef.current) controlsRef.current.enableDamping = !reducedMotion;
+    if (reducedMotion) {
+      cancelAnimationFrame(frameRef.current);
+      frameRef.current = 0;
+      const scene = sceneRef.current;
+      const camera = cameraRef.current;
+      if (scene && camera && rendererRef.current) {
+        controlsRef.current?.update();
+        rendererRef.current.render(scene, camera);
+      }
+    } else if (!frameRef.current && animateRef.current) {
+      frameRef.current = requestAnimationFrame(animateRef.current);
+    }
+  }, [reducedMotion]);
 
   useEffect(() => {
     if (gridRef.current) gridRef.current.visible = showViewportGrid;
+    if (reducedMotionRef.current && sceneRef.current && cameraRef.current && rendererRef.current) {
+      rendererRef.current.render(sceneRef.current, cameraRef.current);
+    }
   }, [showViewportGrid]);
 
   useEffect(() => {
     const cam = cameraRef.current;
     if (!cam) return;
-    const dist = 2.8 / viewportZoom;
-    cam.position.normalize().multiplyScalar(dist);
-  }, [viewportZoom]);
+    if (cam instanceof THREE.OrthographicCamera) {
+      cam.zoom = viewportZoom;
+    } else {
+      const fitDistance = typeof cam.userData.fitDistance === 'number' ? cam.userData.fitDistance : 2.8;
+      cam.position.sub(controlsRef.current?.target ?? new THREE.Vector3()).normalize().multiplyScalar(fitDistance / viewportZoom).add(controlsRef.current?.target ?? new THREE.Vector3());
+    }
+    cam.updateProjectionMatrix();
+    if (reducedMotionRef.current && sceneRef.current && rendererRef.current) {
+      rendererRef.current.render(sceneRef.current, cam);
+    }
+  }, [viewportZoom, viewMode]);
 
   return (
     <ViewportGuard featureName="Main 3D viewport" hint="The rest of the app stays usable.">
-    <div ref={containerRef} className="w-full h-full min-h-[200px] relative bg-forge-black">
-      <div className="absolute top-2 left-2 z-10 px-2 py-0.5 rounded bg-forge-panel/80 border border-forge-border text-[8px] font-mono text-forge-accent">
-        THREE.JS · codes/
-      </div>
-    </div>
+    <div ref={containerRef} className="relative h-full min-h-[200px] w-full bg-[var(--szm-viewport)]" />
     </ViewportGuard>
   );
 };

@@ -5,6 +5,7 @@
 #include <map>
 #include <memory>
 #include <chrono>
+#include <optional>
 #include <nlohmann/json.hpp>
 
 namespace SZM::AI::Legendary {
@@ -37,7 +38,7 @@ struct SemanticRelation {
 struct SkillEntry {
     std::string name;
     int level = 1;              // 1-5
-    float confidence = 0.0f;    // 0.0-1.0
+    std::optional<float> confidence; // Null unless supplied by a validated provider
     float xp = 0.0f;
     std::vector<std::string> dependency_skills;
     std::vector<std::string> related_skills;

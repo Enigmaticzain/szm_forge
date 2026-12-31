@@ -1,182 +1,116 @@
-import React, { useState, useEffect } from 'react';
-import type { MachineUnit } from '../types';
-import { fetchJson, isOfflineMode, type SimulationStatusDto } from '../services/forgeApi';
-import {
-  AlertTriangle, CheckCircle, Wrench, XCircle,
-  MapPin
-} from 'lucide-react';
+import React, { useEffect, useState } from 'react';
+import { AlertTriangle, CheckCircle, XCircle, Activity, MapPin } from 'lucide-react';
+import { fetchJson, isOfflineMode, type SimulationComponentDto, type SimulationStatusDto } from '../services/forgeApi';
 
-const statusConfig = {
-  online: { color: 'text-forge-green', bg: 'bg-forge-green/10', border: 'border-forge-green/20', label: 'ONLINE', icon: <CheckCircle size={10} /> },
-  degraded: { color: 'text-forge-yellow', bg: 'bg-forge-yellow/10', border: 'border-forge-yellow/20', label: 'DEGRADED', icon: <AlertTriangle size={10} /> },
-  maintenance: { color: 'text-forge-orange', bg: 'bg-forge-orange/10', border: 'border-forge-orange/20', label: 'MAINT', icon: <Wrench size={10} /> },
-  offline: { color: 'text-forge-text-muted', bg: 'bg-forge-surface', border: 'border-forge-border', label: 'OFFLINE', icon: <XCircle size={10} /> },
-  critical: { color: 'text-forge-red', bg: 'bg-forge-red/10', border: 'border-forge-red/20', label: 'CRITICAL', icon: <XCircle size={10} /> },
+const statusTone = (status: string): string => {
+  const normalized = status.toLowerCase();
+  if (normalized.includes('fail') || normalized.includes('critical')) return 'text-[var(--szm-danger)] border-[var(--szm-danger)] bg-[var(--szm-accent-soft)]';
+  if (normalized.includes('warn') || normalized.includes('degraded') || normalized.includes('maintenance')) return 'text-[var(--szm-warning)] border-[var(--szm-warning)] bg-[var(--szm-accent-soft)]';
+  if (normalized.includes('offline')) return 'text-[var(--szm-text-muted)] border-[var(--szm-border)] bg-[var(--szm-surface)]';
+  return 'text-[var(--szm-success)] border-[var(--szm-success)] bg-[var(--szm-surface)]';
 };
 
-const HealthBar: React.FC<{ value: number; className?: string }> = ({ value, className }) => {
-  const color = value > 80 ? 'from-forge-green to-forge-teal' :
-    value > 50 ? 'from-forge-yellow to-forge-orange' : 'from-forge-red to-forge-warm';
-  return (
-    <div className={`h-1 bg-forge-dark rounded-full overflow-hidden ${className}`}>
-      <div className={`h-full bg-gradient-to-r ${color} rounded-full transition-all duration-500`} style={{ width: `${value}%` }} />
-    </div>
-  );
-};
-
-const MachineCard: React.FC<{ machine: MachineUnit; selected: boolean; onClick: () => void }> = ({ machine, selected, onClick }) => {
-  const status = statusConfig[machine.status];
-  return (
-    <button
-      onClick={onClick}
-      className={`
-        p-3 rounded-lg border text-left transition-all duration-200 w-full
-        ${selected
-          ? 'border-forge-accent/40 bg-forge-accent/5 glow-accent'
-          : `${status.border} ${status.bg} hover:border-forge-accent/20`
-        }
-      `}
-    >
-      <div className="flex items-center justify-between mb-2">
-        <div className="flex items-center gap-1.5">
-          <div className={`w-2 h-2 rounded-full ${status.color.replace('text-', 'bg-')} ${machine.status === 'online' ? 'animate-pulse' : ''}`} />
-          <span className="text-[10px] font-semibold text-forge-text truncate">${machine.name}</span>
-        </div>
-        <span className={`text-[7px] font-mono tracking-wider ${status.color}`}>{status.label}</span>
-      </div>
-
-      <div className="grid grid-cols-3 gap-2 mb-2">
-        <div>
-          <div className="text-[7px] font-mono text-forge-text-muted">HEALTH</div>
-          <div className="text-[12px] font-bold font-mono text-forge-text">${machine.health}%</div>
-        </div>
-        <div>
-          <div className="text-[7px] font-mono text-forge-text-muted">TEMP</div>
-          <div className="text-[12px] font-bold font-mono text-forge-text">${machine.temperature}°</div>
-        </div>
-        <div>
-          <div className="text-[7px] font-mono text-forge-text-muted">LOAD</div>
-          <div className="text-[12px] font-bold font-mono text-forge-text">${machine.load}%</div>
-        </div>
-      </div>
-
-      <HealthBar value={machine.health} />
-
-      <div className="flex items-center justify-between mt-2">
-        <span className="text-[7px] font-mono text-forge-text-muted flex items-center gap-0.5">
-          <MapPin size={7} />{machine.location}
-        </span>
-        <span className="text-[7px] font-mono text-forge-text-muted">{machine.type}</span>
-      </div>
-    </button>
-  );
-};
-
+/** A read-only view of simulation components, not a fabricated physical fleet. */
 export const DigitalTwinDashboard: React.FC = () => {
-  const [selectedMachine, setSelectedMachine] = useState<string>('m1');
-  const [liveValues, setLiveValues] = useState<Record<string, number>>({});
-  // Empty until real simulation data arrives — never seeded with demo machines.
-  const [fleet, setFleet] = useState<MachineUnit[]>([]);
+  const [components, setComponents] = useState<SimulationComponentDto[]>([]);
+  const [simTime, setSimTime] = useState<number | null>(null);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const offline = isOfflineMode();
 
   useEffect(() => {
-    if (isOfflineMode()) return;
+    if (offline) return undefined;
     let cancelled = false;
     const pull = async () => {
       try {
         const data = await fetchJson<SimulationStatusDto>('/api/simulation/status');
-        if (cancelled || !data) return;
-        const components = Array.isArray(data.components) ? data.components : [];
-        if (components.length > 0) {
-          const nextLive: Record<string, number> = {};
-          const mapped: MachineUnit[] = components.map((c, i) => {
-            const rawStress = Number(c.stressRatio ?? 0);
-            const rawTemp = Number(c.tempRatio ?? 0);
-            const stressRatio = rawStress > 1.5 ? rawStress / 100 : rawStress;
-            const tempRatio = rawTemp > 1.5 ? rawTemp / 100 : rawTemp;
-            const health = Math.max(5, Math.min(100, Math.round(100 - stressRatio * 40 - tempRatio * 30)));
-            const status: MachineUnit['status'] =
-              stressRatio > 0.85 ? 'critical' :
-              stressRatio > 0.65 ? 'maintenance' :
-              stressRatio > 0.4 ? 'degraded' :
-              'online';
-            const name = c.name || `component_${i + 1}`;
-            nextLive[`${name} Stress (MPa)`] = Number(Number(c.stress_MPa ?? 0).toFixed(2));
-            nextLive[`${name} Temp (°C)`] = Number(Number(c.temperature_C ?? 0).toFixed(1));
-            // These represent simulation components, NOT registered physical
-            // machines — all machine-fleet fields are zeroed/blanked honestly.
-            return {
-              id: name,
-              name,
-              type: 'sim-component',
-              status,
-              health,
-              uptime: 0,
-              temperature: Number.isFinite(c.temperature_C) ? Math.round(c.temperature_C) : 0,
-              load: Math.round(Math.min(100, Math.max(0, stressRatio * 100))),
-              efficiency: 0,
-              location: 'simulation space',
-              lastMaintenance: '—',
-              nextMaintenance: '—',
-              telemetry: [],
-            };
-          });
-          setFleet(mapped);
-          setLiveValues(nextLive);
+        if (cancelled) return;
+        if (!data) {
+          setError('Simulation status is unavailable.');
+          setComponents([]);
+          setSimTime(null);
+          return;
         }
-      } catch (err) {
-        console.error('Failed to fetch simulation status:', err);
+        setError(null);
+        setSimTime(Number.isFinite(data.simTime) ? data.simTime : null);
+        setComponents(Array.isArray(data.components) ? data.components : []);
+      } catch (cause) {
+        if (!cancelled) setError(cause instanceof Error ? cause.message : 'Simulation status request failed.');
       }
     };
-    const timer = setInterval(pull, 5000);
-    pull();
+    void pull();
+    const timer = window.setInterval(() => void pull(), 5000);
     return () => {
       cancelled = true;
-      clearInterval(timer);
+      window.clearInterval(timer);
     };
-  }, []);
+  }, [offline]);
+
+  const selected = components.find(component => component.name === selectedId) ?? components[0] ?? null;
 
   return (
-    <div className="p-6 bg-forge-dark rounded-lg shadow-md">
-      <h2 className="text-2xl font-bold text-forge-text mb-4">Digital Twin Dashboard</h2>
-      <div className="mb-4 px-3 py-2 rounded border border-forge-yellow/20 bg-forge-yellow/5 flex items-start gap-2">
-        <AlertTriangle size={12} className="text-forge-yellow shrink-0 mt-0.5" />
-        <p className="text-[9px] font-mono text-forge-yellow leading-tight">
-          Cards below mirror LIVE SIMULATION COMPONENTS ({`components`} from /api/simulation/status),
-          not registered physical machines. With the backend offline — or no run started — the list
-          stays empty. Asset registration + health-history pipelines are roadmap items.
-        </p>
-      </div>
-      <div className="grid grid-cols-2 gap-4">
-        <div className="bg-forge-surface rounded-lg p-4">
-          <h3 className="text-lg font-semibold text-forge-text mb-2">Active Machines</h3>
-          {fleet.length > 0 ? (
-            fleet.map((machine, i) => (
-              <MachineCard
-                key={i}
-                machine={machine}
-                selected={selectedMachine === machine.name}
-                onClick={() => setSelectedMachine(machine.name)}
-              />
-            ))
-          ) : (
-            <p className="text-forge-text-muted">No active machines</p>
-          )}
+    <div className="h-full overflow-y-auto bg-[var(--szm-bg)] p-4 text-[var(--szm-text)]">
+      <header className="mb-4 flex flex-wrap items-end justify-between gap-3 border-b border-[var(--szm-border)] pb-3">
+        <div>
+          <h2 className="m-0 text-[16px] font-semibold">Digital twin</h2>
+          <p className="mt-1 text-[11px] text-[var(--szm-text-muted)]">Simulation component snapshot · no physical-machine health is inferred</p>
         </div>
+        <span className="font-mono text-[11px] text-[var(--szm-text-muted)]">{simTime === null ? 'time unavailable' : `simulation t = ${simTime}s`}</span>
+      </header>
 
-        <div className="bg-forge-surface rounded-lg p-4">
-          <h3 className="text-lg font-semibold text-forge-text mb-2">Live Telemetry</h3>
-          <div className="space-y-2">
-            {Object.entries(liveValues).map(([key, value]) => (
-              <div key={key} className="flex items-center space-x-2">
-                <span className="text-[7px] font-mono text-forge-text-muted">{key}</span>
-                <span className="text-[12px] font-bold text-forge-text">{value}</span>
-              </div>
-            ))}
-            {Object.keys(liveValues).length === 0 && (
-              <p className="text-forge-text-muted italic">No live telemetry yet</p>
-            )}
-          </div>
-        </div>
+      <div className="mb-4 flex items-start gap-2 border border-[var(--szm-warning)] bg-[var(--szm-accent-soft)] p-3 text-[11px] leading-relaxed text-[var(--szm-warning)]">
+        <AlertTriangle size={13} className="mt-0.5 flex-shrink-0" />
+        <p className="m-0">These cards mirror the components returned by <code>/api/simulation/status</code>. They are not registered machines. Stress, temperature and status are reported values; health, load, uptime and maintenance fields are not derived or invented.</p>
+      </div>
+
+      {error && <p role="alert" className="mb-3 border border-[var(--szm-danger)] p-3 text-[11px] text-[var(--szm-danger)]">{error}</p>}
+
+      <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_320px]">
+        <section aria-label="Simulation components">
+          <div className="mb-2 flex items-center gap-2"><Activity size={14} className="text-[var(--szm-info)]" /><h3 className="m-0 text-[12px] font-semibold">Components ({components.length})</h3></div>
+          {components.length === 0 ? (
+            <div className="border border-dashed border-[var(--szm-border-strong)] p-6 text-center">
+              <XCircle size={20} className="mx-auto mb-2 text-[var(--szm-text-muted)]" />
+              <p className="m-0 text-[12px]">No simulation components</p>
+              <p className="mt-2 text-[11px] leading-relaxed text-[var(--szm-text-muted)]">{offline ? 'Offline mode has no remote simulation stream. Run a supported local analysis or connect a backend.' : 'Start a backend simulation to populate this view.'}</p>
+            </div>
+          ) : (
+            <div className="grid gap-2 md:grid-cols-2">
+              {components.map((component, index) => {
+                const id = `${component.name}-${index}`;
+                const active = selectedId === null ? index === 0 : component.name === selectedId;
+                return (
+                  <button key={id} type="button" onClick={() => setSelectedId(component.name)} aria-pressed={active} className={`border p-3 text-left ${active ? 'border-[var(--szm-accent)] bg-[var(--szm-accent-soft)]' : 'border-[var(--szm-border)] bg-[var(--szm-panel)] hover:border-[var(--szm-border-strong)]'}`}>
+                    <div className="flex items-start justify-between gap-2">
+                      <span className="truncate text-[12px] font-semibold">{component.name || `Component ${index + 1}`}</span>
+                      <span className={`flex-shrink-0 border px-1.5 py-0.5 font-mono text-[9px] uppercase ${statusTone(component.status)}`}>{component.status || 'UNKNOWN'}</span>
+                    </div>
+                    <div className="mt-3 grid grid-cols-2 gap-2 font-mono text-[11px]">
+                      <span>Stress <strong>{Number.isFinite(component.stress_MPa) ? component.stress_MPa.toFixed(2) : '—'} MPa</strong></span>
+                      <span>Temp <strong>{Number.isFinite(component.temperature_C) ? component.temperature_C.toFixed(1) : '—'} °C</strong></span>
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+          )}
+        </section>
+
+        <aside className="border border-[var(--szm-border)] bg-[var(--szm-panel)] p-3" aria-label="Selected component telemetry">
+          <h3 className="m-0 text-[12px] font-semibold">Reported telemetry</h3>
+          {selected ? (
+            <div className="mt-3 space-y-2 text-[11px]">
+              <div className="flex justify-between gap-2"><span className="text-[var(--szm-text-muted)]">Component</span><span className="break-words text-right">{selected.name}</span></div>
+              <div className="flex justify-between gap-2"><span className="text-[var(--szm-text-muted)]">Stress</span><span className="font-mono">{selected.stress_MPa} MPa</span></div>
+              <div className="flex justify-between gap-2"><span className="text-[var(--szm-text-muted)]">Temperature</span><span className="font-mono">{selected.temperature_C} °C</span></div>
+              <div className="flex justify-between gap-2"><span className="text-[var(--szm-text-muted)]">Stress ratio</span><span className="font-mono">{selected.stressRatio}</span></div>
+              <div className="flex justify-between gap-2"><span className="text-[var(--szm-text-muted)]">Temperature ratio</span><span className="font-mono">{selected.tempRatio}</span></div>
+              <div className="flex justify-between gap-2"><span className="text-[var(--szm-text-muted)]">Reported status</span><span>{selected.status}</span></div>
+              <p className="flex items-center gap-1 border-t border-[var(--szm-border)] pt-2 text-[10px] text-[var(--szm-text-muted)]"><MapPin size={11} />Location: simulation space</p>
+            </div>
+          ) : <p className="mt-3 text-[11px] leading-relaxed text-[var(--szm-text-muted)]">Select a returned component to inspect its values.</p>}
+          <div className="mt-4 flex items-center gap-1 text-[10px] text-[var(--szm-success)]"><CheckCircle size={11} />Only service-returned fields are shown</div>
+        </aside>
       </div>
     </div>
   );

@@ -28,8 +28,6 @@
 #include "StructuralSolveService.hpp"
 #include "TableProjectService.hpp"
 #include "MachineConfig.hpp"
-#include "../AI/ObservationSystem/ObservationSystem.hpp"
-#include "../AI/MachineLearningSystem/MachineLearningSystem.hpp"
 #include <filesystem>
 #include <regex>
 #include "../Simulation/SimulationEngine.hpp"
@@ -40,6 +38,30 @@ namespace SZM::WebAPI {
 static std::unique_ptr<httplib::Server> g_Server;
 static std::unique_ptr<std::thread> g_ServerThread;
 static std::mutex g_ServerMutex;
+
+
+namespace {
+const char* configuredHost(const char* variable, const char* fallback) {
+    const char* value = std::getenv(variable);
+    return value && *value ? value : fallback;
+}
+
+int configuredPort(const char* variable, int fallback) {
+    const char* value = std::getenv(variable);
+    if (!value || !*value) return fallback;
+    const int parsed = std::atoi(value);
+    return parsed > 0 && parsed <= 65535 ? parsed : fallback;
+}
+
+const char* bridgeHost() { return configuredHost("SZM_BRIDGE_HOST", "127.0.0.1"); }
+int bridgePort() { return configuredPort("SZM_BRIDGE_PORT", 8003); }
+const char* authHost() { return configuredHost("SZM_AUTH_HOST", "127.0.0.1"); }
+int authPort() { return configuredPort("SZM_AUTH_PORT", 8001); }
+const char* aiHost() { return configuredHost("SZM_AI_HOST", "127.0.0.1"); }
+int aiPort() { return configuredPort("SZM_AI_PORT", 8001); }
+const char* cadHost() { return configuredHost("SZM_CAD_HOST", "127.0.0.1"); }
+int cadPort() { return configuredPort("SZM_CAD_PORT", 8010); }
+} // namespace
 
 // ============================================================================
 // SimulationAPI Implementation
@@ -105,92 +127,16 @@ void SimulationAPI::Stop() {
 }
 
 std::string SimulationAPI::SubmitJob(const JobRequest& request) {
+    (void)request;
     if (!m_IsRunning) {
         std::cerr << "[SimulationAPI] Server not running\n";
         return "";
     }
 
-    try {
-        const std::string jobId = MakeJobId();
-        JobResult job;
-        job.jobId = jobId;
-        job.status = "pending";
-        job.progress = 0.0f;
-        job.resultJSON = "{}";
-
-        {
-            std::lock_guard<std::mutex> lock(m_JobMutex);
-            m_Jobs[jobId] = job;
-            m_QueuedJobs++;
-        }
-
-        std::cout << "[SimulationAPI] Job submitted: " << jobId << "\n";
-        std::cout << "[SimulationAPI] Type: " << request.simulationType
-                  << ", Component: " << request.componentId
-                  << ", Priority: " << request.priority << "\n";
-
-        m_JobThreads.emplace_back([this, jobId, request]() {
-            {
-                std::lock_guard<std::mutex> lock(m_JobMutex);
-                auto& stored = m_Jobs[jobId];
-                if (stored.status == "cancelled") {
-                    return;
-                }
-                stored.status = "running";
-                stored.progress = 0.0f;
-                if (m_QueuedJobs > 0) {
-                    m_QueuedJobs--;
-                }
-                m_RunningJobs++;
-            }
-
-            constexpr int steps = 6;
-            for (int step = 0; step < steps && !m_Shutdown; ++step) {
-                std::this_thread::sleep_for(std::chrono::milliseconds(150));
-                std::lock_guard<std::mutex> lock(m_JobMutex);
-                auto& stored = m_Jobs[jobId];
-                if (stored.status == "cancelled") {
-                    break;
-                }
-                stored.progress = (step + 1) * (100.0f / steps);
-            }
-
-            std::lock_guard<std::mutex> lock(m_JobMutex);
-            auto& stored = m_Jobs[jobId];
-            if (stored.status == "cancelled") {
-                stored.progress = 0.0f;
-                stored.resultJSON = "{}";
-            } else if (m_Shutdown) {
-                stored.status = "failed";
-                stored.errorMessage = "Simulation service shut down";
-                stored.resultJSON = "{}";
-            } else {
-                stored.status = "completed";
-                stored.progress = 100.0f;
-                nlohmann::json output;
-                output["jobId"] = jobId;
-                output["componentId"] = request.componentId;
-                output["simulationType"] = request.simulationType;
-                output["status"] = "success";
-                output["results"] = {
-                    {"maxStress", 123.4},
-                    {"maxTemperature", 87.2},
-                    {"durationMs", 950}
-                };
-                stored.resultJSON = output.dump();
-            }
-
-            if (m_RunningJobs > 0) {
-                m_RunningJobs--;
-            }
-        });
-
-        return jobId;
-    }
-    catch (const std::exception& e) {
-        std::cerr << "[SimulationAPI] Job submission failed: " << e.what() << "\n";
-        return "";
-    }
+    // Do not emulate a solver with timers and invented measurements. A job can
+    // be submitted only after a validated solver is connected to this API.
+    std::cerr << "[SimulationAPI] Simulation submission unavailable: no validated solver is configured\n";
+    return "";
 }
 
 SimulationAPI::JobResult SimulationAPI::GetJobStatus(const std::string& jobId) {
@@ -356,11 +302,13 @@ std::string AnalysisAPI::GetComponentInfo(uint32_t componentId) {
         } else {
             info = {
                 {"componentId", componentId},
-                {"name", "Component_" + std::to_string(componentId)},
-                {"type", "Part"},
-                {"material", "Steel"},
-                {"mass", 2.5},
-                {"volume", 0.001}
+                {"status", "unavailable"},
+                {"name", nullptr},
+                {"type", "unavailable"},
+                {"material", nullptr},
+                {"mass", nullptr},
+                {"volume", nullptr},
+                {"error", "Component information is unavailable: the component is not present in the simulation engine"}
             };
         }
 
@@ -417,36 +365,16 @@ std::string AnalysisAPI::GetSimulationHistory(uint32_t componentId, uint32_t lim
         return "";
     }
 
-    try {
-        nlohmann::json history = nlohmann::json::array();
-        auto* comp = SimulationEngine::GetInstance().GetComponent(componentId);
-        if (comp) {
-            const float currentStress = comp->stress / 1e6f;
-            const float currentTemp = comp->temperature;
-            const size_t numEntries = std::min(limit > 0 ? limit : 5u, 10u);
-            for (size_t i = 0; i < numEntries; ++i) {
-                history.push_back({
-                    {"step", i + 1},
-                    {"stressMPa", currentStress * (0.8f + 0.04f * static_cast<float>(i))},
-                    {"temperatureK", currentTemp - (static_cast<float>(numEntries - 1 - i) * 0.5f)},
-                    {"danger", comp->isDangerous}
-                });
-            }
-        }
-
-        nlohmann::json res = {
-            {"componentId", componentId},
-            {"limit", limit},
-            {"history", history}
-        };
-
-        std::cout << "[AnalysisAPI] Simulation history requested for component " << componentId << "\n";
-        return res.dump(2);
-    }
-    catch (const std::exception& e) {
-        std::cerr << "[AnalysisAPI] History retrieval failed: " << e.what() << "\n";
-        return "";
-    }
+    // The engine exposes a current snapshot, not a stored time series. Do not
+    // manufacture historical samples by perturbing the current values.
+    nlohmann::json res = {
+        {"componentId", componentId},
+        {"limit", limit},
+        {"history", nlohmann::json::array()},
+        {"status", "unavailable"},
+        {"error", "No persisted simulation history is available for this component"}
+    };
+    return res.dump(2);
 }
 
 std::string AnalysisAPI::GetPredictions(uint32_t componentId, const std::string& predictionType) {
@@ -454,38 +382,16 @@ std::string AnalysisAPI::GetPredictions(uint32_t componentId, const std::string&
         return "";
     }
 
-    try {
-        nlohmann::json predictions = nlohmann::json::array();
-        auto* comp = SimulationEngine::GetInstance().GetComponent(componentId);
-        if (comp) {
-            const float stressMPa = comp->stress / 1e6f;
-            const float yieldMPa = comp->yieldStrength / 1e6f;
-            const float safetyFactor = stressMPa > 0.01f ? (yieldMPa / stressMPa) : 10.0f;
-            predictions.push_back({
-                {"metric", "estimated_fatigue_cycles"},
-                {"value", safetyFactor > 1.5f ? 1000000 : 50000},
-                {"confidence", 0.92f}
-            });
-            predictions.push_back({
-                {"metric", "thermal_runaway_risk"},
-                {"value", comp->temperature > 373.15f ? "high" : "low"},
-                {"confidence", 0.88f}
-            });
-        }
-
-        nlohmann::json res = {
-            {"componentId", componentId},
-            {"type", predictionType},
-            {"predictions", predictions}
-        };
-
-        std::cout << "[AnalysisAPI] Predictions requested: " << predictionType << "\n";
-        return res.dump(2);
-    }
-    catch (const std::exception& e) {
-        std::cerr << "[AnalysisAPI] Predictions failed: " << e.what() << "\n";
-        return "";
-    }
+    // Fatigue and thermal-runaway predictions require a validated model and
+    // calibration data. A stress ratio is not such a model.
+    nlohmann::json res = {
+        {"componentId", componentId},
+        {"type", predictionType},
+        {"predictions", nlohmann::json::array()},
+        {"status", "unavailable"},
+        {"error", "No validated prediction model is configured"}
+    };
+    return res.dump(2);
 }
 
 // ============================================================================
@@ -704,7 +610,7 @@ std::string ExportAPI::ExportSceneUSD(const std::string& outputPath) {
     };
 
     try {
-        httplib::Client cli("127.0.0.1", 8003); // Python ExternalEngineBridge
+        httplib::Client cli(bridgeHost(), bridgePort()); // Python ExternalEngineBridge
         cli.set_connection_timeout(5);
         
         auto res = cli.Post("/usd/export", requestJson.dump(), "application/json");
@@ -844,7 +750,7 @@ bool APIManager::Initialize(uint16_t basePort, const std::string& uiDistPath) {
 
             // ── GET /api/status ──────────────────────────────────────
             g_Server->Get("/api/status", [](const httplib::Request&, httplib::Response& res) {
-                httplib::Client feaBridge("127.0.0.1", 8003);
+                httplib::Client feaBridge(bridgeHost(), bridgePort());
                 feaBridge.set_connection_timeout(0, 100000);
                 feaBridge.set_read_timeout(0, 100000);
                 const auto bridgeResponse = feaBridge.Get("/telemetry/health");
@@ -892,8 +798,16 @@ bool APIManager::Initialize(uint16_t basePort, const std::string& uiDistPath) {
             });
 
             g_Server->Get("/api/ai/insights", [](const httplib::Request&, httplib::Response& res) {
-                res.set_content(TableProjectService::GetInstance().GetAIInsights().dump(2),
-                                "application/json");
+                res.status = 503;
+                res.set_content(nlohmann::json{
+                    {"ok", false},
+                    {"status", "unavailable"},
+                    {"error", "AI insights are unavailable: no validated reasoning provider is configured."},
+                    {"detail", "AI insights are unavailable: no validated reasoning provider is configured."},
+                    {"insights", nlohmann::json::array()},
+                    {"confidence", nullptr},
+                    {"confidence_status", "unavailable — no calibrated AI result"},
+                }.dump(2), "application/json");
             });
 
             auto postJson = [](const httplib::Request& req, httplib::Response& res,
@@ -927,7 +841,7 @@ bool APIManager::Initialize(uint16_t basePort, const std::string& uiDistPath) {
                                                const char* solverName,
                                                int readTimeoutSec = 60) {
                 postJson(req, res, [&res, targetPath, solverName, readTimeoutSec](const nlohmann::json& body) {
-                    httplib::Client cli("127.0.0.1", 8003);
+                    httplib::Client cli(bridgeHost(), bridgePort());
                     cli.set_connection_timeout(5);
                     cli.set_read_timeout(readTimeoutSec);
                     auto r = cli.Post(targetPath, body.dump(), "application/json");
@@ -958,7 +872,7 @@ bool APIManager::Initialize(uint16_t basePort, const std::string& uiDistPath) {
                         {"ok", false},
                         {"status", "unavailable"},
                         {"solver", solverName},
-                        {"error", std::string(solverName) + " bridge unreachable on 127.0.0.1:8003"}
+                        {"error", std::string(solverName) + " bridge unreachable on " + bridgeHost() + ":" + std::to_string(bridgePort())}
                     };
                 });
             };
@@ -971,25 +885,31 @@ bool APIManager::Initialize(uint16_t basePort, const std::string& uiDistPath) {
             });
 
             g_Server->Post("/api/project/table", [&postJson](const httplib::Request& req, httplib::Response& res) {
-                postJson(req, res, [](const nlohmann::json& body) {
+                postJson(req, res, [&res](const nlohmann::json& body) {
                     const std::string mat = body.value("materialId", "MAT-STEEL-STRUCT");
                     const float loadKg = body.value("loadKg", 200.0f);
-                    return TableProjectService::GetInstance().CreateTable(mat, loadKg);
+                    auto result = TableProjectService::GetInstance().CreateTable(mat, loadKg);
+                    if (!result.value("ok", false)) res.status = 400;
+                    return result;
                 });
             });
 
             g_Server->Post("/api/project/furniture", [&postJson](const httplib::Request& req, httplib::Response& res) {
-                postJson(req, res, [](const nlohmann::json& body) {
+                postJson(req, res, [&res](const nlohmann::json& body) {
                     const std::string type = body.value("type", "table");
                     const std::string mat = body.value("materialId", "MAT-STEEL-STRUCT");
                     const float loadKg = body.value("loadKg", 200.0f);
-                    return TableProjectService::GetInstance().CreateFurniture(type, mat, loadKg);
+                    auto result = TableProjectService::GetInstance().CreateFurniture(type, mat, loadKg);
+                    if (!result.value("ok", false)) res.status = 400;
+                    return result;
                 });
             });
 
             g_Server->Post("/api/project/load", [&postJson](const httplib::Request& req, httplib::Response& res) {
-                postJson(req, res, [](const nlohmann::json& body) {
-                    return TableProjectService::GetInstance().SetLoad(body.value("loadKg", 200.0f));
+                postJson(req, res, [&res](const nlohmann::json& body) {
+                    auto result = TableProjectService::GetInstance().SetLoad(body.value("loadKg", 200.0f));
+                    if (!result.value("ok", false)) res.status = 400;
+                    return result;
                 });
             });
 
@@ -1001,340 +921,73 @@ bool APIManager::Initialize(uint16_t basePort, const std::string& uiDistPath) {
             });
 
             g_Server->Post("/api/ai/improve", [&postJson](const httplib::Request& req, httplib::Response& res) {
-                (void)req;
-                postJson(req, res, [](const nlohmann::json&) {
-                    return TableProjectService::GetInstance().RunAIImprove();
+                postJson(req, res, [&res](const nlohmann::json&) {
+                    auto result = TableProjectService::GetInstance().RunAIImprove();
+                    if (!result.value("ok", false)) res.status = 503;
+                    return result;
                 });
             });
 
-            // ── Plan 5: Machine Learning (train / generate → ECS) ──────
+            // Remote AI/training capabilities fail closed. The native ML and
+            // heuristic generation engines are not validated AI providers and
+            // must never be used as a fallback around the Python/Node routes.
             using Json = nlohmann::json;
-            // Shared handlers: /api/ai/* (plan names) and /api/ml/* (React UI names
-            // in forgeApi.ts) both route here. Python service (:8003) is primary;
-            // the C++ MachineLearningSystem is the fallback and owns ECS integration.
-            auto mlCollectDatasets = [](const std::string& dataDir) {
-                std::vector<std::string> datasets;
-                std::error_code ec;
-                if (std::filesystem::is_directory(dataDir, ec)) {
-                    for (const auto& entry : std::filesystem::directory_iterator(dataDir, ec)) {
-                        if (entry.path().extension() == ".Json") {
-                            datasets.push_back(entry.path().string());
-                        }
-                    }
-                }
-                std::sort(datasets.begin(), datasets.end());
-                return datasets;
-            };
-
-            auto mlEnsureInitialized = []() -> SZM::AI::Machines::MachineLearningSystem& {
-                auto& ml = SZM::AI::Machines::MachineLearningSystem::GetInstance();
-                if (!ml.IsInitialized()) ml.Initialize();
-                return ml;
-            };
-
-            auto mlCodeFields = [](const SZM::AI::Machines::GeneratedCode& code) {
-                std::string header, source;
-                for (const auto& [file, content] : code.class_definitions) { header += content; break; }
-                for (const auto& [file, content] : code.method_implementations) { source += content; break; }
-                return std::make_tuple(header, source, code.cmake_snippet);
-            };
-
-            std::function<nlohmann::json(const nlohmann::json&)> handleAiTrain =
-                [mlCollectDatasets, mlEnsureInitialized](const nlohmann::json& body) {
-                    const std::string dataDir = body.contains("data_dir")
-                        ? body.value("data_dir", std::string{})
-                        : SZM::AI::Machines::MachineLearningSystem::ResolveMachineDataDirectory();
-                    Json result;
-                    bool pythonOk = false;
-                    std::string pythonError;
-                    try {
-                        httplib::Client cli("127.0.0.1", 8003);
-                        cli.set_connection_timeout(5);
-                        cli.set_read_timeout(30);
-                        auto pythonRes = cli.Post("/ai/train",
-                            Json{{"data_dir", dataDir}}.dump(), "application/Json");
-                        if (pythonRes && pythonRes->status == 200) {
-                            result = Json::parse(pythonRes->body);
-                            pythonOk = result.value("status", std::string("")) == "success";
-                            if (!pythonOk) pythonError = result.value("error", std::string("AI service reported failure"));
-                        } else {
-                            pythonError = "AI service unreachable on :8003";
-                        }
-                    } catch (const std::exception& e) {
-                        pythonError = e.what();
-                    }
-
-                    // Sync the C++ system with the same dataset (skipped when
-                    // Initialize() just ingested+learned ./machine_data itself).
-                    auto& ml = SZM::AI::Machines::MachineLearningSystem::GetInstance();
-                    const bool wasInitialized = ml.IsInitialized();
-                    if (!wasInitialized) ml.Initialize();
-                    if (wasInitialized) {
-                        auto datasets = mlCollectDatasets(dataDir);
-                        if (!datasets.empty()) {
-                            ml.IngestMachineDataset(datasets);
-                            ml.LearnFromMachines();
-                        }
-                    }
-                    auto stats = ml.GetStatistics();
-
-                    if (!pythonOk) {
-                        result = Json{{"status", "success"}};
-                        result["python_error"] = pythonError;
-                    }
-                    result["ok"] = true;
-                    result["source"] = pythonOk ? "python+cpp" : "cpp";
-                    result["cpp"] = {
-                        {"machines_learned", stats.value("total_machines_learned", 0)},
-                        {"patterns_learned", stats.value("total_patterns_learned", 0)},
-                    };
-                    if (!result.contains("machines_ingested")) {
-                        result["machines_ingested"] = stats.value("total_machines_learned", 0);
-                    }
-                    if (!result.contains("patterns_learned")) {
-                        result["patterns_learned"] = stats.value("total_patterns_learned", 0);
-                    }
-                    return result;
+            auto unavailableAiRoute = [&postJson](const char* detail) {
+                return [&postJson, detail](const httplib::Request& req, httplib::Response& res) {
+                    postJson(req, res, [&res, detail](const nlohmann::json&) {
+                        res.status = 503;
+                        return Json{
+                            {"ok", false},
+                            {"status", "unavailable"},
+                            {"error", detail},
+                            {"detail", detail},
+                            {"confidence", nullptr},
+                            {"confidence_status", "unavailable — no validated AI result"},
+                        };
+                    });
                 };
+            };
 
-            std::function<nlohmann::json(const nlohmann::json&)> handleAiGenerate =
-                [mlEnsureInitialized, mlCodeFields](const nlohmann::json& body) {
-                    using namespace SZM::AI::Machines;
-                    auto& ml = mlEnsureInitialized();
-
-                    bool hasExplicitType = body.contains("type") || body.contains("machine_type");
-                    std::string type = body.value("type", body.value("machine_type", std::string("cnc_mill")));
-                    int count = std::clamp(body.value("count", 1), 1, 10);
-
-                    std::map<std::string, float> parameters;
-                    if (body.contains("parameters") && body["parameters"].is_object()) {
-                        for (const auto& [key, value] : body["parameters"].items()) {
-                            if (value.is_number()) parameters[key] = value.get<float>();
-                            else if (value.is_string()) {
-                                try { parameters[key] = std::stof(value.get<std::string>()); } catch (...) {}
-                            }
-                        }
-                    }
-
-                    // Natural-language fallback: {"prompt": "Generate a CNC mill with 6000 RPM"}
-                    std::string prompt = body.value("prompt",
-                        body.value("query", body.value("message", std::string(""))));
-                    if (!prompt.empty()) {
-                        std::string lower = prompt;
-                        for (char& c : lower) c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
-                        if (!hasExplicitType) {
-                            if (lower.find("robot") != std::string::npos) type = "robot_arm";
-                            else if (lower.find("lathe") != std::string::npos) type = "cnc_lathe";
-                            else if (lower.find("printer") != std::string::npos) type = "printer_3d";
-                            else if (lower.find("mill") != std::string::npos) type = "cnc_mill";
-                        }
-                        std::smatch match;
-                        if (std::regex_search(lower, match, std::regex("(\\d+(?:\\.\\d+)?)\\s*rpm"))) {
-                            parameters["max_speed"] = std::stof(match[1].str());
-                        }
-                        if (std::regex_search(lower, match, std::regex("(\\d+(?:\\.\\d+)?)\\s*kg"))) {
-                            parameters["payload"] = std::stof(match[1].str());
-                        }
-                    }
-                    if (parameters.count("spindle_speed") && !parameters.count("max_speed")) {
-                        parameters["max_speed"] = parameters["spindle_speed"];
-                    }
-
-                    auto typeEnum = [&type]() {
-                        if (type == "cnc_lathe" || type == "lathe") return MachineType::CNC_LATHE;
-                        if (type == "robot_arm" || type == "robotarm" || type == "robotic_arm") return MachineType::ROBOT_ARM;
-                        if (type == "printer_3d" || type == "3d_printer" || type == "printer") return MachineType::PRINTER_3D;
-                        if (type == "laser_cutter") return MachineType::LASER_CUTTER;
-                        if (type == "plasma_cutter") return MachineType::PLASMA_CUTTER;
-                        return MachineType::CNC_MILL;
-                    }();
-
-                    std::vector<std::string> capabilities;
-                    if (body.contains("capabilities") && body["capabilities"].is_array()) {
-                        for (const auto& cap : body["capabilities"]) {
-                            if (cap.is_string()) capabilities.push_back(cap.get<std::string>());
-                        }
-                    }
-                    if (capabilities.empty()) capabilities = {"kinematics", "dynamics", "thermal"};
-
-                    // 1) Python AI service (:8003 /ai/generate) - primary
-                    Json pyRequest;
-                    pyRequest["machine_type"] = type;
-                    pyRequest["count"] = count;
-                    pyRequest["parameters"] = Json::object();
-                    for (const auto& [k, v] : parameters) pyRequest["parameters"][k] = v;
-                    pyRequest["capabilities"] = capabilities;
-
-                    std::string pythonError;
-                    try {
-                        httplib::Client cli("127.0.0.1", 8003);
-                        cli.set_connection_timeout(5);
-                        cli.set_read_timeout(30);
-                        auto pythonRes = cli.Post("/ai/generate", pyRequest.dump(), "application/Json");
-                        if (pythonRes && pythonRes->status == 200) {
-                            Json py = Json::parse(pythonRes->body);
-                            if (py.value("status", std::string("")) == "success") {
-                                Json generated = Json::array();
-                                Json firstSpec, firstEcs;
-                                float firstConfidence = 0.0f;
-                                bool anyIntegrated = false;
-
-                                auto addEntry = [&](const Json& entry) {
-                                    Json spec = entry.contains("specification") ? entry["specification"] : entry;
-                                    Json ecsReport;
-                                    bool integrated = ml.IntegrateMachineJsonIntoApp(entry, &ecsReport);
-                                    anyIntegrated = anyIntegrated || integrated;
-
-                                    // C++ code strings for the React UI (GeneratedMachineCode shape)
-                                    auto parsed = ml.ParseMachineSpecification(spec);
-                                    GeneratedMachine gm;
-                                    gm.id = entry.value("id", parsed.id);
-                                    gm.name = entry.value("name", parsed.name);
-                                    gm.type = parsed.type;
-                                    gm.specification = parsed;
-                                    auto [header, source, cmake] = mlCodeFields(ml.GenerateMachineCode(gm));
-
-                                    Json out;
-                                    out["id"] = gm.id;
-                                    out["name"] = gm.name;
-                                    out["machine_type"] = type;
-                                    out["confidence"] = entry.value("confidence", 0.5f);
-                                    out["specification"] = spec;
-                                    out["header"] = header;
-                                    out["source"] = source;
-                                    out["cmake"] = cmake;
-                                    out["integrated"] = integrated;
-                                    out["ecs"] = ecsReport;
-                                    generated.push_back(out);
-                                    if (generated.size() == 1) {
-                                        firstSpec = spec;
-                                        firstEcs = ecsReport;
-                                        firstConfidence = out["confidence"].get<float>();
-                                    }
-                                };
-
-                                if (py.contains("generated") && py["generated"].is_array() && !py["generated"].empty()) {
-                                    for (const auto& entry : py["generated"]) addEntry(entry);
-                                } else if (py.contains("specification")) {
-                                    addEntry(py);
-                                }
-
-                                if (!generated.empty()) {
-                                    return Json{
-                                        {"ok", true},
-                                        {"status", "success"},
-                                        {"source", "python"},
-                                        {"machine_type", type},
-                                        {"specification", firstSpec},
-                                        {"confidence", firstConfidence},
-                                        {"generated", generated},
-                                        {"ecs", firstEcs},
-                                        {"integrated", anyIntegrated},
-                                    };
-                                }
-                                pythonError = "AI service returned no machines";
-                            } else {
-                                pythonError = py.value("error", std::string("AI service reported failure"));
-                            }
-                        } else {
-                            pythonError = "AI service unreachable on :8003";
-                        }
-                    } catch (const std::exception& e) {
-                        pythonError = e.what();
-                    }
-
-                    // 2) C++ fallback: generate locally and instantiate in the ECS Scene
-                    GeneratedMachine machine = ml.GenerateMachine(typeEnum, parameters, capabilities);
-                    Json machineJson = ml.GeneratedMachineToJson(machine);
-                    Json ecsReport;
-                    bool integrated = ml.IntegrateMachineJsonIntoApp(machineJson, &ecsReport);
-                    auto [header, source, cmake] = mlCodeFields(ml.GenerateMachineCode(machine));
-
-                    Json entry;
-                    entry["id"] = machine.id;
-                    entry["name"] = machine.name;
-                    entry["machine_type"] = type;
-                    entry["confidence"] = machine.confidence_score;
-                    entry["specification"] = machineJson["specification"];
-                    entry["header"] = header;
-                    entry["source"] = source;
-                    entry["cmake"] = cmake;
-                    entry["integrated"] = integrated;
-                    entry["ecs"] = ecsReport;
-
-                    Json result{
-                        {"ok", true},
-                        {"status", "success"},
-                        {"source", "cpp"},
-                        {"machine_type", type},
-                        {"specification", machineJson["specification"]},
-                        {"confidence", machine.confidence_score},
-                        {"generated", Json::array({entry})},
-                        {"ecs", ecsReport},
-                        {"integrated", integrated},
-                    };
-                    if (!pythonError.empty()) result["python_error"] = pythonError;
-                    return result;
-                };
-
-            g_Server->Post("/api/ai/train", [&postJson, handleAiTrain](const httplib::Request& req, httplib::Response& res) {
-                postJson(req, res, handleAiTrain);
-            });
-
-            g_Server->Post("/api/ai/generate", [&postJson, handleAiGenerate](const httplib::Request& req, httplib::Response& res) {
-                postJson(req, res, handleAiGenerate);
-            });
-
-            // React UI names (forgeApi.ts mlIngestData/mlLearnPatterns/mlGenerateMachine)
-            g_Server->Post("/api/ml/ingest", [&postJson, mlCollectDatasets, mlEnsureInitialized](const httplib::Request& req, httplib::Response& res) {
-                postJson(req, res, [mlCollectDatasets, mlEnsureInitialized](const nlohmann::json& body) {
-                    const std::string dataDir = body.contains("data_dir")
-                        ? body.value("data_dir", std::string{})
-                        : SZM::AI::Machines::MachineLearningSystem::ResolveMachineDataDirectory();
-                    auto& ml = mlEnsureInitialized();
-                    auto datasets = mlCollectDatasets(dataDir);
-                    ml.IngestMachineDataset(datasets);
-                    return Json{
-                        {"ok", true},
-                        {"status", "success"},
-                        {"count", static_cast<int>(datasets.size())},
-                        {"total_machines", ml.GetTotalMachinesLearned()},
-                    };
-                });
-            });
-
-            g_Server->Post("/api/ml/learn", [&postJson, mlEnsureInitialized](const httplib::Request& req, httplib::Response& res) {
-                postJson(req, res, [mlEnsureInitialized](const nlohmann::json&) {
-                    auto& ml = mlEnsureInitialized();
-                    ml.LearnFromMachines();
-                    return Json{
-                        {"ok", true},
-                        {"status", "success"},
-                        {"patterns_learned", ml.GetTotalPatternsLearned()},
-                    };
-                });
-            });
-
-            g_Server->Post("/api/ml/generate", [&postJson, handleAiGenerate](const httplib::Request& req, httplib::Response& res) {
-                postJson(req, res, handleAiGenerate);
-            });
+            g_Server->Post("/api/ai/train", unavailableAiRoute(
+                "AI training is unavailable: no validated reasoning provider or project-specific simulator is configured."));
+            g_Server->Post("/api/ai/generate", unavailableAiRoute(
+                "Machine generation is unavailable: no validated model or project-specific design provider is configured."));
+            g_Server->Post("/api/ml/ingest", unavailableAiRoute(
+                "ML data ingestion is unavailable: no validated training dataset or project-specific design provider is configured."));
+            g_Server->Post("/api/ml/learn", unavailableAiRoute(
+                "ML pattern learning is unavailable: no validated training dataset or project-specific design provider is configured."));
+            g_Server->Post("/api/ml/generate", unavailableAiRoute(
+                "Machine generation is unavailable: no validated model or project-specific design provider is configured."));
 
             g_Server->Post("/api/workshop/bootstrap", [&postJson](const httplib::Request& req, httplib::Response& res) {
-                postJson(req, res, [](const nlohmann::json& body) {
+                postJson(req, res, [&res](const nlohmann::json& body) {
                     auto& svc = TableProjectService::GetInstance();
                     const std::string name = body.value("name", "Four-Leg Table Study");
+                    const std::string type = body.value("type", "table");
                     const std::string mat = body.value("materialId", "MAT-STEEL-STRUCT");
                     const float loadKg = body.value("loadKg", 200.0f);
+                    auto validation = svc.ValidateFurnitureRequest(type, mat, loadKg);
+                    if (!validation.value("ok", false)) {
+                        res.status = 400;
+                        return validation;
+                    }
+                    // Validation happens before CreateNewProject, so a rejected
+                    // bootstrap cannot erase the last valid authored project.
                     svc.CreateNewProject(name);
-                    auto table = svc.CreateTable(mat, loadKg);
-                    auto limits = svc.RunLimitSweep();
-                    auto improved = svc.RunAIImprove();
+                    auto table = svc.CreateFurniture(type, mat, loadKg);
+                    nlohmann::json limits;
+                    if (table.value("ok", false)) {
+                        limits = svc.RunLimitSweep();
+                    } else {
+                        limits = nlohmann::json{{"ok", false}, {"error", "Furniture creation failed"}};
+                    }
+                    const bool ok = table.value("ok", false) && limits.value("ok", false);
+                    if (!ok) res.status = 503;
                     return nlohmann::json{
-                        {"ok", true},
+                        {"ok", ok},
                         {"project", svc.GetProjectState()},
                         {"table", table},
-                        {"limits", limits},
-                        {"ai", improved}
+                        {"limits", limits}
                     };
                 });
             });
@@ -1349,7 +1002,7 @@ bool APIManager::Initialize(uint16_t basePort, const std::string& uiDistPath) {
             // ── CalculiX FEA via Python bridge (port 8003) ───────────
             g_Server->Post("/api/simulation/fea/run", [&postJson](const httplib::Request& req, httplib::Response& res) {
                 postJson(req, res, [&res](const nlohmann::json& body) {
-                    httplib::Client cli("127.0.0.1", 8003);
+                    httplib::Client cli(bridgeHost(), bridgePort());
                     cli.set_connection_timeout(5);
                     cli.set_read_timeout(60);
                     auto r = cli.Post("/simulation/fea/run", body.dump(), "application/json");
@@ -1401,107 +1054,102 @@ bool APIManager::Initialize(uint16_t basePort, const std::string& uiDistPath) {
                 proxyBridgePost(req, res, "/render/optix", "OptiX Render", 60);
             });
 
-            g_Server->Post("/api/auth/login", [](const httplib::Request& req, httplib::Response& res) {
-                httplib::Client cli("127.0.0.1", 8003);
-                cli.set_connection_timeout(5);
-                cli.set_read_timeout(30);
-                auto r = cli.Post("/auth/login", req.body, "application/json");
-                if (r) {
-                    res.status = r->status;
-                    res.set_content(r->body, "application/json");
-                } else {
-                    res.status = 503;
-                    res.set_content(R"({"detail": "Auth bridge unreachable"})", "application/json");
-                }
-            });
-            g_Server->Post("/api/auth/register", [](const httplib::Request& req, httplib::Response& res) {
-                httplib::Client cli("127.0.0.1", 8003);
-                cli.set_connection_timeout(5);
-                cli.set_read_timeout(30);
-                auto r = cli.Post("/auth/register", req.body, "application/json");
-                if (r) {
-                    res.status = r->status;
-                    res.set_content(r->body, "application/json");
-                } else {
-                    res.status = 503;
-                    res.set_content(R"({"detail": "Auth bridge unreachable"})", "application/json");
-                }
-            });
-            g_Server->Get("/api/auth/me", [](const httplib::Request& req, httplib::Response& res) {
-                httplib::Client cli("127.0.0.1", 8003);
+            auto proxyAuthRequest = [](const httplib::Request& req, httplib::Response& res,
+                                       const std::string& method, const std::string& path,
+                                       const std::string& body = std::string(), bool aiService = false) {
+                httplib::Client cli(aiService ? aiHost() : authHost(), aiService ? aiPort() : authPort());
                 cli.set_connection_timeout(5);
                 cli.set_read_timeout(30);
                 httplib::Headers headers;
                 if (req.has_header("Authorization")) {
                     headers.insert({"Authorization", req.get_header_value("Authorization")});
                 }
-                auto r = cli.Get("/auth/me", headers);
-                if (r) {
-                    res.status = r->status;
-                    res.set_content(r->body, "application/json");
-                } else {
-                    res.status = 503;
-                    res.set_content(R"({"detail": "Auth bridge unreachable"})", "application/json");
-                }
-            });
-
-            // ── Simulation Optimizer (Plan 37) ──
-            g_Server->Post("/api/simulation/optimize", [&postJson](const httplib::Request& req, httplib::Response& res) {
-                postJson(req, res, [&res](const nlohmann::json& body) {
-                    httplib::Client cli("127.0.0.1", 8003);
-                    cli.set_connection_timeout(5);
-                    cli.set_read_timeout(120);
-                    auto r = cli.Post("/simulation/optimize", body.dump(), "application/json");
+                auto forward = [&](const auto& r) {
                     if (r) {
-                        if (r->status == 404) {
-                            res.status = 503;
-                            return nlohmann::json{
-                                {"status", "unavailable"},
-                                {"error", "No validated optimization service is available"}
-                            };
-                        }
                         res.status = r->status;
-                        const auto response = nlohmann::json::parse(r->body, nullptr, false);
-                        if (!response.is_discarded()) {
-                            return response;
-                        }
-                        res.status = 502;
-                        return nlohmann::json{
-                            {"status", "error"},
-                            {"error", "Optimization bridge returned invalid JSON"}
-                        };
+                        res.set_content(r->body, "application/json");
+                    } else {
+                        res.status = 503;
+                        res.set_content(nlohmann::json{{"detail", aiService ? "AI service unreachable" : "Auth service unreachable"}}.dump(),
+                                        "application/json");
                     }
-                    res.status = 503;
-                    return nlohmann::json{
-                        {"status", "unavailable"},
-                        {"error", "Optimization bridge unreachable"}
-                    };
-                });
-            });
-
-            // ── AI Observation System (Plan 38) ──
-            g_Server->Post("/api/ai/observe/start", [](const httplib::Request& req, httplib::Response& res) {
-                res.status = 503;
-                res.set_content(R"({"status":"unavailable","error":"Raw observation requires a reviewed consent and retention contract."})", "application/json");
-            });
-
-            g_Server->Post("/api/ai/observe/stop", [](const httplib::Request& req, httplib::Response& res) {
-                SZM::AI::Observation::ObservationSystem::GetInstance().StopObserving();
-                res.set_content(R"({"status": "stopped"})", "application/json");
-            });
-
-            g_Server->Post("/api/ai/observe/action", [](const httplib::Request&, httplib::Response& res) {
-                res.status = 503;
-                res.set_content(R"({"status":"unavailable","error":"Raw action capture is disabled pending consent and retention review."})", "application/json");
-            });
-
-            g_Server->Get("/api/ai/observe/stats", [](const httplib::Request& req, httplib::Response& res) {
-                try {
-                    auto stats = SZM::AI::Observation::ObservationSystem::GetInstance().GetStatistics();
-                    res.set_content(stats.dump(), "application/json");
-                } catch (const std::exception& e) {
-                    res.set_content(R"({"error": "Failed to get stats"})", "application/json");
+                };
+                if (method == "POST") {
+                    forward(cli.Post(path, headers, body, "application/json"));
+                } else if (method == "DELETE") {
+                    forward(cli.Delete(path, headers));
+                } else {
+                    forward(cli.Get(path, headers));
                 }
+            };
+
+            // The Python AI service owns GraphRAG, causal reasoning and LLM
+            // status. Forward these explicitly instead of accidentally
+            // returning a C++ 404 or a synthetic fallback answer.
+            g_Server->Post("/api/graphrag/query", [&proxyAuthRequest](const httplib::Request& req, httplib::Response& res) {
+                proxyAuthRequest(req, res, "POST", "/api/graphrag/query", req.body, true);
+            });
+            g_Server->Post("/api/reason", [&proxyAuthRequest](const httplib::Request& req, httplib::Response& res) {
+                proxyAuthRequest(req, res, "POST", "/api/reason", req.body, true);
+            });
+            g_Server->Get("/api/llm/status", [&proxyAuthRequest](const httplib::Request& req, httplib::Response& res) {
+                proxyAuthRequest(req, res, "GET", "/api/llm/status", std::string(), true);
+            });
+
+            g_Server->Post("/api/auth/login", [&proxyAuthRequest](const httplib::Request& req, httplib::Response& res) {
+                proxyAuthRequest(req, res, "POST", "/auth/login", req.body);
+            });
+            g_Server->Post("/api/auth/register", [&proxyAuthRequest](const httplib::Request& req, httplib::Response& res) {
+                proxyAuthRequest(req, res, "POST", "/auth/register", req.body);
+            });
+            g_Server->Get("/api/auth/me", [&proxyAuthRequest](const httplib::Request& req, httplib::Response& res) {
+                proxyAuthRequest(req, res, "GET", "/auth/me");
+            });
+            g_Server->Get("/api/auth/projects", [&proxyAuthRequest](const httplib::Request& req, httplib::Response& res) {
+                proxyAuthRequest(req, res, "GET", "/auth/projects");
+            });
+            g_Server->Post("/api/auth/projects", [&proxyAuthRequest](const httplib::Request& req, httplib::Response& res) {
+                proxyAuthRequest(req, res, "POST", "/auth/projects", req.body);
+            });
+            g_Server->Delete(R"(/api/auth/projects/(.*))", [&proxyAuthRequest](const httplib::Request& req, httplib::Response& res) {
+                const std::string name = req.matches.size() > 1 ? req.matches[1] : std::string();
+                if (name.empty()) {
+                    res.status = 400;
+                    res.set_content(R"({"detail":"Missing project name"})", "application/json");
+                    return;
+                }
+                proxyAuthRequest(req, res, "DELETE", "/auth/projects/" + name);
+            });
+
+            // The legacy optimizer had no validated provider and could only
+            // forward an unvalidated response. Do not expose it as an AI result.
+            g_Server->Post("/api/simulation/optimize", unavailableAiRoute(
+                "AI optimization is unavailable: no validated reasoning or optimization provider is configured."));
+
+            // Raw observation and its statistics remain disabled until a
+            // reviewed consent/retention contract exists. In particular, stop
+            // and stats must not expose or mutate the internal observer while
+            // start and action capture are unavailable.
+            auto observationUnavailable = [](httplib::Response& res, const char* detail) {
+                res.status = 503;
+                res.set_content(nlohmann::json{
+                    {"ok", false},
+                    {"status", "unavailable"},
+                    {"error", detail},
+                    {"detail", detail},
+                }.dump(2), "application/json");
+            };
+            g_Server->Post("/api/ai/observe/start", [&observationUnavailable](const httplib::Request&, httplib::Response& res) {
+                observationUnavailable(res, "Raw observation is unavailable pending a reviewed consent and retention contract.");
+            });
+            g_Server->Post("/api/ai/observe/stop", [&observationUnavailable](const httplib::Request&, httplib::Response& res) {
+                observationUnavailable(res, "Observation control is unavailable; no observer was started or stopped.");
+            });
+            g_Server->Post("/api/ai/observe/action", [&observationUnavailable](const httplib::Request&, httplib::Response& res) {
+                observationUnavailable(res, "Raw action capture is unavailable pending a reviewed consent and retention contract.");
+            });
+            g_Server->Get("/api/ai/observe/stats", [&observationUnavailable](const httplib::Request&, httplib::Response& res) {
+                observationUnavailable(res, "Observation statistics are unavailable because raw observation is disabled.");
             });
 
             // ── FreeCAD headless parametric modelling (port 8003) ────
@@ -1519,7 +1167,7 @@ bool APIManager::Initialize(uint16_t basePort, const std::string& uiDistPath) {
                 postJson(req, res, [](const nlohmann::json& body) {
                     // Try Python bridge first (FreeCAD/pythonocc quality)
                     {
-                        httplib::Client cli("127.0.0.1", 8003);
+                        httplib::Client cli(bridgeHost(), bridgePort());
                         cli.set_connection_timeout(2);
                         cli.set_read_timeout(30);
                         auto r = cli.Post("/csg/boolean", body.dump(), "application/json");
@@ -1648,7 +1296,7 @@ bool APIManager::Initialize(uint16_t basePort, const std::string& uiDistPath) {
                     res.set_content(R"({"error":"CAD payload too large"})", "application/json");
                     return;
                 }
-                httplib::Client kernel("127.0.0.1", 8010);
+                httplib::Client kernel(cadHost(), cadPort());
                 kernel.set_connection_timeout(1);
                 kernel.set_read_timeout(30);
                 kernel.set_write_timeout(5);
@@ -1988,7 +1636,7 @@ bool APIManager::Initialize(uint16_t basePort, const std::string& uiDistPath) {
             });
 
             g_Server->Post("/api/simulation/submit", [this, &postJson](const httplib::Request& req, httplib::Response& res) {
-                postJson(req, res, [this](const nlohmann::json& body) {
+                postJson(req, res, [this, &res](const nlohmann::json& body) {
                     SimulationAPI::JobRequest request;
                     request.componentId = body.value("componentId", 0u);
                     request.simulationType = body.value("simulationType", std::string("stress"));
@@ -2001,7 +1649,15 @@ bool APIManager::Initialize(uint16_t basePort, const std::string& uiDistPath) {
                     }
 
                     const std::string jobId = m_SimulationAPI.SubmitJob(request);
-                    return nlohmann::json{{"ok", !jobId.empty()}, {"jobId", jobId}};
+                    if (jobId.empty()) {
+                        res.status = 503;
+                        return nlohmann::json{
+                            {"ok", false},
+                            {"status", "unavailable"},
+                            {"error", "No validated simulation solver is configured"}
+                        };
+                    }
+                    return nlohmann::json{{"ok", true}, {"jobId", jobId}};
                 });
             });
 

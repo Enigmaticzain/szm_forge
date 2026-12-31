@@ -14,13 +14,15 @@
 // mutated, so a rejected file leaves the project byte-identical.
 import * as THREE from 'three';
 
+export type OcctNumericArray = ArrayLike<number>;
+
 export type OcctMeshJson = {
   name?: string;
   attributes: {
-    position: { array: number[] | Float32Array };
-    normal?: { array: number[] | Float32Array };
+    position: { array: OcctNumericArray };
+    normal?: { array: OcctNumericArray };
   };
-  index: { array: number[] | Uint32Array };
+  index: { array: OcctNumericArray };
 };
 
 export type OcctResultJson = {
@@ -81,10 +83,10 @@ export function meshJsonToGeometry(mesh: OcctMeshJson): THREE.BufferGeometry {
     throw new Error('invalid position data in STEP mesh');
   }
   const geometry = new THREE.BufferGeometry();
-  geometry.setAttribute('position', new THREE.Float32BufferAttribute(pos as number[], 3));
+  geometry.setAttribute('position', new THREE.Float32BufferAttribute(Array.from(pos), 3));
   const normals = mesh.attributes.normal?.array;
   if (normals && normals.length === pos.length) {
-    geometry.setAttribute('normal', new THREE.Float32BufferAttribute(normals as number[], 3));
+    geometry.setAttribute('normal', new THREE.Float32BufferAttribute(Array.from(normals), 3));
   } else {
     geometry.computeVertexNormals();
   }

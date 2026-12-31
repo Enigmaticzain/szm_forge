@@ -8,7 +8,7 @@ Our goal is **one editable project through the life of a machine**. Design parts
 
 Forge is an **active engineering prototype**. The [vision](docs/engineering/PRODUCT_VISION.md) guides what to build. [Qualification](docs/engineering/QUALIFICATION.md) determines what we can claim today.
 
-**People and AI agents start here.** This file governs how we work. For work already started, first open [the reporting and recovery guide](docs/reports/README.md) and [project knowledge](docs/engineering/PROJECT_MEMORY.md). The [single plan](agent_plans/README.md) gives the order. Your assignment defines the outcome, scope and checks.
+**People and AI agents start here.** This file governs how we work. For React application design work, also follow the permanent [UI/UX guidelines](docs/development/UI_UX_GUIDELINES.md): centralized light/dark tokens, reusable workspace primitives, real-state controls, accessibility, low-spec rendering, and browser validation. For work already started, first open [the reporting and recovery guide](docs/reports/README.md) and [project knowledge](docs/engineering/PROJECT_MEMORY.md). The [single plan](agent_plans/README.md) gives the order. Your assignment defines the outcome, scope and checks.
 
 [Start](#start-in-this-order) · [Find code](#find-the-right-place-to-work) · [Reuse](#choose-what-to-reuse) · [Skills](#use-skills-to-produce-evidence) · [Engineering](#protect-the-engineering-record) · [Budget](#work-within-the-budget) · [Proof](#prove-the-change) · [Team](#coordinate-the-work) · [Handoff](#handoff) · [Governance](#repository-governance-permanent)
 

@@ -3,6 +3,7 @@
 #include <string>
 #include <vector>
 #include <memory>
+#include <optional>
 #include <nlohmann/json.hpp>
 #include "LegendaryCore/MemoryEngine.hpp"
 #include "LegendaryCore/SkillSystem.hpp"
@@ -26,11 +27,11 @@ enum class EvolutionStage {
 };
 
 struct AIState {
-    EvolutionStage current_stage;
+    EvolutionStage current_stage = EvolutionStage::STAGE_1_FOUNDATION;
     float stage_progress = 0.0f;
     int total_tasks_completed = 0;
     int total_failures = 0;
-    float overall_confidence = 0.0f;
+    std::optional<float> overall_confidence; // Null without validated AI execution
     json capability_matrix;
 };
 

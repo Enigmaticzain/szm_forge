@@ -19,11 +19,11 @@ import numpy as np
 # Import AI modules
 from knowledge_graph import KnowledgeGraph, Node, Edge, NodeType, RelationType
 from causal_reasoning import CausalReasoningEngine, ReasoningMode
-from training_loop import TrainingLoop, TrainingObjective, LearningPhase, SimulationResult
+from training_loop import TrainingLoop, TrainingObjective
 from data_ingestion import DataIngestionPipeline, SourceType, PatentCrawler, AcademicCrawler
 from agentic_system import Agent, Tool, ToolType, Memory
-from neo4j_client import Neo4jKnowledgeGraph
-from simulation_integration import SimulationEngine, SimulationInputs, SolverType, SimulationOutputs
+from neo4j_client import Neo4jKnowledgeGraph, GRAPH_UNAVAILABLE_DETAIL
+from simulation_integration import SimulationEngine
 from batch_simulator import AutonomousBatchSimulator
 from manufacturing_pipeline import ManufacturabilityValidator, GCodeExporter, CNCToolpathGenerator
 from design_workflow import resolve_step_artifact, run_design_workflow
@@ -104,7 +104,7 @@ class FailurePredictionRequest(BaseModel):
     load_cases: List[Dict[str, float]]
     environment: Dict[str, float]
     material_id: int
-    confidence_level: float = 0.95
+    confidence_level: Optional[float] = None  # Requested threshold only; never an output claim
 
 class MaterialEstimationRequest(BaseModel):
     """Request for material property estimation"""
@@ -113,11 +113,11 @@ class MaterialEstimationRequest(BaseModel):
     material_category: str  # "metal", "composite", "polymer", etc
 
 class MaterialSynthesisRequest(BaseModel):
-    """Request to synthesize a viable manufacturing material from chemistry inputs"""
-    name: str = "Synthesized Material"
-    family: str = "alloy"
-    target_application: str = "general manufacturing"
-    manufacturing_process: str = "CNC machining"
+    """Retain chemistry inputs; no viable material is inferred by default."""
+    name: str = ""
+    family: str = ""
+    target_application: str = ""
+    manufacturing_process: str = ""
     constituents: List[Dict[str, Any]] = Field(default_factory=list)
 
 # New models for AI reasoning system
@@ -211,33 +211,10 @@ class SZMForgeAIService:
         self.batch_simulator = AutonomousBatchSimulator(self.simulation_engine, self.knowledge_graph, max_workers=8)
         self.active_training_status = "Idle"
         
-        def run_sim(design_str: str, thickness: float):
-            self.active_training_status = f"Testing {design_str} against C++ SimulationEngine"
-            inputs = SimulationInputs(
-                component_name="AI_Generated_Part",
-                geometry_file="",
-                material="Steel",
-                material_properties={"materialId": "MAT-STEEL-STRUCT"},
-                loads={"loadKg": 500.0}, # Force failure on first try
-                boundary_conditions={},
-                parameters={"thickness": thickness}
-            )
-            out = self.simulation_engine.run_structural_analysis(inputs, solver=SolverType.SZM_CPP_ENGINE)
-            return [SimulationResult(
-                design_id="ai_design",
-                simulation_type="structural",
-                parameters={"thickness": thickness},
-                outputs={"max_stress": out.max_stress},
-                passed_checks=(out.min_safety_factor >= 1.0),
-                margin_of_safety=out.min_safety_factor,
-                confidence=0.95
-            )]
-            
         self.training_loop = TrainingLoop(
             knowledge_graph=self.knowledge_graph,
             reasoning_engine=self.reasoning_engine,
             agent=None,
-            simulator=run_sim,
             learning_rate=0.01
         )
         
@@ -247,9 +224,9 @@ class SZMForgeAIService:
         self.patent_crawler = PatentCrawler()
         self.academic_crawler = AcademicCrawler()
         
-        # Initialize knowledge base with core rules
+        # Seed project evidence separately; uncalibrated causal rules are not
+        # initialized as though they were validated reasoning results.
         self._initialize_core_knowledge()
-        self._initialize_core_rules()
 
         try:
             from kb_seed import seed_knowledge_graph, seed_relationships
@@ -283,34 +260,6 @@ class SZMForgeAIService:
             self.knowledge_graph.add_node(node)
         
         logger.info(f"Added {len(materials)} material nodes to KG")
-    
-    def _initialize_core_rules(self):
-        """Initialize basic causal rules for reasoning"""
-        logger.info("Initializing causal rules...")
-        
-        # Basic physics rules
-        self.reasoning_engine.add_rule(
-            antecedent="high_load",
-            consequent="material_stress",
-            reasoning="High loads cause increased stress in materials",
-            confidence=0.95
-        )
-        
-        self.reasoning_engine.add_rule(
-            antecedent="material_stress",
-            consequent="yield_risk",
-            reasoning="Material stress above yield strength causes permanent deformation",
-            confidence=0.92
-        )
-        
-        self.reasoning_engine.add_rule(
-            antecedent="high_temperature",
-            consequent="thermal_expansion",
-            reasoning="Temperature increase causes materials to expand",
-            confidence=0.98
-        )
-        
-        logger.info("Core causal rules initialized")
     
     # =============== Knowledge Graph Operations ===============
     
@@ -364,84 +313,56 @@ class SZMForgeAIService:
     # =============== Reasoning Operations ===============
     
     def reason_about_problem(self, problem: str, mode: str = "forward_chain") -> Dict:
+        """Fail closed until project facts and a reasoning provider are validated.
+
+        The legacy engine accepts placeholder facts and assigns fixed rule
+        confidence values. Neither is evidence for a project-specific
+        engineering conclusion, so it must not be exposed as a successful
+        reasoning result.
         """
-        Apply causal reasoning to understand a design problem.
-        
-        Reasoning modes:
-        - "forward_chain": Given facts, derive conclusions
-        - "backward_chain": Given goal, find prerequisites
-        - "counterfactual": What-if scenario analysis
-        """
-        try:
-            if mode == "forward_chain":
-                # Extract facts from problem and forward chain
-                facts = {"high_load", "structural_analysis"}  # Placeholder
-                derived = self.reasoning_engine.forward_chain(facts)
-                return {
-                    "mode": mode,
-                    "derived_facts": derived,
-                    "count": len(derived)
-                }
-            
-            elif mode == "backward_chain":
-                # Find path to goal
-                chain = self.reasoning_engine.backward_chain(problem)
-                if chain:
-                    return {
-                        "goal": problem,
-                        "chain": self.reasoning_engine.export_reasoning_chain(chain),
-                        "confidence": chain.confidence
-                    }
-                return {"goal": problem, "found": False, "message": "No reasoning path found"}
-            
-            elif mode == "counterfactual":
-                # Counterfactual: "If X were different, what would happen?"
-                reasoning = self.reasoning_engine.counterfactual_reasoning(problem, "material", "aluminum")
-                return {"counterfactual": reasoning}
-            
-            else:
-                return {"error": f"Unknown reasoning mode: {mode}"}
-        
-        except Exception as e:
-            logger.error(f"Reasoning error: {e}")
-            return {"error": str(e)}
+        return {
+            "status": "unavailable",
+            "mode": mode,
+            "error": (
+                "Causal reasoning is unavailable: no validated project facts "
+                "or calibrated reasoning provider are configured."
+            ),
+            "confidence": None,
+            "confidence_status": "unavailable — no calibrated reasoning result",
+        }
     
     # =============== Design Problem Solving ===============
     
     def solve_design_problem(self, problem: str, objectives: List[str]) -> Dict:
+        """Fail closed instead of running the legacy placeholder training loop.
+
+        The training loop currently invents design hypotheses and assigns fixed
+        confidence values. It is not a validated project-specific reasoning
+        provider, so its output must not be returned by the remote API.
         """
-        Solve a design problem using the training loop.
-        """
-        try:
-            self.active_training_status = f"Starting autonomous problem solving: {problem}"
-            obj = TrainingObjective[objectives[0].upper()] if objectives else TrainingObjective.DESIGN_VALIDITY
-            
-            # Run training episode (this will autonomously loop)
-            episode = self.training_loop.run_episode(problem, objective=obj)
-            self.active_training_status = f"Idle (Last episode {'succeeded' if episode.success else 'failed'})"
-            
-            return {
-                "episode_id": episode.episode_id,
-                "problem": problem,
-                "success": bool(episode.success),
-                "reward": float(episode.reward),
-                "reasoning": episode.reasoning_trace.to_dict() if episode.reasoning_trace else None,
-                "duration_seconds": episode.duration_seconds
-            }
-        
-        except Exception as e:
-            logger.error(f"Design problem solving error: {e}")
-            return {"error": str(e)}
+        return {
+            "status": "unavailable",
+            "error": (
+                "Design problem solving is unavailable: no validated reasoning "
+                "provider or project-specific simulator is configured."
+            ),
+            "confidence": None,
+            "confidence_status": "unavailable — no calibrated reasoning result",
+        }
     
     # =============== Batch Simulation ===============
     
     def run_batch_simulation(self, num_variations: int, background_tasks: BackgroundTasks) -> Dict:
-        """Trigger autonomous batch learning"""
-        if self.batch_simulator.is_running:
-            return {"status": "error", "message": "Batch simulator is already running"}
-            
-        background_tasks.add_task(self.batch_simulator.run_headless_batch, num_variations)
-        return {"status": "started", "message": f"Dispatched {num_variations} variations to background thread pool"}
+        """Fail closed instead of teaching the graph from generated variations."""
+        return {
+            "status": "unavailable",
+            "error": (
+                "Autonomous batch learning is unavailable: no validated reasoning "
+                "provider or project-specific simulator is configured."
+            ),
+            "confidence": None,
+            "confidence_status": "unavailable — no validated batch result",
+        }
 
     # =============== Data Ingestion ===============
     
@@ -519,15 +440,22 @@ class SZMForgeAIService:
             else:
                 return {"error": f"Unsupported source type: {source_type}"}
             
-            # Process the document
+            # Store the source document and run only explicitly scoped lexical
+            # processing. Do not present keyword matches or a canned relation as
+            # validated AI extraction.
             self.data_pipeline.process_document(doc)
-            
+
             return {
                 "status": "success",
                 "document_id": doc.id,
                 "source_type": source_type,
-                "entities_extracted": len(doc.extracted_entities),
-                "relations_extracted": len(doc.extracted_relations)
+                "lexical_terms": list(doc.extracted_entities),
+                "entities_extracted": None,
+                "relations_extracted": None,
+                "extraction_status": (
+                    "unavailable — no validated entity/relation extraction provider; "
+                    "raw document stored and lexical terms are not validated entities"
+                ),
             }
         
         except Exception as e:
@@ -541,13 +469,17 @@ class SZMForgeAIService:
     # =============== Training and Learning ===============
     
     def get_training_report(self) -> Dict:
-        """Get comprehensive training report"""
+        """Return an explicit unavailable report, not zero-valued fake metrics."""
         return self.training_loop.get_training_report()
     
     def export_training_data(self, filepath: str = "/tmp/training_data.json"):
-        """Export training data for analysis"""
-        self.training_loop.export_training_data(filepath)
-        return {"status": "exported", "filepath": filepath}
+        """Do not export placeholder training episodes."""
+        return {
+            "status": "unavailable",
+            "error": self.training_loop.get_training_report()["error"],
+            "confidence": None,
+            "confidence_status": "unavailable — no validated training export",
+        }
     
     # =============== System Status ===============
     
@@ -564,11 +496,12 @@ class SZMForgeAIService:
             "knowledge_graph": kg_stats,
             "corpus": corpus_stats,
             "training": {
-                "phase": self.training_loop.phase.value,
-                "episodes": training_stats["total_episodes"],
-                "success_rate": training_stats["success_rate"],
+                "status": training_stats.get("status", "unavailable"),
+                "error": training_stats.get("error", "AI training is unavailable"),
+                "confidence": None,
+                "confidence_status": "unavailable — no validated training result",
                 "active_status": self.active_training_status,
-                "batch_status": self.batch_simulator.active_batch_status
+                "batch_status": self.batch_simulator.active_batch_status,
             }
         }
 
@@ -793,8 +726,9 @@ async def graphrag_query(request: GraphRAGRequest):
     """Query the knowledge base using GraphRAG, optionally synthesised by an LLM.
 
     Grounding order: the seeded SZM ontology (in-memory KnowledgeGraph with
-    derived relationship edges) is searched first; the legacy Neo4j/mock
-    lookup remains as fallback.
+    derived relationship edges) is searched first. A connected external graph
+    is required for the legacy lookup; its offline mock is never exposed as an
+    engineering answer.
     """
     # --- 1) grounded search over the seeded ontology ---
     local_hits: List[Dict[str, Any]] = []
@@ -839,7 +773,8 @@ async def graphrag_query(request: GraphRAGRequest):
                 "query": request.query,
                 "answer": llm_result.text,
                 "context": context,
-                "confidence": 0.88,
+                "confidence": None,
+                "confidence_status": "unavailable — retrieval context is not a calibrated confidence score",
                 "matchedTerms": [llm_result.provider, llm_result.model] + [e["name"] for e in local_hits[:3]],
                 "llm_provider": llm_result.provider,
                 "llm_generated": True,
@@ -849,18 +784,35 @@ async def graphrag_query(request: GraphRAGRequest):
             "query": request.query,
             "answer": grounded_answer,
             "context": context,
-            "confidence": 0.9,
+            "confidence": None,
+            "confidence_status": "unavailable — retrieval context is not a calibrated confidence score",
             "matchedTerms": [e["name"] for e in local_hits[:5]],
             "llm_provider": llm_result.provider,
             "llm_generated": False,
             "grounding": "seeded-ontology",
         }
 
-    # --- 3) fallback: legacy Neo4j/mock lookup ---
+    # --- 3) fallback: connected legacy graph only ---
+    # The legacy client has an in-memory mock dataset. It is useful for demos,
+    # but it is not project evidence and must not become a GraphRAG answer.
+    if not getattr(szm_ai.neo4j_graph, "connected", False):
+        raise HTTPException(
+            status_code=503,
+            detail=(
+                "Knowledge graph service unavailable: no connected external graph; "
+                "no AI answer was generated."
+            ),
+        )
+
     try:
         result = szm_ai.neo4j_graph.graph_rag_lookup(request.query)
+        if result.get("status") == "unavailable":
+            raise HTTPException(
+                status_code=503,
+                detail=result.get("error") or GRAPH_UNAVAILABLE_DETAIL,
+            )
 
-        # Build the GraphRAG-only answer (original behaviour)
+        # Build the GraphRAG-only answer from retrieved records only.
         graphrag_answer = f"{result['insight']}\n\n"
         if result['context']:
             graphrag_answer += "Context from Knowledge Graph:\n"
@@ -885,21 +837,22 @@ async def graphrag_query(request: GraphRAGRequest):
 
         if llm_result.generated:
             answer = llm_result.text
-            confidence = 0.88
             matched_terms = [llm_result.provider, llm_result.model] + matched_terms
         else:
             answer = graphrag_answer
-            confidence = 0.92
 
         return {
             "query": request.query,
             "answer": answer,
             "context": result['context'],
-            "confidence": confidence,
+            "confidence": None,
+            "confidence_status": "unavailable — retrieval context is not a calibrated confidence score",
             "matchedTerms": matched_terms,
             "llm_provider": llm_result.provider,
             "llm_generated": llm_result.generated,
         }
+    except HTTPException:
+        raise
     except Exception as e:
         logger.error(f"Error querying GraphRAG: {e}")
         raise HTTPException(status_code=500, detail=str(e))
@@ -989,27 +942,44 @@ async def llm_config_set(request: LLMConfigRequest):
 
 @app.post("/api/reason")
 async def reason(request: ReasoningRequest):
-    """Apply causal reasoning to a problem"""
+    """Fail closed with the service's explicit HTTP 503 error detail.
+
+    The legacy engine has no validated project facts or calibrated provider,
+    so no derived facts or numeric confidence are returned as a success.
+    """
     result = szm_ai.reason_about_problem(request.problem, request.reasoning_mode)
-    return result
+    if result.get("status") == "unavailable" or result.get("error"):
+        raise HTTPException(
+            status_code=503,
+            detail=result.get("error", "Causal reasoning is unavailable"),
+        )
+    return _jsonable(result)
 
 # ======================== Design Problem Solving ========================
 
 @app.post("/api/solve-design-problem")
 async def solve_design_problem(request: DesignProblemRequest, background_tasks: BackgroundTasks):
-    """Solve a design problem using agentic reasoning"""
+    """Return a structured 503 until design reasoning is validated."""
     result = szm_ai.solve_design_problem(
         problem=request.problem_description,
         objectives=[obj.value for obj in request.objectives]
     )
+    if result.get("status") == "unavailable" or result.get("error"):
+        raise HTTPException(
+            status_code=503,
+            detail=result.get("error", "Design problem solving is unavailable"),
+        )
     return _jsonable(result)
 
 # ======================== Batch Learning Endpoints ========================
 
 @app.post("/api/batch-simulate")
 async def batch_simulate(request: BatchSimulationRequest, background_tasks: BackgroundTasks):
-    """Run headless batch parameter sweeps to teach the AI"""
-    return szm_ai.run_batch_simulation(request.num_variations, background_tasks)
+    """Fail closed instead of dispatching autonomous AI learning."""
+    result = szm_ai.run_batch_simulation(request.num_variations, background_tasks)
+    if result.get("status") == "unavailable":
+        raise HTTPException(status_code=503, detail=result["error"])
+    return result
 
 # ======================== Manufacturing Endpoints ========================
 
@@ -1064,20 +1034,6 @@ async def generate_cnc_toolpath(request: CNCToolpathRequest):
     )
 
 # ======================== Machine Learning Pipeline Endpoints ========================
-def _default_ml_data_dir() -> str:
-    """Repo machine_data/ directory, independent of the process cwd."""
-    from pathlib import Path as _Path
-    repo_data = _Path(__file__).resolve().parent.parent / "machine_data"
-    return str(repo_data) if repo_data.is_dir() else "./machine_data"
-
-
-try:
-    from machine_learning_training import MachineLearningPipeline
-    ml_pipeline = MachineLearningPipeline(_default_ml_data_dir())
-except ImportError as e:
-    logger.warning(f"Could not import MachineLearningPipeline: {e}")
-    ml_pipeline = None
-
 class MLGenerateRequest(BaseModel):
     machine_type: str = "cnc_mill"
     # Plan 5 alias: clients may send {"type": ..., "parameters": {...}}
@@ -1087,41 +1043,36 @@ class MLGenerateRequest(BaseModel):
 
 @app.post("/api/ml/ingest")
 async def ml_ingest():
-    """Ingest machine data"""
-    if not ml_pipeline:
-        raise HTTPException(status_code=503, detail="ML Pipeline not initialized")
-    count = ml_pipeline.ingest_data()
-    return {"status": "success", "count": count}
+    """Fail closed: heuristic machine-data ingestion is not validated training data."""
+    raise HTTPException(
+        status_code=503,
+        detail=(
+            "ML data ingestion is unavailable: no validated training dataset or "
+            "project-specific design provider is configured."
+        ),
+    )
 
 @app.post("/api/ml/learn")
 async def ml_learn():
-    """Learn patterns from ingested data"""
-    if not ml_pipeline:
-        raise HTTPException(status_code=503, detail="ML Pipeline not initialized")
-    count = ml_pipeline.learn_patterns()
-    return {"status": "success", "patterns_learned": count}
+    """Fail closed: heuristic pattern learning is not a validated AI result."""
+    raise HTTPException(
+        status_code=503,
+        detail=(
+            "ML pattern learning is unavailable: no validated training dataset or "
+            "project-specific design provider is configured."
+        ),
+    )
 
 @app.post("/api/ml/generate")
 async def ml_generate(req: MLGenerateRequest):
-    """Generate C++ code for new machines"""
-    if not ml_pipeline:
-        raise HTTPException(status_code=503, detail="ML Pipeline not initialized")
-    machine_type = req.type or req.machine_type
-    machines = ml_pipeline.generate_machines(machine_type, req.count, req.parameters)
-    results = []
-    for m in machines:
-        code = ml_pipeline.generate_code(m)
-        results.append({
-            "id": m.id,
-            "name": m.name,
-            "machine_type": m.machine_type,
-            "confidence": m.confidence_score,
-            "specification": m.specification,
-            "header": code.get("header_content", ""),
-            "source": code.get("source_content", ""),
-            "cmake": code.get("cmake_snippet", "")
-        })
-    return {"status": "success", "generated": results}
+    """Fail closed: pattern/default generation is not a validated AI result."""
+    raise HTTPException(
+        status_code=503,
+        detail=(
+            "Machine generation is unavailable: no validated model or project-specific "
+            "design provider is configured."
+        ),
+    )
 
 # Plan 5 endpoints (same pipeline, plan-shaped paths/bodies)
 class AITrainRequest(BaseModel):
@@ -1136,51 +1087,49 @@ class AIGenerateRequest(BaseModel):
 
 @app.post("/ai/train")
 async def ai_train(req: Optional[AITrainRequest] = None):
-    """Ingest machine_data and learn patterns (Plan 5: POST /ai/train)."""
-    if not ml_pipeline:
-        raise HTTPException(status_code=503, detail="ML Pipeline not initialized")
-    if req and req.data_dir:
-        from pathlib import Path as _Path
-        ml_pipeline.data_dir = _Path(req.data_dir)
-    count = ml_pipeline.ingest_data()
-    if count == 0:
-        raise HTTPException(status_code=400, detail="No machine data found")
-    pattern_count = ml_pipeline.learn_patterns()
-    return {"status": "success", "machines_ingested": count, "count": count,
-            "patterns_learned": pattern_count}
+    """Fail closed instead of training on an unvalidated pattern pipeline."""
+    raise HTTPException(
+        status_code=503,
+        detail=(
+            "AI training is unavailable: no validated reasoning provider or "
+            "project-specific simulator is configured."
+        ),
+    )
 
 @app.post("/ai/generate")
 async def ai_generate(req: AIGenerateRequest):
-    """Generate a machine definition from type+parameters (Plan 5: POST /ai/generate)."""
-    if not ml_pipeline:
-        raise HTTPException(status_code=503, detail="ML Pipeline not initialized")
-    machine_type = req.type or req.machine_type
-    machines = ml_pipeline.generate_machines(machine_type, req.count, req.parameters)
-    if not machines:
-        raise HTTPException(status_code=400, detail="Failed to generate machine")
-    generated = [{
-        "id": m.id,
-        "name": m.name,
-        "machine_type": m.machine_type,
-        "confidence": m.confidence_score,
-        "specification": m.specification,
-    } for m in machines]
-    return {"status": "success", "machine_type": machine_type,
-            "specification": machines[0].specification,
-            "confidence": machines[0].confidence_score,
-            "generated": generated}
+    """Fail closed instead of returning pattern/default machine designs."""
+    raise HTTPException(
+        status_code=503,
+        detail=(
+            "Machine generation is unavailable: no validated model or project-specific "
+            "design provider is configured."
+        ),
+    )
 
 # ======================== Evolution Endpoints ========================
 
 @app.post("/api/evolution/benchmark")
 async def run_benchmark():
-    """Run an AI performance benchmark"""
-    return AIBenchmarker.run_benchmark(szm_ai.training_loop, num_runs=3)
+    """Fail closed: the legacy benchmark executes placeholder reasoning."""
+    raise HTTPException(
+        status_code=503,
+        detail=(
+            "AI evolution benchmark is unavailable: the legacy training loop "
+            "has no validated reasoning provider or project-specific simulator."
+        ),
+    )
 
 @app.post("/api/evolution/mutate")
 async def run_mutation():
-    """Run a sandbox parameter mutation"""
-    return szm_ai.evolution_sandbox.mutate_parameters()
+    """Fail closed instead of adopting mutations from placeholder episodes."""
+    raise HTTPException(
+        status_code=503,
+        detail=(
+            "AI evolution mutation is unavailable: no validated reasoning "
+            "provider or project-specific simulator is configured."
+        ),
+    )
 
 # ======================== Data Ingestion Endpoints ========================
 
@@ -1206,19 +1155,25 @@ async def corpus_stats():
 
 @app.get("/api/training/report")
 async def training_report():
-    """Get comprehensive training report"""
-    return szm_ai.get_training_report()
+    """Return 503 rather than empty metrics presented as training evidence."""
+    result = szm_ai.get_training_report()
+    if result.get("status") == "unavailable":
+        raise HTTPException(status_code=503, detail=result["error"])
+    return result
 
 @app.post("/api/training/export")
 async def export_training(filepath: str = "/tmp/training_data.json"):
-    """Export training data for analysis"""
-    return szm_ai.export_training_data(filepath)
+    """Fail closed instead of exporting placeholder episodes."""
+    result = szm_ai.export_training_data(filepath)
+    if result.get("status") == "unavailable":
+        raise HTTPException(status_code=503, detail=result["error"])
+    return result
 
 # ======================== Legacy Endpoints (backward compatibility) ========================
 
 @app.post("/api/materials/synthesize")
 async def synthesize_material(request: MaterialSynthesisRequest):
-    """Synthesize a manufacturing-ready material candidate from chemistry inputs"""
+    """Retain chemistry input and explicitly report material assessment unavailable."""
     try:
         return MaterialSynthesisEngine.synthesize({
             "name": request.name,
@@ -1276,7 +1231,7 @@ async def list_models():
             "failure_predictor": "Unavailable: no trained and validated model is loaded",
             "design_optimizer": "Unavailable: no validated optimizer is connected to the legacy endpoint",
             "knowledge_graph": "Implementation present; runtime validation status not reported",
-            "causal_reasoner": "Implementation present; runtime validation status not reported",
+            "causal_reasoner": "Unavailable: no validated project facts or calibrated reasoning provider are configured",
             "agentic_system": "Implementation present; runtime validation status not reported"
         },
         "ai_service": "SZM Forge AI v2.0"

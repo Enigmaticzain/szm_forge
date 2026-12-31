@@ -33,16 +33,6 @@ export interface SimulationResult {
   detail?: string;
 }
 
-export interface AIInsight {
-  id: string;
-  type: 'optimization' | 'warning' | 'recommendation' | 'diagnostic';
-  title: string;
-  description: string;
-  confidence: number;
-  severity: SeverityLevel;
-  timestamp: string;
-}
-
 export interface MachineUnit {
   id: string;
   name: string;
@@ -62,7 +52,7 @@ export interface MachineUnit {
 export interface TimelineEvent {
   id: string;
   timestamp: string;
-  type: 'simulation' | 'optimization' | 'maintenance' | 'alert' | 'ai-decision' | 'lifecycle';
+  type: 'simulation' | 'optimization' | 'maintenance' | 'alert' | 'lifecycle';
   title: string;
   severity: SeverityLevel;
 }

@@ -24,7 +24,10 @@ int main() {
         std::cout << "\n[2/6] Getting AI state..." << std::endl;
         AIState state = ai.GetCurrentState();
         std::cout << "✓ Current stage: " << static_cast<int>(state.current_stage) << std::endl;
-        std::cout << "✓ Overall confidence: " << state.overall_confidence << std::endl;
+        std::cout << "✓ Overall confidence: ";
+        if (state.overall_confidence) std::cout << *state.overall_confidence;
+        else std::cout << "unavailable";
+        std::cout << std::endl;
         std::cout << "✓ Tasks completed: " << state.total_tasks_completed << std::endl;
 
         // Get skill graph

@@ -109,11 +109,12 @@ export async function evaluateTest(
       }>(res);
       return { ...data, engine: 'szm-workshop-api' };
     } catch (error) {
-      // Offline-first: a backend hiccup must never block a test run.
-      console.warn('Workshop backend evaluate failed, falling back to offline engine:', error);
+      // A requested remote evaluation must not silently become synthetic data.
+      throw new Error(`Virtual workshop evaluation unavailable: ${error instanceof Error ? error.message : String(error)}`);
     }
   }
-  return { ...evaluateTestOffline(request), engine: 'offline' };
+  // Explicitly named offline mode is synthetic and must be labeled by callers.
+  return { ...evaluateTestOffline(request), engine: 'offline-virtual-synthetic' };
 }
 
 // ── Session sync ─────────────────────────────────────────────────────────────

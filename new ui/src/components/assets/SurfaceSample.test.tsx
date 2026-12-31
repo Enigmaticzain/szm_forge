@@ -40,6 +40,8 @@ describe('selectable sample for the material UI', () => {
     // Default engineering material is the bundled 6061-T6 aluminium (2700 kg/m³).
     expect(screen.getByTestId('material-id')).toHaveTextContent(ALUMINIUM);
     expect(screen.getByTestId('density')).toHaveTextContent('2700 kg/m³');
+    expect(screen.getByTestId('material-provenance')).toHaveTextContent('unverified');
+    expect(screen.getByTestId('material-provenance')).toHaveTextContent('Machine Creation KB Part 1');
     expect(screen.getByTestId('appearance-metalness')).toHaveTextContent('1');
     // 10 mm cube × 2700 kg/m³ = 1e-6 m³ × 2700 = 0.0027 kg = 2.7 g.
     expect(screen.getByTestId('cube-mass')).toHaveTextContent('2.7 g');

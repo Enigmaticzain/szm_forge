@@ -3,7 +3,7 @@ from __future__ import annotations
 import math
 import re
 from dataclasses import dataclass
-from typing import Any, Dict, List, Tuple
+from typing import Any, Dict, List
 
 
 ELEMENT_PROPERTY_TABLE: Dict[str, Dict[str, float]] = {
@@ -48,70 +48,39 @@ def _positive(value: Any, fallback: float) -> float:
 
 def _normalize_constituents(raw_constituents: List[Dict[str, Any]]) -> List[Constituent]:
     constituents: List[Constituent] = []
+    if not isinstance(raw_constituents, list):
+        return constituents
+
     for item in raw_constituents:
+        if not isinstance(item, dict):
+            continue
         symbol = str(item.get("symbol") or item.get("element") or item.get("name") or "").strip()
         if not symbol:
             continue
+        # Normalize the label consistently with the Node endpoint, but retain
+        # unknown names as submitted metadata rather than silently dropping the
+        # caller's input. No property lookup or assessment is implied.
         symbol = symbol[0].upper() + symbol[1:].lower()
-        if symbol not in ELEMENT_PROPERTY_TABLE:
-            continue
         fraction = _positive(item.get("fraction", item.get("percent", 0.0)), 0.0)
-        constituents.append(Constituent(symbol=symbol, fraction=fraction))
+        if fraction > 0:
+            constituents.append(Constituent(symbol=symbol, fraction=fraction))
 
+    # Do not invent a default alloy when the caller supplied no usable
+    # composition. The submitted input remains empty so it cannot be mistaken
+    # for a measured or validated material.
     if not constituents:
-        constituents = [
-            Constituent("Fe", 0.70),
-            Constituent("C", 0.02),
-            Constituent("Cr", 0.18),
-            Constituent("Ni", 0.10),
-        ]
+        return []
 
     total = sum(item.fraction for item in constituents)
     if total <= 0:
-        equal = 1.0 / len(constituents)
-        return [Constituent(item.symbol, equal) for item in constituents]
+        return []
 
     # Accept either fractions summing to 1 or percentages summing to 100.
     return [Constituent(item.symbol, item.fraction / total) for item in constituents]
 
 
-def _weighted(constituents: List[Constituent], property_name: str) -> float:
-    return sum(ELEMENT_PROPERTY_TABLE[item.symbol][property_name] * item.fraction for item in constituents)
-
-
-def _family_factor(family: str) -> Tuple[float, float, float]:
-    normalized = family.lower()
-    if "composite" in normalized:
-        return 1.18, 1.22, 0.72
-    if "ceramic" in normalized:
-        return 1.45, 0.85, 0.55
-    if "polymer" in normalized:
-        return 0.08, 0.12, 0.35
-    if "alloy" in normalized or "metal" in normalized:
-        return 1.0, 1.0, 1.0
-    return 0.85, 0.9, 0.8
-
-
-def _score_process(process: str, density: float, youngs: float, thermal: float, melt: float) -> float:
-    normalized = process.lower()
-    score = 0.65
-    if "cnc" in normalized or "machin" in normalized:
-        score += 0.20 if youngs < 220 else 0.06
-        score += 0.08 if thermal > 20 else -0.04
-        score += 0.04 if density < 9000 else -0.03
-    elif "additive" in normalized or "print" in normalized:
-        score += 0.15 if melt < 1700 else 0.03
-        score += 0.08 if density < 6000 else -0.03
-    elif "cast" in normalized:
-        score += 0.18 if melt < 1600 else 0.04
-        score += 0.06 if thermal > 40 else 0.0
-    elif "injection" in normalized:
-        score += 0.22 if youngs < 20 else -0.10
-    return max(0.0, min(score, 0.98))
-
-
 class MaterialSynthesisEngine:
-    """Rule-based material synthesis bridge between Chemistry Lab and manufacturing."""
+    """Composition lookup and an explicitly unavailable synthesis boundary."""
 
     optional_dependency_notes = {
         "rdkit": "Optional molecular featurization for polymers and organic additives.",
@@ -172,80 +141,50 @@ class MaterialSynthesisEngine:
 
     @staticmethod
     def synthesize(request: Dict[str, Any]) -> Dict[str, Any]:
-        name = str(request.get("name") or "Synthesized Material").strip()
-        family = str(request.get("family") or "alloy").strip()
-        process = str(request.get("process") or request.get("manufacturing_process") or "CNC machining").strip()
-        application = str(request.get("target_application") or "general manufacturing").strip()
+        """Retain the requested composition without inventing an assessment.
+
+        The old implementation multiplied heuristic property formulas and
+        returned numeric viability scores. Those values are not measurements or
+        validated design data. Until a validated material model is configured,
+        this endpoint only normalizes the caller's composition and explicitly
+        reports every assessment as unavailable.
+        """
+        name = str(request.get("name") or "").strip()
+        family = str(request.get("family") or "").strip()
+        process = str(request.get("process") or request.get("manufacturing_process") or "").strip()
+        application = str(request.get("target_application") or request.get("targetApplication") or "").strip()
         constituents = _normalize_constituents(request.get("constituents") or [])
-
-        e_factor, strength_factor, ductility_factor = _family_factor(family)
-        density = _weighted(constituents, "density")
-        youngs = max(0.5, _weighted(constituents, "youngs") * e_factor)
-        thermal = max(0.01, _weighted(constituents, "thermal"))
-        cte = max(0.1e-6, _weighted(constituents, "cte"))
-        melt = _weighted(constituents, "melt")
-
-        alloying_bonus = min(1.35, 1.0 + max(0, len(constituents) - 1) * 0.045)
-        carbon_fraction = next((item.fraction for item in constituents if item.symbol == "C"), 0.0)
-        refractory_fraction = sum(item.fraction for item in constituents if item.symbol in {"W", "Mo", "V", "Ti"})
-        base_strength = 0.42 * youngs * 1000.0 / 2.8
-        yield_strength = base_strength * strength_factor * alloying_bonus
-        yield_strength *= 1.0 + min(0.30, carbon_fraction * 2.0) + min(0.22, refractory_fraction * 0.35)
-        ultimate_strength = yield_strength * (1.22 + ductility_factor * 0.18)
-        poissons = 0.31
-        if "polymer" in family.lower():
-            poissons = 0.38
-        elif "ceramic" in family.lower():
-            poissons = 0.23
-
-        process_score = _score_process(process, density, youngs, thermal, melt)
-        performance_score = max(0.0, min((yield_strength / 900.0) * 0.45 + (youngs / 220.0) * 0.25 + process_score * 0.30, 0.99))
-        viability = process_score >= 0.62 and performance_score >= 0.42
-
-        recommendations = []
-        if thermal < 15 and ("cnc" in process.lower() or "machin" in process.lower()):
-            recommendations.append("Use flood coolant and conservative feeds; low conductivity may localize heat.")
-        if density > 8500:
-            recommendations.append("Review mass budget; candidate is heavy for mobile assemblies.")
-        if yield_strength < 250:
-            recommendations.append("Increase strengthening phase or choose a higher-strength base system.")
-        if melt > 1700 and ("cast" in process.lower() or "print" in process.lower()):
-            recommendations.append("High melting point raises process energy and equipment requirements.")
-        if not recommendations:
-            recommendations.append("Candidate is viable for first-pass coupon testing and DFM review.")
-
         composition = [
             {"symbol": item.symbol, "fraction": round(item.fraction, 4), "percent": round(item.fraction * 100, 2)}
             for item in constituents
         ]
-        material_id = f"MAT-SYNTH-{_slugify(name).upper()}"
-        material_record = {
-            "id": material_id,
-            "name": name,
-            "family": f"Synthesized {family.title()}",
-            "density": round(density, 2),
-            "youngs_modulus": round(youngs, 3),
-            "poissons_ratio": round(poissons, 3),
-            "yield_strength": round(yield_strength, 2),
-            "ultimate_strength": round(ultimate_strength, 2),
-            "thermal_conductivity": round(thermal, 3),
-            "thermal_expansion": cte,
-            "tags": ["Synthesized", family.title(), process],
-            "composition": composition,
-        }
 
         return {
-            "status": "success",
-            "engine_used": "SZM deterministic material synthesis",
+            "status": "unavailable",
+            "engine_used": "Unavailable — no validated material synthesis or property model",
             "target_application": application,
             "manufacturing_process": process,
-            "viable": viability,
+            "viable": None,
+            "viable_basis": "unavailable — no validated material assessment",
+            "confidence": None,
+            "confidence_status": "unavailable — no validated material assessment",
             "scores": {
-                "manufacturing": round(process_score, 3),
-                "performance": round(performance_score, 3),
-                "confidence": round(min(0.92, 0.62 + 0.04 * len(constituents)), 3),
+                "manufacturing": None,
+                "performance": None,
+                "confidence": None,
             },
-            "material": material_record,
-            "recommendations": recommendations,
+            "material": None,
+            "property_status": "unavailable",
+            "disclaimer": (
+                "The submitted composition is retained as request metadata only. "
+                "No material properties, viability assessment, or manufacturing "
+                "recommendation was generated; catalog promotion is disabled."
+            ),
+            "recommendations": [],
+            "input": {
+                "name": name,
+                "family": family,
+                "constituents": composition,
+            },
             "optional_dependency_notes": MaterialSynthesisEngine.optional_dependency_notes,
         }

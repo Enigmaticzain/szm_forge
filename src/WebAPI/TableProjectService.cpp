@@ -2,7 +2,6 @@
 #include "FastAPIBridge.hpp"
 #include "../Simulation/SimulationEngine.hpp"
 #include "../Simulation/SimulationComponent.hpp"
-#include "../AI/AIEngine.hpp"
 #include "../Materials/MaterialDatabase.hpp"
 
 #include <algorithm>
@@ -29,17 +28,29 @@ TableProjectService& TableProjectService::GetInstance() {
 
 namespace {
 
+nlohmann::json finiteNumber(float value) {
+    if (std::isfinite(value)) return nlohmann::json(value);
+    return nullptr;
+}
+
 nlohmann::json componentRow(SZM::SceneGraph::Entity e, const std::string& name, const SZM::SceneGraph::PhysicsStateComponent& physics) {
+    const bool validRatio = std::isfinite(physics.stressRatio) && physics.stressRatio >= 0.0f;
+    const std::string status = !validRatio
+        ? "UNAVAILABLE"
+        : (physics.stressRatio >= 1.0f
+            ? "ABOVE_YIELD"
+            : ((physics.stressRatio >= 0.8f || physics.isDangerous) ? "REVIEW_REQUIRED" : "CALCULATED"));
     return {
         {"name", name},
-        {"stress_MPa", physics.stress / 1e6f},
-        {"yield_MPa", physics.yieldStrength / 1e6f},
-        {"temperature_C", physics.temperature - 273.15f},
-        {"stressRatio", physics.stressRatio},
-        {"tempRatio", physics.tempRatio},
-        {"status", physics.stressRatio >= 1.0f ? "FAIL" : (physics.isDangerous ? "WARN" : "SAFE")},
-        {"force_N", physics.appliedForce},
-        {"material", "Unknown (ECS)"} // We would map this via MaterialComponent in full migration
+        {"stress_MPa", finiteNumber(physics.stress / 1e6f)},
+        {"yield_MPa", finiteNumber(physics.yieldStrength / 1e6f)},
+        {"temperature_C", finiteNumber(physics.temperature - 273.15f)},
+        {"stressRatio", finiteNumber(physics.stressRatio)},
+        {"tempRatio", finiteNumber(physics.tempRatio)},
+        {"status", status},
+        {"method", validRatio ? "approximate-physics" : "unavailable"},
+        {"force_N", finiteNumber(physics.appliedForce)},
+        {"material", "Unknown (ECS)"}
     };
 }
 
@@ -57,6 +68,10 @@ void TableProjectService::pushSnapshots(double simTime) {
             name = scene->GetComponent<SZM::SceneGraph::TagComponent>(e).name;
         }
 
+        if (!std::isfinite(physics.stress) || !std::isfinite(physics.temperature)
+            || !std::isfinite(physics.stressRatio) || !std::isfinite(physics.tempRatio)) {
+            continue;
+        }
         APIManager::GetInstance().PushComponentSnapshot(
             name,
             physics.stress / 1e6f,
@@ -137,18 +152,40 @@ nlohmann::json TableProjectService::CreateTable(const std::string& materialId, f
     return CreateFurniture("table", materialId, loadKg);
 }
 
+nlohmann::json TableProjectService::ValidateFurnitureRequest(const std::string& type,
+                                                              const std::string& materialId,
+                                                              float loadKg) {
+    const std::string requestedType = type.empty() ? "table" : type;
+    if (requestedType != "table" && requestedType != "chair" && requestedType != "ladder") {
+        return {{"ok", false}, {"status", "unavailable"},
+            {"error", "Unsupported furniture type: " + requestedType}};
+    }
+    if (!std::isfinite(loadKg) || loadKg < 0.0f) {
+        return {{"ok", false}, {"status", "unavailable"},
+            {"error", "Load must be a finite, non-negative number of kilograms."}};
+    }
+
+    const std::string matId = materialId.empty() ? "MAT-STEEL-STRUCT" : materialId;
+    auto& db = Materials::MaterialDatabase::GetInstance();
+    db.LoadStandardLibraries();
+    if (!db.GetMaterial(matId).has_value()) {
+        return {{"ok", false}, {"status", "unavailable"},
+            {"error", "Unknown material ID: " + matId}};
+    }
+    return {{"ok", true}};
+}
+
 nlohmann::json TableProjectService::CreateFurniture(const std::string& type,
                                                      const std::string& materialId,
                                                      float loadKg) {
-    std::lock_guard<std::mutex> lock(m_Mutex);
+    const auto validation = ValidateFurnitureRequest(type, materialId, loadKg);
+    if (!validation.value("ok", false)) return validation;
 
-    std::string matId = materialId.empty() ? "MAT-STEEL-STRUCT" : materialId;
-    if (!Materials::MaterialDatabase::GetInstance().GetMaterial(matId).has_value()) {
-        matId = "MAT-STEEL-STRUCT";
-    }
+    std::lock_guard<std::mutex> lock(m_Mutex);
+    const std::string matId = materialId.empty() ? "MAT-STEEL-STRUCT" : materialId;
     m_MaterialId = matId;
     m_MaterialLabel = materialLabel(matId);
-    m_LoadKg = std::max(loadKg, 1.0f);
+    m_LoadKg = loadKg;
     m_FurnitureType = type.empty() ? "table" : type;
     m_LegArea = 0.05f * 0.05f;
 
@@ -223,11 +260,15 @@ nlohmann::json TableProjectService::CreateFurniture(const std::string& type,
 }
 
 nlohmann::json TableProjectService::SetLoad(float loadKg) {
+    if (!std::isfinite(loadKg) || loadKg < 0.0f) {
+        return {{"ok", false}, {"status", "unavailable"},
+            {"error", "Load must be a finite, non-negative number of kilograms."}};
+    }
     std::lock_guard<std::mutex> lock(m_Mutex);
     if (!m_HasTable) {
-        return {{"ok", false}, {"error", "Create a table first."}};
+        return {{"ok", false}, {"status", "unavailable"}, {"error", "Create a furniture project first."}};
     }
-    applyLoad(std::max(loadKg, 0.0f));
+    applyLoad(loadKg);
 
     nlohmann::json parts = nlohmann::json::array();
     auto* scene = SimulationEngine::GetInstance().GetScene();
@@ -249,15 +290,16 @@ nlohmann::json TableProjectService::SetLoad(float loadKg) {
 nlohmann::json TableProjectService::RunLimitSweep() {
     std::lock_guard<std::mutex> lock(m_Mutex);
     if (!m_HasTable) {
-        return {{"ok", false}, {"error", "Create a table first."}};
+        return {{"ok", false}, {"status", "unavailable"}, {"error", "Create a furniture project first."}};
     }
 
+    const float designLoadKg = m_LoadKg;
     const std::vector<float> testLoads = m_FurnitureType == "ladder"
         ? std::vector<float>{40.0f, 80.0f, 100.0f, 120.0f, 150.0f, 180.0f}
         : std::vector<float>{50.0f, 100.0f, 200.0f, 350.0f, 500.0f, 700.0f};
-    m_LimitResults.clear();
+    std::vector<nlohmann::json> nextResults;
+    nextResults.reserve(testLoads.size());
 
-    float maxSafeKg = 0.0f;
     float firstFailKg = -1.0f;
     std::string criticalPart;
 
@@ -266,8 +308,8 @@ nlohmann::json TableProjectService::RunLimitSweep() {
 
         float worstRatio = 0.0f;
         std::string worstName;
+        bool hasRows = false;
         nlohmann::json parts = nlohmann::json::array();
-
         auto* scene = SimulationEngine::GetInstance().GetScene();
         if (scene) {
             auto entities = scene->View<SZM::SceneGraph::PhysicsStateComponent>();
@@ -278,7 +320,12 @@ nlohmann::json TableProjectService::RunLimitSweep() {
                 }
                 const auto& physics = scene->GetComponent<SZM::SceneGraph::PhysicsStateComponent>(e);
                 parts.push_back(componentRow(e, name, physics));
-                
+                hasRows = true;
+                if (!std::isfinite(physics.stressRatio) || physics.stressRatio < 0.0f) {
+                    applyLoad(designLoadKg);
+                    return {{"ok", false}, {"status", "unavailable"},
+                        {"error", "Limit sweep encountered a non-finite utilization; previous results were preserved."}};
+                }
                 if (physics.stressRatio > worstRatio) {
                     worstRatio = physics.stressRatio;
                     worstName = name;
@@ -286,153 +333,56 @@ nlohmann::json TableProjectService::RunLimitSweep() {
             }
         }
 
-        const bool fail = worstRatio >= 1.0f;
-        const bool warn = worstRatio >= 0.8f;
-        const std::string status = fail ? "FAIL" : (warn ? "WARN" : "SAFE");
-
-        if (!fail) {
-            maxSafeKg = kg;
-        } else if (firstFailKg < 0.0f) {
+        if (!hasRows) {
+            applyLoad(designLoadKg);
+            return {{"ok", false}, {"status", "unavailable"},
+                {"error", "Limit sweep returned no component results; previous results were preserved."}};
+        }
+        const bool aboveYield = worstRatio >= 1.0f;
+        const bool review = worstRatio >= 0.8f;
+        if (aboveYield && firstFailKg < 0.0f) {
             firstFailKg = kg;
             criticalPart = worstName;
         }
-
-        m_LimitResults.push_back({
+        nextResults.push_back({
             {"loadKg", kg},
-            {"worstUtilization", worstRatio * 100.0f},
+            {"worstUtilization", worstRatio},
             {"criticalPart", worstName},
-            {"status", status},
+            {"status", aboveYield ? "ABOVE_YIELD" : (review ? "REVIEW_REQUIRED" : "CALCULATED")},
+            {"method", "approximate-physics"},
             {"parts", parts}
         });
     }
 
-    applyLoad(m_LoadKg);
-
+    // Sampling must not become the new design load or replace prior results
+    // until every sampled row has completed successfully.
+    applyLoad(designLoadKg);
+    m_LimitResults = nextResults;
     return {
         {"ok", true},
-        {"maxSafeLoadKg", maxSafeKg},
+        {"status", "calculated"},
+        {"sampledMaximumLoadKg", testLoads.back()},
         {"firstFailureLoadKg", firstFailKg < 0.0f ? nullptr : nlohmann::json(firstFailKg)},
         {"criticalPart", criticalPart},
-        {"designLoadKg", m_LoadKg},
+        {"designLoadKg", designLoadKg},
+        {"qualification", "Approximate sampled calculation; not a certified safe-load limit or safety case"},
         {"results", m_LimitResults}
     };
 }
 
 nlohmann::json TableProjectService::RunAIImprove() {
     std::lock_guard<std::mutex> lock(m_Mutex);
-    if (!m_HasTable) {
-        return {{"ok", false}, {"error", "Create a table first."}};
-    }
-
-    AI::AIEngine::GetInstance().Init();
-
-    float worstRatio = 0.0f;
-    uint32_t worstId = m_TopId;
-    std::string worstName;
-    auto* scene = SimulationEngine::GetInstance().GetScene();
-    if (scene) {
-        auto entities = scene->View<SZM::SceneGraph::PhysicsStateComponent>();
-        for (auto e : entities) {
-            const auto& physics = scene->GetComponent<SZM::SceneGraph::PhysicsStateComponent>(e);
-            std::string name = "Entity_" + std::to_string(static_cast<uint32_t>(e));
-            if (scene->HasComponent<SZM::SceneGraph::TagComponent>(e)) {
-                name = scene->GetComponent<SZM::SceneGraph::TagComponent>(e).name;
-            }
-            if (physics.stressRatio > worstRatio) {
-                worstRatio = physics.stressRatio;
-                worstId = static_cast<uint32_t>(e);
-                worstName = name;
-            }
-        }
-    }
-
-    AI::DesignMetrics metrics;
-    metrics.stress = worstRatio;
-    metrics.weight = m_LoadKg;
-    metrics.cost = 50.0f;
-
-    const auto recommendations = AI::AIEngine::GetInstance().AnalyzeDesign(metrics);
-    const auto failure = AI::AIEngine::GetInstance().PredictFailure(worstId, metrics);
-
-    auto& engine = SimulationEngine::GetInstance();
-
-    // AI improvement: thicken legs (+40% area) and optionally upgrade material if still critical
-    m_LegArea *= 1.4f;
-    for (uint32_t legId : m_LegIds) {
-        engine.SetComponentGeometry(legId, m_LegArea, 0.75f);
-    }
-
-    if (worstRatio >= 0.85f && m_MaterialId == "MAT-AL-6061-T6") {
-        m_MaterialId = "MAT-STEEL-STRUCT";
-        m_MaterialLabel = materialLabel(m_MaterialId);
-        for (uint32_t id : m_LegIds) {
-            engine.SetComponentMaterial(id, m_MaterialId);
-        }
-        engine.SetComponentMaterial(m_TopId, m_MaterialId);
-    } else if (worstRatio >= 0.85f) {
-        m_MaterialId = "MAT-TI-6AL4V";
-        m_MaterialLabel = materialLabel(m_MaterialId);
-        for (uint32_t id : m_LegIds) {
-            engine.SetComponentMaterial(id, m_MaterialId);
-        }
-        engine.SetComponentMaterial(m_TopId, m_MaterialId);
-    }
-
-    m_AIImproved = true;
-    applyLoad(m_LoadKg);
-
-    m_AIInsights.clear();
-    for (const auto& rec : recommendations) {
-        m_AIInsights.push_back({
-            {"title", rec.title},
-            {"description", rec.description},
-            {"confidence", static_cast<int>(rec.confidence * 100.0f)},
-            {"actions", rec.actions},
-            {"type", "recommendation"}
-        });
-    }
-
-    m_AIInsights.push_back({
-        {"title", "Applied: Leg cross-section increase"},
-        {"description", "AI increased leg/rail area by 40% to reduce stress under design load."},
-        {"confidence", 92},
-        {"actions", nlohmann::json::array({"Leg area x1.4", "Re-run limit sweep"})},
-        {"type", "optimization"}
-    });
-
-    if (!failure.failureMode.empty()) {
-        m_AIInsights.push_back({
-            {"title", "Failure risk: " + failure.failureMode},
-            {"description", "Predicted before improvement. Mitigations: " +
-             (failure.preventiveMeasures.empty() ? "reduce load" : failure.preventiveMeasures[0])},
-            {"confidence", static_cast<int>(failure.probability * 100.0f)},
-            {"type", "warning"}
-        });
-    }
-
-    nlohmann::json partsAfter = nlohmann::json::array();
-    if (scene) {
-        auto entities = scene->View<SZM::SceneGraph::PhysicsStateComponent>();
-        for (auto e : entities) {
-            std::string name = "Entity_" + std::to_string(static_cast<uint32_t>(e));
-            if (scene->HasComponent<SZM::SceneGraph::TagComponent>(e)) {
-                name = scene->GetComponent<SZM::SceneGraph::TagComponent>(e).name;
-            }
-            const auto& physics = scene->GetComponent<SZM::SceneGraph::PhysicsStateComponent>(e);
-            partsAfter.push_back(componentRow(e, name, physics));
-        }
-    }
-
-    std::cout << "[TableProject] AI improvement applied — legs thickened, material=" << m_MaterialLabel << "\n";
-
+    // Heuristic geometry/material changes are not AI and have no validated
+    // model or confidence evidence. Leave the authored design untouched.
     return {
-        {"ok", true},
-        {"improved", true},
-        {"materialId", m_MaterialId},
-        {"material", m_MaterialLabel},
-        {"legArea_m2", m_LegArea},
-        {"parts", partsAfter},
-        {"insights", m_AIInsights}
+        {"ok", false},
+        {"status", "unavailable"},
+        {"error", "AI improvement is unavailable: no validated reasoning provider is configured; no offline heuristic was applied"},
+        {"detail", "AI improvement is unavailable: no validated reasoning provider is configured; no offline heuristic was applied"},
+        {"insights", nlohmann::json::array()},
+        {"parts", nlohmann::json::array()},
+        {"confidence", nullptr},
+        {"confidence_status", "unavailable — no calibrated AI result"}
     };
 }
 
@@ -494,7 +444,15 @@ nlohmann::json TableProjectService::GetLimits() const {
 
 nlohmann::json TableProjectService::GetAIInsights() const {
     std::lock_guard<std::mutex> lock(m_Mutex);
-    return {{"insights", m_AIInsights}};
+    return {
+        {"ok", false},
+        {"status", "unavailable"},
+        {"error", "AI insights are unavailable: no validated reasoning provider is configured."},
+        {"detail", "AI insights are unavailable: no validated reasoning provider is configured."},
+        {"insights", nlohmann::json::array()},
+        {"confidence", nullptr},
+        {"confidence_status", "unavailable — no calibrated AI result"},
+    };
 }
 
 } // namespace SZM::WebAPI

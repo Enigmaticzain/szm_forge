@@ -80,11 +80,8 @@ const App: React.FC = () => {
         setWorkspace={store.setWorkspace}
         renderMode={store.renderMode}
         setRenderMode={store.setRenderMode}
-        solverProgress={store.solverProgress}
-        simulationRunning={store.simulationStatus === 'solving' || store.simulationStatus === 'meshing'}
         onOpenNotifications={() => setShowNotifications(true)}
         onOpenSettings={() => setShowSettings(true)}
-        notificationCount={3}
       />
 
       {/* Main Content Area */}
@@ -102,34 +99,14 @@ const App: React.FC = () => {
         )}
       </div>
 
-      {/* Status Bar */}
       <div className="h-[22px] bg-forge-dark border-t border-forge-border flex items-center px-3 justify-between flex-shrink-0">
-        <div className="flex items-center gap-4">
-          <div className="flex items-center gap-1">
-            <div className="w-1.5 h-1.5 rounded-full bg-forge-green" />
-            <span className="text-[8px] font-mono text-forge-text-muted">SYSTEM ONLINE</span>
-          </div>
-          <span className="text-[8px] font-mono text-forge-text-muted">
-            PROJECT: Structural Assembly v4.2
-          </span>
-          <span className="text-[8px] font-mono text-forge-text-muted">
-            WORKSPACE: {store.workspace.toUpperCase().replace('-', ' ')}
-          </span>
+        <div className="flex items-center gap-4 text-[8px] font-mono text-forge-text-muted">
+          <span className="text-forge-yellow">PROJECT: UNAVAILABLE</span>
+          <span>SOLVER: UNAVAILABLE</span>
+          <span>TELEMETRY: UNAVAILABLE</span>
+          <span>WORKSPACE: {store.workspace.toUpperCase().replace('-', ' ')}</span>
         </div>
-        <div className="flex items-center gap-4">
-          <span className="text-[8px] font-mono text-forge-text-muted">
-            RENDER: {store.renderMode.toUpperCase()}
-          </span>
-          <span className="text-[8px] font-mono text-forge-text-muted">
-            NODES: 2.8M
-          </span>
-          <span className="text-[8px] font-mono text-forge-green">
-            ● 60 FPS
-          </span>
-          <span className="text-[8px] font-mono text-forge-text-muted">
-            SZM FORGE v4.2.1
-          </span>
-        </div>
+        <span className="text-[8px] font-mono text-forge-text-muted">SZM FORGE</span>
       </div>
 
       {/* Modals */}

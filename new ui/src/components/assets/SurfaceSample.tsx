@@ -279,7 +279,13 @@ const EngineeringPanel: React.FC<{ controller: SurfaceSampleController }> = ({ c
         <div className="flex justify-between gap-2">
           <span className="text-forge-text-dim">density</span>
           <span data-testid="density">
-            {material ? `${material.density_kg_m3} kg/m³` : 'unknown'}
+            {material && material.density_kg_m3 !== null ? `${material.density_kg_m3} kg/m³` : 'unknown'}
+          </span>
+        </div>
+        <div className="flex justify-between gap-2">
+          <span className="text-forge-text-dim">density provenance</span>
+          <span data-testid="material-provenance" className="text-right break-all">
+            {material ? `${material.provenance} · ${material.source}` : 'none'}
           </span>
         </div>
         <div className="flex justify-between gap-2">

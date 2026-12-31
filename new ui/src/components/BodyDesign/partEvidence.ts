@@ -30,6 +30,8 @@ export interface PartMaterial {
   densityKgM3?: number | null;
   source?: string;
   catalogue?: string;
+  /** Bundled records remain review-required unless provenance is supplied. */
+  provenance?: 'authored' | 'unverified';
   revision?: number | string;
 }
 
@@ -44,6 +46,7 @@ interface CatalogueEntry {
   name: string;
   density_kg_m3?: number;
   source?: string;
+  provenance?: 'authored' | 'unverified';
 }
 
 const bundledMaterials = (materialsData as { entries?: CatalogueEntry[] }).entries ?? [];
@@ -56,8 +59,9 @@ export function buildMaterialOptions(projectMaterials: readonly PartMaterial[] =
     options.set(material.id, {
       ...material,
       density: material.density ?? material.densityKgM3 ?? null,
-      source: material.source || 'Project material catalogue',
+      source: material.source || 'Project material catalogue (source not recorded)',
       catalogue: material.catalogue || 'project',
+      provenance: material.provenance ?? 'unverified',
     });
   }
   for (const material of bundledMaterials) {
@@ -68,6 +72,7 @@ export function buildMaterialOptions(projectMaterials: readonly PartMaterial[] =
       density: material.density_kg_m3 ?? null,
       source: material.source || 'Bundled material catalogue (data/knowledge/materials.json)',
       catalogue: 'bundled',
+      provenance: material.provenance ?? 'unverified',
     });
   }
   return [...options.values()];
@@ -91,6 +96,8 @@ export interface DensityEvidence {
   source: string | null;
   status: 'known' | 'missing' | 'not-found' | 'invalid';
   value: number | null;
+  /** Undefined for missing/invalid values; unverified bundled data stays visible. */
+  provenance?: 'authored' | 'unverified';
   unit: 'kg/m³';
 }
 
@@ -144,6 +151,8 @@ export interface PartEvidence {
   massG: number | null;
   value: number | null;
   raw: PartEvidenceRaw | null;
+  /** Live CAD is a geometry measurement, not independent density validation. */
+  measurementOrigin: 'live-cad' | null;
   httpStatus: number | null;
 }
 
@@ -153,6 +162,8 @@ export const PART_EVIDENCE_UNITS = { length: 'mm', volume: 'mm³', mass: 'g', de
 const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value);
 const finite = (value: unknown): value is number => typeof value === 'number' && Number.isFinite(value);
 const positive = (value: unknown): value is number => finite(value) && value > 0;
+const nullablePositive = (value: unknown): number | null | undefined =>
+  value === null ? null : positive(value) ? value : undefined;
 const text = (value: unknown): string | null => typeof value === 'string' && value.trim() ? value.trim() : null;
 const revisionValue = (value: unknown): value is number | string => (Number.isSafeInteger(value) && (value as number) > 0) || (typeof value === 'string' && Boolean(value.trim()));
 
@@ -228,8 +239,11 @@ function densityFor(part: PartEvidenceShape, materials: readonly PartMaterial[])
   if (!material) return { materialId, materialName: null, source: null, status: 'not-found', value: null, unit: 'kg/m³' };
   const value = material.density ?? material.densityKgM3 ?? null;
   return {
-    materialId, materialName: material.name, source: material.source || 'Project material catalogue',
-    status: positive(value) ? 'known' : 'invalid', value: positive(value) ? value : null, unit: 'kg/m³',
+    materialId, materialName: material.name,
+    source: material.source || 'Project material catalogue (source not recorded)',
+    status: positive(value) ? 'known' : 'invalid', value: positive(value) ? value : null,
+    provenance: material.provenance ?? 'unverified',
+    unit: 'kg/m³',
   };
 }
 
@@ -262,7 +276,8 @@ export function buildPartEvidenceInput(part: PartEvidenceShape | null | undefine
     size: part.size, position: part.position ?? null, bendAngle: part.bendAngle ?? 0, bendAxis: part.bendAxis ?? null,
     geometry: geometrySignature(part.customGeometry), revision: explicitRevision ?? null,
     shapeRevision: part.shapeRevision ?? null, materialRevision: part.materialRevision ?? material?.revision ?? null,
-    materialId: density.materialId, materialName: density.materialName, density: density.value, densitySource: density.source,
+    materialId: density.materialId, materialName: density.materialName, density: density.value,
+    densitySource: density.source, densityProvenance: density.provenance ?? null,
   }));
   let spec: CadMassSpec | null = null;
   if (!issue && dimensions) {
@@ -302,7 +317,8 @@ export function initialPartEvidence(input: PartEvidenceInput): PartEvidence {
     message: input.issue?.message ?? densityMessage(input.density), method: null, geometryRepresentation: null,
     confidence: noConfidence(), density: input.density, densitySource: input.density.source, densityKgM3: input.density.value,
     units: { ...PART_EVIDENCE_UNITS }, dimensionsMm: input.dimensionsMm,
-    volume: null, mass: null, volumeMm3: null, massG: null, value: null, raw: null, httpStatus: null,
+    volume: null, mass: null, volumeMm3: null, massG: null, value: null, raw: null,
+    measurementOrigin: null, httpStatus: null,
   };
 }
 
@@ -326,10 +342,20 @@ function methodFor(raw: Record<string, unknown>): string | null {
   return method === 'OpenCascade_GProp' || method === 'mesh_integration' ? method : null;
 }
 
-function confidenceFor(method: string): PartEvidenceConfidence {
-  return method === 'OpenCascade_GProp'
-    ? { level: 'high', label: 'High — exact B-Rep', basis: 'OpenCascade GProp on a solid B-Rep' }
-    : { level: 'medium', label: 'Mesh — triangulated solid', basis: 'Mesh integration; curved geometry may be approximate' };
+function confidenceFor(method: string, provenance?: 'authored' | 'unverified'): PartEvidenceConfidence {
+  const geometry = method === 'OpenCascade_GProp' ? 'exact B-Rep geometry' : 'triangulated solid geometry';
+  if (provenance !== 'authored') {
+    return {
+      level: 'medium',
+      label: `Geometry measured — ${geometry}; density unverified`,
+      basis: 'The solid geometry is measured, but the density provenance is missing or requires review.',
+    };
+  }
+  return {
+    level: method === 'OpenCascade_GProp' ? 'high' : 'medium',
+    label: `Geometry measured — ${geometry}; authored density`,
+    basis: 'CAD measured the solid geometry. The density is user-authored project data, not independently validated.',
+  };
 }
 
 /** Parse only service-owned solid measures; a bounding box never supplies volume or mass. */
@@ -367,9 +393,25 @@ export function parsePartEvidenceResponse(input: PartEvidenceInput, payload: unk
   }
   if (!positive(payload.volume_mm3)) return invalid(input, 'CAD service did not return a positive solid volume.', httpStatus);
   const volume = payload.volume_mm3;
-  const density = finite(payload.density_kg_m3) ? payload.density_kg_m3 : null;
-  if (input.density.status === 'known' && density !== null && Math.abs(density - input.density.value!) > Math.max(1e-9, input.density.value! * 1e-12)) {
-    return invalid(input, 'CAD service density differs from the selected catalogue density; no mass is guessed.', httpStatus);
+  // Missing density/mass is acceptable only as an explicit unknown for an
+  // unresolved request. A known request must receive both values back.
+  const density = payload.density_kg_m3 === undefined ? null : nullablePositive(payload.density_kg_m3);
+  const serviceMass = payload.mass_kg === undefined ? null : nullablePositive(payload.mass_kg);
+  if (density === undefined || serviceMass === undefined) {
+    return invalid(input, 'CAD service returned malformed density or mass data; no mass is guessed.', httpStatus);
+  }
+  if (input.density.status !== 'known') {
+    // Never accept an unsolicited numeric multiplier from the service.
+    if (density !== null || serviceMass !== null) {
+      return invalid(input, 'CAD service returned density or mass although none was requested; no mass is displayed.', httpStatus);
+    }
+  } else {
+    if (density === null || serviceMass === null) {
+      return invalid(input, 'CAD service did not return the requested density and mass; no mass is guessed.', httpStatus);
+    }
+    if (Math.abs(density - input.density.value!) > Math.max(1e-9, input.density.value! * 1e-12)) {
+      return invalid(input, 'CAD service density differs from the selected material density; no mass is guessed.', httpStatus);
+    }
   }
   const raw: PartEvidenceRaw = {
     volumeMm3: volume, massKg: null, units, densityKgM3: density,
@@ -378,12 +420,13 @@ export function parsePartEvidenceResponse(input: PartEvidenceInput, payload: unk
   };
   const base = {
     ...initialPartEvidence(input), method, geometryRepresentation: representation ?? (method === 'OpenCascade_GProp' ? 'exact_brep' : 'triangulated_solid'),
-    confidence: confidenceFor(method), volume: { value: volume, unit: 'mm³' as const }, volumeMm3: volume, raw, httpStatus,
+    confidence: confidenceFor(method, input.density.provenance), volume: { value: volume, unit: 'mm³' as const }, volumeMm3: volume, raw,
+    measurementOrigin: 'live-cad' as const, httpStatus,
   };
   if (input.density.status !== 'known') {
     return { ...base, status: 'missing-material', message: densityMessage(input.density) };
   }
-  if (!positive(payload.mass_kg)) {
+  if (serviceMass === null) {
     return { ...base, status: 'invalid-response', message: 'CAD service did not return a positive mass for the selected density.' };
   }
   const expectedMass = volume * input.density.value! * 1e-9;
@@ -392,12 +435,19 @@ export function parsePartEvidenceResponse(input: PartEvidenceInput, payload: unk
   const rounding = method === 'mesh_integration'
     ? 0.5e-6 + 0.5e-4 * input.density.value! * 1e-9
     : 0.5e-9 + 0.5e-6 * input.density.value! * 1e-9;
-  if (Math.abs(payload.mass_kg - expectedMass) > rounding + Number.EPSILON * expectedMass * 8) {
+  if (Math.abs(serviceMass - expectedMass) > rounding + Number.EPSILON * expectedMass * 8) {
     return { ...base, status: 'invalid-response', message: 'CAD service mass is inconsistent with its solid volume and selected density.' };
   }
-  raw.massKg = payload.mass_kg;
-  const mass = payload.mass_kg * 1000;
-  return { ...base, status: 'ready', message: 'Measured solid properties.', mass: { value: mass, unit: 'g' }, massG: mass, value: mass };
+  raw.massKg = serviceMass;
+  const mass = serviceMass * 1000;
+  return {
+    ...base,
+    status: 'ready',
+    message: input.density.provenance === 'authored'
+      ? 'Measured solid geometry using user-authored density; review the material assumption before engineering use.'
+      : 'Measured solid geometry with missing or unverified density provenance; review required before engineering use.',
+    mass: { value: mass, unit: 'g' }, massG: mass, value: mass,
+  };
 }
 
 function errorText(payload: unknown): string | null {

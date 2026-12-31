@@ -171,7 +171,8 @@ export function membersToViewportBoxes(
   partStress: Record<string, number>
 ): import('../utils/viewportFurniture3d').IsoBox[] {
   return members.map(m => {
-    const ratio = partStress[m.name] ?? 0.2;
+    const value = partStress[m.name];
+    const ratio = typeof value === 'number' && Number.isFinite(value) ? value : null;
     return {
       cx: m.cx,
       cy: m.cy,

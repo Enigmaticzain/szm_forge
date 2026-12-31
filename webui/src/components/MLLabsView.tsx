@@ -14,33 +14,82 @@ const btn =
   'rounded bg-cyan-500/25 px-3 py-1.5 text-[11px] font-semibold text-cyan-100 hover:bg-cyan-500/40 disabled:opacity-40';
 const chip = 'rounded border border-white/10 bg-slate-950/60 px-2.5 py-1.5 text-[11px] text-slate-300';
 
+function isRecord(payload: unknown): payload is Record<string, any> {
+  return Boolean(payload) && typeof payload === 'object' && !Array.isArray(payload);
+}
+
+function findErrorDetail(payload: unknown): unknown {
+  if (!isRecord(payload)) return undefined;
+  const body = payload;
+  for (const key of ['detail', 'error']) {
+    if (body[key] !== undefined) return body[key];
+  }
+  return body.result && typeof body.result === 'object'
+    ? findErrorDetail(body.result)
+    : undefined;
+}
+
 async function callJson(url: string, init?: RequestInit) {
   const res = await fetch(url, init);
-  const data = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(data?.detail || `HTTP ${res.status}`);
+  const data = await res.json().catch(() => null);
+  if (!res.ok) {
+    const detail = findErrorDetail(data);
+    throw new Error(typeof detail === 'string' ? detail : detail ? JSON.stringify(detail) : `HTTP ${res.status}`);
+  }
+  if (data && typeof data === 'object' && (data.status === 'unavailable' || data.status === 'fallback' || data.error)) {
+    const detail = findErrorDetail(data);
+    throw new Error(typeof detail === 'string' ? detail : 'The remote AI service is unavailable');
+  }
   return data;
 }
 
-interface TrainingReport {
-  total_episodes: number;
-  successful: number;
-  success_rate: number;
-  current_phase: string;
-  avg_reward: number;
-  statistics: Record<string, unknown>;
+function requireRecord(payload: unknown, label: string): Record<string, any> {
+  if (!isRecord(payload)) throw new Error(`${label} returned a malformed response`);
+  return payload;
+}
+
+function requireFiniteNumber(value: unknown, label: string): number {
+  if (typeof value !== 'number' || !Number.isFinite(value)) {
+    throw new Error(`${label} returned an invalid numeric result`);
+  }
+  return value;
+}
+
+function requireMlTrainingCount(payload: unknown, key: 'count' | 'patterns_learned', label: string): number {
+  const body = requireRecord(payload, label);
+  const count = requireFiniteNumber(body[key], `${label} ${key}`);
+  if (count <= 0) throw new Error(`${label} returned no validated training records`);
+  return count;
+}
+
+function requireGeneratedMachines(payload: unknown): GeneratedMachine[] {
+  const body = requireRecord(payload, 'ML generation');
+  if (!Array.isArray(body.generated) || body.generated.length === 0) {
+    throw new Error('The ML generation service returned no validated machines');
+  }
+  if (body.generated.some((machine: unknown) => !isRecord(machine)
+    || ['id', 'name', 'machine_type', 'header', 'source', 'cmake'].some((key) => (
+      typeof machine[key] !== 'string' || !machine[key].trim()
+    ))
+  )) {
+    throw new Error('The ML generation service returned a malformed machine DTO');
+  }
+  return body.generated as GeneratedMachine[];
 }
 
 interface CorpusStats {
   total_documents: number;
   by_type: Record<string, number>;
-  avg_relevance: number;
+  avg_relevance: number | null;
+  relevance_basis?: string;
 }
 
 interface GeneratedMachine {
   id: string;
   name: string;
   machine_type: string;
-  confidence: number;
+  confidence?: number | null;
+  confidence_status?: string | null;
   header: string;
   source: string;
   cmake: string;
@@ -49,11 +98,6 @@ interface GeneratedMachine {
 const SOURCE_TYPES = ['paper', 'patent', 'standard', 'datasheet', 'report', 'failure_analysis', 'vendor_spec', 'regulatory', 'textbook'];
 
 export default function MLLabsView() {
-  // ---- training ----
-  const [report, setReport] = useState<TrainingReport | null>(null);
-  const [benchmark, setBenchmark] = useState<{ runs: number; success_rate: number; average_time_seconds: number; benchmark_score: number } | null>(null);
-  // ---- evolution ----
-  const [mutation, setMutation] = useState<Record<string, unknown> | null>(null);
   // ---- ml pipeline ----
   const [mlLog, setMlLog] = useState<string[]>([]);
   const [machines, setMachines] = useState<GeneratedMachine[]>([]);
@@ -88,7 +132,6 @@ export default function MLLabsView() {
   }, []);
 
   const loadStats = useCallback(() => {
-    callJson('/api/training/report').then(setReport).catch(() => setReport(null));
     callJson('/api/corpus/stats').then(setCorpus).catch(() => setCorpus(null));
   }, []);
 
@@ -96,50 +139,54 @@ export default function MLLabsView() {
     loadStats();
   }, [loadStats]);
 
-  const runBenchmark = () =>
-    run('benchmark', async () => {
-      setBenchmark(await callJson('/api/evolution/benchmark', { method: 'POST' }));
-      loadStats();
-    });
-
-  const runMutation = () =>
-    run('mutate', async () => {
-      setMutation(await callJson('/api/evolution/mutate', { method: 'POST' }));
-    });
-
   const mlIngest = () =>
     run('ml-ingest', async () => {
       const r = await callJson('/api/ml/ingest', { method: 'POST' });
-      setMlLog(l => [...l, `ingest → ${r.count} records`]);
+      const count = requireMlTrainingCount(r, 'count', 'ML data ingestion');
+      setMlLog(l => [...l, `ingest → ${count} records`]);
     });
 
   const mlLearn = () =>
     run('ml-learn', async () => {
       const r = await callJson('/api/ml/learn', { method: 'POST' });
-      setMlLog(l => [...l, `learn → ${r.patterns_learned} patterns`]);
+      const count = requireMlTrainingCount(r, 'patterns_learned', 'ML pattern learning');
+      setMlLog(l => [...l, `learn → ${count} patterns`]);
     });
 
   const mlGenerate = () =>
     run('ml-generate', async () => {
+      setMachines([]);
+      setOpenMachine(null);
       const r = await callJson('/api/ml/generate', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ machine_type: machineType, count: genCount }),
       });
-      setMachines(r.generated || []);
-      setMlLog(l => [...l, `generate → ${(r.generated || []).length} machine(s) of type "${machineType}"`]);
-      if (r.generated?.length) setOpenMachine(r.generated[0].id);
+      const generated = requireGeneratedMachines(r);
+      setMachines(generated);
+      setMlLog(l => [...l, `generate → ${generated.length} machine(s) of type "${machineType}"`]);
+      setOpenMachine(generated[0].id);
     });
 
   const submitIngest = () =>
     run('ingest', async () => {
-      const r = await callJson('/api/ingest-data', {
+      setIngestResult(null);
+      const r = requireRecord(await callJson('/api/ingest-data', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ ...ingest, metadata: {} }),
-      });
+      }), 'Knowledge ingest');
+      if (typeof r.document_id !== 'string' || typeof r.source_type !== 'string') {
+        throw new Error('Knowledge ingest returned a malformed response');
+      }
+      if (r.entities_extracted !== null || r.relations_extracted !== null
+        || typeof r.extraction_status !== 'string') {
+        throw new Error('Knowledge ingest returned unsupported AI extraction claims');
+      }
+      const lexicalCount = Array.isArray(r.lexical_terms) ? r.lexical_terms.length : 0;
       setIngestResult(
-        `✓ "${r.source_type}" doc ${String(r.document_id).slice(0, 24)}… — ${r.entities_extracted} entities, ${r.relations_extracted} relations extracted`
+        `✓ "${r.source_type}" doc ${String(r.document_id).slice(0, 24)}… stored; `
+        + `${lexicalCount} lexical term(s); AI entity/relation extraction unavailable`,
       );
       setIngest(f => ({ ...f, title: '', content: '' }));
       loadStats();
@@ -147,29 +194,28 @@ export default function MLLabsView() {
 
   const runWorkflow = () =>
     run('workflow', async () => {
+      setWfResult(null);
       setWfResult(
-        await callJson('/api/workflow/design-to-manufacture', {
+        requireRecord(await callJson('/api/workflow/design-to-manufacture', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ prompt: wfPrompt, include_toolpath_preview: wfToolpath }),
-        })
+        }), 'Design workflow')
       );
     });
 
   const runBatch = () =>
     run('batch', async () => {
+      setBatchMsg(null);
       const r = await callJson('/api/batch-simulate', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ num_variations: variations }),
       });
-      setBatchMsg(r.message || 'dispatched');
-    });
-
-  const exportTraining = () =>
-    run('export', async () => {
-      const r = await callJson('/api/training/export?filepath=/tmp/szm_training_export.json', { method: 'POST' });
-      setMlLog(l => [...l, `export → ${r.filepath}`]);
+      if (typeof r?.message !== 'string' || !r.message.trim()) {
+        throw new Error('Batch learning returned no validated status');
+      }
+      setBatchMsg(r.message);
     });
 
   const spec = wfResult?.design?.spec;
@@ -181,9 +227,9 @@ export default function MLLabsView() {
       <div className="mx-auto max-w-6xl space-y-4">
         <div className="flex items-center justify-between">
           <div>
-            <h2 className="text-[15px] font-semibold tracking-wide text-cyan-300">ML LABS — training · evolution · corpus · workflow</h2>
+            <h2 className="text-[15px] font-semibold tracking-wide text-cyan-300">ML LABS — corpus · remote design workflow</h2>
             <p className="text-[11px] text-slate-400">
-              Every endpoint below runs in the AI service (:8001, proxied). Simulated telemetry is documented as such.
+              Remote AI and training endpoints fail closed when no validated provider is configured. Deterministic local calculations remain separate.
             </p>
           </div>
           <button onClick={loadStats} className={btn}>↻ REFRESH STATS</button>
@@ -192,64 +238,6 @@ export default function MLLabsView() {
         {err && <div className="rounded border border-red-500/40 bg-red-950/40 p-2 text-[12px] text-red-300">{err}</div>}
 
         <div className="grid gap-4 lg:grid-cols-2">
-          {/* ---------------- Training ---------------- */}
-          <section className={card}>
-            <h3 className="mb-2 text-[13px] font-semibold text-slate-100">🧠 Training loop</h3>
-            {report ? (
-              <div className="mb-3 grid grid-cols-2 gap-2 md:grid-cols-4">
-                <div className={chip}><div className="text-base font-bold text-white">{report.total_episodes}</div><div className="text-slate-500">episodes</div></div>
-                <div className={chip}><div className="text-base font-bold text-emerald-300">{Math.round(report.success_rate * 100)}%</div><div className="text-slate-500">success · {report.successful} ok</div></div>
-                <div className={chip}><div className="text-base font-bold text-cyan-300">{report.avg_reward?.toFixed?.(2) ?? report.avg_reward}</div><div className="text-slate-500">avg reward</div></div>
-                <div className={chip}><div className="truncate text-base font-bold text-amber-300">{report.current_phase}</div><div className="text-slate-500">phase</div></div>
-              </div>
-            ) : (
-              <div className="mb-3 text-[11px] text-slate-500">Loading report…</div>
-            )}
-            <div className="flex flex-wrap gap-2">
-              <button onClick={runBenchmark} disabled={busy === 'benchmark'} className={btn}>
-                {busy === 'benchmark' ? 'RUNNING…' : '▶ RUN BENCHMARK (3 runs)'}
-              </button>
-              <button onClick={exportTraining} disabled={busy === 'export'} className={btn}>
-                {busy === 'export' ? 'EXPORTING…' : '⬇ EXPORT TRAINING DATA'}
-              </button>
-            </div>
-            {benchmark && (
-              <div className={`${chip} mt-2`}>
-                Benchmark: score <b className="text-emerald-300">{benchmark.benchmark_score}</b> · success{' '}
-                {Math.round(benchmark.success_rate * 100)}% · avg {benchmark.average_time_seconds.toFixed(4)}s/run · {benchmark.runs} runs
-              </div>
-            )}
-          </section>
-
-          {/* ---------------- Evolution ---------------- */}
-          <section className={card}>
-            <h3 className="mb-2 text-[13px] font-semibold text-slate-100">🧬 Evolution sandbox</h3>
-            <p className="mb-2 text-[11px] text-slate-400">
-              Mutates one sandbox parameter, scores it, and adopts only if it beats the incumbent.
-            </p>
-            <button onClick={runMutation} disabled={busy === 'mutate'} className={btn}>
-              {busy === 'mutate' ? 'MUTATING…' : '🧪 RUN MUTATION'}
-            </button>
-            {mutation && (
-              <div className="mt-2 space-y-1 text-[11px]">
-                <div className="text-slate-300">
-                  Tested <b className="text-cyan-300">{String(mutation.mutation_tested)}</b> → {String(mutation.new_value)} · score{' '}
-                  <b>{String(mutation.score)}</b> ·{' '}
-                  <span className={mutation.adopted ? 'text-emerald-300' : 'text-slate-500'}>
-                    {mutation.adopted ? 'ADOPTED' : 'not adopted'}
-                  </span>
-                </div>
-                <div className="flex flex-wrap gap-1.5">
-                  {Object.entries((mutation.current_params as Record<string, number>) || {}).map(([k, v]) => (
-                    <span key={k} className="rounded bg-slate-900/70 px-1.5 py-0.5 font-mono text-[10px] text-slate-400">
-                      {k}={v}
-                    </span>
-                  ))}
-                </div>
-              </div>
-            )}
-          </section>
-
           {/* ---------------- ML pipeline ---------------- */}
           <section className={card}>
             <h3 className="mb-2 text-[13px] font-semibold text-slate-100">🤖 ML pipeline → C++ codegen</h3>
@@ -281,7 +269,7 @@ export default function MLLabsView() {
                       className="flex w-full items-center justify-between px-2.5 py-1.5 text-left"
                     >
                       <span className="text-[11px] text-slate-200">{m.name}</span>
-                      <span className="text-[10px] font-bold text-emerald-300">{Math.round(m.confidence * 100)}% conf</span>
+                      <span className="text-[10px] text-slate-400">{m.confidence_status || 'Confidence not reported'}</span>
                     </button>
                     {openMachine === m.id && (
                       <div className="max-h-64 space-y-2 overflow-y-auto border-t border-white/10 p-2">
@@ -315,7 +303,7 @@ export default function MLLabsView() {
                 {Object.entries(corpus.by_type).map(([t, n]) => (
                   <span key={t} className={chip}>{t}: <b className="text-cyan-300">{n as number}</b></span>
                 ))}
-                <span className={chip}>avg relevance <b className="text-amber-300">{corpus.avg_relevance?.toFixed?.(2) ?? corpus.avg_relevance}</b></span>
+                <span className={chip}>lexical relevance <b className="text-amber-300">{corpus.avg_relevance == null ? 'unavailable' : corpus.avg_relevance.toFixed(2)}</b></span>
               </div>
             )}
             <div className="grid gap-2">
@@ -402,7 +390,7 @@ export default function MLLabsView() {
           <div className="flex flex-wrap items-end gap-3">
             <div>
               <h3 className="mb-1 text-[13px] font-semibold text-slate-100">⚡ Batch parameter sweep</h3>
-              <p className="text-[11px] text-slate-400">Dispatches headless variations to the background pool (results feed the learned graph).</p>
+              <p className="text-[11px] text-slate-400">Autonomous batch learning is unavailable without a validated provider; local solver routes remain separate.</p>
             </div>
             <div className="w-28">
               <label className={label}>Variations</label>

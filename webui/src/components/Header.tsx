@@ -38,12 +38,10 @@ export default function Header({
   canRedo,
 }: HeaderProps) {
   const [time, setTime] = useState(new Date());
-  const [gpuLoad, setGpuLoad] = useState(67);
 
   useEffect(() => {
     const t = setInterval(() => {
       setTime(new Date());
-      setGpuLoad(prev => Math.max(40, Math.min(95, prev + (Math.random() - 0.5) * 5)));
     }, 1000);
     return () => clearInterval(t);
   }, []);
@@ -113,28 +111,9 @@ export default function Header({
         </button>
       </div>
 
-      {/* Status Bar */}
       <div className="flex items-center gap-4 text-[9px] text-forge-text-dim tracking-wider">
-        <div className="flex items-center gap-1.5">
-          <div className="w-1.5 h-1.5 rounded-full bg-forge-green animate-pulse-glow" />
-          <span>SIMULATION ACTIVE</span>
-        </div>
-        <div className="flex items-center gap-1.5">
-          <span className="text-forge-text-muted">GPU</span>
-          <div className="w-16 h-1.5 bg-forge-panel rounded-full overflow-hidden">
-            <div 
-              className="h-full rounded-full transition-all duration-500"
-              style={{ 
-                width: `${gpuLoad}%`,
-                background: gpuLoad > 80 ? '#ff3344' : gpuLoad > 60 ? '#ffaa00' : '#00ff88'
-              }}
-            />
-          </div>
-          <span className="text-forge-text w-7 text-right">{gpuLoad.toFixed(0)}%</span>
-        </div>
-        <div className="text-forge-text-dim font-mono">
-          {time.toLocaleTimeString('en-US', { hour12: false })}
-        </div>
+        <span className="text-forge-yellow">SIMULATION: UNAVAILABLE</span>
+        <span className="font-mono">{time.toLocaleTimeString('en-US', { hour12: false })}</span>
       </div>
     </header>
   );

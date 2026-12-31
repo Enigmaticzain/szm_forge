@@ -15,7 +15,6 @@ export const GeometryWorkspace: React.FC = () => {
   const [isGenerating, setIsGenerating] = useState(false);
   const [stlUrl, setStlUrl] = useState<string | null>(null);
   const [analysis, setAnalysis] = useState<any>(null);
-  const [isOmniverseStreaming, setIsOmniverseStreaming] = useState(false);
   
   // Params
   const [params, setParams] = useState<Record<string, any>>({
@@ -69,16 +68,7 @@ export const GeometryWorkspace: React.FC = () => {
       
       {/* 3D Canvas Area */}
       <div className="flex-1 relative">
-        {isOmniverseStreaming ? (
-          <div className="w-full h-full bg-forge-dark flex flex-col items-center justify-center relative">
-             <div className="absolute top-4 right-4 bg-black/60 px-3 py-1 rounded text-forge-accent font-mono text-xs animate-pulse border border-forge-accent/30 z-10 flex items-center gap-2">
-                <span className="w-2 h-2 rounded-full bg-forge-accent"></span>
-                NUCLEUS LIVE SYNC
-             </div>
-             {/* Using standard Omniverse WebRTC streaming port 8211 for local development */}
-             <iframe src="http://localhost:8211/streaming/webrtc-demo/?server=localhost" className="w-full h-full border-none" title="Omniverse Stream" />
-          </div>
-        ) : stlUrl ? (
+        {stlUrl ? (
           <StlViewer url={stlUrl} />
         ) : (
           <div
@@ -192,14 +182,7 @@ export const GeometryWorkspace: React.FC = () => {
               title={stlUrl ? 'Export the generated part as USD (.usda)' : 'Generate a part first'}
               className="w-full py-2 bg-forge-purple/20 hover:bg-forge-purple/40 text-forge-purple border border-forge-purple/50 rounded flex items-center justify-center gap-2 font-mono font-bold transition-all disabled:opacity-50 disabled:cursor-not-allowed"
             >
-              EXPORT USD (OMNIVERSE)
-            </button>
-            <button 
-              onClick={() => setIsOmniverseStreaming(!isOmniverseStreaming)}
-              className={`w-full py-2 ${isOmniverseStreaming ? 'bg-forge-accent text-black' : 'bg-forge-dark hover:bg-forge-accent/20 text-forge-accent'} border border-forge-accent/50 rounded flex items-center justify-center gap-2 font-mono font-bold transition-all mt-1`}
-            >
-              <Maximize2 size={16} />
-              {isOmniverseStreaming ? 'DISABLE NUCLEUS STREAM' : 'ENABLE NUCLEUS STREAM'}
+              EXPORT USD
             </button>
           </div>
           

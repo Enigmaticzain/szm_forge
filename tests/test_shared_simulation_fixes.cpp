@@ -7,6 +7,10 @@
 #include "Simulation/CouplingManager.hpp"
 #include "Simulation/SimulationComponent.hpp"
 #include "WebAPI/StructuralSolveService.hpp"
+#include "WebAPI/SimulationServer.hpp"
+
+#include <chrono>
+#include <thread>
 
 #define SZM_CHECK(cond)                                                     \
     do {                                                                    \
@@ -126,6 +130,50 @@ int main() {
         const auto goodRes = SZM::WebAPI::StructuralSolveService::Solve(goodReq);
         SZM_CHECK(goodRes.value("ok", false) == true);
         SZM_CHECK(goodRes.value("solver_scope", std::string()) == "simplified_tributary_euler_bernoulli");
+    }
+
+    // 4. SimulationServer: no placeholder component, interference, mass, or
+    // asynchronous solver result may be presented as a measurement.
+    {
+        SZM::WebAPI::SimulationServer server;
+        const auto missing = server.GetComponentInfo(999999);
+        SZM_CHECK(missing.value("status", "") == "unavailable");
+        SZM_CHECK(missing["massKg"].is_null());
+        SZM_CHECK(missing["volumeM3"].is_null());
+
+        const auto interference = server.CheckInterference(1, 2);
+        SZM_CHECK(interference.value("status", "") == "unavailable");
+        SZM_CHECK(interference["interference"].is_null());
+        SZM_CHECK(interference["clearanceMm"].is_null());
+
+        const auto mass = server.CalculateMassProperties(1);
+        SZM_CHECK(mass.value("status", "") == "unavailable");
+        SZM_CHECK(mass["massKg"].is_null());
+        SZM_CHECK(mass["centerOfMass"].is_null());
+        SZM_CHECK(mass["inertia"].is_null());
+
+        SZM::WebAPI::SimulationServer::ServerConfig config;
+        config.maxConcurrentJobs = 1;
+        SZM::WebAPI::SimulationServer jobServer(config);
+        SZM_CHECK(jobServer.Start());
+        SZM::WebAPI::SimulationServer::SimulationJob request;
+        request.simulationType = "stress";
+        request.componentId = 999999;
+        const auto jobId = jobServer.SubmitJob(request);
+        SZM_CHECK(!jobId.empty());
+
+        auto job = jobServer.GetJobStatus(jobId);
+        for (int attempt = 0; attempt < 100
+             && job.status != SZM::WebAPI::SimulationServer::JobStatus::Failed; ++attempt) {
+            std::this_thread::sleep_for(std::chrono::milliseconds(10));
+            job = jobServer.GetJobStatus(jobId);
+        }
+        SZM_CHECK(job.status == SZM::WebAPI::SimulationServer::JobStatus::Failed);
+        SZM_CHECK(job.result.value("status", "") == "unavailable");
+        SZM_CHECK(job.result.value("success", true) == false);
+        SZM_CHECK(job.result["confidence"].is_null());
+        SZM_CHECK(!job.result.contains("metrics"));
+        jobServer.Stop();
     }
 
     std::cout << "[PASS] test_shared_simulation_fixes\n";

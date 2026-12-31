@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { solveSketchOffline } from './geometry';
 import {
   addConstraintAndSolve,
   createPlateSketch,
@@ -68,6 +69,18 @@ describe('constrained plate sketch (assignment 013)', () => {
     const heightC = reopened.constraints.find((c: { id: string }) => c.id === 'dim_height');
     expect(widthC.value).toBe(120);
     expect(heightC.value).toBe(60);
+  });
+
+  it('does not invent a solved freehand profile or DOF', () => {
+    const result = solveSketchOffline({ entities: [] });
+    expect(result).toMatchObject({ solved: false, status: 'unavailable' });
+    expect(result.dof).toBeUndefined();
+  });
+
+  it('solves the canonical model carried by the editor DTO', () => {
+    const model = createPlateSketch(80, 40);
+    const result = solveSketchOffline({ entities: [], model });
+    expect(result).toMatchObject({ solved: true, dof: 0, status: 'fully_constrained' });
   });
 
   it('second incompatible width is identified and original valid sketch remains usable', () => {

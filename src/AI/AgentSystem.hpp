@@ -6,6 +6,7 @@
 #include <memory>
 #include <functional>
 #include <cstdint>
+#include <optional>
 
 namespace SZM::AI {
 
@@ -47,8 +48,8 @@ struct AgentResult {
     AgentState state;
     std::string output;
     std::vector<std::string> artifacts;
-    float confidence;
-    uint32_t executionTimeMs;
+    std::optional<float> confidence;  ///< Null when no validated provider produced a result
+    uint32_t executionTimeMs = 0;
     std::string errorMessage;
 };
 

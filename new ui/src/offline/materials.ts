@@ -45,12 +45,12 @@ export function getMaterialById(id: string): MaterialDto | undefined {
   return BUNDLED.find(m => m.id === id);
 }
 
-export function getYieldMPa(materialId: string): number {
-  return getMaterialById(materialId)?.yieldStrength_MPa ?? 250;
+export function getYieldMPa(materialId: string): number | null {
+  return getMaterialById(materialId)?.yieldStrength_MPa ?? null;
 }
 
-export function getYoungsGPa(materialId: string): number {
-  return getMaterialById(materialId)?.youngsModulus_GPa ?? 200;
+export function getYoungsGPa(materialId: string): number | null {
+  return getMaterialById(materialId)?.youngsModulus_GPa ?? null;
 }
 
 export function getMaterialLabel(materialId: string): string {
