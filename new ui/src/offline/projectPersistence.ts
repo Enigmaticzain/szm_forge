@@ -11,17 +11,19 @@
 
 import * as THREE from 'three';
 import { isGearboxStudy, type GearboxStudy } from '../components/mechanical/gearboxOperatingPoint';
-import { decodePartContract, type PartContract } from './partContract';
+import { decodePartContract, reconcileContractWithBodyShapes, type PartContract } from './partContract';
 import {
   decodeFamilyDocument,
   validateFamilyDocument,
   type FamilyDocument,
 } from './familyOccurrence';
+import { synchronizeAssetPoses } from './viewportUnits';
+import { decodeAssetRefsProject, type AssetRefsProject } from './assetRefs';
 import type { SceneObject } from '../components/BodyDesign/InteractivePartEditor';
 import type { Joint } from '../components/BodyDesign/BodyDesignLayout';
 import type { StructuralMember } from '../workshop/structuralAssembly';
 import type { FurniturePart, ProjectState } from '../workshop/furnitureEngine';
-import type { CustomMaterial } from '../store/ProjectContext';
+import type { CustomMaterial } from './materials';
 
 export interface PersistedSketchModel {
   name: string;
@@ -43,6 +45,8 @@ export interface PersistedSceneObject {
   name: string;
   type: SceneObject['type'];
   lengthUnit?: SceneObject['lengthUnit'];
+  assetReceiptId?: string;
+  rotation?: SceneObject['rotation'];
   position: { x: number; y: number; z: number };
   size: { x: number; y: number; z: number };
   bendAngle?: number;
@@ -79,6 +83,8 @@ export interface PersistedProjectV1 {
    * affected occurrence IDs.
    */
   families?: FamilyDocument | null;
+  /** Project asset references; optional for backward-compatible v1 files. */
+  assetRefs?: AssetRefsProject | null;
   /** Constrained sketch (assignment 013). Optional for backward compat. */
   sketch?: PersistedSketchModel | null;
 }
@@ -93,6 +99,7 @@ export interface PersistInput {
   gearboxStudy?: GearboxStudy;
   partContract?: PartContract | null;
   families?: FamilyDocument | null;
+  assetRefs?: AssetRefsProject | null;
   sketch?: PersistedSketchModel | null;
 }
 
@@ -146,6 +153,8 @@ function serializeSceneObject(
     name: obj.name,
     type: obj.type,
     lengthUnit: obj.lengthUnit,
+    assetReceiptId: obj.assetReceiptId,
+    rotation: obj.rotation,
     position: { ...obj.position },
     size: { ...obj.size },
     materialId: obj.materialId,
@@ -174,6 +183,8 @@ function deserializeSceneObject(
     name: p.name,
     type: p.type,
     lengthUnit: p.lengthUnit,
+    assetReceiptId: p.assetReceiptId,
+    rotation: p.rotation,
     position: p.position ?? { x: 0, y: 0, z: 0 },
     size: p.size ?? { x: 0.1, y: 0.1, z: 0.1 },
     bendAngle: p.bendAngle,
@@ -204,6 +215,15 @@ function deserializeSceneObject(
   return obj;
 }
 
+// A legacy definition is a snapshot of an editable scene row. Reconcile
+// before exposing the project to inspectors, solvers or recovery storage.
+// Standalone CAD documents have their own revision and placement authority.
+function validatedContract(value: unknown, rows: SceneObject[], materials: CustomMaterial[]): PartContract {
+  const contract = decodePartContract(value);
+  return contract.definitions.some(d => d.source.kind === 'legacy-scene-object')
+    ? reconcileContractWithBodyShapes(contract, rows, materials) : contract;
+}
+
 function buildPayload(input: PersistInput) {
   const danglingJoint = findDanglingJointEndpoint(input.bodyParts, input.bodyJoints);
   if (danglingJoint) throw new Error(`${danglingJoint} Existing recovery snapshot was not changed.`);
@@ -228,12 +248,17 @@ function buildPayload(input: PersistInput) {
   if (input.partContract != null) {
     // Re-validate on every write: an invalid or future contract version must
     // refuse the save instead of producing a file this build cannot read back.
-    payload.partContract = decodePartContract(input.partContract);
+    payload.partContract = validatedContract(input.partContract, input.bodyParts, input.customMaterials);
   }
   if (input.families != null) {
     // Family definitions and occurrence overrides are re-validated (including
     // content keys and pinned revisions) before the snapshot is replaced.
     payload.families = validateFamilyDocument(input.families);
+  }
+  if (input.assetRefs != null) {
+    // Validate before JSON serialization/storage; invalid future sections must
+    // leave the previous recovery snapshot untouched.
+    payload.assetRefs = synchronizeAssetPoses(decodeAssetRefsProject(input.assetRefs), input.bodyParts);
   }
   return { payload, droppedGeometry };
 }
@@ -675,6 +700,9 @@ function decodeProject(raw: string, strict: boolean): LoadResult {
     && hasFields(row.position, [], coordinates) && hasFields(row.size, [], coordinates)
     && (row.materialId === undefined || typeof row.materialId === 'string')
     && (row.lengthUnit === undefined || row.lengthUnit === 'm' || row.lengthUnit === 'mm')
+    && (row.rotation === undefined || (isRecord(row.rotation) && Number.isFinite(row.rotation.angleDeg)
+      && hasFields(row.rotation.axis, [], coordinates)
+      && coordinates.some(axis => (row.rotation as SceneObject['rotation'])!.axis[axis] !== 0)))
     && (row.bendAngle === undefined || Number.isFinite(row.bendAngle))
     && (row.bendAxis === undefined || coordinates.some(axis => axis === row.bendAxis))
     && (row.customGeometryJson === undefined || isRecord(row.customGeometryJson))
@@ -697,16 +725,11 @@ function decodeProject(raw: string, strict: boolean): LoadResult {
     && (row.force_N === undefined || Number.isFinite(row.force_N))
     && (row.material === undefined || typeof row.material === 'string'));
   validateRows(payload.customMaterials, 'customMaterials', row =>
-    hasFields(row, ['id', 'name', 'color', 'category'], ['density', 'yieldStrength', 'restitution']), true);
+    hasFields(row, ['id', 'name', 'color', 'category'], ['density', 'yieldStrength', 'restitution'])
+    && typeof row.density === 'number' && row.density > 0, true);
 
   if ('gearboxStudy' in payload && !isGearboxStudy(payload.gearboxStudy)) {
     throw new Error('Invalid gearbox operating study or revision.');
-  }
-  if (payload.partContract != null) {
-    // Throws on malformed records and on unknown future contract versions —
-    // always before restoreProjectFile/decodeProjectFile can overwrite the
-    // stored snapshot, so an unreadable file is never a destructive save.
-    decodePartContract(payload.partContract);
   }
   if (payload.families != null) {
     // Throws on a malformed section and on an unknown future family revision
@@ -716,6 +739,9 @@ function decodeProject(raw: string, strict: boolean): LoadResult {
     // preserved for explicit repair.
     const decodedFamilies = decodeFamilyDocument(JSON.stringify(payload.families));
     payload.families = decodedFamilies.document;
+  }
+  if (payload.assetRefs != null) {
+    payload.assetRefs = decodeAssetRefsProject(payload.assetRefs);
   }
   if ('sketch' in payload && payload.sketch !== undefined && payload.sketch !== null) {
     const s = payload.sketch;
@@ -729,7 +755,19 @@ function decodeProject(raw: string, strict: boolean): LoadResult {
   const warnings: string[] = [];
   const bodyParts = validated.bodyParts.map(part => deserializeSceneObject(part, warnings, strict));
   if (strict && warnings.length) throw new Error(warnings.join(' '));
-  return { data: { ...validated, bodyParts }, warnings };
+  const data = { ...validated, bodyParts };
+  if (data.partContract != null) data.partContract = validatedContract(data.partContract, bodyParts, data.customMaterials);
+  const receipts = new Map(data.assetRefs?.assets.flatMap(asset =>
+    asset.occurrences.map(occ => [occ.id, asset.receiptId] as const)));
+  for (const row of bodyParts) {
+    const receipt = receipts.get(row.id);
+    if (row.assetReceiptId !== undefined && (!receipt || receipt !== row.assetReceiptId)) {
+      throw new Error(`Missing or mismatched asset receipt for ${row.id}.`);
+    }
+    if (receipt) row.assetReceiptId = receipt;
+  }
+  if (data.assetRefs) data.assetRefs = synchronizeAssetPoses(data.assetRefs, bodyParts);
+  return { data, warnings };
 }
 
 function validatedSnapshot(input: PersistInput, dropped: string[]) {

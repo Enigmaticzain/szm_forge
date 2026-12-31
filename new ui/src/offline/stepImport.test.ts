@@ -243,3 +243,54 @@ describe('parseStepBytes (real WASM + real STEP)', () => {
     __setOcctReaderForTests(null);
   }, 30000);
 });
+
+describe('STEP producer integrity', () => {
+  it('accepts the actual Three.js vertex and index buffers without changing their units in place', () => {
+    const raw = new THREE.BoxGeometry(10, 10, 10);
+    const source = raw.attributes.position.array;
+    const original = Array.from(source);
+    const converted = meshJsonToGeometry({
+      attributes: { position: { array: source } },
+      index: { array: raw.index!.array },
+    });
+    expect(Array.from(source)).toEqual(original);
+    expect(converted.boundingBox!.getSize(new THREE.Vector3()).x).toBeCloseTo(0.01, 7);
+    expect(converted.index!.count).toBe(36);
+    converted.dispose();
+    raw.dispose();
+  });
+
+  it.each([[0, 1], [0, 1, 4], [0, -1, 2], [0, 1.5, 2], [0, NaN, 2]])(
+    'refuses malformed triangle indices %s %s %s', (...indices) => {
+      expect(() => meshJsonToGeometry({ ...cubeMesh, index: { array: indices } })).toThrow(/index/i);
+    },
+  );
+
+  it('rejects sparse vertices and indices before numeric conversion can fill the holes', () => {
+    const vertices = Array.from(cubeMesh.attributes.position.array);
+    delete vertices[1];
+    const indices = [0, 1, 2];
+    delete indices[2];
+    expect(() => meshJsonToGeometry({ ...cubeMesh, attributes: { position: { array: vertices } } }))
+      .toThrow(/position/i);
+    expect(() => meshJsonToGeometry({ ...cubeMesh, index: { array: indices } })).toThrow(/index/i);
+  });
+
+  it('refuses overflow in render coordinates', () => {
+    const position = { array: [0, 0, 0, 1e100, 0, 0, 0, 1, 0] };
+    expect(() => meshJsonToGeometry({ attributes: { position }, index: { array: [0, 1, 2] } }))
+      .toThrow(/position/i);
+  });
+
+  it('rejects an incomplete multi-body import without publishing a partial assembly', async () => {
+    __setOcctReaderForTests({ ReadStepFile: () => ({
+      success: true, meshes: [cubeMesh, { ...cubeMesh, index: { array: [0, 1, 42] } }],
+    }) });
+    try {
+      await expect(parseStepBytes(readFixture('plate_100x60x6_h9.step'), 'fixture.step'))
+        .rejects.toMatchObject({ code: 'invalid_mesh' });
+    } finally {
+      __setOcctReaderForTests(null);
+    }
+  });
+});

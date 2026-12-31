@@ -1,6 +1,26 @@
 {
   "schemaVersion": "1.0.0",
   "domain": "materials",
+  "propertyRegister": {
+    "registerRevision": "01ec4673050d1b47bb5f8c9ba3a04b2523cbda41",
+    "sourceRevision": null,
+    "temperatureRangeC": null,
+    "evidence": "unverified-reference",
+    "rights": "Unknown; review required",
+    "properties": {
+      "density_kg_m3": "kg/m³",
+      "youngsModulus_GPa": "GPa",
+      "poissonsRatio": "1",
+      "yieldStrength_MPa": "MPa",
+      "ultimateStrength_MPa": "MPa",
+      "thermalExpansion_1_K": "1/K",
+      "thermalConductivity_W_mK": "W/(m·K)"
+    },
+    "densityUnits": {
+      "normalizer": "Pint 0.25.2",
+      "toKgM3": { "kg/m³": 1, "g/cm³": 1000 }
+    }
+  },
   "entries": [
     {
       "id": "MAT-STEEL-STRUCT",

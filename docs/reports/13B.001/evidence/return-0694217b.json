@@ -1,0 +1,101 @@
+{
+  "task": "13B.001",
+  "status": "ready",
+  "base": "0ce7052bbedc9631c40f22b3e83373360ef70af0",
+  "tested": "b24b9152c6939c41cf510296acd30423b1541435",
+  "owner": "Codex Integration",
+  "summary": "Merged the adopted controls through main 56e54fc0 into the existing 13B branch. Preserved #191 and both live worker histories. Fixed the independent review findings in 7cee954c. The server now checks every dependency identity and solve binding before reading any blob. Historical failures, skipped cases and earlier measurements remain byte-for-byte in evidence/return-3c6b6ba2.json and its source commit 3c6b6ba220f7ad5901298bcf18bdc90283042444.",
+  "skills": "Used szm-feature-reconstruction for baseline/live-caller/diff/proof reconciliation and review-changes/refactor-safely for the combined diff. The original worker evidence, proposed patches and fixtures are retained; the combined asset replay uses the real project codec without applying its registration twice.",
+  "sources_and_rights": "Worker pinned FreeCAD, Pint, CoolProp, tools-python, SQLite and repository source decisions are preserved in their reports and source_verification.json. No third-party payload is added; owned/synthetic fixtures only. Exact CadQuery/OCP and OCCT dependency notices remain applicable; synthetic material data is not supplier qualification.",
+  "decisions": "Keep the issued 0ce7052b base. Merge the original worker commits and check the actual receipts, with #191 unchanged. The direct worker CI compared against 7eba4da4 and rejected the newer report fields and ten security paths. The actual first-parent diffs on 36dafa68 and 0e237256 cover 8 and 13 paths with zero guard findings. Validate the combined PR on current main and retain the failed observations. No separate worker merges. The receipt controls permissions. Input matching uses the same sorted UTF-8 path and hash pairs as the archive helper.",
+  "defects": "See the archived return, progress.md, evidence/plate-retest.json and evidence/receiver-retest.json. All fourteen original fixture failures are resolved. The old control rejected 13.001 and 13.003 after authenticating the receipts. #236 and #235 are adopted and verified. On 5d89ad1 the second review's four invalid project cases each read three blobs and returned success. After repair these reject before any read. The first local backend run lacked both tracked dist entry points and returned 404. Restoring those files made all 13 tests pass. Earlier sparse runs also lacked two 12.005 fixtures. Both have been restored and tested. Draft b24b9152 preserves the combined failure. Nine Workshop cases reached the 5000 ms timeout under concurrent load. On the identical product, running the unmodified suite separately passed in 152.81 seconds. No timeout or assertion was relaxed.",
+  "remaining": "Final-head independent acceptance and CI remain separate integration gates. The four external provider cases need local payloads. Workshop excludes two documented expected failures and one skip. Cross-reload insertion undo is outside this proof. Nineteen PY003 dependency pin warnings and zero errors on the security scan. Physical-device, qualification, migration, annual and release gates remain separate.",
+  "next_owner": "Independent final-head AI reviewer and authorized 13B integrator. Retain the worker histories, receipts and review record through main verification.",
+  "resume": "Run python3 -B scripts/plan.py --resume 13B.001 --live from current main. Reuse #216 and its existing reservation, recheck review-candidate.md against the latest head, verify original worker receipts and obtain independent final-head replay including 13.003 [C2]. Inspect python3 -B scripts/finish.py 216 and finish only after required CI and review.",
+  "rollback": "Use a reviewed revert of the integration merge if needed. Isolate 7cee954c for the staged preview fix or 2640a707 for the history fixture. Preserve worker submissions, review history, archived failures, project bytes and receipts. Keep qualification, migrations and annual execution separate.",
+  "checks": [
+    {
+      "command": "cd \"new ui\" && npx vitest run src/store/ProjectContext.persistence.test.tsx src/offline/projectPersistence.test.ts src/offline/familyOccurrence.test.ts src/offline/assetRefs.test.ts src/offline/materialBinding.test.ts --pool=forks --maxWorkers=1 --no-file-parallelism; PYTHONPATH=. python3 -B -m pytest family/document/asset selection; focused g++ family and mechanical tests",
+      "expected": "[13.001] Replay 13.001 on the combined product and link the measured result",
+      "observed": "Fixture regeneration identical, 41 family checks and 425 mechanical checks passed. The combined replay covers distinct placements, inherited updates, future revisions, rejected imports and separate-process reopen.",
+      "result": "pass"
+    },
+    {
+      "command": "PYTHONPATH=. $MESH -B docs/reports/13.002/replay.py \"$scratch/cube.json\" && node docs/reports/13.002/replay.mjs \"$scratch/cube.json\". Run replay_mass.py exact and mesh in their respective environments.",
+      "expected": "[13.002] Replay 13.002 on the combined product and link the measured result",
+      "observed": "Both kernels measured 1000 mm³, 0.00785 kg at 7850 kg/m³ and 7.85 g/cm³, 0.0027 kg at 2700, and unavailable mass without density. Negative density 422 followed by identical good mass. Source and outside-range controls passed.",
+      "result": "pass"
+    },
+    {
+      "command": "python3 -B -m pytest -q tests/test_asset_bundle.py tests/test_asset_transfer.py and the expanded adapter and security selection in review-candidate.md. Run replay_asset_overlay.py and replay_staged_transfer.py.",
+      "expected": "[13.003] Replay 13.003 on the combined product and link the measured result",
+      "observed": "26 transfer and archive tests passed. Broader asset and security selection 571 passed, 78 subtests passed and four optional provider tests skipped. Overlay 34 passed with separate-process storage and reopen. The authorized SDF was restored by SHA-256. Restricted mesh bytes stayed excluded.",
+      "result": "pass"
+    },
+    {
+      "command": "Run the native family and mechanical probes, both web builds and type checks, dashboard catalog and Jest, Workshop npm test, Playwright with the mesh service and both installed dashboard trials in review-candidate.md.",
+      "expected": "[combined] Pass the combined workflow, regressions and applicable build/device checks",
+      "observed": "41 family and 425 mechanical assertions passed. Both type checks and production builds passed. Dashboard catalog 9 and Jest 13 passed. Unmodified Workshop npm test in isolation passed all 65 files, 553 passed, 2 expected failures and 1 skipped. Chromium 22 passed including interrupted autosave, 3 packaged dashboard cases skipped. Those three passed separately with each kernel. The 58 control tests passed.",
+      "result": "pass"
+    },
+    {
+      "command": "Run ProjectContext.persistence.test.tsx, project-file.spec.ts, asset-shelf.spec.ts and replay_staged_transfer.py as in review-candidate.md.",
+      "expected": "[negative] Reject a deliberately invalid case and retain the last good state or result",
+      "observed": "Valid request and retry each read three blobs. Duplicate solve, unknown asset, wrong digest and nested mismatch all rejected before reading any blob. Also rejected missing, extra, duplicated and reparented dependencies, a stale but internally consistent partial binding, and invalid input paths. Two distinct placements can still share one receipt.",
+      "result": "pass"
+    },
+    {
+      "command": "PYTHONPATH=.:ai_service python3 -B docs/reports/13B.001/replay_staged_transfer.py",
+      "expected": "[handoff] Expose the 13.003 send-project preview through the normal application workflow without bypassing asset permissions",
+      "observed": "Direct FastAPI and Node proxy each returned 200, 422, 422, 422, 422, 200 for valid, duplicate solve, dangling asset, wrong digest, changed child and retry. One receipt, two placements, identical retry. Archive restored model SHA eea2e89e3cf1e22004bf28b0434ef2e513fe6daece020769995b8856cb4a74c2 without the restricted mesh.",
+      "result": "pass"
+    },
+    {
+      "command": "Run tests/test_cad_plate_hole.py separately on mesh and exact, then the full CAD list in review-candidate.md on mesh.",
+      "expected": "All 13 invalid edits preserve the prior document. Missing extrusion blocks the datum and hole. Only exact hosts produce a solid.",
+      "observed": "On 2640a707, mesh 17 passed and 9 exact skips, exact 40 passed, expanded mesh 312 passed and 31 skips with 331 subtests. No service change. Expanded exact 356 passed, one conditional skip and 336 subtests.",
+      "result": "pass"
+    },
+    {
+      "command": "Run the two CAD selections, service probes, history and cube commands in review-candidate.md on 53ff8326, then repeat the plate file, replay_mesh_history.py and tests/test_family_occurrence.py on the tested evidence commit.",
+      "expected": "Real CPython 3.12 kernels, no fabricated plate geometry and unchanged records on rejection.",
+      "observed": "Exact plate 40 passed. Mesh plate 17 passed, 9 exact-only skips. Exact CAD 356 passed, 1 skipped and 336 subtests passed. Mesh CAD 312 passed, 31 skipped and 331 subtests passed. Mesh capability correctly refused exact support with exit 2. No CAD source changes after these runs.",
+      "result": "pass"
+    },
+    {
+      "command": "From the separate control checkout run verify_workers.py against the tested SHA. Compare the entire docs/reports/13.001 tree to origin/main. Repeat on the isolated #236 and #235 trial and try the obsolete 947f2248 input.",
+      "expected": "Carry both worker receipts on their original branches, preserve #191 and reject unfinished inputs.",
+      "observed": "Live main verified the original submissions on #190 and #193. Complete published #191 tree 9049c46727d0d96bf61681e70af8aae1f80f1ddb matches main. Unfinished 947f2248 rejected at 13.002. No worker return edits.",
+      "result": "pass"
+    },
+    {
+      "command": "From current control run PYTHONPATH=. python3 -B /path/to/candidate/docs/reports/13B.001/verify_workers.py TESTED_SHA and python3 -B -m unittest scripts.test_returns.ReceivingInputTests",
+      "expected": "The adopted receiver accepts the genuine worker inputs and rejects wrong history or edited inputs.",
+      "observed": "All three accepted on main after #236 and #235. Five receiving regression tests passed. Live dispatch still tracks 13B until combined acceptance.",
+      "result": "pass"
+    },
+    {
+      "command": "Replay tests/test_asset_bundle.py and tests/test_asset_transfer.py, assetRefs, combined overlay and staged transfer per review-candidate.md.",
+      "expected": "[C2] A different reviewer repeats the proof on the combined SHA from clean state. Compare actual numbers and units to the stated reference. Record the first failing assertion and a trace or measured output.",
+      "observed": "Codex AI / product_review independently replayed def4b6bf. 26 Python, 109 TypeScript and 34 overlay checks passed. Digest 8475173037b3231834eb0db3615a7a20eb09e87b6a5ce74567603ab6e5ec94fc. Translations [0.1,0,0] and [0.2,0,0] m with scales [1,1,1] and [2,1,1] and identity rotations matched report.md. Denied texture excluded and substitution invalidated both solves. The only subsequent change before stamping corrected the review guide. A fresh exact-head review is required for integration. Product review repeated C2 on 0f588f54, including 26 transfer/archive, nine assetRefs, 34 overlay cases and two separate-process checks. The draft checkpoint changed this return alone.",
+      "result": "pass"
+    },
+    {
+      "command": "Run scripts/security/security_check.py scan --fail-on error and the current-main repository guard.",
+      "expected": "No confirmed security errors or guard findings.",
+      "observed": "Exit 0. No errors, 19 PY003 warnings about existing version ranges. Main-relative guard covered 66 paths, 42 additions, zero findings.",
+      "result": "pass"
+    }
+  ],
+  "ownership": {
+    "assignment": "13B.001",
+    "session_id": "session-b13f09aaeae34f2e843a31405e03417b",
+    "holder": "Codex Integration",
+    "branch": "arena/491067c5-szm-forge",
+    "base": "0ce7052bbedc9631c40f22b3e83373360ef70af0",
+    "tested": "b24b9152c6939c41cf510296acd30423b1541435",
+    "receipt": "fdb9ab74e613442ca9c2f1df3e59b315",
+    "recorded_at": 1798544863,
+    "replaces": null
+  }
+}

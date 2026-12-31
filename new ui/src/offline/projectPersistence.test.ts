@@ -12,10 +12,12 @@ import {
 } from './projectPersistence';
 import { contractFromSceneShapes, decodePartContract } from './partContract';
 import { migrateLegacyProjectDocument } from './familyOccurrence';
+import { createAssetRefsProject, decodeAssetRecord } from './assetRefs';
 import type { SceneObject } from '../components/BodyDesign/InteractivePartEditor';
 import contractFixture from '../../../tests/fixtures/005-part-contract.v1.json';
 import familyFixtureJson from '../../../tests/fixtures/013-family-occurrence.v1.json';
 import legacyProjectJson from '../../../tests/fixtures/013-legacy-project.v1.json';
+import ownedAssetFixture from '../../../docs/reports/13.003/owned_fixture.json';
 
 const baseObject: SceneObject = {
   id: 'obj-1',
@@ -508,5 +510,28 @@ describe('family definitions and occurrences (assignment 13.001)', () => {
     expect(opened.families!.occurrences[1].unitProvenance)
       .toEqual({ unit: 'mm', source: 'explicit-scene-length-unit' });
     expect(opened.families!.diagnostics?.length).toBe(2);
+  });
+});
+
+describe('combined family and asset persistence (assignments 13.001 and 13.003)', () => {
+  it('round-trips both optional sections and rejects an invalid asset section without replacing the snapshot', () => {
+    const families = JSON.parse(JSON.stringify(familyFixtureJson));
+    const record = decodeAssetRecord(ownedAssetFixture);
+    const assetRefs = createAssetRefsProject([{ id: record.package_id, record }]);
+    const input = { ...emptyInput, families, assetRefs };
+    const raw = encodeProjectFile(input);
+    const reopened = decodeProjectFile(raw);
+    expect(reopened.families).toEqual(families);
+    expect(reopened.assetRefs).toEqual(assetRefs);
+
+    restoreProjectFile(raw);
+    expect(loadPersistedProject().data?.families).toEqual(families);
+    expect(loadPersistedProject().data?.assetRefs).toEqual(assetRefs);
+
+    const invalid = JSON.parse(raw);
+    invalid.assetRefs.contractVersion += 1;
+    expect(() => restoreProjectFile(JSON.stringify(invalid))).toThrow(/unsupported/i);
+    expect(loadPersistedProject().data?.assetRefs).toEqual(assetRefs);
+    expect(loadPersistedProject().data?.families).toEqual(families);
   });
 });

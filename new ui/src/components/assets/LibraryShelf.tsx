@@ -23,7 +23,8 @@
  * so two placements of one asset are two occurrences of one source and
  * never duplicate payloads.
  */
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { decodeAssetRecord, validateReceiptId, type AssetRecord, type AssetRef } from '../../offline/assetRefs';
 
 export interface LibraryEntry {
   provider: string;
@@ -59,6 +60,9 @@ export interface LibraryInsertRequest {
   occurrenceId: string;
   preview: LibraryPreview;
   receipt: Record<string, unknown>;
+  /** Server-built normalized record; absent only for older service responses. */
+  assetRecord?: AssetRecord;
+  receiptId?: string;
   position: { x: number; y: number; z: number };
 }
 
@@ -91,11 +95,15 @@ interface Props {
   onInsert: (request: LibraryInsertRequest) => void;
   onUndoInsert?: (occurrenceId: string) => void;
   canUndo?: boolean;
+  /** IDs restored from a project must never be issued again. */
+  existingOccurrenceIds?: string[];
+  projectRevision?: unknown;
+  existingAssets?: readonly AssetRef[];
   fetcher?: Fetcher;
   testIdPrefix?: string;
 }
 
-export const LibraryShelf: React.FC<Props> = ({ onInsert, onUndoInsert, canUndo = false, fetcher = defaultFetcher }) => {
+export const LibraryShelf: React.FC<Props> = ({ onInsert, onUndoInsert, canUndo = false, existingOccurrenceIds = [], existingAssets = [], projectRevision, fetcher = defaultFetcher }) => {
   const [text, setText] = useState('');
   const [root, setRoot] = useState('.');
   const [provider, setProvider] = useState('');
@@ -109,42 +117,67 @@ export const LibraryShelf: React.FC<Props> = ({ onInsert, onUndoInsert, canUndo 
   const [busy, setBusy] = useState(false);
   const insertStack = useRef<string[]>([]);
   const counters = useRef<Record<string, number>>({});
+  const usedOccurrenceIds = useRef(new Set<string>());
 
-  const inspect = useCallback(
-    async (path: string): Promise<LibraryPreview> => {
-      const payload = (await fetcher('/api/assets/inspect', { path })) as LibraryPreview;
-      setPreviews(prev => ({ ...prev, [path]: payload }));
-      return payload;
-    },
-    [fetcher],
-  );
+  useEffect(() => {
+    for (const id of existingOccurrenceIds) usedOccurrenceIds.current.add(id);
+  }, [existingOccurrenceIds]);
 
-  const search = useCallback(async () => {
+  const request = useRef(0);
+  const [catalogue, setCatalogue] = useState<string | null>(null);
+  useLayoutEffect(() => {
+    request.current++;
+    setBusy(false);
+    setSelectedPath(null);
+    setCatalogue(null);
+    setPreviews({});
+    setEntries([]);
+    setError(null);
+    return () => { request.current++; };
+  }, [root, provider, text, availableOnly, eligibleOnly]);
+
+  // A changed project may still use the same catalogue, but an outstanding
+  // insertion must never land in that new revision.
+  useLayoutEffect(() => {
+    request.current++;
+    setBusy(false);
+  }, [projectRevision, fetcher]);
+
+  const inspect = useCallback(async (path: string, approved_root: string, version: number) => {
+    const payload = await fetcher('/api/assets/inspect', { path, approved_root }) as LibraryPreview;
+    if (request.current === version) setPreviews(prev => ({ ...prev, [path]: payload }));
+    return payload;
+  }, [fetcher]);
+
+  const search = async () => {
+    const version = ++request.current;
     setBusy(true);
     setError(null);
+    setSelectedPath(null);
+    setEntries([]);
+    setPreviews({});
     try {
-      const payload = (await fetcher('/api/assets/query', {
-        root: root || '.',
-        text: text || undefined,
-        providers: provider ? [provider] : undefined,
-      })) as { entries?: LibraryEntry[] };
+      const payload = await fetcher('/api/assets/query', {
+        root: root || '.', text: text || undefined, providers: provider ? [provider] : undefined,
+      }) as { root: string; entries?: LibraryEntry[] };
+      if (version !== request.current) return;
+      if (!payload.root || typeof payload.root !== 'string') throw new Error('Missing catalogue root.');
       let rows = payload.entries ?? [];
       if (availableOnly) rows = rows.filter(r => r.available);
-      setEntries(rows);
       if (eligibleOnly) {
-        // Eligibility is an inspect-time verdict; inspect the listed rows
-        // (bounded by the catalogue page) and keep only stageable ones.
-        const inspected = await Promise.all(rows.slice(0, 20).map(r => inspect(r.path).catch(() => null)));
-        const okPaths = new Set(inspected.filter(Boolean).map(p => (p as LibraryPreview).path));
-        setEntries(rows.filter(r => okPaths.has(r.path)));
+        const inspected = await Promise.all(rows.slice(0, 20).map(r =>
+          inspect(r.path, payload.root, version).catch(() => null)));
+        rows = rows.filter((_, i) => inspected[i]?.stageable);
       }
+      if (version !== request.current) return;
+      setCatalogue(payload.root);
+      setEntries(rows);
     } catch (e) {
-      setError(e instanceof Error ? e.message : String(e));
-      setEntries([]);
+      if (version === request.current) setError(e instanceof Error ? e.message : String(e));
     } finally {
-      setBusy(false);
+      if (version === request.current) setBusy(false);
     }
-  }, [fetcher, root, text, provider, availableOnly, eligibleOnly, inspect]);
+  };
 
   useEffect(() => {
     let cancelled = false;
@@ -164,28 +197,58 @@ export const LibraryShelf: React.FC<Props> = ({ onInsert, onUndoInsert, canUndo 
   const selected = selectedPath ? previews[selectedPath] : undefined;
 
   const handleInsert = async () => {
-    if (!selected || !selected.stageable) return;
+    if (!selected?.stageable || !selectedPath || !catalogue || busy) return;
+    const version = ++request.current;
     setBusy(true);
     setError(null);
     try {
-      const receipt = (await fetcher('/api/assets/stage', { path: selected.path })) as Record<string, unknown>;
+      const existing = existingAssets.find(asset => asset.packageId === selected.package_id
+        && asset.provider === selected.provider && asset.revision === selected.revision
+        && asset.sha256 === selected.sha256);
+      const receipt = (await fetcher('/api/assets/stage', {
+        path: selectedPath, approved_root: catalogue, expected_package_id: selected.package_id,
+        ...(existing?.receiptId ? { reuse_receipt_id: existing.receiptId } : {}),
+      })) as Record<string, unknown>;
+      if (version !== request.current) return;
+      if (receipt.status !== 'complete' || !receipt.receipt_id || !receipt.asset_record) {
+        throw new Error('The service returned an incomplete staged receipt; insertion refused.');
+      }
+      const receiptId = validateReceiptId(receipt.receipt_id);
+      const assetRecord = decodeAssetRecord(receipt.asset_record);
+      if ((receipt.contractVersion !== undefined && receipt.contractVersion !== 1)
+        || (existing?.receiptId !== undefined && existing.receiptId !== receiptId)
+        || receipt.package_id !== assetRecord.package_id || receipt.provider !== assetRecord.provider
+        || receipt.revision !== assetRecord.revision || receipt.sha256 !== assetRecord.sha256
+        || selected.package_id !== assetRecord.package_id || selected.provider !== assetRecord.provider
+        || selected.revision !== assetRecord.revision || selected.sha256 !== assetRecord.sha256) {
+        throw new Error('The staged receipt does not match the selected asset.');
+      }
       const sourceId = sourceIdentityOf(selected);
-      const n = (counters.current[sourceId] ?? 0) + 1;
-      counters.current[sourceId] = n;
-      const occurrenceId = `${sourceId}#${n}`;
-      insertStack.current.push(occurrenceId);
+      let n = counters.current[sourceId] ?? 0;
+      let occurrenceId: string;
+      do {
+        n += 1;
+        occurrenceId = `${sourceId}#${n}`;
+      } while (usedOccurrenceIds.current.has(occurrenceId));
       onInsert({
         sourceId,
         occurrenceId,
         preview: selected,
         receipt,
+        receiptId,
+        assetRecord,
         position: { x: (n - 1) * 0.1, y: 0, z: 0 },
       });
+      // Advance only after the normal app action accepted the occurrence.  A
+      // refused registration therefore cannot create a phantom undo entry.
+      counters.current[sourceId] = n;
+      usedOccurrenceIds.current.add(occurrenceId);
+      insertStack.current.push(occurrenceId);
     } catch (e) {
       // A refused stage must not mutate the model: report, insert nothing.
-      setError(e instanceof Error ? e.message : String(e));
+      if (version === request.current) setError(e instanceof Error ? e.message : String(e));
     } finally {
-      setBusy(false);
+      if (version === request.current) setBusy(false);
     }
   };
 
@@ -252,10 +315,15 @@ export const LibraryShelf: React.FC<Props> = ({ onInsert, onUndoInsert, canUndo 
             <button
               type="button"
               onClick={() => {
+                if (!catalogue) return;
+                const version = ++request.current;
+                setBusy(false);
+                setError(null);
                 setSelectedPath(entry.path);
-                void inspect(entry.path).catch(e =>
-                  setError(e instanceof Error ? e.message : String(e)),
-                );
+                setPreviews({});
+                void inspect(entry.path, catalogue, version).catch(e => {
+                  if (version === request.current) setError(e instanceof Error ? e.message : String(e));
+                });
               }}
             >
               {entry.package_id} ({entry.provider}, {entry.format}, {entry.bytes} B)

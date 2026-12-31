@@ -1,3 +1,5 @@
+import { catalogueMaterial, type CustomMaterial, isPartMaterialSelection, type PartMaterialSelection } from './materials';
+
 /**
  * Canonical part and revision contract — assignment 005.
  *
@@ -55,6 +57,9 @@ export interface MaterialReference {
   /** Bumped whenever the material assignment changes; keys result staleness. */
   revision: number;
   densityKgM3?: number;
+  /** Source and non-density engineering properties of the inherited catalogue row. */
+  catalogueKey?: string;
+  selection?: PartMaterialSelection;
 }
 
 /** Authored definition — identity, revisions, units. Never a transform. */
@@ -88,6 +93,8 @@ export interface PartOccurrence {
   /** Bumped by every placement change of *this* occurrence only. */
   revision: number;
   placement: Placement;
+  /** Absent = inherit the definition; null = explicitly unassigned. */
+  materialOverride?: PartMaterialSelection | null;
 }
 
 /** The exact shape/material revision a result was computed from. */
@@ -218,8 +225,20 @@ function validateDefinition(value: unknown, index: number): PartDefinition {
     materialId: materialId as string | null,
     revision: requireRevision(value.material.revision, `${field}.material.revision`),
   };
-  if (isFiniteNumber(value.material.densityKgM3)) {
+  if (value.material.densityKgM3 !== undefined) {
+    if (!isFiniteNumber(value.material.densityKgM3) || value.material.densityKgM3 <= 0) {
+      fail(`${field}.material.densityKgM3 must be positive and finite.`);
+    }
     material.densityKgM3 = value.material.densityKgM3;
+  }
+  if (value.material.catalogueKey !== undefined) {
+    material.catalogueKey = requireNonEmptyString(value.material.catalogueKey, `${field}.material.catalogueKey`);
+  }
+  if (value.material.selection !== undefined) {
+    if (!isPartMaterialSelection(value.material.selection) || value.material.selection.materialId !== materialId) {
+      fail(`${field}.material.selection must be valid and match materialId.`);
+    }
+    material.selection = structuredClone(value.material.selection);
   }
   if (value.spec !== undefined && !isRecord(value.spec)) {
     fail(`${field}.spec must be an object when present.`);
@@ -250,7 +269,12 @@ function validateOccurrence(
   if (!definitions.some(definition => definition.definitionId === definitionId)) {
     fail(`${field}.definitionId "${definitionId}" does not match any definition.`);
   }
+  const override = value.materialOverride;
+  if (override !== undefined && override !== null && !isPartMaterialSelection(override)) {
+    fail(`${field} (${instanceId}) has an invalid material override.`);
+  }
   return {
+    ...(override === undefined ? {} : { materialOverride: structuredClone(override) }),
     instanceId,
     definitionId,
     name: requireNonEmptyString(value.name, `${field}.name`),
@@ -375,10 +399,33 @@ export function updateOccurrencePlacement(
   const occurrences = contract.occurrences.map(occurrence => {
     if (occurrence.instanceId !== instanceId) return occurrence; // sibling: same reference
     found = true;
-    return { ...occurrence, revision: occurrence.revision + 1, placement: validated };
+    return { ...occurrence, revision: requireRevision(occurrence.revision + 1, 'occurrence.revision'), placement: validated };
   });
   if (!found) throw new Error(`Unknown part occurrence "${instanceId}".`);
   return { ...contract, occurrences };
+}
+
+export function materialSelectionForOccurrence(contract: PartContract | null, instanceId: string) {
+  const occurrence = contract?.occurrences.find(row => row.instanceId === instanceId);
+  return occurrence?.materialOverride !== undefined ? occurrence.materialOverride
+    : contract?.definitions.find(row => row.definitionId === occurrence?.definitionId)?.material.selection;
+}
+
+/** Update only the occurrence's material evidence; placement and recipe stay unchanged. */
+export function updateOccurrenceMaterial(
+  contract: PartContract, instanceId: string, override: PartMaterialSelection | null | undefined,
+): PartContract {
+  if (override !== undefined && override !== null && !isPartMaterialSelection(override)) {
+    fail(`occurrence ${instanceId} has an invalid material override.`);
+  }
+  const occurrence = contract.occurrences.find(row => row.instanceId === instanceId);
+  if (!occurrence) fail(`unknown part occurrence ${instanceId}.`);
+  const { materialOverride: previous, ...original } = occurrence;
+  if (JSON.stringify(previous) === JSON.stringify(override)) return contract;
+  const next = { ...original, revision: requireRevision(original.revision + 1, 'occurrence.revision'),
+    ...(override === undefined ? {} : { materialOverride: structuredClone(override) }),
+  };
+  return { ...contract, occurrences: contract.occurrences.map(row => row === occurrence ? next : row) };
 }
 
 /** The key a fresh result for this definition must carry to be current. */
@@ -438,6 +485,7 @@ export interface SceneShapeRow {
   name: string;
   type?: string;
   position: Vec3;
+  rotation?: Placement['rotation'];
   size: Vec3;
   bendAngle?: number;
   bendAxis?: 'x' | 'y' | 'z';
@@ -470,6 +518,22 @@ export function shapeFingerprint(row: SceneShapeRow): string {
   }))}`;
 }
 
+// Standalone adapters may have no catalogue. Once a project supplies one,
+// an older ID-only reference cannot prove which properties a solve used.
+function sceneMaterial(materialId: string | null, materials?: readonly CustomMaterial[],
+  previous?: MaterialReference): MaterialReference {
+  const sameId = previous?.materialId === materialId;
+  if (sameId && (!materials || previous.selection)) return previous;
+  const row = materials && materialId ? catalogueMaterial(materialId, materials) : undefined;
+  if (sameId && previous.densityKgM3 === row?.density && previous.catalogueKey === row?.key) return previous;
+  return {
+    materialId,
+    revision: previous ? requireRevision(previous.revision + 1, 'material.revision') : 1,
+    ...(row?.density !== undefined && { densityKgM3: row.density }),
+    ...(row && { catalogueKey: row.key }),
+  };
+}
+
 /**
  * Adapter: interpret existing project-file rows (no unit metadata, no
  * definition/occurrence split) as a contract **without changing a single
@@ -478,7 +542,7 @@ export function shapeFingerprint(row: SceneShapeRow): string {
  */
 export function contractFromSceneShapes(
   rows: readonly SceneShapeRow[],
-  options: { defaultUnit?: LengthUnit; worldFrame?: string } = {},
+  options: { defaultUnit?: LengthUnit; worldFrame?: string; materials?: readonly CustomMaterial[] } = {},
 ): PartContract {
   const defaultUnit = options.defaultUnit ?? LEGACY_PERSISTED_UNIT;
   const worldFrame = options.worldFrame ?? 'world';
@@ -494,7 +558,7 @@ export function contractFromSceneShapes(
       name: row.name,
       source: { kind: 'legacy-scene-object', shapeId: row.id, fingerprint: shapeFingerprint(row) },
       shapeRevision: 1,
-      material: { materialId: row.materialId ?? null, revision: 1 },
+      material: sceneMaterial(row.materialId ?? null, options.materials),
       unit,
       frame: 'definition-local',
     });
@@ -503,7 +567,8 @@ export function contractFromSceneShapes(
       definitionId: `def-${row.id}`,
       name: row.name,
       revision: 1,
-      placement: { frame: worldFrame, unit, translation: { ...row.position } },
+      placement: { frame: worldFrame, unit, translation: { ...row.position },
+        ...(row.rotation && { rotation: structuredClone(row.rotation) }) },
     });
   }
   return {
@@ -534,6 +599,7 @@ export function contractFromSceneShapes(
 export function reconcileContractWithBodyShapes(
   contract: PartContract,
   rows: readonly SceneShapeRow[],
+  materials?: readonly CustomMaterial[],
 ): PartContract {
   const rowById = new Map(rows.map(row => [row.id, row]));
   let changed = false;
@@ -555,8 +621,8 @@ export function reconcileContractWithBodyShapes(
     const fingerprint = shapeFingerprint(row);
     const materialId = row.materialId ?? null;
     const geometryChanged = fingerprint !== definition.source.fingerprint || unit !== definition.unit;
-    const materialChanged = materialId !== definition.material.materialId;
-    if (!geometryChanged && !materialChanged) {
+    const material = sceneMaterial(materialId, materials, definition.material);
+    if (!geometryChanged && material === definition.material) {
       definitions.push(definition);
       continue;
     }
@@ -564,10 +630,9 @@ export function reconcileContractWithBodyShapes(
     definitions.push({
       ...definition,
       unit,
-      shapeRevision: definition.shapeRevision + (geometryChanged ? 1 : 0),
-      material: materialChanged
-        ? { ...definition.material, materialId, revision: definition.material.revision + 1 }
-        : definition.material,
+      shapeRevision: geometryChanged
+        ? requireRevision(definition.shapeRevision + 1, 'shapeRevision') : definition.shapeRevision,
+      material,
       source: geometryChanged
         ? { ...definition.source, fingerprint }
         : definition.source,
@@ -578,6 +643,7 @@ export function reconcileContractWithBodyShapes(
     const synthesized = contractFromSceneShapes([row], {
       defaultUnit: contract.defaultUnit,
       worldFrame: contract.worldFrame,
+      materials,
     });
     definitions.push(synthesized.definitions[0]);
     changed = true;
@@ -602,7 +668,10 @@ export function reconcileContractWithBodyShapes(
     const translation = { ...row.position };
     const inSync = placement.unit === definition.unit
       && placement.frame === contract.worldFrame
-      && placement.rotation === undefined
+      && placement.rotation?.angleDeg === row.rotation?.angleDeg
+      && placement.rotation?.axis.x === row.rotation?.axis.x
+      && placement.rotation?.axis.y === row.rotation?.axis.y
+      && placement.rotation?.axis.z === row.rotation?.axis.z
       && placement.translation.x === translation.x
       && placement.translation.y === translation.y
       && placement.translation.z === translation.z;
@@ -610,8 +679,9 @@ export function reconcileContractWithBodyShapes(
       changed = true;
       occurrences.push({
         ...occurrence,
-        revision: occurrence.revision + 1,
-        placement: { frame: contract.worldFrame, unit: definition.unit, translation },
+        revision: requireRevision(occurrence.revision + 1, 'occurrence.revision'),
+        placement: { frame: contract.worldFrame, unit: definition.unit, translation,
+          ...(row.rotation && { rotation: structuredClone(row.rotation) }) },
       });
     } else {
       occurrences.push(occurrence);
@@ -624,6 +694,7 @@ export function reconcileContractWithBodyShapes(
     const synthesized = contractFromSceneShapes([row], {
       defaultUnit: contract.defaultUnit,
       worldFrame: contract.worldFrame,
+      materials,
     });
     occurrences.push(synthesized.occurrences[0]);
     changed = true;

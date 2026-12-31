@@ -342,3 +342,41 @@ def test_the_shared_fixture_bolt_matches_the_pr19_mechanical_library_record():
         authored = family["parameters"][name]
         assert authored["unit"] == "mm"
         assert fr.parameter_mm(authored) == pytest.approx(metres * 1000.0, rel=1e-12)
+
+
+@pytest.mark.parametrize("material,expected", [
+    ({"materialId": None}, {"materialId": None}),
+    ({"materialId": "unknown"}, {"materialId": "unknown"}),
+    ({"materialId": "m1"}, {"materialId": "m1"}),
+    ({"materialId": "al", "densityKgM3": 2700}, {"materialId": "al", "densityKgM3": 2700}),
+])
+def test_density_belongs_to_selected_material_after_roundtrip(material, expected):
+    document = fr.validate_family_document(fixture_dict())
+    oid = next(row["occurrenceId"] for row in document["occurrences"] if row["familyId"] == PLATE)
+    changed = fr.set_occurrence_override(document, oid, {"material": material})
+    reopened = fr.decode_family_document(fr.encode_family_document(changed))
+    resolved = fr.resolve_occurrence(reopened, oid)
+    assert resolved["materialInherited"] is False
+    assert resolved["effectiveMaterial"] == expected
+
+    # A later recipe edit must not change a non-inherited material.
+    parent = next(row for row in reopened["families"] if row["familyId"] == PLATE)
+    parent["material"]["densityKgM3"] = 7999
+    parent["material"]["revision"] += 1
+    parent["definitionRevision"] += 1
+    parent["contentKey"] = fr.family_content_key(parent)
+    edited = fr.decode_family_document(fr.encode_family_document(reopened))
+    assert fr.resolve_occurrence(edited, oid)["effectiveMaterial"] == expected
+
+
+@pytest.mark.parametrize("density", [-1, 0])
+def test_nonpositive_family_density_rejected_atomically(density):
+    document = fr.validate_family_document(fixture_dict())
+    oid = next(row["occurrenceId"] for row in document["occurrences"] if row["familyId"] == PLATE)
+    with pytest.raises(fr.FamilyCodecError, match="positive finite"):
+        fr.set_occurrence_override(document, oid, {"material": {"materialId": "al", "densityKgM3": density}})
+    bad = fixture_dict()
+    bad["families"][1]["material"]["densityKgM3"] = density
+    with pytest.raises(fr.FamilyCodecError, match="positive finite"):
+        fr.validate_family_document(bad)
+    assert fr.resolve_occurrence(document, oid)["effectiveMaterial"] == {"materialId": "m1", "densityKgM3": 7870}
