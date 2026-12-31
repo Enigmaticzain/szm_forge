@@ -6,11 +6,12 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ComponentDesignView } from './ComponentDesignView';
 import { MaterialSelectionView } from './MaterialSelectionView';
 import type { SceneObject } from './InteractivePartEditor';
-import type { PartEvidenceShape, PartMaterial } from './partEvidence';
+import { buildPartEvidenceInput, type PartEvidenceShape, type PartMaterial } from './partEvidence';
 
 import { ProjectProvider, useProject } from '../../store/ProjectContext';
 import { contractFromSceneShapes } from '../../offline/partContract';
 import { encodeProjectFile } from '../../offline/projectPersistence';
+import type { CustomMaterial } from '../../offline/materials';
 import { createAssetRefsProject, decodeAssetRecord } from '../../offline/assetRefs';
 import fixture from '../../../../docs/reports/13.003/owned_fixture.json';
 
@@ -24,7 +25,24 @@ vi.mock('./InteractivePartEditor', () => ({
   ),
 }));
 
-const steel: PartMaterial = { id: 'fixture-steel', name: 'Fixture steel', density: 7800, source: 'Independent fixture catalogue' };
+const steel: PartMaterial = {
+  id: 'fixture-steel', name: 'Fixture steel', density: 7800,
+  source: 'Independent fixture catalogue', provenance: 'authored',
+};
+const projectSteel: CustomMaterial = {
+  id: steel.id, name: steel.name, density: 7800, source: 'Independent fixture catalogue', provenance: 'authored',
+  yieldStrength: 250, restitution: 0.1, color: '#4444ff', category: 'steel',
+};
+const projectAluminium: CustomMaterial = {
+  id: 'al', name: 'Aluminium', density: 2700, yieldStrength: 276, restitution: 0.3,
+  color: '#bbbbbb', category: 'alu', provenance: 'authored', source: 'Independent aluminium fixture',
+};
+const bomMaterials: CustomMaterial[] = [
+  { id: 'm1', name: 'AISI 1020 Steel', density: 7870, yieldStrength: 295, restitution: 0.1,
+    color: '#4444ff', category: 'steel', provenance: 'authored', source: 'Independent BOM steel fixture' },
+  { id: 'm2', name: 'Al 7075-T6', density: 2810, yieldStrength: 503, restitution: 0.3,
+    color: '#aaaaaa', category: 'alu', provenance: 'authored', source: 'Independent BOM aluminium fixture' },
+];
 const cube = (overrides: Partial<PartEvidenceShape> = {}): PartEvidenceShape => ({
   id: 'A', name: 'Cube A', type: 'box', lengthUnit: 'mm', revision: 1,
   position: { x: 0, y: 0, z: 0 }, size: { x: 10, y: 10, z: 10 }, materialId: steel.id,
@@ -69,7 +87,7 @@ describe('selection inspector part evidence', () => {
     expect(within(evidence()).getByText(/7800 kg\/m³/)).toBeInTheDocument();
     expect(within(evidence()).getByText(/Independent fixture catalogue/)).toBeInTheDocument();
     expect(within(evidence()).getByText(/OpenCascade_GProp/)).toBeInTheDocument();
-    expect(within(evidence()).getByText(/^High/)).toBeInTheDocument();
+    expect(within(evidence()).getByText(/Geometry measured .*authored density/)).toBeInTheDocument();
     expect(dimension('WIDTH (X)').valueAsNumber).toBe(10);
     fireEvent.change(dimension('WIDTH (X)'), { target: { value: '20' } });
     expect(within(evidence()).queryByText('7.8 g')).not.toBeInTheDocument();
@@ -134,13 +152,13 @@ it('discards inherited evidence immediately and resets a draft across material a
     },
   };
   const file = encodeProjectFile({ bodyParts: parts, partContract, project: null,
-    members: [], bodyJoints: [], parts: [], customMaterials: [] });
+    members: [], bodyJoints: [], parts: [], customMaterials: [projectSteel, projectAluminium] });
   localStorage.setItem('szm_forge_project_v1', file);
   const fetcher = vi.fn<typeof fetch>(() => new Promise(() => {}));
   function View() {
     const project = useProject();
     return <ComponentDesignView parts={project.bodyParts} setParts={project.setBodyParts}
-      materials={[steel, { id: 'al', name: 'Aluminium', density: 2700 }]} evidenceFetcher={fetcher} />;
+      materials={[projectSteel, projectAluminium]} evidenceFetcher={fetcher} />;
   }
   try {
     render(<ProjectProvider><View /></ProjectProvider>);
@@ -156,6 +174,21 @@ it('discards inherited evidence immediately and resets a draft across material a
     pick('Pick Cube B');
     expect(field()).toHaveValue(null);
   } finally { localStorage.clear(); }
+});
+
+it('uses the active project catalogue name for explicit occurrence evidence', () => {
+  const input = buildPartEvidenceInput(cube({
+    materialSelection: {
+      materialId: steel.id,
+      temperatureC: 20,
+      densityOverride: {
+        value: 7999, unit: 'kg/m³', source: 'Occurrence fixture', sourceRevision: 'r1',
+        registerRevision: null, temperatureRangeC: [0, 100], evidence: 'synthetic-estimate',
+      },
+    },
+  }), [steel]);
+
+  expect(input?.density.materialName).toBe('Fixture steel');
 });
 
 function renderPlacedEditor(parts: SceneObject[], partContract?: ReturnType<typeof contractFromSceneShapes>) {
@@ -232,6 +265,9 @@ it('keeps unequal volumes separate and shows effective assignments in the materi
     return <MaterialSelectionView />;
   };
   localStorage.clear();
+  localStorage.setItem('szm_forge_project_v1', encodeProjectFile({
+    project: null, bodyParts: [], members: [], bodyJoints: [], parts: [], customMaterials: bomMaterials,
+  }));
   try {
     render(<ProjectProvider><View /></ProjectProvider>);
     act(() => project.setBodyParts([

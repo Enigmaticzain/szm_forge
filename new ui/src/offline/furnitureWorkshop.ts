@@ -1,21 +1,36 @@
-import type { FurniturePart, FurnitureType, LimitSweepRow, ProjectState, AIInsightDto } from '../workshop/furnitureEngine';
+import { statusForUtilization, type FurniturePart, type FurnitureType, type LimitSweepRow, type ProjectState, type AIInsightDto } from '../workshop/furnitureEngine';
 import type { StructuralMember } from '../workshop/structuralAssembly';
 import { presetChair, presetLadder, presetTable } from '../workshop/structuralAssembly';
 import { solveStructural } from './structuralSolver';
 import { getMaterialLabel } from './materials';
+
+function assertLoad(loadKg: number): void {
+  if (!Number.isFinite(loadKg) || loadKg < 0) {
+    throw new Error('Load must be a finite, non-negative number of kilograms.');
+  }
+}
+
+function solvedParts(members: StructuralMember[], materialId: string, loadKg: number): FurniturePart[] {
+  assertLoad(loadKg);
+  const solved = solveStructural(members, materialId, loadKg);
+  if (!solved.ok) throw new Error(solved.error ?? 'Structural analysis is unavailable.');
+  return solved.parts;
+}
 
 export function createFurnitureOffline(
   type: FurnitureType,
   materialId: string,
   loadKg: number,
 ): { project: ProjectState; members: StructuralMember[]; parts: FurniturePart[] } {
+  if (type === 'motor') {
+    throw new Error('Motor projects require authored motor components; the structural furniture builder does not apply.');
+  }
   const members =
     type === 'table' ? presetTable(materialId)
     : type === 'chair' ? presetChair(materialId)
-    : type === 'ladder' ? presetLadder(materialId)
-    : presetTable(materialId);
+    : presetLadder(materialId);
 
-  const solved = solveStructural(members, materialId, loadKg);
+  const parts = solvedParts(members, materialId, loadKg);
   const project: ProjectState = {
     projectName: `${type.charAt(0).toUpperCase()}${type.slice(1)} Study`,
     hasFurniture: true,
@@ -25,7 +40,7 @@ export function createFurnitureOffline(
     loadKg,
     aiImproved: false,
   };
-  return { project, members, parts: solved.parts };
+  return { project, members, parts };
 }
 
 export function setLoadOffline(
@@ -33,72 +48,50 @@ export function setLoadOffline(
   materialId: string,
   loadKg: number,
 ): FurniturePart[] {
-  return solveStructural(members, materialId, loadKg).parts;
+  return solvedParts(members, materialId, loadKg);
 }
 
+/**
+ * Calculate utilization at an explicit, finite set of sample loads. This is a
+ * sampled approximation, not a certified structural limit or safety case.
+ */
 export function runLimitSweepOffline(
   members: StructuralMember[],
   materialId: string,
+  loadsKg: readonly number[],
 ): LimitSweepRow[] {
-  const loads = [50, 100, 150, 200, 250, 300, 400, 500];
-  const rows: LimitSweepRow[] = [];
-  let firstFailure: number | undefined;
-
-  for (const loadKg of loads) {
-    const { parts } = solveStructural(members, materialId, loadKg);
-    const worst = parts.reduce((max, p) => Math.max(max, p.stressRatio), 0);
-    const critical = parts.find(p => p.stressRatio === worst);
-    const status = worst >= 1 ? 'FAIL' : worst >= 0.8 ? 'WARN' : 'SAFE';
-    if (status === 'FAIL' && firstFailure === undefined) firstFailure = loadKg;
-    rows.push({
+  if (loadsKg.length === 0 || loadsKg.some(load => !Number.isFinite(load) || load <= 0)) {
+    throw new Error('Limit sweep requires explicit positive finite sample loads.');
+  }
+  return loadsKg.map(loadKg => {
+    const parts = solvedParts(members, materialId, loadKg);
+    const worst = parts.reduce((max, part) => Math.max(max, part.stressRatio ?? 0), 0);
+    const critical = parts.find(part => part.stressRatio === worst);
+    const status = statusForUtilization(worst);
+    return {
       loadKg,
       worstUtilization: worst,
-      criticalPart: critical?.name ?? '—',
+      criticalPart: critical?.name ?? 'No critical part returned',
       status,
       parts,
-    });
-  }
-
-  return rows;
+    };
+  });
 }
 
+/**
+ * The old offline implementation was a heuristic material changer, not AI.
+ * Fail closed rather than presenting invented confidence or applying changes.
+ */
 export function runAIImproveOffline(
-  members: StructuralMember[],
+  _members: StructuralMember[],
   materialId: string,
-  loadKg: number,
-): { parts: FurniturePart[]; insights: AIInsightDto[]; materialId: string } {
-  const base = solveStructural(members, materialId, loadKg);
-  const worst = base.parts.reduce((max, p) => (p.stressRatio > max.stressRatio ? p : max), base.parts[0]);
-
-  const insights: AIInsightDto[] = [];
-  if (worst && worst.stressRatio > 0.8) {
-    insights.push({
-      title: 'Increase section or upgrade material',
-      description: `${worst.name} is at ${(worst.stressRatio * 100).toFixed(0)}% utilization. Consider thicker ${worst.name} or Ti-6Al-4V.`,
-      confidence: 88,
-      type: 'warning',
-      actions: ['Increase width/height 15%', 'Switch to MAT-TI-6AL4V'],
-    });
-  } else {
-    insights.push({
-      title: 'Design within safe limits',
-      description: 'All members below 80% yield. Geometry is structurally sound for current load.',
-      confidence: 92,
-      type: 'success',
-    });
-  }
-
-  let improvedMaterial = materialId;
-  if (worst && worst.stressRatio > 1 && materialId === 'MAT-STEEL-STRUCT') {
-    improvedMaterial = 'MAT-TI-6AL4V';
-    insights.push({
-      title: 'Auto material upgrade suggested',
-      description: 'Switched recommendation to Ti-6Al-4V for higher yield strength.',
-      confidence: 85,
-      type: 'info',
-    });
-  }
-
-  const improved = solveStructural(members, improvedMaterial, loadKg);
-  return { parts: improved.parts, insights, materialId: improvedMaterial };
+  _loadKg: number,
+): { ok: false; parts: FurniturePart[]; insights: AIInsightDto[]; materialId: string; error: string } {
+  return {
+    ok: false,
+    parts: [],
+    insights: [],
+    materialId,
+    error: 'AI improvement requires a configured remote reasoning service. No offline heuristic, material change, or confidence score was applied.',
+  };
 }

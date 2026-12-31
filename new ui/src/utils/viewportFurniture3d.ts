@@ -10,7 +10,8 @@ export interface IsoBox {
   w: number;
   d: number;
   h: number;
-  stressRatio: number;
+  /** Null means no current solver result; never substitute a demo ratio. */
+  stressRatio: number | null;
   label?: string;
 }
 
@@ -102,7 +103,7 @@ export function drawIsoBox(
   useStressColors: boolean
 ) {
   const { top, left, right } = facePoints(box, originX, originY, scale, yaw);
-  const base = stressToRgb(box.stressRatio);
+  const base = box.stressRatio === null ? { r: 90, g: 110, b: 120 } : stressToRgb(box.stressRatio);
   const darken = (f: number) =>
     `rgb(${Math.round(base.r * f)},${Math.round(base.g * f)},${Math.round(base.b * f)})`;
 
@@ -119,7 +120,10 @@ export function drawIsoBox(
 }
 
 export function boxesForTable(partStress: Record<string, number>): IsoBox[] {
-  const r = (n: string, f = 0.2) => partStress[n] ?? f;
+  const r = (n: string) => {
+    const value = partStress[n];
+    return typeof value === 'number' && Number.isFinite(value) ? value : null;
+  };
   return [
     { cx: 0, cy: 0.75, cz: 0, w: 1.2, d: 0.8, h: 0.06, stressRatio: r('Tabletop'), label: 'Tabletop' },
     { cx: -0.48, cy: 0, cz: -0.32, w: 0.08, d: 0.08, h: 0.75, stressRatio: r('Leg-FL'), label: 'Leg-FL' },
@@ -130,7 +134,10 @@ export function boxesForTable(partStress: Record<string, number>): IsoBox[] {
 }
 
 export function boxesForChair(partStress: Record<string, number>): IsoBox[] {
-  const r = (n: string, f = 0.2) => partStress[n] ?? f;
+  const r = (n: string) => {
+    const value = partStress[n];
+    return typeof value === 'number' && Number.isFinite(value) ? value : null;
+  };
   return [
     { cx: 0, cy: 0.45, cz: 0, w: 0.55, d: 0.55, h: 0.05, stressRatio: r('Seat'), label: 'Seat' },
     { cx: 0, cy: 0.55, cz: -0.28, w: 0.55, d: 0.04, h: 0.42, stressRatio: r('Backrest'), label: 'Backrest' },
@@ -142,7 +149,10 @@ export function boxesForChair(partStress: Record<string, number>): IsoBox[] {
 }
 
 export function boxesForLadder(partStress: Record<string, number>): IsoBox[] {
-  const r = (n: string, f = 0.2) => partStress[n] ?? f;
+  const r = (n: string) => {
+    const value = partStress[n];
+    return typeof value === 'number' && Number.isFinite(value) ? value : null;
+  };
   const boxes: IsoBox[] = [
     { cx: -0.22, cy: 0, cz: 0, w: 0.05, d: 0.05, h: 1.5, stressRatio: r('Rail-Left'), label: 'Rail-L' },
     { cx: 0.22, cy: 0, cz: 0, w: 0.05, d: 0.05, h: 1.5, stressRatio: r('Rail-Right'), label: 'Rail-R' },
@@ -156,7 +166,7 @@ export function boxesForLadder(partStress: Record<string, number>): IsoBox[] {
       w: 0.48,
       d: 0.04,
       h: 0.04,
-      stressRatio: r(`Rung-${i}`, r('Rung-3')),
+      stressRatio: r(`Rung-${i}`),
       label: `Rung-${i}`,
     });
   }
@@ -211,6 +221,6 @@ export function drawStressLegend(ctx: CanvasRenderingContext2D, x: number, y: nu
   ctx.fillStyle = '#8888aa';
   ctx.font = '8px monospace';
   ctx.textAlign = 'left';
-  ctx.fillText('SAFE', x + w + 4, y + 10);
-  ctx.fillText('YIELD', x + w + 4, y + h);
+  ctx.fillText('0', x + w + 4, y + 10);
+  ctx.fillText('1.0+', x + w + 4, y + h);
 }

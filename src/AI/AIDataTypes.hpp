@@ -3,74 +3,74 @@
 #include <string>
 #include <vector>
 #include <cstdint>
+#include <optional>
 
 namespace SZM::AI {
 
 /**
  * @struct DesignMetrics
- * @brief Metrics for design evaluation
+ * @brief Project-provided metrics for design evaluation.
+ *
+ * These are inputs, not model outputs. Reliability is optional because an
+ * unmeasured value must not be represented as a 95% (or any other) claim.
  */
 struct DesignMetrics {
-    float stress = 0.0f;            ///< MPa (stress ratio 0-1)
+    float stress = 0.0f;            ///< Stress ratio supplied by the project
     float temperature = 293.15f;    ///< K
     float power = 0.0f;             ///< W
     float cost = 0.0f;              ///< $ (relative)
     float weight = 0.0f;            ///< kg
-    float reliability = 0.95f;      ///< 0-1 (probability of success)
+    std::optional<float> reliability; ///< Observed/project-supplied value; null when unknown
 };
 
 /**
  * @struct DesignRecommendation
- * @brief Recommendation for design improvement
+ * @brief Recommendation supplied by a validated provider.
  */
 struct DesignRecommendation {
     std::string title;
     std::string description;
-    float expectedImprovement = 0.0f;   ///< % improvement
+    std::optional<float> expectedImprovement; ///< Validated outcome estimate; null when unavailable
     std::vector<std::string> actions;
-    float confidence = 0.8f;            ///< 0-1
+    std::optional<float> confidence;          ///< Null unless supplied by a validated provider
 };
 
 /**
  * @struct FailurePrediction
- * @brief Prediction of component failure
+ * @brief Prediction of component failure from a validated model.
  */
 struct FailurePrediction {
-    uint32_t componentId;
+    uint32_t componentId = 0;
     std::string failureMode;
-    float probability = 0.0f;           ///< 0-1
-    float timeToFailure = 0.0f;         ///< hours
+    std::optional<float> probability;   ///< 0-1; null when no validated prediction exists
+    std::optional<float> timeToFailure; ///< hours; null when unavailable
     std::vector<std::string> preventiveMeasures;
 };
 
 /**
  * @struct OptimizationResult
- * @brief Result of design optimization
+ * @brief Result of design optimization from a validated optimizer.
  */
 struct OptimizationResult {
     DesignMetrics optimizedMetrics;
-    float improvementRatio = 0.0f;      ///< % improvement
+    std::optional<float> improvementRatio; ///< Validated outcome estimate; null when unavailable
     std::vector<std::string> changes;
     bool isValid = false;
 };
 
 /**
  * @struct ReliabilityAnalysis
- * @brief Reliability analysis results
+ * @brief Reliability analysis results.
+ *
+ * Optional fields prevent an unavailable analysis from looking like a measured
+ * zero score or zero failure probability.
  */
 struct ReliabilityAnalysis {
-    float stressMargin = 0.0f;          ///< % margin to yield
-    float thermalMargin = 0.0f;         ///< % margin to max temp
-    float reliabilityScore = 0.0f;      ///< 0-1
-    float failureProbability = 0.0f;    ///< 0-1
-    std::string riskLevel;              ///< "Low", "Medium", "High"
+    std::optional<float> stressMargin;       ///< % margin when actually calculated
+    std::optional<float> thermalMargin;      ///< % margin when actually calculated
+    std::optional<float> reliabilityScore;   ///< 0-1; null when unavailable
+    std::optional<float> failureProbability; ///< 0-1; null when unavailable
+    std::string riskLevel = "Unavailable";   ///< Low/Medium/High only for a validated analysis
 };
-
-// Thresholds for recommendations
-constexpr float STRESS_WARNING_THRESHOLD = 0.7f;    ///< 70% of yield
-constexpr float TEMP_WARNING_THRESHOLD = 0.7f;      ///< 70% of max
-constexpr float RELIABILITY_TARGET = 0.99f;         ///< 99% reliability
-constexpr float COST_OPTIMIZATION_FACTOR = 0.9f;    ///< 10% cost reduction target
-constexpr float WEIGHT_OPTIMIZATION_FACTOR = 0.85f; ///< 15% weight reduction target
 
 } // namespace SZM::AI

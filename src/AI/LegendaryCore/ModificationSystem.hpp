@@ -4,6 +4,7 @@
 #include <vector>
 #include <map>
 #include <set>
+#include <optional>
 #include <nlohmann/json.hpp>
 
 namespace SZM::AI::Legendary {
@@ -47,7 +48,7 @@ struct ModificationProposal {
     std::vector<CodeDiff> diffs;
     std::vector<std::string> affected_modules;
     std::vector<std::string> required_skills;
-    float risk_score = 0.0f;
+    std::optional<float> risk_score; ///< Null until a validated risk provider is configured
     json risk_analysis;
     ApprovalStatus approval_status = ApprovalStatus::PENDING;
 };
@@ -65,7 +66,7 @@ struct ModificationResult {
     std::string error_message;
     std::vector<std::string> validation_errors;
     std::vector<std::string> validation_warnings;
-    float confidence = 0.0f;
+    std::optional<float> confidence; // Null without a validated modification provider
 };
 
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━

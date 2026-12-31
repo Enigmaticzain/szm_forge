@@ -4,6 +4,7 @@
 #include <vector>
 #include <memory>
 #include <functional>
+#include <optional>
 #include <nlohmann/json.hpp>
 #include "../VisionSystem/VisionSystem.hpp"
 #include "../ObservationSystem/ObservationSystem.hpp"
@@ -66,7 +67,7 @@ struct AssistantResponse {
     std::string message;
     std::string action_description;
     std::string pattern_id;
-    float confidence;
+    std::optional<float> confidence; // Null without a validated provider
     std::vector<std::string> suggested_actions;
     json context_data;
     uint64_t timestamp;
@@ -78,7 +79,7 @@ struct ScreenUnderstanding {
     std::vector<std::string> active_elements;
     std::vector<std::string> recent_actions;
     std::vector<std::string> potential_goals;
-    float complexity_score;
+    std::optional<float> complexity_score; // Null without validated screen analysis
     json visual_analysis;
 };
 
@@ -144,7 +145,7 @@ public:
     // Statistics
     json GetStatistics();
     int GetTotalLearnedPatterns();
-    float GetOverallConfidence();
+    std::optional<float> GetOverallConfidence();
     
     // Callbacks for UI integration
     void SetSuggestionCallback(std::function<void(const AssistantResponse&)> callback);
@@ -206,7 +207,7 @@ class ResponseBuilder {
 public:
     static AssistantResponse CreateSuggestion(const std::string& message,
                                               const std::string& action,
-                                              float confidence);
+                                              std::optional<float> confidence);
     static AssistantResponse CreateExplanation(const std::string& message);
     static AssistantResponse CreateWarning(const std::string& message);
     static AssistantResponse CreateObservation(const std::string& message,

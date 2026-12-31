@@ -1,10 +1,8 @@
-"""Plan 5: Machine Learning System Setup (AI Generation).
+"""Plan 5 machine-data ingestion and fail-closed AI/ML entry points.
 
-Covers:
-- machine_data/ contains valid CNC mill + robot arm datasets
-- pipeline ingest -> learn -> generate produces non-empty specifications
-  with requested parameters reflected (e.g. max_speed=6000)
-- FastAPI /ai/train and /ai/generate endpoints (external_engine_bridge, :8003)
+Real JSON ingestion remains available for inspection. Heuristic pattern
+learning, generated machines, generated source, and synthetic sample datasets
+are not validated AI results and must not be returned by direct callers.
 """
 import os
 import sys
@@ -18,12 +16,11 @@ MACHINE_DATA = os.path.join(REPO_ROOT, "machine_data")
 
 
 @pytest.fixture(scope="module")
-def trained_pipeline():
+def ingested_pipeline():
     from machine_learning_training import MachineLearningPipeline
 
     pipeline = MachineLearningPipeline(MACHINE_DATA)
     assert pipeline.ingest_data() >= 3  # 2x cnc_mill + robot_arm samples
-    assert pipeline.learn_patterns() > 0
     return pipeline
 
 
@@ -33,59 +30,88 @@ def test_sample_datasets_exist():
     assert any("robot_arm" in f for f in files)
 
 
-def test_generate_cnc_mill_with_max_speed(trained_pipeline):
-    machines = trained_pipeline.generate_machines("cnc_mill", 1, {"max_speed": 6000})
-    assert len(machines) == 1
-    spec = machines[0].specification
-    assert spec["machine_type"] == "cnc_mill"
-    assert len(spec["components"]) >= 3
-    names = {c["name"] for c in spec["components"]}
-    assert "Main Spindle" in names
-    assert "Work Table" in names
-    # Requested parameter must reach the generated specification
-    speeds = [
-        p["current"]
-        for c in spec["components"]
-        for p in c["parameters"]
-        if p["name"] == "max_speed"
-    ]
-    assert speeds and all(v == 6000 for v in speeds)
+def test_pipeline_learning_fails_closed(ingested_pipeline):
+    from machine_learning_training import AIProviderUnavailable, ML_LEARN_UNAVAILABLE_DETAIL
+
+    with pytest.raises(AIProviderUnavailable) as exc:
+        ingested_pipeline.learn_patterns()
+    assert str(exc.value) == ML_LEARN_UNAVAILABLE_DETAIL
+    assert ingested_pipeline.patterns == []
 
 
-def test_generate_robot_arm(trained_pipeline):
-    machines = trained_pipeline.generate_machines(
-        "robot_arm", 1, {"payload": 15, "reach": 1800}
+def test_pipeline_generation_fails_closed_without_auto_training(ingested_pipeline):
+    from machine_learning_training import AIProviderUnavailable
+
+    with pytest.raises(AIProviderUnavailable, match="Machine generation is unavailable"):
+        ingested_pipeline.generate_machines("cnc_mill", 1, {"max_speed": 6000})
+    assert ingested_pipeline.generator is None
+
+
+def test_direct_learning_and_generation_helpers_fail_closed():
+    from machine_learning_training import (
+        AIProviderUnavailable,
+        CodeGenerator,
+        MachineGenerator,
+        PatternLearningEngine,
     )
-    assert len(machines) == 1
-    spec = machines[0].specification
-    assert spec["machine_type"] == "robot_arm"
-    assert len(spec["components"]) >= 3
-    assert any(c["name"] == "Base" for c in spec["components"])
+
+    with pytest.raises(AIProviderUnavailable):
+        PatternLearningEngine().learn_from_machines([])
+    with pytest.raises(AIProviderUnavailable):
+        MachineGenerator([]).generate_machine("cnc_mill", {"max_speed": 6000})
+    with pytest.raises(AIProviderUnavailable):
+        CodeGenerator().generate_machine_code(None)
 
 
-def test_generate_unknown_type_never_empty(trained_pipeline):
-    machines = trained_pipeline.generate_machines("printer_3d", 1, None)
-    assert len(machines) == 1
-    assert len(machines[0].specification["components"]) >= 1
+def test_reingest_replaces_instead_of_duplicating(ingested_pipeline):
+    before = len(ingested_pipeline.machines)
+    ingested_pipeline.ingest_data()
+    assert len(ingested_pipeline.machines) == before
 
 
-def test_freeform_type_is_normalized(trained_pipeline):
-    machines = trained_pipeline.generate_machines("CNC Mill", 1, {"power": 7.5})
-    assert machines[0].machine_type == "cnc_mill"
-    assert machines[0].specification["components"]
+def test_cli_does_not_create_sample_data(tmp_path, monkeypatch):
+    from machine_learning_training import main
+
+    monkeypatch.setattr(sys, "argv", [
+        "machine_learning_training.py", "--ingest", "--data_dir", str(tmp_path),
+    ])
+    assert main() == 2
+    assert list(tmp_path.iterdir()) == []
 
 
-def test_reingest_replaces_instead_of_duplicating(trained_pipeline):
-    before = len(trained_pipeline.machines)
-    trained_pipeline.ingest_data()
-    assert len(trained_pipeline.machines) == before
+def test_cli_generation_fails_without_output(tmp_path, monkeypatch):
+    from machine_learning_training import main
+
+    output = tmp_path / "generated"
+    monkeypatch.setattr(sys, "argv", [
+        "machine_learning_training.py", "--generate", "--data_dir", MACHINE_DATA,
+        "--output_dir", str(output),
+    ])
+    assert main() == 2
+    assert not output.exists()
+
+
+def test_sample_data_helper_cannot_create_fabricated_data(tmp_path):
+    from machine_learning_training import AIProviderUnavailable, create_sample_data
+
+    with pytest.raises(AIProviderUnavailable):
+        create_sample_data(str(tmp_path))
+    assert list(tmp_path.iterdir()) == []
+
+
+def test_cad_parser_does_not_invent_geometry(tmp_path):
+    from machine_learning_training import MachineDataParser
+
+    cad_file = tmp_path / "part.step"
+    cad_file.write_text("ISO-10303-21;")
+    assert MachineDataParser.parse_cad_file(str(cad_file)) is None
 
 
 @pytest.mark.skipif(
     pytest.importorskip("fastapi", reason="fastapi not installed") is None,
     reason="fastapi not installed",
 )
-def test_ai_train_and_generate_endpoints():
+def test_ai_train_and_generate_endpoints_fail_closed():
     pytest.importorskip("httpx", reason="httpx not installed")
     from fastapi.testclient import TestClient
 
@@ -93,20 +119,14 @@ def test_ai_train_and_generate_endpoints():
 
     client = TestClient(bridge.app)
 
-    resp = client.post("/ai/train", json={})
-    assert resp.status_code == 200
-    body = resp.json()
-    assert body["status"] == "success"
-    assert body["machines_ingested"] >= 3
-    assert body["patterns_learned"] > 0
-
-    # Plan 5 request shape: {"type": ..., "parameters": {...}}
-    resp = client.post(
-        "/ai/generate", json={"type": "cnc_mill", "parameters": {"max_speed": 6000}}
-    )
-    assert resp.status_code == 200
-    body = resp.json()
-    assert body["status"] == "success"
-    assert body["specification"]["machine_type"] == "cnc_mill"
-    assert len(body["specification"]["components"]) >= 3
-    assert body["generated"], "generated list must be present for ECS conversion"
+    for path, payload in (
+        ("/ai/train", {}),
+        ("/ai/generate", {"type": "cnc_mill", "parameters": {"max_speed": 6000}}),
+    ):
+        resp = client.post(path, json=payload)
+        assert resp.status_code == 503
+        body = resp.json()
+        assert "detail" in body
+        assert "unavailable" in body["detail"]
+        assert "confidence" not in body
+        assert "generated" not in body

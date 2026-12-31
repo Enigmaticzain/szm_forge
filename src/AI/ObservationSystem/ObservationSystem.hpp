@@ -4,6 +4,7 @@
 #include <vector>
 #include <map>
 #include <chrono>
+#include <optional>
 #include <nlohmann/json.hpp>
 #include <opencv2/opencv.hpp>
 #include "../VisionSystem/VisionSystem.hpp"
@@ -135,7 +136,7 @@ struct UserAction {
     ActionResult result;
     
     // Learning metadata
-    float confidence = 0.0f;
+    std::optional<float> confidence; // Null unless validated observation analysis is available
     bool is_demonstrated = false;  // True if this was a user demonstration
     bool is_learned = false;       // True if AI learned from this
     std::vector<std::string> related_concepts;
@@ -165,10 +166,10 @@ struct LearningPattern {
     int times_demonstrated = 0;
     int times_successful = 0;
     int times_failed = 0;
-    float success_rate = 0.0f;
+    std::optional<float> success_rate; ///< Recorded successful/(successful+failed); null with no observations
     
     // Learning metadata
-    float confidence = 0.0f;
+    std::optional<float> confidence; // Null without validated pattern learning
     uint64_t last_used = 0;
     uint64_t first_demonstrated = 0;
     std::vector<std::string> generalizations;
@@ -256,7 +257,7 @@ public:
     json GetStatistics();
     int GetTotalActionsObserved();
     int GetTotalPatternsLearned();
-    float GetAverageSuccessRate();
+    std::optional<float> GetAverageSuccessRate();
 
 private:
     ObservationSystem() = default;

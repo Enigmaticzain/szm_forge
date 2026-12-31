@@ -61,7 +61,7 @@ class SourceDocument:
     source_system: str = ""  # e.g., "USPTO", "arXiv", "IEEE"
     original_id: Optional[str] = None  # ID in source system
     license: str = ""  # License or terms of use
-    confidence: float = 1.0
+    confidence: Optional[float] = None  # Explicit source confidence; null when unknown
     
     # Processing
     crawled_date: Optional[str] = None
@@ -74,7 +74,7 @@ class SourceDocument:
 
     # Quality metrics
     quality_score: float = 0.0  # 0-1
-    relevance_score: float = 0.0  # 0-1 to design/engineering
+    relevance_score: Optional[float] = None  # Lexical coverage only; null when not scored
     
     created_at: str = field(default_factory=lambda: datetime.now().isoformat())
     
@@ -314,6 +314,9 @@ class DataIngestionPipeline:
                     entities.append(term)
 
         document.extracted_entities = entities
+        document.metadata["entity_extraction"] = (
+            "lexical keyword matches only; not validated engineering entities"
+        )
         return entities
 
     def extract_relations(self, document: SourceDocument) -> List[Dict[str, str]]:
@@ -323,25 +326,12 @@ class DataIngestionPipeline:
         
         Returns list of dicts with {subject, relation, object}
         """
-        relations = []
-
-        # Simple pattern matching (replace with ML extraction in production)
-        patterns = [
-            ("material", "used_in", "component"),
-            ("component", "performs", "function"),
-            ("design", "prevents", "failure"),
-            ("constraint", "applies_to", "system")
-        ]
-
-        # Placeholder implementation
-        relations.append({
-            "subject": "material",
-            "relation": "type_of",
-            "object": "resource"
-        })
-
-        document.extracted_relations = relations
-        return relations
+        # Do not emit a canned relation when no validated extractor is configured.
+        document.extracted_relations = []
+        document.metadata["relation_extraction"] = (
+            "unavailable — no validated relation extraction provider"
+        )
+        return []
 
     def process_document(self, document: SourceDocument):
         """Run full processing pipeline on document"""
@@ -369,21 +359,25 @@ class DataIngestionPipeline:
         content_lower = document.content.lower()
         matches = sum(1 for keyword in relevance_keywords if keyword in content_lower)
         
-        # Normalize to 0-1
+        # This is lexical keyword coverage, not calibrated relevance/confidence.
         relevance = min(matches / len(relevance_keywords), 1.0)
         document.relevance_score = relevance
+        document.metadata["relevance_score_basis"] = (
+            "lexical keyword coverage; not calibrated relevance or confidence"
+        )
 
     def get_corpus_stats(self) -> Dict[str, Any]:
-        """Get corpus statistics"""
+        """Get corpus counts and explicitly scoped lexical statistics."""
+        scores = [
+            doc.relevance_score
+            for doc in self.corpus.documents.values()
+            if doc.relevance_score is not None
+        ]
         return {
             "total_documents": len(self.corpus.documents),
             "by_type": self.corpus.statistics.get("by_source_type", {}),
-            "avg_relevance": (sum(
-                doc.relevance_score for doc in self.corpus.documents.values()
-            ) / len(self.corpus.documents)) if self.corpus.documents else 0
-            if np is None else float(np.mean([
-                doc.relevance_score for doc in self.corpus.documents.values()
-            ])) if self.corpus.documents else 0
+            "avg_relevance": (sum(scores) / len(scores)) if scores else None,
+            "relevance_basis": "lexical keyword coverage; not calibrated relevance or confidence",
         }
 
     def export_corpus(self, filepath: str):

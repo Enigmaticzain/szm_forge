@@ -35,6 +35,28 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
+/** Read FastAPI detail and the legacy Node { live, result } error envelope. */
+function findErrorDetail(payload: unknown): unknown {
+  if (!isRecord(payload)) return undefined;
+  for (const key of ['detail', 'error'] as const) {
+    if (payload[key] !== undefined) return payload[key];
+  }
+  return isRecord(payload.result) ? findErrorDetail(payload.result) : undefined;
+}
+
+function formatErrorDetail(detail: unknown): string {
+  if (typeof detail === 'string') return detail;
+  if (Array.isArray(detail)) {
+    return detail.map((issue) => {
+      if (!isRecord(issue)) return String(issue);
+      const location = Array.isArray(issue.loc) ? issue.loc.join('.') : issue.loc;
+      return `${location ?? 'request'}: ${String(issue.msg ?? 'invalid value')}`;
+    }).join(', ');
+  }
+  if (isRecord(detail) && typeof detail.error === 'string') return detail.error;
+  return JSON.stringify(detail) ?? String(detail);
+}
+
 function requireBackend(feature: string): void {
   if (!CAN_USE_BACKEND) {
     throw new Error(`${feature} requires backend connectivity (set VITE_ENABLE_BACKEND=true)`);
@@ -43,20 +65,12 @@ function requireBackend(feature: string): void {
 
 async function handleResponse<T = any>(res: Response): Promise<T> {
   if (!res.ok) {
-    const errorData = await res.json().catch(() => ({}));
-    if (errorData.detail !== undefined) {
-      // Preserve both Pydantic validation arrays and structured capability/error envelopes.
-      const msgs = Array.isArray(errorData.detail)
-        ? errorData.detail.map((e: unknown) => {
-          if (!e || typeof e !== 'object') return String(e);
-          const issue = e as { loc?: unknown; msg?: unknown };
-          const location = Array.isArray(issue.loc) ? issue.loc.join('.') : issue.loc;
-          return `${location ?? 'request'}: ${String(issue.msg ?? 'invalid value')}`;
-        }).join(', ')
-        : typeof errorData.detail === 'string'
-          ? errorData.detail
-          : JSON.stringify(errorData.detail);
-      throw new Error(`API Error (${res.status}): ${msgs}`);
+    const errorData: unknown = await res.json().catch(() => ({}));
+    // FastAPI uses `detail`; older Node proxies wrap the DTO in `result`.
+    // Accept both without turning either into a successful reasoning result.
+    const detail = findErrorDetail(errorData);
+    if (detail !== undefined) {
+      throw new Error(`API Error (${res.status}): ${formatErrorDetail(detail)}`);
     }
     throw new Error(`HTTP Error ${res.status}: ${res.statusText}`);
   }
@@ -230,19 +244,22 @@ export interface CadKernelCapabilities {
 function cadServiceBase(): string {
   if (PACKAGED_WORKSHOP_MODE) return API_BASE;
   const explicit = (import.meta.env.VITE_CAD_SERVICE_URL as string | undefined)?.replace(/\/$/, '');
-  if (explicit) return explicit;
-  // Default local development: the CAD service binds loopback on port 8010.
-  return 'http://127.0.0.1:8010';
+  // Same-origin Vite/desktop proxies are the development default. A direct
+  // service origin must be explicitly configured; never guess loopback.
+  return explicit || API_BASE;
 }
 
 export async function checkCadKernelCapabilities(timeoutMs = 2500): Promise<CadKernelCapabilities> {
+  const explicitCadOrigin = (import.meta.env.VITE_CAD_SERVICE_URL as string | undefined)?.replace(/\/$/, '');
   const base = cadServiceBase();
-  const candidates = PACKAGED_WORKSHOP_MODE
-    ? [`${base}/api/cad/capabilities`, `${base}/api/cad/health`]
-    : [`${base}/cad/capabilities`, `${base}/cad/health`];
-  // Also try Node-proxied paths when the client has an explicit service origin.
-  if (API_BASE && !PACKAGED_WORKSHOP_MODE) {
-    candidates.push(`${API_BASE}/cad/capabilities`, `${API_BASE}/api/cad/capabilities`);
+  const candidates = explicitCadOrigin && !PACKAGED_WORKSHOP_MODE
+    ? [`${base}/cad/capabilities`, `${base}/cad/health`]
+    : PACKAGED_WORKSHOP_MODE
+      ? [`${base}/api/cad/capabilities`, `${base}/api/cad/health`]
+      : [`${base}/api/cad/capabilities`, `${base}/api/cad/health`, `${base}/cad/capabilities`, `${base}/cad/health`];
+  // Also try the configured API origin when a separate CAD origin was supplied.
+  if (API_BASE && explicitCadOrigin && !PACKAGED_WORKSHOP_MODE) {
+    candidates.push(`${API_BASE}/api/cad/capabilities`, `${API_BASE}/cad/capabilities`);
   }
   let lastDetail = 'CAD kernel service not reachable';
   for (const url of candidates) {
@@ -308,9 +325,9 @@ export function getEngineInfo(): { name: string; version: string; mode: 'offline
 }
 
 export async function fetchSimulationStatus(): Promise<SimulationStatusDto | null> {
-  const remote = await fetchJson<SimulationStatusDto>('/api/simulation/status');
-  if (remote) return remote;
-  return { simTime: 0, componentCount: 0, components: [] };
+  // Null means that no backend snapshot was received. An empty object would
+  // look like a real zero-time, zero-component solver run.
+  return fetchJson<SimulationStatusDto>('/api/simulation/status');
 }
 
 export async function fetchAssembly(): Promise<AssemblyNodeDto | null> {
@@ -433,24 +450,57 @@ export async function searchKnowledge(query: string, domain = ''): Promise<KbSea
 
 // ======================== Machine Learning Pipeline ========================
 
+function requireMlTrainingCount(payload: unknown, key: 'count' | 'patterns_learned', label: string): number {
+  if (!isRecord(payload) || payload.status === 'unavailable' || payload.status === 'fallback' || payload.error) {
+    const detail = isRecord(payload) && typeof payload.error === 'string'
+      ? payload.error
+      : `${label} is unavailable`;
+    throw new Error(detail);
+  }
+  const count = payload[key];
+  if (typeof count !== 'number' || !Number.isFinite(count) || count <= 0) {
+    throw new Error(`${label} returned no validated training records`);
+  }
+  return count;
+}
+
 export async function mlIngestData(): Promise<number> {
-  const data = await postBackendJson<{ count?: number }>('ML data ingestion', '/api/ml/ingest');
-  return data?.count ?? 0;
+  const data = await postBackendJson<unknown>('ML data ingestion', '/api/ml/ingest');
+  return requireMlTrainingCount(data, 'count', 'ML data ingestion');
 }
 
 export async function mlLearnPatterns(): Promise<number> {
-  const data = await postBackendJson<{ patterns_learned?: number }>('ML pattern learning', '/api/ml/learn');
-  return data?.patterns_learned ?? 0;
+  const data = await postBackendJson<unknown>('ML pattern learning', '/api/ml/learn');
+  return requireMlTrainingCount(data, 'patterns_learned', 'ML pattern learning');
 }
 
 export interface GeneratedMachineCode {
   id: string;
   name: string;
   machine_type: string;
-  confidence: number;
+  confidence?: number | null;
+  confidence_status?: string | null;
   header: string;
   source: string;
   cmake: string;
+}
+
+function requireGeneratedMachines(payload: unknown): GeneratedMachineCode[] {
+  if (!isRecord(payload) || payload.status === 'unavailable' || payload.status === 'fallback' || payload.error) {
+    const detail = isRecord(payload) && typeof payload.error === 'string'
+      ? payload.error
+      : 'The ML generation service is unavailable';
+    throw new Error(detail);
+  }
+  if (!Array.isArray(payload.generated) || payload.generated.length === 0) {
+    throw new Error('The ML generation service returned no validated machines');
+  }
+  if (payload.generated.some((machine) => !isRecord(machine)
+    || ['id', 'name', 'machine_type', 'header', 'source', 'cmake'].some((key) => typeof machine[key] !== 'string')
+  )) {
+    throw new Error('The ML generation service returned a malformed machine DTO');
+  }
+  return payload.generated as GeneratedMachineCode[];
 }
 
 export async function mlGenerateMachine(
@@ -458,22 +508,67 @@ export async function mlGenerateMachine(
   count = 1,
   parameters?: Record<string, number>
 ): Promise<GeneratedMachineCode[]> {
-  const data = await postBackendJson<{ generated?: GeneratedMachineCode[] }>(
+  const data = await postBackendJson<unknown>(
     'ML machine generation',
     '/api/ml/generate',
     { machine_type, count, parameters },
   );
-  return data?.generated ?? [];
+  return requireGeneratedMachines(data);
 }
 
 // ======================== GraphRAG & Reasoning ========================
 
-export async function queryGraphRAG(query: string): Promise<any> {
-  return postBackendJson('GraphRAG query', '/api/graphrag/query', { query });
+export interface GraphRAGResult {
+  status?: string;
+  answer?: string;
+  error?: string;
+  context?: Array<Record<string, unknown>>;
+  confidence?: number | null;
+  /** Retrieval scores are not presented as calibrated confidence. */
+  confidence_status?: string | null;
+  matchedTerms?: string[];
 }
 
-export async function queryReasoning(problem: string, reasoning_mode = 'forward_chain'): Promise<any> {
-  return postBackendJson('Reasoning query', '/api/reason', { problem, reasoning_mode });
+function unwrapRemoteSuccess<T>(payload: unknown): T {
+  // Node's validated success route wraps the upstream DTO once. Do not unwrap
+  // live:false envelopes: they are errors/legacy fallbacks, not answers.
+  if (isRecord(payload) && payload.live === true && isRecord(payload.result)) {
+    return payload.result as T;
+  }
+  return payload as T;
+}
+
+function requireRemoteAnswer<T extends { status?: string; error?: string; answer?: string }>(
+  data: T | null | undefined,
+  serviceLabel: string,
+): T {
+  if (!data || data.status === 'unavailable' || data.status === 'fallback' || data.error) {
+    throw new Error(data?.error || `The ${serviceLabel} service is unavailable`);
+  }
+  if (typeof data.answer !== 'string' || !data.answer.trim()) {
+    throw new Error(`The ${serviceLabel} service returned no validated answer`);
+  }
+  return data;
+}
+
+export async function queryGraphRAG(query: string): Promise<GraphRAGResult> {
+  const payload = await postBackendJson<unknown>('GraphRAG query', '/api/graphrag/query', { query });
+  return requireRemoteAnswer(unwrapRemoteSuccess<GraphRAGResult>(payload), 'knowledge');
+}
+
+export interface ReasoningResult {
+  status?: string;
+  mode?: string;
+  answer?: string;
+  error?: string;
+  confidence?: number | null;
+  /** Canonical backend field; never render the numeric confidence as evidence. */
+  confidence_status?: string | null;
+}
+
+export async function queryReasoning(problem: string, reasoning_mode = 'forward_chain'): Promise<ReasoningResult> {
+  const payload = await postBackendJson<unknown>('Reasoning query', '/api/reason', { problem, reasoning_mode });
+  return requireRemoteAnswer(unwrapRemoteSuccess<ReasoningResult>(payload), 'reasoning');
 }
 
 // ======================== Manufacturing Endpoints ========================
@@ -540,7 +635,8 @@ export async function predictSurrogate(name: string, inputs: Record<string, numb
 
 // ======================== IoT ========================
 
-export async function startMqtt(broker = "localhost", port = 1883, topic = "szm/telemetry/#"): Promise<any> {
+export async function startMqtt(broker = "", port = 1883, topic = "szm/telemetry/#"): Promise<any> {
+  if (!broker.trim()) throw new Error('An MQTT broker host is required');
   return postBackendJson('MQTT client', '/iot/mqtt/start', { broker, port, topic });
 }
 
@@ -601,6 +697,9 @@ export interface SketchDto {
 export interface SketchSolveResult extends SketchDto {
   solved?: boolean;
   dof?: number;
+  status?: string;
+  diagnostics?: string[];
+  conflicting_constraints?: string[];
 }
 
 export async function solveSketch(sketch: SketchDto): Promise<SketchSolveResult | null> {
@@ -728,7 +827,7 @@ export interface DesignWorkflowDto {
 
 const AI_WORKFLOW_BASE = (
   (import.meta.env.VITE_AI_WORKFLOW_URL as string | undefined)?.replace(/\/$/, '') ??
-  'http://127.0.0.1:8001'
+  API_BASE
 );
 
 export async function runDesignWorkflow(

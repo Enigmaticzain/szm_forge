@@ -1,8 +1,10 @@
 import { materialSelectionForOccurrence } from '../offline/partContract';
 import React, { useState, useRef, useEffect, useMemo } from 'react';
-import { Bot, User, Sparkles, Command, ArrowRight, Loader, Database, BookOpen } from 'lucide-react';
+import { Bot, User, Sparkles, Command, ArrowRight, Loader } from 'lucide-react';
 import { useProject } from '../store/ProjectContext';
 import { useForgeStore } from '../store/ForgeStoreContext';
+import { useBackend } from '../store/BackendContext';
+import { queryGraphRAG } from '../services/forgeApi';
 import {
   answerPartMass,
   describePartAnswer,
@@ -20,7 +22,6 @@ interface Message {
   type: 'user' | 'ai';
   text: string;
   timestamp: string;
-  confidence?: number;
   matchedTerms?: string[];
   partAnswer?: PartAnswerResult;
 }
@@ -45,50 +46,8 @@ const actionChips = [
   "Summarize the current engineering context"
 ];
 
-const createLocalResponse = (query: string) => {
-  const normalized = query.toLowerCase();
-
-  if (normalized.includes('stress') || normalized.includes('failure') || normalized.includes('safety')) {
-    return [
-      'I would inspect the highest-stress regions first and verify that the load path stays continuous through each joint.',
-      'Recommended next step: add a hotspot review around the connection points and compare the current factor of safety against the target.',
-      'If you want, I can help you turn this into a concrete design review checklist.'
-    ].join('\n\n');
-  }
-
-  if (normalized.includes('material') || normalized.includes('steel') || normalized.includes('carbon')) {
-    return [
-      'For a first pass, compare density, stiffness, and manufacturability rather than only the headline strength value.',
-      'A helpful trade-off view is: lighter material vs. cost vs. thermal stability vs. ease of machining.',
-      'I can help rank likely candidates once you share the design constraints.'
-    ].join('\n\n');
-  }
-
-  if (normalized.includes('thermal') || normalized.includes('heat')) {
-    return [
-      'Thermal questions usually come down to heat path, boundary conditions, and expansion mismatch.',
-      'I would review whether the part is cooling through the intended contact surfaces and whether the temperature gradient is creating a reliability risk.',
-      'This is a good place to anchor the next simulation or design iteration.'
-    ].join('\n\n');
-  }
-
-  if (normalized.includes('optimiz') || normalized.includes('weight') || normalized.includes('mass')) {
-    return [
-      'The best optimization targets are usually the areas that are both structurally sensitive and materially expensive.',
-      'I would look for cutouts, wall thickness changes, and topology opportunities that preserve stiffness while dropping unnecessary mass.',
-      'I can help turn that into a ranked improvement plan.'
-    ].join('\n\n');
-  }
-
-  return [
-    'The local SZM reasoning model is ready to help with design reviews, simulation planning, and optimization ideas.',
-    'Try asking for a stress review, a material trade-off, a thermal check, or the next simulation step and I’ll structure the answer around the current engineering context.'
-  ].join('\n\n');
-};
-
-import { getApiBaseUrl } from '../services/forgeApi';
-
-// Knowledge Base logic now uses the Python backend GraphRAG API
+// Remote knowledge queries are kept separate from deterministic local part
+// calculations. No canned engineering answer is presented as a model result.
 
 export const AIChatBot: React.FC<AIChatBotProps> = ({ measurement }) => {
   // Keep request ownership local so the inspector and chat cannot cancel each other's requests.
@@ -99,6 +58,8 @@ export const AIChatBot: React.FC<AIChatBotProps> = ({ measurement }) => {
   })), [sceneParts, partContract]);
   const materialOptions = useMemo(() => buildMaterialOptions(customMaterials), [customMaterials]);
   const { setWorkspace } = useForgeStore();
+  const backend = useBackend();
+  const remoteLinked = backend.remoteEnabled === true && backend.remoteReachable === true;
 
   const [selectedPartId, setSelectedPartId] = useState(() => bodyParts[0]?.id ?? '');
   const [densityFollowUp, setDensityFollowUp] = useState<DensityFollowUp | null>(null);
@@ -106,7 +67,7 @@ export const AIChatBot: React.FC<AIChatBotProps> = ({ measurement }) => {
     {
       id: 'msg-1',
       type: 'ai',
-      text: 'SZM AI Assistance initialized. Systems are online. Ask about stress hotspots, materials, thermal behavior, or the next simulation step.',
+      text: 'Local project tools are ready. Remote AI availability is shown below; local part-mass calculations do not require a remote account.',
       timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
     }
   ]);
@@ -115,16 +76,6 @@ export const AIChatBot: React.FC<AIChatBotProps> = ({ measurement }) => {
   const messagesEndRef = useRef<HTMLDivElement | null>(null);
   const requestRef = useRef<{ token: number; controller: AbortController } | null>(null);
   const requestSequence = useRef(0);
-
-  useEffect(() => {
-    // Update welcome message
-    setMessages([{
-      id: 'msg-1',
-      type: 'ai',
-      text: `SZM AI Assistance initialized.\n\n🧠 Modes: design review, material trade-off, thermal analysis, optimization planning\n📚 Knowledge Layer: GraphRAG + local engineering heuristics\n\nAsk me about high-stress joints, materials, or the next simulation step and I’ll help you move forward.`,
-      timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
-    }]);
-  }, []);
 
   const scrollToBottom = () => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
@@ -281,32 +232,37 @@ export const AIChatBot: React.FC<AIChatBotProps> = ({ measurement }) => {
 
     setIsTyping(true);
 
-    // Non-part questions continue to use the existing local guidance and remote path.
+    // Non-part questions use the remote knowledge service only. If it is not
+    // available, say so instead of returning generic guidance as an AI answer.
     const fetchResponse = async () => {
-      let responseText = createLocalResponse(text);
-      let confidence = 0.74;
-      let matchedTerms: string[] = ['local-guidance', 'engineering-assistant'];
+      if (!remoteLinked) {
+        const newAiMsg: Message = {
+          id: `msg-${Date.now() + 1}`,
+          type: 'ai',
+          text: 'Remote AI reasoning is unavailable in offline mode. Local project and part-mass tools remain available.',
+          timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+        };
+        setMessages(previous => [...previous, newAiMsg]);
+        setIsTyping(false);
+        return;
+      }
 
+      let responseText: string;
+      let matchedTerms: string[] | undefined;
       try {
-        const res = await fetch(`${getApiBaseUrl()}/api/graphrag/query`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ query: text })
-        });
-
-        if (res.ok) {
-          const data = await res.json();
-          responseText = data.answer || responseText;
-          confidence = data.confidence || 0.85;
-          matchedTerms = data.matchedTerms || ['graphrag'];
-        } else {
-          responseText = createLocalResponse(text);
-          confidence = 0.74;
+        const data = await queryGraphRAG(text);
+        if (!data || data.status === 'unavailable' || data.status === 'fallback' || data.error) {
+          throw new Error(data?.error || 'The knowledge service is unavailable');
         }
-      } catch (err) {
-        console.error('GraphRAG fetch error:', err);
-        responseText = createLocalResponse(text);
-        confidence = 0.72;
+        if (typeof data.answer !== 'string' || !data.answer.trim()) {
+          throw new Error('The knowledge service returned no validated answer');
+        }
+        responseText = data.answer;
+        if (Array.isArray(data.matchedTerms)) {
+          matchedTerms = data.matchedTerms.filter((term: unknown): term is string => typeof term === 'string');
+        }
+      } catch (error) {
+        responseText = `Remote AI reasoning unavailable: ${error instanceof Error ? error.message : String(error)}`;
       }
 
       const newAiMsg: Message = {
@@ -314,14 +270,13 @@ export const AIChatBot: React.FC<AIChatBotProps> = ({ measurement }) => {
         type: 'ai',
         text: responseText,
         timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-        confidence,
-        matchedTerms
+        matchedTerms,
       };
-      setMessages(prev => [...prev, newAiMsg]);
+      setMessages(previous => [...previous, newAiMsg]);
       setIsTyping(false);
     };
 
-    fetchResponse();
+    void fetchResponse();
   };
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
@@ -357,8 +312,12 @@ export const AIChatBot: React.FC<AIChatBotProps> = ({ measurement }) => {
           <div className="text-forge-text-muted">Method: {result.method.label}</div>
           <div className="text-forge-text-muted">
             Density source: {result.density.source}
-            <span className={result.density.sourceKind === 'explicit-assumption' ? 'ml-1 text-forge-yellow' : 'ml-1 text-forge-accent'}>
-              {result.density.sourceKind === 'explicit-assumption' ? 'EXPLICIT ASSUMPTION — not stored' : 'STORED MATERIAL'}
+            <span className={result.density.sourceKind === 'stored-material' ? 'ml-1 text-forge-accent' : 'ml-1 text-forge-yellow'}>
+              {result.density.sourceKind === 'explicit-assumption'
+                ? 'EXPLICIT ASSUMPTION — not stored'
+                : result.density.sourceKind === 'unverified-catalogue'
+                  ? 'UNVERIFIED CATALOGUE — REVIEW REQUIRED'
+                  : 'AUTHORED PROJECT MATERIAL — ASSUMPTION'}
             </span>
           </div>
           <div className="text-forge-text-muted" title={result.inputFingerprint}>
@@ -407,35 +366,19 @@ export const AIChatBot: React.FC<AIChatBotProps> = ({ measurement }) => {
 
   return (
     <div className="h-full flex flex-col border-l border-forge-border/50 bg-forge-black relative">
-      {/* Glow Effects */}
-      <div className="absolute top-0 right-0 w-64 h-64 bg-forge-purple/5 rounded-full blur-[100px] pointer-events-none" />
-      <div className="absolute bottom-0 left-0 w-64 h-64 bg-forge-accent/5 rounded-full blur-[100px] pointer-events-none" />
-
       {/* Header */}
-      <div className="h-[56px] border-b border-forge-border/40 px-4 flex items-center justify-between flex-shrink-0 bg-forge-dark/50 backdrop-blur-sm z-10">
+      <div className="min-h-[56px] border-b border-forge-border/40 px-4 py-2 flex items-center justify-between gap-3 flex-shrink-0 bg-forge-dark z-10">
         <div className="flex items-center gap-2">
-          <div className="relative">
-            <div className="absolute inset-0 bg-forge-purple/20 animate-pulse-glow rounded-full" />
-            <Bot size={16} className="text-forge-purple relative z-10" />
-          </div>
+          <Bot size={16} className="text-forge-purple flex-shrink-0" />
           <div>
-            <div className="text-[11px] font-bold tracking-widest text-forge-text text-glow-purple">
-              SZM AI ASSISTANCE
-            </div>
-            <div className="text-[9px] font-mono text-forge-text-muted flex items-center gap-1.5">
-              <div className={`w-1.5 h-1.5 rounded-full bg-forge-green`} />
-              GRAPH RAG + LOCAL ASSISTANCE
-            </div>
+            <div className="text-[11px] font-bold tracking-widest text-forge-text">SZM AI ASSISTANCE</div>
+            <div className="text-[9px] font-mono text-forge-text-muted">LOCAL PROJECT TOOLS · REMOTE KNOWLEDGE</div>
           </div>
         </div>
-        <div className="flex items-center gap-2">
-          <div className="flex items-center gap-1 px-1.5 py-0.5 rounded bg-forge-surface/50 border border-forge-border/50">
-            <Database size={8} className="text-forge-accent" />
-            <span className="text-[8px] font-mono text-forge-text-muted">NEO4J LIVE</span>
-          </div>
-          <div className="flex items-center gap-1 px-1.5 py-0.5 rounded bg-forge-surface/50 border border-forge-border/50">
-            <BookOpen size={8} className="text-forge-purple" />
-            <span className="text-[8px] font-mono text-forge-text-muted">ONTOLOGY ACTIVE</span>
+        <div className="text-right font-mono text-[9px] text-forge-text-muted">
+          <div>REMOTE AI</div>
+          <div className={remoteLinked ? 'text-forge-green' : 'text-forge-warning'}>
+            {remoteLinked ? 'LINKED' : backend.remoteEnabled ? 'UNAVAILABLE' : 'OFFLINE'}
           </div>
         </div>
       </div>
@@ -471,31 +414,11 @@ export const AIChatBot: React.FC<AIChatBotProps> = ({ measurement }) => {
               {msg.text}
             </div>
             {msg.partAnswer && renderEvidenceCard(msg.partAnswer)}
-            {/* Confidence bar and matched terms for AI messages */}
-            {msg.type === 'ai' && msg.confidence !== undefined && msg.confidence > 0 && (
-              <div className="mt-1.5 flex items-center gap-2">
-                <div className="flex items-center gap-1">
-                  <span className="text-[7px] text-forge-text-muted">Confidence:</span>
-                  <div className="w-16 h-1 bg-forge-surface rounded-full overflow-hidden">
-                    <div
-                      className="h-full rounded-full transition-all"
-                      style={{
-                        width: `${msg.confidence * 100}%`,
-                        backgroundColor: msg.confidence > 0.7 ? '#00ff88' : msg.confidence > 0.4 ? '#ffaa00' : '#ff3344'
-                      }}
-                    />
-                  </div>
-                  <span className="text-[7px] font-mono text-forge-text-muted">{(msg.confidence * 100).toFixed(0)}%</span>
-                </div>
-                {msg.matchedTerms && msg.matchedTerms.length > 0 && (
-                  <div className="flex items-center gap-1 flex-wrap">
-                    {msg.matchedTerms.slice(0, 4).map((term, i) => (
-                      <span key={i} className="px-1 py-0.5 rounded text-[7px] bg-forge-purple/10 text-forge-purple border border-forge-purple/20">
-                        {term}
-                      </span>
-                    ))}
-                  </div>
-                )}
+            {msg.type === 'ai' && msg.matchedTerms && msg.matchedTerms.length > 0 && (
+              <div className="mt-1.5 flex flex-wrap gap-1" aria-label="Retrieved context terms">
+                {msg.matchedTerms.slice(0, 4).map((term, i) => (
+                  <span key={i} className="px-1 py-0.5 rounded text-[7px] bg-forge-purple/10 text-forge-purple border border-forge-purple/20">{term}</span>
+                ))}
               </div>
             )}
           </div>

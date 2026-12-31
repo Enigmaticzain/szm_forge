@@ -4,6 +4,8 @@
 #include <vector>
 #include <memory>
 #include <functional>
+#include <optional>
+#include <map>
 #include <nlohmann/json.hpp>
 
 namespace SZM::AI::Legendary {
@@ -39,7 +41,7 @@ struct ExecutionPlan {
     std::string task_id;
     std::vector<std::string> steps;
     std::vector<std::string> required_skills;
-    float estimated_success_rate = 0.0f;
+    std::optional<float> estimated_success_rate; // Null without a validated planner
     json reasoning;
 };
 
@@ -48,7 +50,7 @@ struct ExecutionResult {
     bool success = false;
     json output;
     std::string error;
-    float confidence = 0.0f;
+    std::optional<float> confidence; // Null without a validated provider
     std::vector<std::string> skills_used;
 };
 

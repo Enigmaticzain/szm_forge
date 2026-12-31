@@ -3,6 +3,7 @@
 #include <string>
 #include <vector>
 #include <memory>
+#include <optional>
 #include <nlohmann/json.hpp>
 
 namespace SZM::AI::Legendary {
@@ -61,7 +62,7 @@ struct ConceptExtraction {
     std::string category;
     std::vector<std::string> related_concepts;
     std::string description;
-    float confidence = 0.0f;
+    std::optional<float> confidence; // Null unless validated extraction is available
 };
 
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━

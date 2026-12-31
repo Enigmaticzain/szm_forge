@@ -11,6 +11,7 @@ import {
   restoreProjectFile,
 } from './projectPersistence';
 import { contractFromSceneShapes, decodePartContract } from './partContract';
+import { catalogueMaterial, type CustomMaterial } from './materials';
 import { migrateLegacyProjectDocument } from './familyOccurrence';
 import { createAssetRefsProject, decodeAssetRecord } from './assetRefs';
 import type { SceneObject } from '../components/BodyDesign/InteractivePartEditor';
@@ -318,6 +319,70 @@ describe('PROJ-01 portable project round trip', () => {
     expect(restored.bodyJoints).toEqual([]);
     expect(restored.parts).toEqual([]);
     expect(restored.customMaterials).toEqual([]);
+  });
+
+  it('migrates legacy material records as unverified instead of inventing authored provenance', () => {
+    const raw = JSON.stringify({
+      version: 1, savedAt: 123, bodyParts: [],
+      customMaterials: [{
+        id: 'legacy-material', name: 'Legacy alloy', density: 7800,
+        yieldStrength: 250, restitution: 0.2, color: '#888888', category: 'custom',
+      }],
+    });
+    const restored = decodeProjectFile(raw);
+    expect(restored.customMaterials[0]).toMatchObject({
+      provenance: 'unverified',
+      source: 'Legacy project material; provenance not recorded',
+    });
+
+    restoreProjectFile(raw);
+    const recovered = JSON.parse(localStorage.getItem('szm_forge_project_v1')!);
+    expect(recovered.customMaterials[0].provenance).toBe('unverified');
+    expect(recovered.customMaterials[0].source).toContain('provenance not recorded');
+  });
+
+  it('normalizes legacy material provenance inside an existing contract before saving', () => {
+    const legacy = {
+      id: 'legacy-material', name: 'Legacy alloy', density: 7800,
+      yieldStrength: 250, restitution: 0.2, color: '#888888', category: 'custom',
+    } as unknown as CustomMaterial;
+    const rows = [{ ...baseObject, materialId: legacy.id }];
+    const partContract = contractFromSceneShapes(rows, { materials: [legacy] });
+    const raw = encodeProjectFile({
+      ...emptyInput, bodyParts: rows, customMaterials: [legacy], partContract,
+    });
+    const saved = JSON.parse(raw);
+    const normalized = catalogueMaterial(legacy.id, saved.customMaterials);
+
+    expect(saved.customMaterials[0]).toMatchObject({ provenance: 'unverified' });
+    expect(saved.partContract.definitions[0].material.catalogueKey).toBe(normalized?.key);
+    expect(decodeProjectFile(raw).partContract).toEqual(saved.partContract);
+  });
+
+  it('preserves complete authored provenance and rejects partial or invalid records', () => {
+    const authored = {
+      id: 'authored-material', name: 'Authored alloy', density: 2700,
+      yieldStrength: 276, restitution: 0.3, color: '#aaaaaa', category: 'custom',
+      source: 'User measurement notebook', provenance: 'authored' as const,
+    };
+    const raw = encodeProjectFile({ ...emptyInput, customMaterials: [authored] });
+    expect(decodeProjectFile(raw).customMaterials[0]).toMatchObject({
+      source: authored.source, provenance: 'authored',
+    });
+
+    const previous = localStorage.getItem('szm_forge_project_v1');
+    const partial = JSON.stringify({
+      version: 1, savedAt: 123, bodyParts: [],
+      customMaterials: [{ ...authored, provenance: undefined }],
+    });
+    expect(() => restoreProjectFile(partial)).toThrow(/both source and provenance/);
+    expect(localStorage.getItem('szm_forge_project_v1')).toBe(previous);
+
+    const invalid = JSON.stringify({
+      version: 1, savedAt: 123, bodyParts: [],
+      customMaterials: [{ ...authored, density: -1 }],
+    });
+    expect(() => decodeProjectFile(invalid)).toThrow(/Invalid material/);
   });
 
   it('reads historical v1 autosaves and safely warns for malformed snapshots', () => {

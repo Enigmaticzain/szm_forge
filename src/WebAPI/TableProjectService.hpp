@@ -18,6 +18,8 @@ public:
     nlohmann::json CreateNewProject(const std::string& name);
     nlohmann::json CreateTable(const std::string& materialId, float loadKg);
     nlohmann::json CreateFurniture(const std::string& type, const std::string& materialId, float loadKg);
+    /** Validate without changing the current project or simulation engine. */
+    nlohmann::json ValidateFurnitureRequest(const std::string& type, const std::string& materialId, float loadKg);
     nlohmann::json SetLoad(float loadKg);
     nlohmann::json RunLimitSweep();
     nlohmann::json RunAIImprove();

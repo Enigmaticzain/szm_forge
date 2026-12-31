@@ -8,10 +8,10 @@ export const TestingLabWorkspace: React.FC = () => {
   const store = useForgeStore();
   const { bodyParts } = useProject();
   const [selectedId, setSelectedId] = useState(bodyParts[0]?.id ?? '');
-  const [forceN, setForceN] = useState(1000);
+  const [forceN, setForceN] = useState('');
   const [areaM2, setAreaM2] = useState('');
   const [thicknessM, setThicknessM] = useState('');
-  const [tempC, setTempC] = useState(80);
+  const [tempC, setTempC] = useState('');
   const [busy, setBusy] = useState(false);
   const [log, setLog] = useState<string[]>([]);
 
@@ -31,9 +31,17 @@ export const TestingLabWorkspace: React.FC = () => {
       store.showToast(message);
       return;
     }
-    const area = Number(areaM2);
-    const thickness = Number(thicknessM);
-    if (!Number.isFinite(forceN) || forceN <= 0 ||
+    const materialId = selectedPart.materialId?.trim();
+    if (!materialId) {
+      const message = 'Assign an authored material to the selected component before running stress analysis; no steel fallback is applied.';
+      append(message);
+      store.showToast(message);
+      return;
+    }
+    const force = forceN.trim() === '' ? Number.NaN : Number(forceN);
+    const area = areaM2.trim() === '' ? Number.NaN : Number(areaM2);
+    const thickness = thicknessM.trim() === '' ? Number.NaN : Number(thicknessM);
+    if (!Number.isFinite(force) || force <= 0 ||
       !Number.isFinite(area) || area <= 0 ||
       !Number.isFinite(thickness) || thickness <= 0) {
       const message = 'Enter a positive load, cross-section area, and thickness before running stress analysis.';
@@ -46,8 +54,8 @@ export const TestingLabWorkspace: React.FC = () => {
     const part = selectedPart;
     const componentId = bodyParts.findIndex(p => p.id === part.id) + 1;
     try {
-      const data = await runFea(componentId, part.materialId ?? 'steel', forceN, area, thickness);
-      append(`STRESS OK · ${part.name} · F=${forceN}N → ${JSON.stringify(data).slice(0, 180)}`);
+      const data = await runFea(componentId, materialId, force, area, thickness);
+      append(`STRESS OK · ${part.name} · F=${force}N → ${JSON.stringify(data).slice(0, 180)}`);
       store.showToast('Stress test complete');
     } catch (e: unknown) {
       const message = `Stress test failed · ${part.name} · ${e instanceof Error ? e.message : String(e)}`;
@@ -65,7 +73,8 @@ export const TestingLabWorkspace: React.FC = () => {
       store.showToast(message);
       return;
     }
-    if (!Number.isFinite(tempC)) {
+    const temperature = tempC.trim() === '' ? Number.NaN : Number(tempC);
+    if (!Number.isFinite(temperature)) {
       const message = 'Enter a valid thermal set-point in °C.';
       append(message);
       store.showToast(message);
@@ -76,8 +85,8 @@ export const TestingLabWorkspace: React.FC = () => {
     const part = selectedPart;
     const componentId = bodyParts.findIndex(p => p.id === part.id) + 1;
     try {
-      const data = await runThermal(componentId, tempC);
-      append(`THERMAL OK · ${part.name} · T=${tempC}°C → ${JSON.stringify(data).slice(0, 180)}`);
+      const data = await runThermal(componentId, temperature);
+      append(`THERMAL OK · ${part.name} · T=${temperature}°C → ${JSON.stringify(data).slice(0, 180)}`);
       store.showToast('Thermal test complete');
     } catch (e: unknown) {
       const message = `Thermal test failed · ${part.name} · ${e instanceof Error ? e.message : String(e)}`;
@@ -112,7 +121,8 @@ export const TestingLabWorkspace: React.FC = () => {
 
         <label className="flex flex-col gap-1">
           <span className="text-[8px] font-mono text-forge-text-muted">Load force (N)</span>
-          <input type="number" value={forceN} onChange={e => setForceN(Number(e.target.value))}
+          <input type="number" min="0" step="any" required value={forceN}
+            onChange={e => setForceN(e.target.value)}
             className="bg-forge-black border border-forge-border rounded px-2 py-1 text-[10px] font-mono text-forge-text" />
         </label>
         <label className="flex flex-col gap-1">
@@ -127,7 +137,8 @@ export const TestingLabWorkspace: React.FC = () => {
         </label>
         <label className="flex flex-col gap-1">
           <span className="text-[8px] font-mono text-forge-text-muted">Thermal set-point (°C)</span>
-          <input type="number" value={tempC} onChange={e => setTempC(Number(e.target.value))}
+          <input type="number" step="any" required value={tempC}
+            onChange={e => setTempC(e.target.value)}
             className="bg-forge-black border border-forge-border rounded px-2 py-1 text-[10px] font-mono text-forge-text" />
         </label>
 

@@ -86,7 +86,10 @@ export interface EngineeringMaterial {
   materialId: string;
   revision: string;
   name: string;
-  density_kg_m3: number;
+  /** Null preserves the material identity while density remains unknown. */
+  density_kg_m3: number | null;
+  source: string;
+  provenance: 'unverified';
 }
 
 /** Appearance id is stored separately from the material id + revision. */
@@ -257,12 +260,16 @@ export function resolveEngineeringMaterial(
 ): EngineeringMaterial | null {
   if (!materialId) return null;
   const dto = getMaterialById(materialId);
-  if (!dto || dto.density_kg_m3 == null || !Number.isFinite(dto.density_kg_m3) || dto.density_kg_m3 <= 0) return null;
+  if (!dto) return null;
   return {
     materialId: dto.id,
     revision: MATERIAL_REVISIONS[dto.id] ?? 'r1',
     name: dto.name,
-    density_kg_m3: dto.density_kg_m3,
+    density_kg_m3: dto.density_kg_m3 != null && Number.isFinite(dto.density_kg_m3) && dto.density_kg_m3 > 0
+      ? dto.density_kg_m3
+      : null,
+    source: dto.provenance?.source ?? 'Bundled material catalogue (source not recorded)',
+    provenance: 'unverified',
   };
 }
 

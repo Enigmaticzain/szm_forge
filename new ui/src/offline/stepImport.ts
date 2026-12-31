@@ -14,6 +14,8 @@
 // mutated, so a rejected file leaves the project byte-identical.
 import * as THREE from 'three';
 
+export type OcctNumericArray = number[] | THREE.TypedArray;
+
 export type OcctMeshJson = {
   name?: string;
   attributes: {

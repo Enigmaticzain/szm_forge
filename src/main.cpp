@@ -52,10 +52,6 @@
 #include "Geometry/operations/LoftOp.hpp"
 #include "Geometry/TopologyValidator.hpp"
 #include "Assembly/AssemblyGraph.hpp"
-#include "AI/AIEngine.hpp"
-#include "AI/AIOperatingSystem.hpp"
-#include "AI/Predictions/FailurePredictor.hpp"
-#include "AI/MachineLearningSystem/MachineLearningSystem.hpp"
 #include "WebAPI/FastAPIBridge.hpp"
 
 namespace {
@@ -228,19 +224,6 @@ void RunScenario(
             SZM::WebAPI::APIManager::GetInstance().PushComponentSnapshot(
                 beam->name, beam->stress, beam->temperature,
                 beam->stressRatio, beam->tempRatio, simTimeSec);
-            // AI Analysis
-            SZM::AI::DesignMetrics metrics;
-            metrics.stress = beam->stressRatio;
-            metrics.temperature = beam->temperature;
-            if (beam->stressRatio > 0.8f) {
-                auto pred = SZM::AI::AIEngine::GetInstance().PredictFailure(beamId, metrics);
-                std::cout << "  \033[31m[AI ALERT]\033[0m " << pred.failureMode 
-                          << " (Prob: " << (pred.probability*100) << "%)\n";
-                auto opts = SZM::AI::Predictions::PredictionManager::GetInstance().GetOptimizer().SuggestOptimizations(beamId, 1);
-                if (!opts.empty()) {
-                    std::cout << "  \033[33m[AI SUGGEST]\033[0m " << opts[0].description << "\n";
-                }
-            }
         }
         if (auto* bracket = engine.GetComponent(bracketId)) {
             PrintComponentState(simTimeSec, *bracket);
@@ -248,19 +231,6 @@ void RunScenario(
             SZM::WebAPI::APIManager::GetInstance().PushComponentSnapshot(
                 bracket->name, bracket->stress, bracket->temperature,
                 bracket->stressRatio, bracket->tempRatio, simTimeSec);
-            // AI Analysis
-            SZM::AI::DesignMetrics metrics;
-            metrics.stress = bracket->stressRatio;
-            metrics.temperature = bracket->temperature;
-            if (bracket->tempRatio > 0.8f) {
-                auto pred = SZM::AI::AIEngine::GetInstance().PredictFailure(bracketId, metrics);
-                std::cout << "  \033[31m[AI ALERT]\033[0m " << pred.failureMode 
-                          << " (Prob: " << (pred.probability*100) << "%)\n";
-                auto opts = SZM::AI::Predictions::PredictionManager::GetInstance().GetOptimizer().SuggestOptimizations(bracketId, 1);
-                if (!opts.empty()) {
-                    std::cout << "  \033[33m[AI SUGGEST]\033[0m " << opts[0].description << "\n";
-                }
-            }
         }
         std::cout << '\n';
     }
@@ -369,8 +339,6 @@ int main(int argc, char** argv) {
 
         SZM::DigitalTwinManager::GetInstance().Initialize();
         SZM::SensorTelemetry::GetInstance().Initialize();
-        SZM::AI::Machines::MachineLearningSystem::GetInstance().Initialize();
-
         std::cout << "[SZM Forge] Application initialized.\n";
         
         std::cout << "[SZM Forge] Entering main loop...\n\n";
@@ -382,7 +350,6 @@ int main(int argc, char** argv) {
 
         SZM::DigitalTwinManager::GetInstance().Shutdown();
         SZM::SensorTelemetry::GetInstance().Shutdown();
-        SZM::AI::Machines::MachineLearningSystem::GetInstance().Shutdown();
         SZM::SimulationEngine::GetInstance().Shutdown();
         app.Shutdown();
 
@@ -399,8 +366,6 @@ int main(int argc, char** argv) {
 
         SZM::DigitalTwinManager::GetInstance().Initialize();
         SZM::SensorTelemetry::GetInstance().Initialize();
-        SZM::AI::AIOperatingSystem::GetInstance().Initialize();
-        SZM::AI::Predictions::PredictionManager::GetInstance().Initialize("models");
         SZM::WebAPI::APIManager::GetInstance().Initialize(8000);
 
         SZM::SimulationEngine& engine = SZM::SimulationEngine::GetInstance();
@@ -423,7 +388,7 @@ int main(int argc, char** argv) {
                     6, 0.5, simTimeSec);
 
         RunScenario("Scenario 2: Structural Overload",
-                    "Applying 1,500,000 N to steel beam to trigger AI warnings.",
+                    "Applying 1,500,000 N to steel beam to exercise structural overload.",
                     engine, beamId, bracketId,
                     1500000.0f, 0.0f,
                     2000.0f, 0.0f,
@@ -451,8 +416,6 @@ int main(int argc, char** argv) {
         std::this_thread::sleep_for(std::chrono::seconds(15));
 
         engine.Shutdown();
-        SZM::AI::Predictions::PredictionManager::GetInstance().Shutdown();
-        SZM::AI::AIOperatingSystem::GetInstance().Shutdown();
         SZM::SensorTelemetry::GetInstance().Shutdown();
         SZM::DigitalTwinManager::GetInstance().Shutdown();
         SZM::WebAPI::APIManager::GetInstance().Shutdown();

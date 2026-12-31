@@ -1,4 +1,5 @@
 import type { FurnitureType } from '../workshop/furnitureEngine';
+import type { StructuralMember } from '../workshop/structuralAssembly';
 import {
   createFurnitureOffline,
   setLoadOffline,
@@ -12,32 +13,24 @@ export async function createFurniture(type: FurnitureType, materialId: string, l
   return { ok: true, project, members, parts };
 }
 
-export async function setLoad(
-  loadKg: number,
-  members = presetTable('MAT-STEEL-STRUCT'),
-  materialId = 'MAT-STEEL-STRUCT',
-) {
+export async function setLoad(loadKg: number, members: StructuralMember[], materialId: string) {
   const parts = setLoadOffline(members, materialId, loadKg);
   return { ok: true, parts, loadKg };
 }
 
 export async function runLimitSweep(
-  members = presetTable('MAT-STEEL-STRUCT'),
-  materialId = 'MAT-STEEL-STRUCT',
+  members: StructuralMember[],
+  materialId: string,
+  loadsKg: readonly number[],
 ) {
-  const results = runLimitSweepOffline(members, materialId);
-  const maxSafe = [...results].reverse().find(r => r.status !== 'FAIL')?.loadKg ?? 0;
-  const firstFailure = results.find(r => r.status === 'FAIL')?.loadKg;
-  return { ok: true, results, maxSafeLoadKg: maxSafe, firstFailureLoadKg: firstFailure };
+  const results = runLimitSweepOffline(members, materialId, loadsKg);
+  const firstFailure = results.find(r => r.status === 'ABOVE_YIELD')?.loadKg;
+  // A sampled passing load is not a certified maximum safe load.
+  return { ok: true, results, sampledMaximumLoadKg: results.at(-1)?.loadKg, firstFailureLoadKg: firstFailure, maxSafeLoadKg: undefined };
 }
 
-export async function runAIImprove(
-  members = presetTable('MAT-STEEL-STRUCT'),
-  materialId = 'MAT-STEEL-STRUCT',
-  loadKg = 200,
-) {
-  const { parts, insights, materialId: improvedMat } = runAIImproveOffline(members, materialId, loadKg);
-  return { ok: true, parts, insights, materialId: improvedMat };
+export async function runAIImprove(members: StructuralMember[], materialId: string, loadKg: number) {
+  return runAIImproveOffline(members, materialId, loadKg);
 }
 
 export function getPresetMembers(preset: 'table' | 'chair' | 'ladder', materialId: string) {

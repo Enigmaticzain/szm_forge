@@ -48,7 +48,10 @@ describe('desktop sketch editor plate workflow', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Set' }));
     expect(await screen.findByTestId('sketch-profile')).toHaveTextContent('120.0 × 60.0 mm');
 
-    fireEvent.click(screen.getByRole('button', { name: /Add conflicting width/ }));
+    fireEvent.change(screen.getByRole('spinbutton', { name: 'Additional width (mm)' }), {
+      target: { value: '150' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'ADD WIDTH CONSTRAINT' }));
     expect(await screen.findByText(/Original valid sketch remains usable/)).toBeTruthy();
     expect(screen.getByTestId('sketch-profile')).toHaveTextContent('120.0 × 60.0 mm');
 

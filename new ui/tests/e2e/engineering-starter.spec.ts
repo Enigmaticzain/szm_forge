@@ -76,6 +76,16 @@ const REVISION = process.env.SZM_STARTER_REVISION ?? 'unspecified revision';
 
 const LAUNCH_ARGS = ['--no-sandbox', '--disable-dev-shm-usage'];
 const executablePath = process.env.SZM_CHROMIUM_PATH;
+const STEEL_MATERIAL_ID = 'MAT-STEEL-STRUCT';
+const STEEL_MATERIAL_LABEL = 'Structural Steel (AISI 1020)';
+const ALUMINUM_MATERIAL_ID = 'MAT-AL-7075-T6';
+const ALUMINUM_MATERIAL_LABEL = '7075-T6 Aluminum';
+const LOW_CARBON_STEEL_CATEGORY = 'Ferrous / Low Carbon Steel';
+// Explicit browser-fixture evidence, deliberately distinct from bundled values.
+// It is entered through the occurrence override form, never inserted as a demo.
+const EVIDENCE_DENSITY = 1234;
+const EVIDENCE_SOURCE = 'Independent browser fixture alloy';
+const EVIDENCE_SOURCE_REVISION = 'browser-fixture-r1';
 test.use({ actionTimeout: 15_000, launchOptions: { executablePath: executablePath || undefined, args: LAUNCH_ARGS } });
 
 const LOCAL_HOSTS = new Set(['localhost', '127.0.0.1', '::1', '[::1]']);
@@ -349,6 +359,10 @@ async function enterCommandCenter(page: Page): Promise<void> {
 async function enterAssistant(page: Page): Promise<void> {
   await page.getByRole('button', { name: 'TOOLS & AI' }).click();
   await page.getByRole('button', { name: 'SZM AI', exact: true }).click();
+  // The workspace opens on remote reasoning; local part-mass tools live in
+  // the explicit assistant tab, not in the reasoning summary.
+  await page.getByRole('tab', { name: 'AI ASSISTANT', exact: true }).click();
+  await expect(page.getByPlaceholder('Ask Forge AI to analyze, optimize, or generate...')).toBeVisible();
 }
 
 async function enterMechanical(page: Page): Promise<void> {
@@ -473,9 +487,13 @@ async function captureBackendStatus(
   requireService: boolean,
 ): Promise<void> {
   const serviceUp = serviceState.startsWith('reachable');
-  const chip = page.locator('span', { hasText: /^(BACKEND LIVE|DEMO MODE)$/ }).first();
+  // The fail-closed UI distinguishes a live remote backend, an unavailable
+  // remote backend, and the explicit local-only engine. It never labels an
+  // unavailable service as demo mode.
+  const chip = page.locator('span', { hasText: /^(BACKEND LIVE|BACKEND OFFLINE|LOCAL ENGINE)$/ }).first();
   await expect(chip).toBeVisible({ timeout: 15_000 });
   const chipText = ((await chip.textContent()) ?? '').trim();
+  expect(chipText).not.toBe('DEMO MODE');
   measurements.record({
     step: 'S2',
     name: 'Status bar engine chip',
@@ -701,10 +719,31 @@ if (!SERVICE_OFF) test('connected release: full engineering starter workflow fro
         .filter(option => option.value && option.label),
     );
     expect(options.length, '[S5] catalogue offers a material').toBeGreaterThan(0);
-    const chosen = options.find(option => option.value === 'm1');
-    if (!chosen) throw new Error('first failed step: S5 — missing project steel');
+    const chosen = options.find(option => option.value === STEEL_MATERIAL_ID);
+    if (!chosen) throw new Error('first failed step: S5 — missing bundled steel');
     await materialPicker.selectOption(chosen.value);
+    // A bundled reference is visible for review, but cannot authorize a CAD
+    // density or a calculated mass without explicit occurrence evidence.
+    const unresolvedEvidence = evidenceRegion.getByRole('status');
+    await expect(unresolvedEvidence).toContainText('Calculated mass unavailable');
+    await expect(unresolvedEvidence).toContainText('Density: Unavailable');
+    await expect(unresolvedEvidence).toContainText('Density has no documented validity or source revision');
+
+    const override = evidenceRegion.locator('details').filter({ hasText: 'Occurrence density override' });
+    await override.locator('summary').click();
+    const overrideForm = override.locator('form');
+    await overrideForm.locator('[name="density"]').fill(String(EVIDENCE_DENSITY));
+    await overrideForm.locator('select[name="unit"]').selectOption('kg/m³');
+    await overrideForm.locator('select[name="evidence"]').selectOption('synthetic-estimate');
+    await overrideForm.locator('[name="source"]').fill(EVIDENCE_SOURCE);
+    await overrideForm.locator('[name="revision"]').fill(EVIDENCE_SOURCE_REVISION);
+    await overrideForm.locator('[name="temperature"]').fill('20');
+    await overrideForm.locator('[name="min"]').fill('0');
+    await overrideForm.locator('[name="max"]').fill('100');
+    await overrideForm.getByRole('button', { name: 'Apply override to this occurrence' }).click();
     evidenceV1 = await readEvidence(page);
+    expect(evidenceV1.density, '[S5] explicit occurrence density').toBe(EVIDENCE_DENSITY);
+    expect(evidenceV1.text, '[S5] override evidence is labelled').toContain(EVIDENCE_SOURCE_REVISION);
     const analyticV1 = expectedMassG(evidenceV1.volumeMm3, evidenceV1.density);
     measurements.record({
       step: 'S5',
@@ -739,19 +778,19 @@ if (!SERVICE_OFF) test('connected release: full engineering starter workflow fro
   // The imported witness is custom STEP geometry, never an analytical box.
   const primitiveName = await spawnBlock(page, 10, exampleOpened ? 2 : 0);
   await enterMaterialView(page);
-  await page.getByRole('button', { name: 'Steels & Alloys', exact: true }).click();
+  await page.getByRole('button', { name: LOW_CARBON_STEEL_CATEGORY, exact: true }).click();
   const materialBom = page.getByRole('region', { name: 'Material BOM' });
   await materialBom.getByText(primitiveName, { exact: true }).click();
-  const steelCard = page.locator('div.cursor-pointer', { hasText: 'AISI 1020 Steel' }).first();
+  const steelCard = page.locator('div.cursor-pointer', { hasText: STEEL_MATERIAL_LABEL }).first();
   await expect(steelCard).toBeVisible();
   const densityText = await steelCard.getByText(/kg\/m³/).first().textContent();
   const steelDensity = parseNumeric(densityText ?? '');
   await steelCard.click();
-  await expect(materialBom.getByText(primitiveName, { exact: true }).locator('..')).toContainText('AISI 1020 Steel');
+  await expect(materialBom.getByText(primitiveName, { exact: true }).locator('..')).toContainText(STEEL_MATERIAL_LABEL);
   measurements.record({
     step: 'S5b',
     name: 'Selected material on 10 mm primitive',
-    value: `AISI 1020 Steel · ${steelDensity} kg/m³`,
+    value: `${STEEL_MATERIAL_LABEL} · ${steelDensity} kg/m³`,
     unit: '',
     source: 'FULL BODY & MATERIALS catalogue card',
   });
@@ -759,35 +798,38 @@ if (!SERVICE_OFF) test('connected release: full engineering starter workflow fro
   await page.getByRole('button', { name: primitiveName, exact: true }).click();
   const primitiveWidth = await readWidthMm(page, primitiveName);
   expect(primitiveWidth, '[S5b] primitive stays 10 mm after material edit').toBeCloseTo(10, 3);
-  if (serviceState.startsWith('reachable')) {
+  if (serviceState.startsWith('reachable') && evidenceV1) {
+    const serviceDensity = evidenceV1.density;
     const solve = await fetch(`${CAD_SERVICE}/cad/mass-properties`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         spec: { kind: 'box', length: primitiveWidth, width: primitiveWidth, height: primitiveWidth },
-        density_kg_m3: steelDensity,
+        density_kg_m3: serviceDensity,
       }),
       signal: AbortSignal.timeout(15_000),
     });
     expect(solve.ok, '[S5b] real service answers for the UI-measured primitive').toBeTruthy();
     const solved = (await solve.json()) as Record<string, any>;
     const massG = Number(solved.mass_kg) * 1000;
-    const expectedG = expectedMassG(primitiveWidth ** 3, steelDensity);
+    const expectedG = expectedMassG(primitiveWidth ** 3, serviceDensity);
     measurements.record({
       step: 'S5b',
       name: '10 mm steel primitive mass via real kernel',
       value: String(massG),
       unit: 'g',
       expected: String(expectedG),
-      source: `POST ${CAD_SERVICE}/cad/mass-properties · UI width ${primitiveWidth} mm × UI density ${steelDensity} kg/m³ · method=${solved.measurement_method}`,
+      source: `POST ${CAD_SERVICE}/cad/mass-properties · UI width ${primitiveWidth} mm × explicit occurrence density ${serviceDensity} kg/m³ · method=${solved.measurement_method}`,
     });
     expect(
       relativeError(massG, expectedG),
       '[S5b] kernel mass matches volume × displayed density',
     ).toBeLessThanOrEqual(1e-3);
-    recordPass('S5b', `primitive ${primitiveWidth} mm @ ${steelDensity} kg/m³ → ${massG} g (real kernel)`);
+    recordPass('S5b', `primitive ${primitiveWidth} mm @ ${serviceDensity} kg/m³ → ${massG} g (real kernel)`);
   } else {
-    measurements.outcome('S5b', 'blocked', `service cross-check not run — ${serviceState} (see S2)`);
+    measurements.outcome('S5b', 'blocked', serviceState.startsWith('reachable')
+      ? 'service cross-check not run — explicit occurrence evidence is unavailable'
+      : `service cross-check not run — ${serviceState} (see S2)`);
   }
 
   // S6 — gate: the assistant part picker answers the same mass locally (4.002).
@@ -808,7 +850,7 @@ if (!SERVICE_OFF) test('connected release: full engineering starter workflow fro
     await partPicker.selectOption({ label: blockOption! });
     const questionV1 = 'What does this part weigh?';
     const answerText = await askAssistant(page, questionV1);
-    const answerMass = parseNumeric((answerText.match(/weighs ([\d,]+(?:\.\d+)?) g/) ?? [])[1] ?? 'NaN');
+    const answerMass = parseNumeric((answerText.match(/(?:weighs|estimated mass of) ([\d,]+(?:\.\d+)?) g/i) ?? [])[1] ?? 'NaN');
     measurements.record({
       step: 'S6',
       name: 'Assistant mass answer (v1)',
@@ -817,7 +859,10 @@ if (!SERVICE_OFF) test('connected release: full engineering starter workflow fro
       expected: evidenceV1 ? String(evidenceV1.massG) : undefined,
       source: 'SZM AI · local calculation',
     });
-    expect(answerText, '[S6] answer marks a local calculation').toMatch(/LOCAL CALCULATION|weighs/i);
+    expect(answerText, '[S6] answer reports a calculated mass').toMatch(/estimated mass of|weighs/i);
+    expect(answerText, '[S6] explicit occurrence evidence remains authored').not.toMatch(/unverified catalogue/i);
+    await expect(page.getByTestId('part-answer-evidence').last()).toContainText('LOCAL CALCULATION');
+    await expect(page.getByTestId('part-answer-evidence').last()).toContainText('AUTHORED PROJECT MATERIAL');
     if (evidenceV1) {
       expect(answerMass, '[S6] assistant matches the inspector mass').toBeCloseTo(evidenceV1.massG, 1);
     }
@@ -895,7 +940,7 @@ if (!SERVICE_OFF) test('connected release: full engineering starter workflow fro
   const savedPrimitive = savedParts.find(part => part.name === primitiveName);
   expect(savedPrimitive?.lengthUnit, '[S8] explicitly authored primitive').toBe('mm');
   expect(savedPrimitive?.size, '[S8] independently authored 10 mm primitive').toEqual({ x: 10, y: 10, z: 10 });
-  expect(savedPrimitive?.materialId, '[S8] primitive keeps the edited material').toBe('m1');
+  expect(savedPrimitive?.materialId, '[S8] primitive keeps the edited material').toBe(STEEL_MATERIAL_ID);
   measurements.record({
     step: 'S8',
     name: 'Saved widths (large / primitive)',
@@ -931,12 +976,12 @@ if (!SERVICE_OFF) test('connected release: full engineering starter workflow fro
     expect(reopenedLarge, '[S8] edited width survives reopen').toBeCloseTo(200, 3);
     expect(reopenedSmall, '[S8] primitive width survives reopen').toBeCloseTo(10, 3);
     await enterMaterialView(reopened);
-    // The catalogue opens on the default category; switch to Steels so the
-    // assigned card and the BOM row are both on screen (same as before save).
-    await reopened.getByRole('button', { name: 'Steels & Alloys', exact: true }).click();
-    await expect(reopened.getByRole('region', { name: 'Material BOM' }).getByText(primitiveName, { exact: true }).locator('..')).toContainText('AISI 1020 Steel');
+    // The catalogue opens on the default category; switch to low-carbon steel
+    // so the assigned card and the BOM row are both on screen.
+    await reopened.getByRole('button', { name: LOW_CARBON_STEEL_CATEGORY, exact: true }).click();
+    await expect(reopened.getByRole('region', { name: 'Material BOM' }).getByText(primitiveName, { exact: true }).locator('..')).toContainText(STEEL_MATERIAL_LABEL);
     await shot(reopened, '08-reopened-edited-values');
-    recordPass('S8', `saved 200/10 mm + material m1; reopened ${reopenedLarge}/${reopenedSmall} mm`);
+    recordPass('S8', `saved 200/10 mm + material ${STEEL_MATERIAL_ID}; reopened ${reopenedLarge}/${reopenedSmall} mm`);
   } finally {
     await reopened.close();
   }
@@ -1143,16 +1188,16 @@ if (!SERVICE_OFF) test('connected reachable controls: 100/10 mm, material edit, 
   // Material with a known density on Box 1 (existing catalogue control).
   await enterMaterialView(page);
   await page.getByRole('region', { name: 'Material BOM' }).getByText(box1, { exact: true }).click();
-  await page.getByText('Al 7075-T6', { exact: true }).click();
-  await expect(page.getByText('Al 7075-T6', { exact: true })).toHaveCount(2);
+  await page.getByText(ALUMINUM_MATERIAL_LABEL, { exact: true }).click();
+  await expect(page.getByText(ALUMINUM_MATERIAL_LABEL, { exact: true })).toHaveCount(2);
   measurements.record({
     step: 'S5b',
     name: 'Selected material',
-    value: 'Al 7075-T6',
+    value: ALUMINUM_MATERIAL_LABEL,
     unit: '',
     source: 'FULL BODY & MATERIALS catalogue',
   });
-  recordPass('S5b', 'Al 7075-T6 assigned and shown twice (card + BOM)');
+  recordPass('S5b', `${ALUMINUM_MATERIAL_LABEL} assigned and shown twice (card + BOM)`);
 
   // Save → reopen in a fresh profile: values survive.
   await openFilesDialog(page);
@@ -1164,7 +1209,7 @@ if (!SERVICE_OFF) test('connected reachable controls: 100/10 mm, material edit, 
   expect(savedBox2, '[S8] Box 2 saved').toBeTruthy();
   expect(savedBox1!.size.x, '[S8] Box 1 saved at 100 mm').toBeCloseTo(100, 6);
   expect(savedBox2!.size.x, '[S8] Box 2 saved at the edited 20 mm').toBeCloseTo(20, 6);
-  expect(savedBox1!.materialId, '[S8] Box 1 material saved').toBe('m2');
+  expect(savedBox1!.materialId, '[S8] Box 1 material saved').toBe(ALUMINUM_MATERIAL_ID);
   measurements.record({
     step: 'S8',
     name: 'Saved widths (Box 1 / Box 2)',
@@ -1198,9 +1243,9 @@ if (!SERVICE_OFF) test('connected reachable controls: 100/10 mm, material edit, 
     expect(reopenedBox1, '[S8] Box 1 width survives reopen').toBeCloseTo(100, 3);
     expect(reopenedBox2, '[S8] edited Box 2 width survives reopen').toBeCloseTo(20, 3);
     await enterMaterialView(reopened);
-    await expect(reopened.getByText('Al 7075-T6', { exact: true })).toHaveCount(2);
+    await expect(reopened.getByText(ALUMINUM_MATERIAL_LABEL, { exact: true })).toHaveCount(2);
     await shot(reopened, '11-reopened-reachable-values');
-    recordPass('S8', `saved 100/20 mm + m2; reopened ${reopenedBox1}/${reopenedBox2} mm`);
+    recordPass('S8', `saved 100/20 mm + ${ALUMINUM_MATERIAL_ID}; reopened ${reopenedBox1}/${reopenedBox2} mm`);
   } finally {
     await reopened.close();
   }

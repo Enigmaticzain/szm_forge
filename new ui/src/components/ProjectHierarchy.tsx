@@ -4,11 +4,14 @@ import { useProject } from '../store/ProjectContext';
 import { computeClashPairs } from '../store/ProjectContext';
 import {
   ChevronRight, ChevronDown, Box, Link2, Palette,
-  Cpu, Radio, Brain, Layers, FolderOpen, Search, Filter,
-  Wifi
+  Cpu, Radio, Brain, Layers, FolderOpen, Search,
+  Wifi, Import,
 } from 'lucide-react';
 import { useTooltips } from '../store/TooltipContext';
 import { tooltips } from '../data/tooltips';
+import { useForgeStore } from '../store/ForgeStoreContext';
+import { PanelHeader } from './ui/PanelHeader';
+import { ToolButton } from './ui/ToolButton';
 
 interface Props {
   selectedNode: string | null;
@@ -28,96 +31,79 @@ const typeTips: Record<string, string> = {
 };
 
 const typeIcons: Record<string, React.ReactNode> = {
-  assembly: <Layers size={12} className="text-forge-accent" />,
-  part: <Box size={12} className="text-forge-blue" />,
-  constraint: <Link2 size={12} className="text-forge-yellow" />,
-  material: <Palette size={12} className="text-forge-purple" />,
-  simulation: <Cpu size={12} className="text-forge-cyan" />,
-  sensor: <Wifi size={12} className="text-forge-teal" />,
-  agent: <Brain size={12} className="text-forge-magenta" />,
-  twin: <Radio size={12} className="text-forge-green" />,
-  group: <FolderOpen size={12} className="text-forge-text-dim" />,
+  assembly: <Layers size={13} className="text-[var(--szm-accent)]" />,
+  part: <Box size={13} className="text-[var(--szm-info)]" />,
+  constraint: <Link2 size={13} className="text-[var(--szm-warning)]" />,
+  material: <Palette size={13} className="text-[var(--szm-purple)]" />,
+  simulation: <Cpu size={13} className="text-[var(--szm-info)]" />,
+  sensor: <Wifi size={13} className="text-[var(--szm-teal)]" />,
+  agent: <Brain size={13} className="text-[var(--szm-magenta)]" />,
+  twin: <Radio size={13} className="text-[var(--szm-success)]" />,
+  group: <FolderOpen size={13} className="text-[var(--szm-text-muted)]" />,
 };
 
-const statusColors: Record<string, string> = {
-  active: 'bg-forge-green',
-  warning: 'bg-forge-yellow',
-  error: 'bg-forge-red',
-  processing: 'bg-forge-accent',
-  complete: 'bg-forge-teal',
+const statusTone: Record<string, 'success' | 'warning' | 'danger' | 'info'> = {
+  active: 'success',
+  warning: 'warning',
+  error: 'danger',
+  processing: 'info',
+  complete: 'success',
 };
+
+function filterTree(nodes: TreeNode[], query: string): TreeNode[] {
+  if (!query) return nodes;
+  const needle = query.toLocaleLowerCase();
+  return nodes.flatMap(node => {
+    const children = node.children ? filterTree(node.children, query) : [];
+    if (node.label.toLocaleLowerCase().includes(needle) || children.length > 0) {
+      return [{ ...node, children: children.length > 0 ? children : node.children }];
+    }
+    return [];
+  });
+}
 
 const TreeItem: React.FC<{
   node: TreeNode;
   depth: number;
   selectedNode: string | null;
   setSelectedNode: (id: string | null) => void;
-}> = ({ node, depth, selectedNode, setSelectedNode }) => {
+  searchActive: boolean;
+}> = ({ node, depth, selectedNode, setSelectedNode, searchActive }) => {
   const { t } = useTooltips();
   const [expanded, setExpanded] = useState(node.expanded ?? false);
-  const hasChildren = node.children && node.children.length > 0;
+  const hasChildren = Boolean(node.children?.length);
   const isSelected = selectedNode === node.id;
+  const isExpanded = searchActive || expanded;
 
   return (
     <div>
       <button
+        type="button"
         onClick={() => {
-          if (hasChildren) setExpanded(!expanded);
+          if (hasChildren) setExpanded(value => !value);
           setSelectedNode(node.id);
         }}
-        className={`
-          w-full flex items-center gap-1.5 py-[5px] pr-2 text-left transition-all duration-150 group
-          hover:bg-forge-surface/80
-          ${isSelected ? 'bg-forge-accent/8 border-r-2 border-forge-accent' : ''}
-        `}
+        className={`group flex w-full items-center gap-1.5 py-1.5 pr-2 text-left transition-colors hover:bg-[var(--szm-surface-raised)] ${isSelected ? 'bg-[var(--szm-accent-soft)]' : ''}`}
         style={{ paddingLeft: `${depth * 14 + 8}px` }}
         title={t(typeTips[node.type] ?? tooltips.hierarchy.panel)}
+        aria-expanded={hasChildren ? isExpanded : undefined}
+        aria-pressed={isSelected}
       >
-        {/* Expand/Collapse */}
-        <span className="w-3 flex-shrink-0 flex items-center justify-center">
+        <span className="flex w-3 flex-shrink-0 items-center justify-center">
           {hasChildren ? (
-            expanded ? (
-              <ChevronDown size={10} className="text-forge-text-muted" />
-            ) : (
-              <ChevronRight size={10} className="text-forge-text-muted" />
-            )
-          ) : (
-            <span className="w-1 h-1 rounded-full bg-forge-border-light" />
-          )}
+            isExpanded ? <ChevronDown size={11} className="text-[var(--szm-text-muted)]" /> : <ChevronRight size={11} className="text-[var(--szm-text-muted)]" />
+          ) : <span className="h-1 w-1 bg-[var(--szm-border-strong)]" />}
         </span>
-
-        {/* Icon */}
-        {typeIcons[node.type]}
-
-        {/* Label */}
-        <span className={`
-          text-[10px] font-medium truncate flex-1
-          ${isSelected ? 'text-forge-text' : 'text-forge-text-dim group-hover:text-forge-text'}
-        `}>
+        <span className="flex flex-shrink-0 items-center" aria-hidden="true">{typeIcons[node.type]}</span>
+        <span className={`min-w-0 flex-1 truncate text-[11px] font-medium ${isSelected ? 'text-[var(--szm-text)]' : 'text-[var(--szm-text-dim)] group-hover:text-[var(--szm-text)]'}`}>
           {node.label}
         </span>
-
-        {/* Status Dot */}
-        {node.status && (
-          <span className={`
-            w-1.5 h-1.5 rounded-full flex-shrink-0
-            ${statusColors[node.status] || 'bg-forge-text-muted'}
-            ${node.status === 'processing' ? 'animate-pulse' : ''}
-          `} />
-        )}
+        {node.status && <span className="szm-status-dot flex-shrink-0" data-tone={statusTone[node.status] ?? 'info'} title={node.status} />}
       </button>
-
-      {/* Children */}
-      {expanded && hasChildren && (
+      {isExpanded && hasChildren && (
         <div>
           {node.children!.map(child => (
-            <TreeItem
-              key={child.id}
-              node={child}
-              depth={depth + 1}
-              selectedNode={selectedNode}
-              setSelectedNode={setSelectedNode}
-            />
+            <TreeItem key={child.id} node={child} depth={depth + 1} selectedNode={selectedNode} setSelectedNode={setSelectedNode} searchActive={searchActive} />
           ))}
         </div>
       )}
@@ -125,200 +111,134 @@ const TreeItem: React.FC<{
   );
 };
 
+function utilizationLabel(part: { stressRatio: number | null }): string {
+  return typeof part.stressRatio !== 'number' || !Number.isFinite(part.stressRatio) ? 'analysis unavailable' : `${(part.stressRatio * 100).toFixed(0)}% util`;
+}
+
+function partTreeStatus(status: string): TreeNode['status'] {
+  if (status === 'ABOVE_YIELD' || status === 'FAIL') return 'error';
+  if (status === 'UNAVAILABLE') return 'processing';
+  if (status === 'REVIEW_REQUIRED' || status === 'WARN') return 'warning';
+  return 'active';
+}
+
 function buildFurnitureTree(
   projectName: string,
   furnitureLabel: string,
-  parts: { name: string; status: string; stressRatio: number }[]
+  parts: { name: string; status: string; stressRatio: number | null }[],
 ): TreeNode[] {
   const legNodes: TreeNode[] = parts
     .filter(p => p.name.startsWith('Leg-') || p.name.startsWith('Rung-') || p.name.startsWith('Rail-'))
     .map((p, i) => ({
       id: `leg-${i}`,
-      label: `${p.name} [${(p.stressRatio * 100).toFixed(0)}% util]`,
+      label: `${p.name} [${utilizationLabel(p)}]`,
       type: 'part' as const,
-      status: p.status === 'FAIL' ? 'error' as const : p.status === 'WARN' ? 'warning' as const : 'active' as const,
+      status: partTreeStatus(p.status),
     }));
   const mainPart = parts.find(p => !p.name.includes('Leg') && !p.name.includes('Rung') && !p.name.includes('Rail'));
   let groupLabel = 'Members';
   if (parts.some(p => p.name.startsWith('Leg-'))) groupLabel = legNodes.length === 4 ? 'Legs (×4)' : 'Legs';
   else if (parts.some(p => p.name.startsWith('Rung'))) groupLabel = 'Rungs & rails';
-  else if (furnitureLabel === 'Motor') groupLabel = 'Motor Components';
+  else if (furnitureLabel === 'Motor') groupLabel = 'Motor components';
 
-  return [
-    {
-      id: 'furniture-asm',
-      label: `${projectName} — ${furnitureLabel}`,
-      type: 'assembly',
-      expanded: true,
-      status: 'active',
-      children: [
-        ...(mainPart
-          ? [{
-              id: 'main-part',
-              label: `${mainPart.name} [${(mainPart.stressRatio * 100).toFixed(0)}%]`,
-              type: 'part' as const,
-              status: mainPart.status === 'FAIL' ? 'error' as const : mainPart.status === 'WARN' ? 'warning' as const : 'active' as const,
-            }]
-          : []),
-        {
-          id: 'furniture-members',
-          label: groupLabel,
-          type: 'group',
-          expanded: true,
-          children: legNodes.length ? legNodes : parts.filter(p => p !== mainPart).map((p, i) => ({
-            id: `p-${i}`,
-            label: `${p.name} [${(p.stressRatio * 100).toFixed(0)}%]`,
-            type: 'part' as const,
-            status: p.status === 'FAIL' ? 'error' as const : p.status === 'WARN' ? 'warning' as const : 'active' as const,
-          })),
-        },
-        {
-          id: 'sim-load',
-          label: 'Static Load Study',
-          type: 'simulation',
-          status: 'complete',
-        },
-      ],
-    },
-  ];
+  return [{
+    id: 'furniture-asm',
+    label: `${projectName} — ${furnitureLabel}`,
+    type: 'assembly',
+    expanded: true,
+    status: 'active',
+    children: [
+      ...(mainPart ? [{ id: 'main-part', label: `${mainPart.name} [${utilizationLabel(mainPart)}]`, type: 'part' as const, status: partTreeStatus(mainPart.status) }] : []),
+      {
+        id: 'furniture-members', label: groupLabel, type: 'group', expanded: true,
+        children: legNodes.length ? legNodes : parts.filter(p => p !== mainPart).map((p, i) => ({
+          id: `p-${i}`, label: `${p.name} [${utilizationLabel(p)}]`, type: 'part' as const,
+          status: partTreeStatus(p.status),
+        })),
+      },
+      { id: 'sim-load', label: 'Static load study', type: 'simulation', status: 'complete' },
+    ],
+  }];
 }
 
 export const ProjectHierarchy: React.FC<Props> = ({ selectedNode, setSelectedNode }) => {
   const { t } = useTooltips();
-  const { project, parts, furnitureType, occurrences } = useProject();
+  const store = useForgeStore();
+  const { project, parts, furnitureType, occurrences, bodyParts, members } = useProject();
+  const [query, setQuery] = useState('');
 
   const hasFurniture = project?.hasFurniture ?? false;
-  const furnitureLabel =
-    furnitureType === 'chair' ? 'Chair' : furnitureType === 'ladder' ? 'Ladder' : furnitureType === 'motor' ? 'Motor' : 'Table';
+  const furnitureLabel = furnitureType === 'chair' ? 'Chair' : furnitureType === 'ladder' ? 'Ladder' : furnitureType === 'motor' ? 'Motor' : 'Table';
+  const tree: TreeNode[] | null = hasFurniture && parts.length > 0
+    ? buildFurnitureTree(project!.projectName, furnitureLabel, parts)
+    : null;
 
-  const tree: TreeNode[] | null =
-    hasFurniture && parts.length > 0
-      ? buildFurnitureTree(project!.projectName, furnitureLabel, parts)
-      : null;
-
-  // Assembly occurrences reuse the project-tree selection id: each leaf's `id`
-  // equals its occurrenceId, so selecting here resolves to the inspected
-  // occurrence and back (10.007 — both directions). Warning dots flag the
-  // offline AABB overlap ESTIMATE only; live values live in the inspector.
   const clashing = useMemo(() => {
     const set = new Set<string>();
-    for (const p of computeClashPairs(occurrences)) {
-      set.add(p.i);
-      set.add(p.j);
-    }
+    for (const p of computeClashPairs(occurrences)) { set.add(p.i); set.add(p.j); }
     return set;
   }, [occurrences]);
 
   const assemblyTree: TreeNode[] = useMemo(() => {
     if (occurrences.length === 0) return [];
     const counts: Record<string, number> = {};
-    for (const o of occurrences) counts[o.definitionId] = (counts[o.definitionId] ?? 0) + 1;
-    const children: TreeNode[] = occurrences.map(o => ({
-      id: o.occurrenceId,
-      label: `${o.label} · ${o.instanceIndex + 1}/${counts[o.definitionId]}`,
+    for (const occurrence of occurrences) counts[occurrence.definitionId] = (counts[occurrence.definitionId] ?? 0) + 1;
+    const children: TreeNode[] = occurrences.map(occurrence => ({
+      id: occurrence.occurrenceId,
+      label: `${occurrence.label} · ${occurrence.instanceIndex + 1}/${counts[occurrence.definitionId]}`,
       type: 'part' as const,
-      status: clashing.has(o.occurrenceId) ? ('warning' as const) : ('active' as const),
+      status: clashing.has(occurrence.occurrenceId) ? 'warning' as const : 'active' as const,
     }));
-    return [
-      {
-        id: 'assembly-occurrences',
-        label: 'Assembly occurrences',
-        type: 'assembly' as const,
-        expanded: true,
-        status: 'active' as const,
-        children,
-      },
-    ];
+    return [{ id: 'assembly-occurrences', label: 'Assembly occurrences', type: 'assembly' as const, expanded: true, status: 'active' as const, children }];
   }, [occurrences, clashing]);
 
-  const partCount = parts.length;
+  const visibleTree = useMemo(() => tree ? filterTree(tree, query.trim()) : null, [tree, query]);
+  const visibleAssemblyTree = useMemo(() => filterTree(assemblyTree, query.trim()), [assemblyTree, query]);
+  const isEmpty = (!visibleTree || visibleTree.length === 0) && visibleAssemblyTree.length === 0;
+  const authoredCount = bodyParts.length + members.length;
 
   return (
-    <div className="h-full flex flex-col glass-panel border-r border-forge-border/40">
-      {/* Header */}
-      <div className="px-4 py-3 border-b border-forge-border/40 flex items-center justify-between">
-        <div className="flex items-center gap-2">
-          <Layers size={14} className="text-forge-accent" />
-          <span className="text-[11px] font-semibold tracking-widest text-forge-text-dim">
-            PROJECT HIERARCHY
-          </span>
-        </div>
-        <div className="flex items-center gap-1">
-          <button
-            className="p-1 hover:bg-forge-surface rounded transition-colors"
-            title={t(tooltips.hierarchy.filter)}
-          >
-            <Filter size={10} className="text-forge-text-muted" />
-          </button>
-        </div>
-      </div>
-
-      {/* Search */}
-      <div className="px-3 py-2 border-b border-forge-border/40">
-        <div
-          className="flex items-center gap-2 px-2 py-1.5 bg-forge-surface/50 rounded-md border border-forge-border/30"
-          title={t(tooltips.hierarchy.search)}
-        >
-          <Search size={12} className="text-forge-text-muted" />
+    <section className="szm-panel flex h-full min-h-0 flex-col" aria-label="Project hierarchy">
+      <PanelHeader title="Project hierarchy" icon={<Layers size={14} />} />
+      <div className="border-b border-[var(--szm-border)] p-2">
+        <label className="flex h-8 items-center gap-2 border border-[var(--szm-border)] bg-[var(--szm-surface-raised)] px-2 focus-within:border-[var(--szm-accent)]">
+          <Search size={13} className="flex-shrink-0 text-[var(--szm-text-muted)]" />
           <input
-            type="text"
-            placeholder="Search components..."
+            type="search"
+            value={query}
+            onChange={event => setQuery(event.target.value)}
+            placeholder="Filter project tree"
+            aria-label="Filter project tree"
             title={t(tooltips.hierarchy.search)}
-            className="bg-transparent text-[11px] text-forge-text placeholder-forge-text-muted outline-none w-full font-mono"
+            className="min-w-0 flex-1 bg-transparent text-[11px] text-[var(--szm-text)] outline-none placeholder:text-[var(--szm-text-muted)]"
           />
-        </div>
+        </label>
       </div>
 
-      {/* Tree */}
-      <div className="flex-1 overflow-y-auto py-1">
-        {tree === null && assemblyTree.length === 0 ? (
-          <div className="p-4 text-center border border-dashed border-forge-border/50 rounded-lg m-3">
-            <Layers size={16} className="mx-auto text-forge-text-muted mb-2" />
-            <p className="text-[10px] text-forge-text-muted leading-relaxed">
-              Empty project — components appear here once you create geometry in Body Design.
+      <div className="min-h-0 flex-1 overflow-y-auto py-1">
+        {isEmpty ? (
+          <div className="m-3 border border-dashed border-[var(--szm-border-strong)] p-4 text-center">
+            <Layers size={17} className="mx-auto mb-2 text-[var(--szm-text-muted)]" />
+            <p className="text-[11px] leading-relaxed text-[var(--szm-text-muted)]">
+              {query ? 'No project objects match this filter.' : 'No geometry in this project yet.'}
             </p>
+            {!query && (
+              <ToolButton label="Import geometry" icon={<Import size={13} />} className="mt-3" onClick={() => store.setImportDialogOpen(true)} />
+            )}
           </div>
         ) : (
           <>
-            {tree?.map(node => (
-              <TreeItem
-                key={node.id}
-                node={node}
-                depth={0}
-                selectedNode={selectedNode}
-                setSelectedNode={setSelectedNode}
-              />
-            ))}
-            {assemblyTree.map(node => (
-              <TreeItem
-                key={node.id}
-                node={node}
-                depth={0}
-                selectedNode={selectedNode}
-                setSelectedNode={setSelectedNode}
-              />
-            ))}
+            {visibleTree?.map(node => <TreeItem key={node.id} node={node} depth={0} selectedNode={selectedNode} setSelectedNode={setSelectedNode} searchActive={Boolean(query.trim())} />)}
+            {visibleAssemblyTree.map(node => <TreeItem key={node.id} node={node} depth={0} selectedNode={selectedNode} setSelectedNode={setSelectedNode} searchActive={Boolean(query.trim())} />)}
           </>
         )}
       </div>
 
-      {/* Footer Stats */}
-      <div className="px-4 py-3 border-t border-forge-border/40 bg-forge-dark/30 backdrop-blur-sm">
-        <div className="grid grid-cols-3 gap-2">
-          <div className="text-center">
-            <div className="text-[10px] font-mono text-forge-text-muted">PARTS</div>
-            <div className="text-xs font-bold text-forge-text font-mono">{partCount}</div>
-          </div>
-          <div className="text-center" title="Simulation run history is not yet persistent">
-            <div className="text-[10px] font-mono text-forge-text-muted">SIMS</div>
-            <div className="text-xs font-bold text-forge-text-muted font-mono">—</div>
-          </div>
-          <div className="text-center" title="No digital twin instances are registered yet">
-            <div className="text-[10px] font-mono text-forge-text-muted">TWINS</div>
-            <div className="text-xs font-bold text-forge-text-muted font-mono">0</div>
-          </div>
-        </div>
-      </div>
-    </div>
+      <footer className="grid grid-cols-3 border-t border-[var(--szm-border)] bg-[var(--szm-surface)] px-2 py-2 text-center">
+        <div><div className="text-[10px] text-[var(--szm-text-muted)]">PARTS</div><div className="mt-0.5 font-mono text-[11px] text-[var(--szm-text)]">{authoredCount}</div></div>
+        <div><div className="text-[10px] text-[var(--szm-text-muted)]">RESULTS</div><div className="mt-0.5 font-mono text-[11px] text-[var(--szm-text)]">{parts.length}</div></div>
+        <div><div className="text-[10px] text-[var(--szm-text-muted)]">INSTANCES</div><div className="mt-0.5 font-mono text-[11px] text-[var(--szm-text)]">{occurrences.length}</div></div>
+      </footer>
+    </section>
   );
 };

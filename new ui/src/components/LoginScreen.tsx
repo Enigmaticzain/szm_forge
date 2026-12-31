@@ -3,7 +3,7 @@ import { Hexagon, LogIn, UserPlus, Eye, EyeOff } from 'lucide-react';
 import { useAuth } from '../store/AuthContext';
 
 export const LoginScreen: React.FC = () => {
-  const { login, register } = useAuth();
+  const { login, register, continueOffline } = useAuth();
   const [mode, setMode] = useState<'login' | 'register'>('login');
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
@@ -59,8 +59,10 @@ export const LoginScreen: React.FC = () => {
         {/* Form */}
         <form onSubmit={handleSubmit} className="p-6 space-y-4">
           <div>
-            <label className="text-[9px] font-semibold tracking-widest text-forge-text-dim block mb-1.5">USERNAME</label>
+            <label htmlFor="login-username" className="text-[9px] font-semibold tracking-widest text-forge-text-dim block mb-1.5">USERNAME</label>
             <input
+              id="login-username"
+              autoComplete="username"
               value={username}
               onChange={e => setUsername(e.target.value)}
               autoFocus
@@ -72,9 +74,11 @@ export const LoginScreen: React.FC = () => {
           </div>
 
           <div>
-            <label className="text-[9px] font-semibold tracking-widest text-forge-text-dim block mb-1.5">PASSWORD</label>
+            <label htmlFor="login-password" className="text-[9px] font-semibold tracking-widest text-forge-text-dim block mb-1.5">PASSWORD</label>
             <div className="relative">
               <input
+                id="login-password"
+                autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
                 type={showPw ? 'text' : 'password'}
                 value={password}
                 onChange={e => setPassword(e.target.value)}
@@ -85,6 +89,7 @@ export const LoginScreen: React.FC = () => {
               />
               <button
                 type="button"
+                aria-label={showPw ? 'Hide password' : 'Show password'}
                 onClick={() => setShowPw(v => !v)}
                 className="absolute right-2.5 top-1/2 -translate-y-1/2 text-forge-text-muted hover:text-forge-text-dim"
               >
@@ -116,6 +121,11 @@ export const LoginScreen: React.FC = () => {
             )}
           </button>
         </form>
+
+        <div className="border-t border-forge-border/50 px-6 py-4 text-center">
+          <p className="mb-2 text-[9px] leading-relaxed text-forge-text-muted">Offline mode uses the local engineering engine without a remote account or token.</p>
+          <button type="button" onClick={continueOffline} className="text-[10px] font-mono text-forge-accent hover:underline">Continue in offline workspace</button>
+        </div>
 
         <div className="px-6 pb-4 text-center">
           <span className="text-[8px] text-forge-text-muted font-mono">

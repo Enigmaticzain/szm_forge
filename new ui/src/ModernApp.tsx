@@ -56,6 +56,7 @@ import { VirtualWorkshop } from './components/VirtualWorkshop';
 import { LibraryShelf, type LibraryInsertRequest } from './components/assets/LibraryShelf';
 import { ProjectTransferPreview } from './components/assets/ProjectTransferPreview';
 import type { AssetOccurrence } from './offline/assetRefs';
+import { memberStressRatios } from './workshop/structuralAssembly';
 
 const ModernApp: React.FC = () => {
   const [loading, setLoading] = useState(true);
@@ -65,9 +66,9 @@ const ModernApp: React.FC = () => {
   const [showLibraryShelf, setShowLibraryShelf] = useState(false);
   const [libraryInsertions, setLibraryInsertions] = useState<string[]>([]);
   const store = useForgeStore();
-  const { addEvent } = useSessionEvents();
+  const { addEvent, events } = useSessionEvents();
   const { user, logout } = useAuth();
-  const { connected, refresh } = useBackend();
+  const { connected, refresh, offline, remoteEnabled, remoteReachable } = useBackend();
   const {
     project,
     parts,
@@ -86,7 +87,7 @@ const ModernApp: React.FC = () => {
     setBodyParts,
     enqueueSketchImport,
   } = useProject();
-  const furnitureLoadKg = project?.loadKg ?? 0;
+  const furnitureLoadKg = project?.furnitureType === 'motor' ? 0 : project?.loadKg ?? 0;
   const { t } = useTooltips();
   const handleLoadComplete = useCallback(() => setLoading(false), []);
   const [fps, setFps] = useState(0);
@@ -501,7 +502,7 @@ const ModernApp: React.FC = () => {
     ));
   }, [assetRefs]);
 
-  const partStress = Object.fromEntries(parts.map(p => [p.name, p.stressRatio]));
+  const partStress = memberStressRatios(members, parts);
   const hasModel = (project?.hasFurniture && parts.length > 0) || members.length > 0 || bodyParts.length > 0;
 
   const viewport = (
@@ -520,6 +521,14 @@ const ModernApp: React.FC = () => {
       bodyJoints={bodyJoints}
       partStress={partStress}
       loadKg={furnitureLoadKg}
+      onOpenExample={() => {
+        if (hasActiveDocument) {
+          store.setImportDialogOpen(true);
+          setExampleConfirmOpen(true);
+        } else {
+          void openExampleProject();
+        }
+      }}
     />
   );
 
@@ -539,7 +548,7 @@ const ModernApp: React.FC = () => {
   const rightPanel = <AnalysisPanel />;
 
   const runSolver = async () => {
-    if (!members.length && !project?.hasFurniture) {
+    if (!project || (!members.length && !project.hasFurniture)) {
       const message = bodyParts.length
         ? 'Simulation unavailable: imported scene parts are not connected to the structural solver yet.'
         : 'Simulation unavailable: create or load a supported model before running.';
@@ -547,28 +556,69 @@ const ModernApp: React.FC = () => {
       return;
     }
 
+    if (project.furnitureType === 'motor') {
+      store.showToast('Structural analysis is unavailable for motor projects without a supported structural model.');
+      return;
+    }
+    if (!project.materialId?.trim() || !Number.isFinite(project.loadKg) || project.loadKg <= 0) {
+      store.showToast('Solver unavailable: assign a material and enter a positive finite structural load.');
+      return;
+    }
+    if (!members.length && !['table', 'chair', 'ladder'].includes(project.furnitureType ?? '')) {
+      store.showToast('Solver unavailable: add structural members or load a supported furniture preset.');
+      return;
+    }
+
     if (solverPending.current) return;
+    if (store.simulationPaused) {
+      store.showToast('Resume the current run before starting another analysis.');
+      return;
+    }
     solverPending.current = true;
+    store.setSimulationStatus('solving');
+    store.setSolverProgress(0);
     try {
-      store.setSimulationStatus('solving');
-      store.setSolverProgress(0);
-      for (let i = 1; i <= 10; i++) {
-        await new Promise(r => setTimeout(r, 80));
-        if (store.simulationPaused) return;
-        store.setSolverProgress(i * 10);
-      }
+      const solved = members.length
+        ? await solveAssembly(project.materialId, project.loadKg)
+        : await measureLimits([project.loadKg]);
+      if (!solved) throw new Error('The solver did not return a current result.');
       await refresh();
-      if (members.length) {
-        await solveAssembly(project?.materialId ?? 'MAT-STEEL-STRUCT', project?.loadKg ?? 200);
-      } else if (project?.hasFurniture) {
-        await measureLimits();
-      }
+      store.setSolverProgress(100);
       store.setSimulationStatus('complete');
-      store.showToast('Solver finished');
+      store.showToast('Solver finished with the active project inputs');
+    } catch (error) {
+      store.setSimulationStatus('error');
+      store.showToast(`Solver failed: ${error instanceof Error ? error.message : String(error)}`, 'error');
     } finally {
       solverPending.current = false;
     }
   };
+
+  useEffect(() => {
+    const handleShortcut = (event: KeyboardEvent) => {
+      const target = event.target as HTMLElement | null;
+      const isEditing = target?.matches('input, textarea, select, [contenteditable="true"]') ?? false;
+      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 's') {
+        event.preventDefault();
+        saveProject();
+        return;
+      }
+      if (isEditing || !event.altKey) return;
+      const key = event.key.toLowerCase();
+      if (key === 'i') {
+        event.preventDefault();
+        store.setImportDialogOpen(true);
+      } else if (key === 'r') {
+        event.preventDefault();
+        void runSolver();
+      } else if (key === '1' || key === '2' || key === '3') {
+        event.preventDefault();
+        store.setWorkspace(key === '1' ? 'engineering' : key === '2' ? 'geometry' : 'simulation');
+      }
+    };
+    window.addEventListener('keydown', handleShortcut);
+    return () => window.removeEventListener('keydown', handleShortcut);
+  }, [store, saveProject, runSolver]);
 
   const renderMainContent = () => {
     switch (store.workspace) {
@@ -632,7 +682,7 @@ const ModernApp: React.FC = () => {
         return (
           <WorkspaceLayout
             left={leftPanel}
-            center={<SimulationWorkspace renderMode={store.renderMode} viewport={viewport} />}
+            center={<SimulationWorkspace renderMode={store.renderMode} viewport={viewport} onRunSimulation={runSolver} />}
             right={rightPanel}
           />
         );
@@ -760,7 +810,7 @@ const ModernApp: React.FC = () => {
   }
 
   return (
-    <div className="w-full h-full flex flex-col bg-forge-black overflow-hidden">
+    <div className="w-full min-w-0 h-full flex flex-col bg-forge-black overflow-hidden">
       <TopCommandBar
         workspace={store.workspace}
         setWorkspace={store.setWorkspace}
@@ -778,26 +828,15 @@ const ModernApp: React.FC = () => {
         onResetSimulation={store.resetSimulation}
         onToggleAIPanel={store.toggleAIPanel}
         showAIPanel={store.showAIPanel}
-        notificationCount={3}
+        notificationCount={events.filter(event => event.severity === 'critical').length}
+        onToggleLibrary={() => setShowLibraryShelf(value => !value)}
+        libraryOpen={showLibraryShelf}
+        libraryCount={libraryInsertions.length}
       />
 
 
       <div className="flex items-center gap-2 px-3 py-1 border-b border-white/10">
-        <button
-          type="button"
-          aria-label="Toggle asset library"
-          aria-expanded={showLibraryShelf}
-          onClick={() => setShowLibraryShelf(v => !v)}
-          className="px-2 py-1 text-xs rounded bg-white/10 hover:bg-white/20"
-        >
-          Asset library
-        </button>
         <ProjectTransferPreview project={assetRefs} />
-        {libraryInsertions.length > 0 ? (
-          <span className="text-xs opacity-70">
-            {libraryInsertions.length} library occurrence{libraryInsertions.length === 1 ? '' : 's'} placed
-          </span>
-        ) : null}
       </div>
       {showLibraryShelf ? (
         <LibraryShelf
@@ -832,46 +871,28 @@ const ModernApp: React.FC = () => {
         )}
       </div>
 
-      <div className="h-[26px] bg-forge-dark/90 backdrop-blur-md border-t border-forge-border/40 flex items-center px-4 justify-between flex-shrink-0 z-50">
-        <div className="flex items-center gap-4">
-          <div
-            className="flex items-center gap-1.5"
-            title={t(connected ? tooltips.backend.connected : tooltips.backend.offline)}
-          >
-            <div className={`w-2 h-2 rounded-full ${connected ? 'bg-forge-green glow-green' : 'bg-forge-yellow'}`} />
-            <span className="text-[9px] font-mono text-forge-text-muted">
-              {connected ? 'BACKEND LIVE' : 'DEMO MODE'}
-            </span>
+      <footer className="z-50 flex h-7 flex-shrink-0 items-center justify-between border-t border-[var(--szm-border)] bg-[var(--szm-surface)] px-3 text-[10px] text-[var(--szm-text-muted)]">
+        <div className="flex min-w-0 items-center gap-3">
+          <div className="flex flex-shrink-0 items-center gap-1.5" title={t(connected ? tooltips.backend.connected : tooltips.backend.offline)}>
+            <span className="szm-status-dot" data-tone={remoteEnabled && !remoteReachable ? 'warning' : 'success'} />
+            <span className="font-mono">{remoteEnabled && remoteReachable ? 'BACKEND LIVE' : remoteEnabled ? 'BACKEND OFFLINE' : 'LOCAL ENGINE'}</span>
           </div>
-          <span className="text-[9px] font-mono text-forge-text-muted">
-            PROJECT: {project?.projectName ?? '—'}
-          </span>
-          <span className="text-[9px] font-mono text-forge-text-muted">
-            MEMBERS: {members.length || parts.length || '—'}
-          </span>
+          <span className="hidden truncate font-mono sm:inline">PROJECT · {project?.projectName ?? 'Untitled'}</span>
+          <span className="hidden font-mono md:inline">OBJECTS · {bodyParts.length + members.length}</span>
+          {offline && <span className="hidden font-mono lg:inline">OFFLINE WORKSPACE</span>}
         </div>
-        <div className="flex items-center gap-4">
-          <span className="text-[9px] font-mono text-forge-text-muted">
-            RENDER: {store.renderMode.toUpperCase()}
-          </span>
-          <span className="text-[9px] font-mono text-forge-text-muted">
-            {hasModel ? 'MODEL LIVE' : 'NO MODEL'}
-          </span>
-          <span className="text-[9px] font-mono text-forge-green">● {fps} FPS</span>
+        <div className="flex flex-shrink-0 items-center gap-3 font-mono">
+          <span className="hidden sm:inline">VIEW · {store.renderMode}</span>
+          <span className="hidden md:inline">{hasModel ? 'MODEL ACTIVE' : 'NO MODEL'}</span>
+          <span className="text-[var(--szm-success)]" title="Measured browser frame rate">{fps} FPS</span>
           {user && (
             <>
-              <span className="text-[9px] font-mono text-forge-accent">{user.username.toUpperCase()}</span>
-              <button
-                onClick={logout}
-                className="text-[8px] font-mono text-forge-text-muted hover:text-forge-red transition-colors"
-                title="Sign out"
-              >
-                SIGN OUT
-              </button>
+              <span className="hidden text-[var(--szm-accent)] lg:inline">{user.mode === 'offline' ? 'OFFLINE SESSION' : user.username}</span>
+              <button onClick={logout} className="text-[10px] text-[var(--szm-text-muted)] hover:text-[var(--szm-danger)]" title="Sign out">Sign out</button>
             </>
           )}
         </div>
-      </div>
+      </footer>
 
       {store.toast && (
         <div
@@ -1104,7 +1125,8 @@ function fmtMm(metres: number): string {
   return `${(metres * 1000).toFixed(2)} mm`;
 }
 
-function fmtKg(kg: number): string {
+function fmtKg(kg: number | null): string {
+  if (kg === null || !Number.isFinite(kg)) return 'Unavailable';
   if (kg < 1) return `${(kg * 1000).toFixed(2)} g`;
   return `${kg.toFixed(3)} kg`;
 }
@@ -1160,36 +1182,27 @@ const AssemblyInspector: React.FC = () => {
   const live = report?.live ?? null;
   const chip = serviceChip(assemblyLive, live !== null);
 
+  if (occurrences.length === 0) return null;
+
   return (
-    <div className="border-t border-forge-border/40 glass-panel max-h-[46%] overflow-y-auto">
-      <div className="px-4 py-3 border-b border-forge-border/40 flex items-center justify-between gap-2">
-        <div className="flex items-center gap-2">
-          <Box size={14} className="text-forge-blue" />
-          <span className="text-[11px] font-semibold tracking-widest text-forge-text-dim">
-            ASSEMBLY INSPECTOR
-          </span>
-        </div>
-        <div className="flex items-center gap-1">
-          <span
-            data-testid="assembly-service-chip"
-            className={`flex items-center gap-1 px-2 py-1 rounded text-[9px] font-mono border ${chip.className}`}
-          >
-            {assemblyLive.status === 'unavailable' ? <WifiOff size={10} /> : <Activity size={10} />}
+    <section className="szm-panel max-h-[46%] overflow-y-auto border-t border-[var(--szm-border)]" aria-label="Assembly inspector">
+      <div className="border-b border-[var(--szm-border)] bg-[var(--szm-surface)] px-3 py-2">
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex min-w-0 items-center gap-2">
+            <Box size={14} className="flex-shrink-0 text-[var(--szm-info)]" />
+            <span className="truncate text-[11px] font-semibold text-[var(--szm-text-dim)]">Assembly inspector</span>
+          </div>
+          <span data-testid="assembly-service-chip" className={`flex flex-shrink-0 items-center gap-1 border px-1.5 py-1 font-mono text-[10px] ${chip.className}`}>
+            {assemblyLive.status === 'unavailable' ? <WifiOff size={11} /> : <Activity size={11} />}
             {chip.text}
           </span>
-          <button
-            onClick={() => void refreshAssemblyReport()}
-            title="Request live assembly values from the CAD service (POST /cad/assembly-report)"
-            className="flex items-center gap-1 px-2 py-1 rounded text-[9px] font-mono border border-forge-border/40 text-forge-text hover:border-forge-accent/40"
-          >
-            <RefreshCw size={10} /> REFRESH
+        </div>
+        <div className="mt-2 flex gap-1">
+          <button onClick={() => void refreshAssemblyReport()} title="Request live assembly values from the CAD service (POST /cad/assembly-report)" className="szm-tool-button flex-1 !min-h-7 !px-2 !text-[10px]">
+            <RefreshCw size={11} /> Refresh
           </button>
-          <button
-            onClick={disconnectAssemblyService}
-            title="Kill the CAD service: pending and live values are discarded; estimates remain"
-            className="flex items-center gap-1 px-2 py-1 rounded text-[9px] font-mono border border-forge-border/40 text-forge-text-muted hover:border-forge-red/40 hover:text-forge-red"
-          >
-            <WifiOff size={10} /> DISCONNECT
+          <button onClick={disconnectAssemblyService} title="Disconnect the CAD service: pending and live values are discarded; estimates remain" className="szm-tool-button flex-1 !min-h-7 !px-2 !text-[10px]">
+            <WifiOff size={11} /> Disconnect
           </button>
         </div>
       </div>
@@ -1279,7 +1292,7 @@ const AssemblyInspector: React.FC = () => {
           </Section>
         </div>
       )}
-    </div>
+    </section>
   );
 };
 

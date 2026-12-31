@@ -4,6 +4,7 @@
 #include <vector>
 #include <memory>
 #include <functional>
+#include <optional>
 #include <imgui.h>
 #include <nlohmann/json.hpp>
 #include "../LearningIntegration/LearningIntegration.hpp"
@@ -43,7 +44,7 @@ struct AssistantState {
     
     // Statistics
     int patterns_learned = 0;
-    float confidence = 0.0f;
+    std::optional<float> confidence; // Null without validated AI execution
     int actions_observed = 0;
     
     // Current context

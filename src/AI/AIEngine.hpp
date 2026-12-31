@@ -8,14 +8,11 @@ namespace SZM::AI {
 
 /**
  * @class AIEngine
- * @brief AI assistant for design optimization and failure prediction
+ * @brief Boundary for AI design analysis, prediction, and optimization.
  *
- * Features:
- *  - Design analysis and recommendations
- *  - Failure prediction and risk assessment
- *  - Multi-objective optimization (cost, weight, reliability)
- *  - Sensitivity analysis
- *  - Explainable AI (reasoning for recommendations)
+ * No validated reasoning/provider runtime is configured in this checkout.
+ * AI operations therefore fail closed instead of returning heuristic scores,
+ * recommendations, or failure probabilities as though they were measurements.
  */
 class AIEngine {
 public:
@@ -46,23 +43,18 @@ public:
     OptimizationResult OptimizeForWeight(const DesignMetrics& current);
     OptimizationResult OptimizeMultiObjective(const DesignMetrics& current);
 
-    // Explanations
+    // Explanations render only values present on a validated result DTO.
     std::string ExplainRecommendation(const DesignRecommendation& rec);
     std::string ExplainFailurePrediction(const FailurePrediction& pred);
     std::string ExplainReliability(const ReliabilityAnalysis& analysis);
 
-    // Accessors
+    // These accessors fail closed until a validated reliability provider exists.
     float GetReliabilityScore(const DesignMetrics& metrics) const;
     float GetFailureProbability(const DesignMetrics& metrics) const;
 
 private:
     AIEngine() = default;
     ~AIEngine() = default;
-
-    float CalculateStressMargin(const DesignMetrics& metrics) const;
-    float CalculateThermalMargin(const DesignMetrics& metrics) const;
-    float CalculateReliabilityScore(const DesignMetrics& metrics) const;
-    std::vector<DesignRecommendation> GenerateRecommendations(const DesignMetrics& metrics);
 
 private:
     std::vector<DesignMetrics> m_HistoricalData;

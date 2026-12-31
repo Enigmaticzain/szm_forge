@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { useProject } from '../store/ProjectContext';
@@ -31,6 +31,7 @@ export const InteractivePhysicsViewport: React.FC<Props> = ({ isPlaying, gravity
   const isPlayingRef = useRef(isPlaying);
   const gravityRef = useRef(gravity);
   const { bodyParts, customMaterials } = useProject();
+  const [physicsUnavailable, setPhysicsUnavailable] = useState(false);
 
   useEffect(() => {
     isPlayingRef.current = isPlaying;
@@ -43,83 +44,52 @@ export const InteractivePhysicsViewport: React.FC<Props> = ({ isPlaying, gravity
   const initScene = () => {
     const el = containerRef.current;
     if (!el || !sceneRef.current) return;
-    
+
     const scene = sceneRef.current;
-    
-    // Clear old bodies
-    bodiesRef.current.forEach(b => {
-      scene.remove(b.mesh);
-      b.mesh.geometry.dispose();
-      (b.mesh.material as THREE.Material).dispose();
+    bodiesRef.current.forEach(body => {
+      scene.remove(body.mesh);
+      body.mesh.geometry.dispose();
+      (body.mesh.material as THREE.Material).dispose();
     });
     bodiesRef.current = [];
+    setPhysicsUnavailable(false);
 
-    // Add Floor
     const floorGeo = new THREE.BoxGeometry(20, 0.5, 20);
     const floorMat = new THREE.MeshStandardMaterial({ color: 0x1e1e2a, metalness: 0.2, roughness: 0.8 });
     const floor = new THREE.Mesh(floorGeo, floorMat);
     floor.position.y = -0.25;
     scene.add(floor);
 
-    // Create bodies from user design or fallback to test spheres
+    let unavailable = !bodyParts || bodyParts.length === 0;
     if (bodyParts && bodyParts.length > 0) {
       bodyParts.forEach(part => {
-        const assignedMat = customMaterials.find(m => m.id === part.materialId);
+        const assignedMat = customMaterials.find(material => material.id === part.materialId);
         const color = assignedMat ? assignedMat.color : '#00d4ff';
-        const restitution = assignedMat ? assignedMat.restitution : 0.5;
-        const mass = assignedMat ? (assignedMat.density * 0.001) : 1.0;
+        const hasMaterialPhysics = Boolean(assignedMat)
+          && Number.isFinite(assignedMat!.density) && assignedMat!.density > 0
+          && Number.isFinite(assignedMat!.restitution);
+        if (!hasMaterialPhysics) unavailable = true;
 
-        // Shared display frame (metres): the same numbers the other viewports show.
         const geo = buildDisplayGeometry(part, createBendedGeometry);
         const mat = new THREE.MeshStandardMaterial({ color, metalness: 0.4, roughness: 0.4 });
         const mesh = new THREE.Mesh(geo, mat);
         const display = toDisplayPart(part);
-        mesh.scale.set(1, 1, 1);
-
-        // Initialize position based on part position, elevated slightly so they can drop
         mesh.position.set(display.position.x, Math.max(display.position.y, 0) + 5, display.position.z);
-        
         scene.add(mesh);
-        
-        // Approximate radius for simple floor collision based on the bounding size
-        const radius = Math.max(display.size.x, display.size.y, display.size.z) / 2;
 
-        bodiesRef.current.push({
-          mesh,
-          velocity: new THREE.Vector3(0, 0, 0),
-          mass,
-          restitution,
-          radius
-        });
-      });
-    } else {
-      // Fallback: Test Spheres
-      const materials = [
-        { color: 0xff4444, restitution: 0.8, name: 'Rubber' },
-        { color: 0x44ff44, restitution: 0.3, name: 'Wood' },
-        { color: 0x4444ff, restitution: 0.1, name: 'Steel' },
-        { color: 0xffff44, restitution: 0.95, name: 'Superball' }
-      ];
-
-      materials.forEach((matDef, i) => {
-        const radius = 0.5;
-        const geo = new THREE.SphereGeometry(radius, 32, 32);
-        const mat = new THREE.MeshStandardMaterial({ color: matDef.color, metalness: 0.4, roughness: 0.4 });
-        const mesh = new THREE.Mesh(geo, mat);
-        
-        mesh.position.set(-3 + i * 2, 5 + Math.random() * 2, 0);
-        
-        scene.add(mesh);
-        
-        bodiesRef.current.push({
-          mesh,
-          velocity: new THREE.Vector3(0, 0, 0),
-          mass: 1.0,
-          restitution: matDef.restitution,
-          radius
-        });
+        if (hasMaterialPhysics && assignedMat) {
+          bodiesRef.current.push({
+            mesh,
+            velocity: new THREE.Vector3(0, 0, 0),
+            // This viewport is an illustrative Euler/bounce preview, not FEA.
+            mass: assignedMat.density * 0.001,
+            restitution: assignedMat.restitution,
+            radius: Math.max(display.size.x, display.size.y, display.size.z) / 2,
+          });
+        }
       });
     }
+    setPhysicsUnavailable(unavailable);
   };
 
   useEffect(() => {
@@ -220,7 +190,14 @@ export const InteractivePhysicsViewport: React.FC<Props> = ({ isPlaying, gravity
 
   return (
     <ViewportGuard featureName="Physics viewport">
-      <div ref={containerRef} className="w-full h-full min-h-[300px]" />
+      <div className="relative w-full h-full min-h-[300px]">
+        <div ref={containerRef} className="w-full h-full min-h-[300px]" />
+        <div className="absolute bottom-2 left-2 max-w-md rounded bg-black/70 px-2 py-1 text-[10px] text-white/80" role="status">
+          {physicsUnavailable
+            ? 'Physics preview unavailable: no complete user-part material data. No test bodies or default material properties were substituted.'
+            : 'Illustrative Euler gravity/bounce preview only; this is not a validated structural or dynamics solver result.'}
+        </div>
+      </div>
     </ViewportGuard>
   );
 };

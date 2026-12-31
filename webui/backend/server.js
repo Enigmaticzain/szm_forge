@@ -285,114 +285,64 @@ const assemblyInstances = cloneData(initialAssemblyInstances);
 
 const simulationTemplates = [
   {
-    id: 'structural_static',
-    name: 'Structural Static',
-    simulationType: 'Structural',
-    module: 'FEA',
-    target: 'assembly',
-    priority: 'high',
-    description: 'Routes assembly geometry through the structural readiness lane.',
-    outputs: ['max stress', 'utilization', 'displacement'],
-    defaultComponentId: 4821,
+    id: 'structural_static', name: 'Structural Static', simulationType: 'Structural', module: 'FEA',
+    target: 'assembly', priority: 'high',
+    description: 'Records a structural request; no validated Node solver result is connected.',
+    outputs: ['unavailable status', 'error', 'confidence_status'], defaultComponentId: 4821,
   },
   {
-    id: 'thermal_map',
-    name: 'Thermal Map',
-    simulationType: 'Thermal',
-    module: 'Thermal',
-    target: 'assembly',
-    priority: 'high',
-    description: 'Evaluates hot spots, spread paths, and peak temperatures.',
-    outputs: ['peak temperature', 'gradient', 'hot zones'],
-    defaultComponentId: 4826,
+    id: 'thermal_map', name: 'Thermal Map', simulationType: 'Thermal', module: 'Thermal',
+    target: 'assembly', priority: 'high',
+    description: 'Records a thermal request; no validated Node solver result is connected.',
+    outputs: ['unavailable status', 'error', 'confidence_status'], defaultComponentId: 4826,
   },
   {
-    id: 'motion_study',
-    name: 'Motion Study',
-    simulationType: 'Motion',
-    module: 'Assembly',
-    target: 'assembly',
-    priority: 'normal',
-    description: 'Uses the assembly lane to review movement, range, and alignments.',
-    outputs: ['travel envelope', 'collision risk', 'reach'],
-    defaultComponentId: 4825,
+    id: 'motion_study', name: 'Motion Study', simulationType: 'Motion', module: 'Assembly',
+    target: 'assembly', priority: 'normal',
+    description: 'Records a motion request; no validated Node solver result is connected.',
+    outputs: ['unavailable status', 'error', 'confidence_status'], defaultComponentId: 4825,
   },
   {
-    id: 'modal_sweep',
-    name: 'Modal Sweep',
-    simulationType: 'Modal',
-    module: 'FEA',
-    target: 'assembly',
-    priority: 'normal',
-    description: 'Targets natural frequencies and resonance risk.',
-    outputs: ['first mode', 'frequency band', 'resonance risk'],
-    defaultComponentId: 4824,
+    id: 'modal_sweep', name: 'Modal Sweep', simulationType: 'Modal', module: 'FEA',
+    target: 'assembly', priority: 'normal',
+    description: 'Records a modal request; no validated Node solver result is connected.',
+    outputs: ['unavailable status', 'error', 'confidence_status'], defaultComponentId: 4824,
   },
   {
-    id: 'interference_scan',
-    name: 'Interference Check',
-    simulationType: 'Interference',
-    module: 'Assembly',
-    target: 'assembly',
-    priority: 'normal',
-    description: 'Checks part clearances using assembly interference tooling.',
-    outputs: ['contact pairs', 'minimum clearance'],
-    defaultComponentId: 4822,
+    id: 'interference_scan', name: 'Interference Check', simulationType: 'Interference', module: 'Assembly',
+    target: 'assembly', priority: 'normal',
+    description: 'Records an interference request; no validated Node geometry result is connected.',
+    outputs: ['unavailable status', 'error', 'confidence_status'], defaultComponentId: 4822,
   },
   {
-    id: 'mass_properties',
-    name: 'Mass Properties',
-    simulationType: 'Mass Properties',
-    module: 'Workshop3D',
-    target: 'assembly',
-    priority: 'normal',
-    description: 'Computes total mass, center of mass, and category split.',
-    outputs: ['total mass', 'center of mass', 'material mix'],
-    defaultComponentId: 4821,
+    id: 'mass_properties', name: 'Mass Properties', simulationType: 'Mass Properties', module: 'Workshop3D',
+    target: 'assembly', priority: 'normal',
+    description: 'Records a mass-properties request; no validated Node geometry result is connected.',
+    outputs: ['unavailable status', 'error', 'confidence_status'], defaultComponentId: 4821,
   },
   {
-    id: 'electrical_load',
-    name: 'Electrical Load',
-    simulationType: 'Electrical',
-    module: 'Electrical',
-    target: 'component',
-    priority: 'medium',
-    description: 'Reviews power routing, voltage drop, and thermal coupling.',
-    outputs: ['voltage drop', 'power loss', 'current density'],
-    defaultComponentId: 4826,
+    id: 'electrical_load', name: 'Electrical Load', simulationType: 'Electrical', module: 'Electrical',
+    target: 'component', priority: 'medium',
+    description: 'Records an electrical request; no validated Node solver result is connected.',
+    outputs: ['unavailable status', 'error', 'confidence_status'], defaultComponentId: 4826,
   },
   {
-    id: 'failure_prediction',
-    name: 'Failure Prediction',
-    simulationType: 'Failure Prediction',
-    module: 'AI Predictions',
-    target: 'component',
-    priority: 'medium',
-    description: 'Uses the AI service contract for risk scoring and failure modes.',
-    outputs: ['failure probability', 'risk drivers', 'recommended mitigations'],
-    defaultComponentId: 4825,
+    id: 'failure_prediction', name: 'Failure Prediction', simulationType: 'Failure Prediction', module: 'AI Predictions',
+    target: 'component', priority: 'medium',
+    description: 'Records a prediction request; no validated inference model is connected.',
+    outputs: ['unavailable status', 'error', 'confidence_status'], defaultComponentId: 4825,
   },
   {
-    id: 'design_optimization',
-    name: 'Design Optimization',
-    simulationType: 'Optimization',
-    module: 'AI',
-    target: 'assembly',
-    priority: 'medium',
-    description: 'Creates a design-improvement loop across structure, mass, and heat.',
-    outputs: ['weight delta', 'cost delta', 'suggested edits'],
-    defaultComponentId: 4824,
+    id: 'design_optimization', name: 'Design Optimization', simulationType: 'Optimization', module: 'AI',
+    target: 'assembly', priority: 'medium',
+    description: 'Records an optimization request; no validated optimizer is connected.',
+    outputs: ['unavailable status', 'error', 'confidence_status'], defaultComponentId: 4824,
   },
   {
-    id: 'material_estimation',
-    name: 'Material Estimation',
-    simulationType: 'Material Estimation',
-    module: 'AI',
-    target: 'component',
-    priority: 'low',
-    description: 'Fills missing properties from known constraints and category hints.',
-    outputs: ['estimated properties', 'confidence', 'recommended tests'],
-    defaultComponentId: 4822,
+    id: 'material_estimation', name: 'Material Estimation', simulationType: 'Material Estimation', module: 'AI',
+    target: 'component', priority: 'low',
+    description: 'Records a material-estimation request; no validated property model is connected.',
+    outputs: ['unavailable status', 'error', 'confidence_status'], defaultComponentId: 4822,
   },
 ];
 
@@ -521,7 +471,7 @@ const moduleCatalog = [
     exposure: 'proxy',
     sourcePath: 'src/AI',
     summary: 'Desktop AI hooks are still pending, but the web surface now exposes the AI service capability layer and legacy model endpoints.',
-    capabilities: ['Knowledge graph', 'Reasoning', 'Training report', 'Optimization'],
+    capabilities: ['Unavailable remote AI proxy'],
   },
   {
     id: 'workshop3d',
@@ -566,7 +516,7 @@ const moduleCatalog = [
     exposure: 'proxy',
     sourcePath: 'src/AI/Predictions',
     summary: 'Prediction headers exist, while the app uses the Python AI service endpoints as the live interaction layer.',
-    capabilities: ['Failure predictor', 'Thermal predictor', 'Design optimizer'],
+    capabilities: ['Unavailable prediction proxy'],
   },
 ];
 
@@ -609,184 +559,48 @@ function normalizeTags(value) {
   ).slice(0, 8);
 }
 
-const elementPropertyTable = {
-  Al: { density: 2700, youngs: 69, thermal: 237, cte: 23.1e-6, melt: 660 },
-  Ti: { density: 4507, youngs: 116, thermal: 21.9, cte: 8.6e-6, melt: 1668 },
-  Fe: { density: 7874, youngs: 211, thermal: 80, cte: 11.8e-6, melt: 1538 },
-  Ni: { density: 8908, youngs: 200, thermal: 90.9, cte: 13.4e-6, melt: 1455 },
-  Cr: { density: 7190, youngs: 279, thermal: 93.9, cte: 4.9e-6, melt: 1907 },
-  Cu: { density: 8960, youngs: 117, thermal: 401, cte: 16.5e-6, melt: 1085 },
-  C: { density: 2260, youngs: 70, thermal: 140, cte: 2.0e-6, melt: 3550 },
-  Si: { density: 2330, youngs: 130, thermal: 149, cte: 2.6e-6, melt: 1414 },
-  Mg: { density: 1738, youngs: 45, thermal: 156, cte: 26e-6, melt: 650 },
-  Mn: { density: 7470, youngs: 198, thermal: 7.8, cte: 21.7e-6, melt: 1246 },
-  Mo: { density: 10280, youngs: 329, thermal: 138, cte: 4.8e-6, melt: 2623 },
-  W: { density: 19250, youngs: 411, thermal: 174, cte: 4.5e-6, melt: 3422 },
-  V: { density: 6110, youngs: 128, thermal: 30.7, cte: 8.4e-6, melt: 1910 },
-  B: { density: 2340, youngs: 400, thermal: 27, cte: 6e-6, melt: 2076 },
-  O: { density: 1140, youngs: 3, thermal: 0.026, cte: 50e-6, melt: -219 },
-  H: { density: 0.09, youngs: 0.001, thermal: 0.18, cte: 200e-6, melt: -259 },
-};
-
-function normalizeElementSymbol(value) {
-  const raw = String(value || '').trim();
-  if (!raw) {
-    return '';
-  }
-  return raw.charAt(0).toUpperCase() + raw.slice(1).toLowerCase();
-}
-
-function normalizeConstituents(rawConstituents) {
-  const input = Array.isArray(rawConstituents) ? rawConstituents : [];
-  let constituents = input
-    .map((item) => ({
-      symbol: normalizeElementSymbol(item.symbol || item.element || item.name),
-      fraction: Math.max(0, toFiniteNumber(item.fraction ?? item.percent, 0)),
-    }))
-    .filter((item) => item.symbol && elementPropertyTable[item.symbol]);
-
-  if (!constituents.length) {
-    constituents = [
-      { symbol: 'Fe', fraction: 0.7 },
-      { symbol: 'C', fraction: 0.02 },
-      { symbol: 'Cr', fraction: 0.18 },
-      { symbol: 'Ni', fraction: 0.1 },
-    ];
-  }
-
-  const total = constituents.reduce((sum, item) => sum + item.fraction, 0);
-  if (total <= 0) {
-    const equalFraction = 1 / constituents.length;
-    return constituents.map((item) => ({ ...item, fraction: equalFraction }));
-  }
-  return constituents.map((item) => ({ ...item, fraction: item.fraction / total }));
-}
-
-function weightedConstituentProperty(constituents, propertyName) {
-  return constituents.reduce(
-    (sum, item) => sum + elementPropertyTable[item.symbol][propertyName] * item.fraction,
-    0,
-  );
-}
-
-function materialFamilyFactors(family) {
-  const normalized = String(family || '').toLowerCase();
-  if (normalized.includes('composite')) return { stiffness: 1.18, strength: 1.22, ductility: 0.72 };
-  if (normalized.includes('ceramic')) return { stiffness: 1.45, strength: 0.85, ductility: 0.55 };
-  if (normalized.includes('polymer')) return { stiffness: 0.08, strength: 0.12, ductility: 0.35 };
-  if (normalized.includes('alloy') || normalized.includes('metal')) return { stiffness: 1.0, strength: 1.0, ductility: 1.0 };
-  return { stiffness: 0.85, strength: 0.9, ductility: 0.8 };
-}
-
-function scoreManufacturingProcess(process, properties) {
-  const normalized = String(process || '').toLowerCase();
-  let score = 0.65;
-  if (normalized.includes('cnc') || normalized.includes('machin')) {
-    score += properties.youngsModulus < 220 ? 0.20 : 0.06;
-    score += properties.thermalConductivity > 20 ? 0.08 : -0.04;
-    score += properties.density < 9000 ? 0.04 : -0.03;
-  } else if (normalized.includes('additive') || normalized.includes('print')) {
-    score += properties.meltPointC < 1700 ? 0.15 : 0.03;
-    score += properties.density < 6000 ? 0.08 : -0.03;
-  } else if (normalized.includes('cast')) {
-    score += properties.meltPointC < 1600 ? 0.18 : 0.04;
-    score += properties.thermalConductivity > 40 ? 0.06 : 0;
-  } else if (normalized.includes('injection')) {
-    score += properties.youngsModulus < 20 ? 0.22 : -0.10;
-  }
-  return clamp(score, 0, 0.98);
-}
-
 function buildSynthesizedMaterial(payload = {}) {
-  const name = String(payload.name || 'Synthesized Material').trim() || 'Synthesized Material';
-  const family = String(payload.family || 'alloy').trim() || 'alloy';
-  const process = String(payload.manufacturingProcess || payload.manufacturing_process || 'CNC machining');
-  const targetApplication = String(payload.targetApplication || payload.target_application || 'general manufacturing');
-  const constituents = normalizeConstituents(payload.constituents);
-  const factors = materialFamilyFactors(family);
-
-  const density = weightedConstituentProperty(constituents, 'density');
-  const youngsModulus = Math.max(0.5, weightedConstituentProperty(constituents, 'youngs') * factors.stiffness);
-  const thermalConductivity = Math.max(0.01, weightedConstituentProperty(constituents, 'thermal'));
-  const thermalExpansion = Math.max(0.1e-6, weightedConstituentProperty(constituents, 'cte'));
-  const meltPointC = weightedConstituentProperty(constituents, 'melt');
-  const carbonFraction = constituents.find((item) => item.symbol === 'C')?.fraction || 0;
-  const refractoryFraction = constituents
-    .filter((item) => ['W', 'Mo', 'V', 'Ti'].includes(item.symbol))
-    .reduce((sum, item) => sum + item.fraction, 0);
-  const alloyingBonus = Math.min(1.35, 1 + Math.max(0, constituents.length - 1) * 0.045);
-  let yieldStrength = (0.42 * youngsModulus * 1000) / 2.8;
-  yieldStrength *= factors.strength * alloyingBonus;
-  yieldStrength *= 1 + Math.min(0.30, carbonFraction * 2) + Math.min(0.22, refractoryFraction * 0.35);
-  const ultimateStrength = yieldStrength * (1.22 + factors.ductility * 0.18);
-  const poissonsRatio = family.toLowerCase().includes('polymer')
-    ? 0.38
-    : family.toLowerCase().includes('ceramic')
-      ? 0.23
-      : 0.31;
-
-  const props = {
-    density,
-    youngsModulus,
-    thermalConductivity,
-    thermalExpansion,
-    meltPointC,
-  };
-  const manufacturingScore = scoreManufacturingProcess(process, props);
-  const performanceScore = clamp(
-    (yieldStrength / 900) * 0.45 + (youngsModulus / 220) * 0.25 + manufacturingScore * 0.30,
-    0,
-    0.99,
-  );
-  const recommendations = [];
-  if (thermalConductivity < 15 && (process.toLowerCase().includes('cnc') || process.toLowerCase().includes('machin'))) {
-    recommendations.push('Use flood coolant and conservative feeds; low conductivity may localize heat.');
-  }
-  if (density > 8500) recommendations.push('Review mass budget; candidate is heavy for mobile assemblies.');
-  if (yieldStrength < 250) recommendations.push('Increase strengthening phase or choose a higher-strength base system.');
-  if (meltPointC > 1700 && (process.toLowerCase().includes('cast') || process.toLowerCase().includes('print'))) {
-    recommendations.push('High melting point raises process energy and equipment requirements.');
-  }
-  if (!recommendations.length) recommendations.push('Candidate is viable for first-pass coupon testing and DFM review.');
-
-  const baseMaterialId = `MAT-SYNTH-${slugify(name).replace(/_/g, '-').toUpperCase()}`;
-  const material = {
-    id: baseMaterialId,
-    name,
-    family: `Synthesized ${family.charAt(0).toUpperCase()}${family.slice(1)}`,
-    density: round(density, 2),
-    youngs_modulus: round(youngsModulus, 3),
-    poissons_ratio: round(poissonsRatio, 3),
-    yield_strength: round(yieldStrength, 2),
-    ultimate_strength: round(ultimateStrength, 2),
-    thermal_conductivity: round(thermalConductivity, 3),
-    thermal_expansion: thermalExpansion,
-    tags: ['Synthesized', family, process],
-    composition: constituents.map((item) => ({
+  const name = String(payload.name || '').trim();
+  const family = String(payload.family || '').trim();
+  const process = String(payload.manufacturingProcess || payload.manufacturing_process || payload.process || '').trim();
+  const targetApplication = String(payload.targetApplication || payload.target_application || '').trim();
+  const constituents = Array.isArray(payload.constituents)
+    ? payload.constituents.map((item) => {
+      const submittedSymbol = String(item?.symbol || item?.element || item?.name || '').trim();
+      return {
+        symbol: submittedSymbol
+          ? submittedSymbol[0].toUpperCase() + submittedSymbol.slice(1).toLowerCase()
+          : '',
+        fraction: Number(item?.fraction ?? item?.percent),
+      };
+    }).filter((item) => item.symbol && Number.isFinite(item.fraction) && item.fraction > 0)
+    : [];
+  const total = constituents.reduce((sum, item) => sum + item.fraction, 0);
+  const composition = total > 0
+    ? constituents.map((item) => ({
       symbol: item.symbol,
-      fraction: round(item.fraction, 4),
-      percent: round(item.fraction * 100, 2),
-    })),
-  };
+      fraction: Number((item.fraction / total).toFixed(4)),
+      percent: Number(((item.fraction / total) * 100).toFixed(2)),
+    }))
+    : [];
 
+  // Composition normalization is deterministic input handling, not a material
+  // model. Do not turn heuristic property formulas into a synthesis result.
   return {
-    status: 'success',
-    engineUsed: 'Node deterministic material synthesis',
+    status: 'unavailable',
+    engineUsed: 'Unavailable — no validated material synthesis or property model',
     targetApplication,
     manufacturingProcess: process,
-    viable: manufacturingScore >= 0.62 && performanceScore >= 0.42,
-    scores: {
-      manufacturing: round(manufacturingScore, 3),
-      performance: round(performanceScore, 3),
-      confidence: round(Math.min(0.92, 0.62 + 0.04 * constituents.length), 3),
-    },
-    material,
-    recommendations,
-    optionalDependencyNotes: {
-      rdkit: 'Optional molecular featurization for polymers and organic additives.',
-      pymatgen: 'Optional crystal/composition analysis for alloys and ceramics.',
-      matminer: 'Optional featurizers and dataset-backed property models.',
-    },
+    viable: null,
+    viable_basis: 'unavailable — no validated material assessment',
+    confidence: null,
+    confidence_status: 'unavailable — no validated material assessment',
+    scores: { manufacturing: null, performance: null, confidence: null },
+    material: null,
+    property_status: 'unavailable',
+    disclaimer: 'The submitted composition is retained as request metadata only. No material properties, viability assessment, or manufacturing recommendation was generated; catalog promotion is disabled.',
+    recommendations: [],
+    input: { name, family, constituents: composition },
   };
 }
 
@@ -1138,36 +952,21 @@ function buildAnalysisOverview() {
     ? Math.round((stats.completedToday / stats.totalJobs) * 100)
     : 0;
   const integratedModules = moduleCatalog.filter((module) => module.exposure !== 'metadata').length;
-  const structuralJobs = jobs.filter((job) => job.simulationType === 'Structural').length;
-  const thermalJobs = jobs.filter((job) => job.simulationType === 'Thermal').length;
-  const motionJobs = jobs.filter((job) => job.simulationType === 'Motion').length;
-
   const readiness = [
-    {
-      id: 'structural',
-      label: 'Structural studies',
-      value: clamp(42 + structuralJobs * 16 + componentCatalog.length * 2, 0, 96),
-    },
-    {
-      id: 'thermal',
-      label: 'Thermal studies',
-      value: clamp(36 + thermalJobs * 18 + materials.length * 3, 0, 92),
-    },
-    {
-      id: 'motion',
-      label: 'Motion studies',
-      value: clamp(38 + motionJobs * 20 + assemblies.length * 8, 0, 90),
-    },
+    { id: 'structural', label: 'Structural studies', value: null, status: 'unavailable' },
+    { id: 'thermal', label: 'Thermal studies', value: null, status: 'unavailable' },
+    { id: 'motion', label: 'Motion studies', value: null, status: 'unavailable' },
     {
       id: 'integration',
       label: 'Integrated module coverage',
       value: Math.round((integratedModules / moduleCatalog.length) * 100),
+      status: 'metadata',
     },
   ];
 
-  const topMaterials = [...materials]
-    .sort((left, right) => right.yield_strength / right.density - left.yield_strength / left.density)
-    .slice(0, 4);
+  // A material ratio is not a validated material ranking. Do not turn catalog
+  // properties into an engineering recommendation.
+  const topMaterials = [];
 
   return {
     metrics: {
@@ -1178,26 +977,9 @@ function buildAnalysisOverview() {
     },
     readiness,
     topMaterials,
-    recommendations: [
-      {
-        id: 'rec_thermal_followup',
-        title: 'Run a thermal follow-up on conductive components',
-        detail: 'Copper and aluminum parts are present in the active assembly, but only part of the thermal lane is currently exercised.',
-        status: 'pending',
-      },
-      {
-        id: 'rec_review_completed',
-        title: 'Promote completed studies into review',
-        detail: 'Completed results are now visible in the queue and viewer, so the next leverage point is faster review routing.',
-        status: 'running',
-      },
-      {
-        id: 'rec_expand_pending_modules',
-        title: 'Close the gap on pending module hooks',
-        detail: 'Thermal, electrical, and desktop AI tick hooks are represented in the app, but still rely on staged or proxy execution.',
-        status: 'warning',
-      },
-    ],
+    topMaterials_status: 'unavailable — no validated material ranking',
+    recommendation_status: 'unavailable — no validated AI recommender is configured',
+    recommendations: [],
   };
 }
 
@@ -1231,13 +1013,13 @@ function buildDashboardOverview(services) {
         id: 'highlight_jobs',
         title: 'Simulation launch templates',
         route: '/jobs',
-        detail: 'Structural, thermal, motion, AI, interference, and electrical studies are launchable from one lane.',
+        detail: 'Study requests are recorded in one lane; solver results are unavailable until a validated solver is connected.',
       },
       {
         id: 'highlight_ai',
         title: 'AI reasoning surface',
         route: '/ai',
-        detail: 'Knowledge graph, reasoning, optimization, and failure prediction are visible through one app route.',
+        detail: 'Remote AI routes are visible through one app route; unsupported answers fail closed.',
       },
       {
         id: 'highlight_systems',
@@ -1289,98 +1071,21 @@ function buildWorkshopOverview() {
 function buildJobResult(job) {
   const template = simulationTemplates.find((item) => item.id === job.templateId);
   const assembly = buildAssemblySummary(getActiveAssembly());
-  const materialCount = materials.length;
   const targetInstance = assembly?.instances?.find((instance) => instance.componentId === job.componentId);
   const targetName = targetInstance?.partName || job.componentName || assembly?.name || 'Active assembly';
+  const simulationType = template?.simulationType || 'requested job';
 
-  switch (template?.simulationType) {
-    case 'Structural':
-      return {
-        success: true,
-        target: targetName,
-        maxStressMPa: 186,
-        utilization: 0.74,
-        maxDisplacementMm: 1.8,
-        assembly: assembly?.name,
-      };
-    case 'Thermal':
-      return {
-        success: true,
-        target: targetName,
-        peakTemperatureC: 82,
-        averageTemperatureC: 56,
-        hotspots: ['Sensor Pod', 'Heat Sink Cartridge'],
-      };
-    case 'Motion':
-      return {
-        success: true,
-        target: targetName,
-        travelDegrees: 38,
-        clearanceMm: 4.2,
-        collisionRisk: 'low',
-      };
-    case 'Modal':
-      return {
-        success: true,
-        target: targetName,
-        firstModeHz: 113,
-        resonanceRisk: 'moderate',
-        dominantRegion: 'Bridge Beam',
-      };
-    case 'Interference':
-      return {
-        success: true,
-        target: targetName,
-        minimumClearanceMm: 2.7,
-        contactsFound: 0,
-      };
-    case 'Mass Properties':
-      return {
-        success: true,
-        target: targetName,
-        totalMassKg: assembly?.totalMass || 0,
-        centerOfMass: [0.2, 1.9, 0.1],
-        materialFamilies: materialCount,
-      };
-    case 'Electrical':
-      return {
-        success: true,
-        target: targetName,
-        voltageDropV: 0.18,
-        powerLossW: 3.6,
-        currentDensityAmm2: 4.9,
-      };
-    case 'Failure Prediction':
-      return {
-        success: true,
-        target: targetName,
-        probability: 0.18,
-        riskDrivers: ['shaft fatigue', 'support misalignment'],
-        recommendation: 'Increase inspection cadence near the shaft support pair.',
-      };
-    case 'Optimization':
-      return {
-        success: true,
-        target: targetName,
-        weightReductionPercent: 9.4,
-        stiffnessDeltaPercent: -1.8,
-        recommendedChanges: ['lighten bridge beam pockets', 'revise tower wall thickness'],
-      };
-    case 'Material Estimation':
-      return {
-        success: true,
-        target: targetName,
-        predictedYoungsModulusGPa: 72,
-        predictedYieldStrengthMPa: 295,
-        confidence: 0.81,
-      };
-    default:
-      return {
-        success: true,
-        target: targetName,
-        completed: true,
-      };
-  }
+  // The Node job queue is only a lifecycle adapter. It has no validated
+  // structural, thermal, motion, modal, interference, mass, or electrical
+  // solver bound to project geometry, so it must not manufacture results.
+  return {
+    success: false,
+    status: 'unavailable',
+    target: targetName,
+    error: `Simulation result is unavailable: no validated solver is connected for ${simulationType}.`,
+    confidence: null,
+    confidence_status: 'unavailable — no validated simulation result',
+  };
 }
 
 function suggestPlacement(index) {
@@ -1593,13 +1298,74 @@ async function tryAiGet(path) {
   }
 }
 
-async function tryAiPost(path, payload) {
-  try {
-    const response = await axios.post(`${AI_SERVICE_URL}${path}`, payload, { timeout: 2500 });
-    return response.data;
-  } catch (error) {
-    return null;
+function isRecord(value) {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+/** Extract the public detail from FastAPI and Node proxy error envelopes. */
+function aiErrorDetail(value, fallback = '') {
+  if (typeof value === 'string') return value.trim() ? value : fallback;
+  if (!isRecord(value)) return fallback;
+
+  const detail = value.detail ?? value.error;
+  if (detail !== undefined && detail !== null) {
+    if (typeof detail === 'string') return detail.trim() ? detail : fallback;
+    if (isRecord(detail) && (detail.detail !== undefined || detail.error !== undefined)) {
+      const nested = aiErrorDetail(detail, '');
+      if (nested) return nested;
+    }
+    return JSON.stringify(detail);
   }
+
+  if (value.result !== undefined && value.result !== value) {
+    const nested = aiErrorDetail(value.result, '');
+    if (nested) return nested;
+  }
+  return fallback;
+}
+
+/** Keep the upstream status and body available instead of hiding HTTP errors. */
+async function postAi(path, payload) {
+  try {
+    const response = await axios.post(`${AI_SERVICE_URL}${path}`, payload, {
+      timeout: 2500,
+      validateStatus: () => true,
+    });
+    return {
+      status: Number.isInteger(response.status) ? response.status : 200,
+      data: response.data,
+    };
+  } catch (error) {
+    const upstream = error && error.response;
+    return {
+      status: upstream && Number.isInteger(upstream.status) ? upstream.status : 503,
+      data: upstream && upstream.data !== undefined
+        ? upstream.data
+        : { detail: String((error && error.message) || error || 'AI service unreachable') },
+    };
+  }
+}
+
+function sendAiError(res, upstream, fallbackDetail) {
+  const status = Number.isInteger(upstream.status) && upstream.status >= 400
+    ? upstream.status
+    : 503;
+  return res.status(status).json({
+    detail: aiErrorDetail(upstream.data, fallbackDetail),
+  });
+}
+
+function unavailableAiDetail(value) {
+  if (!isRecord(value)) return null;
+  if (value.status === 'unavailable' || value.status === 'fallback') {
+    return aiErrorDetail(value, 'AI service unavailable');
+  }
+  // Some legacy providers put an error in a 200 DTO instead of using HTTP.
+  // Do not expose that DTO as a successful remote answer.
+  if (value.error && value.answer === undefined && value.result === undefined) {
+    return aiErrorDetail(value, 'AI service returned an error');
+  }
+  return null;
 }
 
 async function buildServicesOverview() {
@@ -1619,7 +1385,7 @@ async function buildServicesOverview() {
       name: 'Simulation queue',
       status: 'healthy',
       exposure: 'web-live',
-      summary: 'In-memory queue simulating structural, thermal, motion, electrical, and AI job lanes.',
+      summary: 'In-memory lifecycle queue recording explicit job requests; no solver results are synthesized.',
       routeCount: 3,
     },
     {
@@ -1636,8 +1402,8 @@ async function buildServicesOverview() {
       status: aiProbe.live ? 'healthy' : 'degraded',
       exposure: 'proxy',
       summary: aiProbe.live
-        ? 'Proxying live responses from the FastAPI AI service.'
-        : 'AI service unavailable right now, so the app is serving local fallback reasoning and capability metadata.',
+        ? 'Proxying live responses from the FastAPI AI service; unavailable reasoning remains an explicit error.'
+        : 'AI service unavailable right now; no local reasoning fallback is served.',
       routeCount: 4,
     },
     {
@@ -1662,15 +1428,15 @@ async function buildServicesOverview() {
 async function buildAiOverview() {
   const aiProbe = await probeAiService();
   const remoteModels = aiProbe.live ? await tryAiGet('/api/models') : null;
-  const status = aiProbe.live ? 'healthy' : 'degraded';
+  const status = aiProbe.live ? 'degraded' : 'unavailable';
   const unavailableReason = aiProbe.live
     ? 'capability status not reported'
     : 'AI service offline';
 
   return {
     status,
-    service: aiProbe.live ? 'SZM Forge AI v2.0' : 'Fallback reasoning mode',
-    transport: aiProbe.live ? 'proxy-live' : 'local-fallback',
+    service: aiProbe.live ? 'SZM Forge AI v2.0' : 'AI reasoning unavailable',
+    transport: aiProbe.live ? 'proxy-live' : 'unavailable',
     models:
       remoteModels?.models || {
         material_estimator: 'Unavailable: no validated model loaded',
@@ -1689,17 +1455,17 @@ async function buildAiOverview() {
       {
         title: 'Knowledge graph queries',
         endpoint: '/api/kg/query',
-        status: aiProbe.live ? 'unverified' : 'degraded',
+        status: aiProbe.live ? 'unverified' : 'unavailable',
       },
       {
         title: 'Causal reasoning',
         endpoint: '/api/reason',
-        status: aiProbe.live ? 'unverified' : 'degraded',
+        status: 'unavailable',
       },
       {
         title: 'Design problem solving',
         endpoint: '/api/solve-design-problem',
-        status: aiProbe.live ? 'unverified' : 'degraded',
+        status: 'unavailable',
       },
       {
         title: 'Failure prediction',
@@ -1718,39 +1484,36 @@ async function buildAiOverview() {
   };
 }
 
-function buildFallbackReasoning(problem, mode) {
-  return {
-    mode,
-    verdict: 'FEASIBLE WITH FOLLOW-UPS',
-    problem,
-    derived_facts: [
-      'assembly contains multi-material load path',
-      'structural and thermal lanes should both be exercised',
-      'AI recommendations should be validated against completed studies',
-    ],
-    next_actions: [
-      'Run structural static and thermal map on the active assembly',
-      'Review shaft fatigue risk if motion or modal studies surface oscillation',
-      'Promote successful runs into the viewer and analysis workspace',
-    ],
-  };
+const REASONING_UNAVAILABLE_DETAIL =
+  'Causal reasoning is unavailable: no validated project facts or calibrated reasoning provider are configured.';
+const DESIGN_SOLVING_UNAVAILABLE_DETAIL =
+  'Design problem solving is unavailable: no validated reasoning provider or project-specific simulator is configured.';
+
+function hasValidatedReasoningAnswer(remote) {
+  if (!isRecord(remote) || remote.status === 'unavailable' || remote.status === 'fallback' || remote.error) {
+    return false;
+  }
+  // Legacy verdicts and derived facts are not an answer contract. Never carry
+  // them through a proxy merely because an answer field was added alongside them.
+  if (remote.verdict !== undefined || remote.derived_facts !== undefined || remote.next_actions !== undefined) {
+    return false;
+  }
+  if (typeof remote.answer !== 'string' || !remote.answer.trim()) return false;
+  if (typeof remote.confidence === 'number'
+    && (!Number.isFinite(remote.confidence) || typeof remote.confidence_status !== 'string')) {
+    return false;
+  }
+  return true;
 }
 
-function buildFallbackDesignSolution(problemDescription, objectives = []) {
-  return {
-    status: 'fallback',
-    problem: problemDescription,
-    objectives,
-    proposal: {
-      summary: 'Reduce bridge mass while preserving shaft support stiffness.',
-      recommended_changes: [
-        'pocket the bridge beam to lower mass',
-        'keep tower stiffness high near shaft supports',
-        'shift heat-sensitive electronics away from the bridge top surface',
-      ],
-      follow_up_studies: ['Structural Static', 'Thermal Map', 'Failure Prediction'],
-    },
-  };
+function hasValidatedDesignSolution(remote) {
+  if (!hasValidatedReasoningAnswer(remote) || remote.validated !== true) return false;
+  const reasoning = remote.reasoning;
+  if (isRecord(reasoning) && typeof reasoning.confidence === 'number'
+    && typeof reasoning.confidence_status !== 'string') {
+    return false;
+  }
+  return true;
 }
 
 function normalizeJob(job) {
@@ -1763,75 +1526,9 @@ function normalizeJob(job) {
   };
 }
 
-function seedJobs() {
-  const seededJobs = [
-    {
-      jobId: 'job_seed_structural',
-      templateId: 'structural_static',
-      simulationType: 'Structural',
-      componentId: 4821,
-      assemblyId: 'assy_actuated_bracket',
-      status: 'running',
-      progress: 74,
-      createdAt: new Date(Date.now() - 8 * 60 * 1000).toISOString(),
-    },
-    {
-      jobId: 'job_seed_thermal',
-      templateId: 'thermal_map',
-      simulationType: 'Thermal',
-      componentId: 4826,
-      assemblyId: 'assy_actuated_bracket',
-      status: 'pending',
-      progress: 18,
-      createdAt: new Date(Date.now() - 19 * 60 * 1000).toISOString(),
-    },
-    {
-      jobId: 'job_seed_motion',
-      templateId: 'motion_study',
-      simulationType: 'Motion',
-      componentId: 4825,
-      assemblyId: 'assy_actuated_bracket',
-      status: 'completed',
-      progress: 100,
-      createdAt: new Date(Date.now() - 42 * 60 * 1000).toISOString(),
-    },
-    {
-      jobId: 'job_seed_modal',
-      templateId: 'modal_sweep',
-      simulationType: 'Modal',
-      componentId: 4824,
-      assemblyId: 'assy_actuated_bracket',
-      status: 'failed',
-      progress: 61,
-      error: 'Resonance threshold crossed during sweep.',
-      createdAt: new Date(Date.now() - 86 * 60 * 1000).toISOString(),
-    },
-    {
-      jobId: 'job_seed_failure',
-      templateId: 'failure_prediction',
-      simulationType: 'Failure Prediction',
-      componentId: 4825,
-      assemblyId: 'assy_actuated_bracket',
-      status: 'completed',
-      progress: 100,
-      createdAt: new Date(Date.now() - 115 * 60 * 1000).toISOString(),
-    },
-  ];
+// Job history is recorded only from explicit API submissions. No synthetic
+// completed jobs or solver results are seeded into the application state.
 
-  seededJobs.forEach((job) => {
-    const normalized = normalizeJob({
-      ...job,
-      result: job.status === 'completed' ? buildJobResult(job) : null,
-    });
-
-    jobQueue.set(normalized.jobId, normalized);
-    if (normalized.result) {
-      resultCache.set(normalized.jobId, normalized.result);
-    }
-  });
-}
-
-seedJobs();
 
 function resetState() {
   stopJobWorker();
@@ -1844,7 +1541,6 @@ function resetState() {
   aiProbeCache.checkedAt = 0;
   aiProbeCache.live = false;
   aiProbeCache.detail = null;
-  seedJobs();
   persistStateNow();
 }
 
@@ -2049,36 +1745,10 @@ app.post('/api/materials', (req, res) => {
 
 app.post('/api/materials/synthesize', (req, res) => {
   const result = buildSynthesizedMaterial(req.body);
-  let promoted = false;
-
-  if (req.body.addToCatalog || req.body.promoteToCatalog) {
-    const baseId = result.material.id;
-    const material = {
-      ...result.material,
-      id: materials.some((item) => item.id === baseId)
-        ? `${baseId}-${materials.length + 1}`
-        : baseId,
-    };
-    result.material = material;
-
-    if (!materials.some((item) => item.name.toLowerCase() === material.name.toLowerCase())) {
-      materials.push(material);
-      promoted = true;
-      io.emit('material:created', material);
-    }
-  }
-
-  io.emit('material:synthesized', {
-    material: result.material,
-    scores: result.scores,
-    viable: result.viable,
-    promoted,
-  });
-
-  return res.status(promoted ? 201 : 200).json({
-    ...result,
-    promoted,
-  });
+  // Never promote an unvalidated heuristic candidate into the engineering
+  // material library. The input is returned only for caller review.
+  io.emit('material:synthesis_unavailable', { input: result.input });
+  return res.status(200).json({ ...result, promoted: false });
 });
 
 app.get('/api/materials/:materialId', (req, res) => {
@@ -2562,18 +2232,17 @@ app.post('/api/ai/reason', async (req, res) => {
   };
 
   if (!payload.problem) {
-    return res.status(400).json({ error: 'Problem text is required' });
+    return res.status(400).json({ detail: 'Problem text is required' });
   }
 
-  const remote = await tryAiPost('/api/reason', payload);
-  if (remote) {
-    return res.json({ live: true, result: remote });
+  const upstream = await postAi('/api/reason', payload);
+  if (upstream.status >= 200 && upstream.status < 300 && hasValidatedReasoningAnswer(upstream.data)) {
+    return res.json({ live: true, result: upstream.data });
   }
 
-  return res.json({
-    live: false,
-    result: buildFallbackReasoning(payload.problem, payload.reasoning_mode),
-  });
+  // No local reasoning fallback exists. Preserve an upstream error detail and
+  // turn transport failures or malformed success payloads into an explicit 503.
+  return sendAiError(res, upstream, REASONING_UNAVAILABLE_DETAIL);
 });
 
 app.post('/api/ai/solve-design-problem', async (req, res) => {
@@ -2584,18 +2253,17 @@ app.post('/api/ai/solve-design-problem', async (req, res) => {
   };
 
   if (!payload.problem_description) {
-    return res.status(400).json({ error: 'Problem description is required' });
+    return res.status(400).json({ detail: 'Problem description is required' });
   }
 
-  const remote = await tryAiPost('/api/solve-design-problem', payload);
-  if (remote) {
-    return res.json({ live: true, result: remote });
+  const upstream = await postAi('/api/solve-design-problem', payload);
+  if (upstream.status >= 200 && upstream.status < 300 && hasValidatedDesignSolution(upstream.data)) {
+    return res.json({ live: true, result: upstream.data });
   }
 
-  return res.json({
-    live: false,
-    result: buildFallbackDesignSolution(payload.problem_description, payload.objectives),
-  });
+  // The old Node proposal was a canned design, not a solver result. Fail closed
+  // rather than returning it or allowing a caller to apply it to geometry.
+  return sendAiError(res, upstream, DESIGN_SOLVING_UNAVAILABLE_DETAIL);
 });
 
 io.on('connection', (socket) => {
@@ -2622,11 +2290,17 @@ function advanceJobQueue() {
       job.progress = clamp(job.progress + increment, 0, 100);
 
       if (job.progress >= 100) {
-        job.status = 'completed';
         job.progress = 100;
         job.result = buildJobResult(job);
-        resultCache.set(jobId, job.result);
-        io.emit('job:completed', { jobId, result: job.result });
+        if (job.result?.status === 'unavailable') {
+          job.status = 'failed';
+          job.error = job.result.error;
+          io.emit('job:failed', { jobId, error: job.error, result: job.result });
+        } else {
+          job.status = 'completed';
+          resultCache.set(jobId, job.result);
+          io.emit('job:completed', { jobId, result: job.result });
+        }
       } else {
         io.to(`job_${jobId}`).emit('job:progress', {
           jobId,
@@ -2712,7 +2386,15 @@ const AI_PROXY_PREFIXES = [
   '/api/electrical/',
   '/api/matdb/',
 ];
-const AI_PROXY_EXACT = ['/api/batch-simulate', '/api/estimate-materials', '/api/ingest-data'];
+const AI_PROXY_EXACT = [
+  '/api/batch-simulate',
+  '/api/estimate-materials',
+  '/api/ingest-data',
+  '/api/reason',
+  '/api/solve-design-problem',
+  '/api/predict-failure',
+  '/api/optimize-design',
+];
 
 async function forwardToAiService(req, res) {
   try {
@@ -2725,14 +2407,25 @@ async function forwardToAiService(req, res) {
       timeout: 120000, // training episodes and batch sweeps can be slow
       headers: { 'content-type': req.headers['content-type'] || 'application/json' },
     });
+    if (upstream.status >= 200 && upstream.status < 300) {
+      const path = String(req.originalUrl || '').split('?')[0];
+      const unavailableDetail = unavailableAiDetail(upstream.data);
+      if (unavailableDetail) {
+        return res.status(503).json({ detail: unavailableDetail });
+      }
+      if (path === '/api/reason' && !hasValidatedReasoningAnswer(upstream.data)) {
+        return res.status(503).json({ detail: REASONING_UNAVAILABLE_DETAIL });
+      }
+      if (path === '/api/solve-design-problem' && !hasValidatedDesignSolution(upstream.data)) {
+        return res.status(503).json({ detail: DESIGN_SOLVING_UNAVAILABLE_DETAIL });
+      }
+    }
     res.status(upstream.status);
     if (upstream.headers['content-type']) res.set('content-type', upstream.headers['content-type']);
     res.send(upstream.data);
   } catch (err) {
-    res.status(502).json({
-      error: 'AI service unreachable',
-      detail: String(err && err.message ? err.message : err),
-      hint: `start it with: cd ai_service && ../.venv/bin/uvicorn main:app --port 8001`,
+    res.status(503).json({
+      detail: `AI service unreachable: ${String(err && err.message ? err.message : err)}`,
     });
   }
 }

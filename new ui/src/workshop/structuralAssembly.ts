@@ -166,12 +166,45 @@ export function presetLadder(materialId: string): StructuralMember[] {
   return [railL, railR, ...rungs];
 }
 
+/**
+ * Associate solver rows with members only by an explicit stable ID. A name is
+ * not identity: duplicate names, missing IDs and ambiguous duplicate rows all
+ * remain neutral in analysis views.
+ */
+export function memberStressRatios(
+  members: readonly StructuralMember[],
+  parts: readonly { name?: string; memberId?: string; stressRatio: number | null }[],
+): Record<string, number> {
+  const memberIds = new Set(members.map(member => member.id));
+  const seen = new Set<string>();
+  const ambiguous = new Set<string>();
+  const ratios = new Map<string, number>();
+  for (const part of parts) {
+    const id = part.memberId;
+    if (!id || !memberIds.has(id)) continue;
+    // Even an unavailable duplicate makes the association ambiguous: choosing
+    // the valid row would hide that two solver records claim this member.
+    if (seen.has(id)) {
+      ambiguous.add(id);
+      ratios.delete(id);
+      continue;
+    }
+    seen.add(id);
+    if (typeof part.stressRatio === 'number' && Number.isFinite(part.stressRatio)) {
+      ratios.set(id, part.stressRatio);
+    }
+  }
+  for (const id of ambiguous) ratios.delete(id);
+  return Object.fromEntries([...ratios].map(([id, ratio]) => [`member:${id}`, ratio]));
+}
+
 export function membersToViewportBoxes(
   members: StructuralMember[],
   partStress: Record<string, number>
 ): import('../utils/viewportFurniture3d').IsoBox[] {
   return members.map(m => {
-    const ratio = partStress[m.name] ?? 0.2;
+    const value = partStress[`member:${m.id}`];
+    const ratio = typeof value === 'number' && Number.isFinite(value) ? value : null;
     return {
       cx: m.cx,
       cy: m.cy,

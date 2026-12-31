@@ -41,7 +41,7 @@ export const tooltips = {
     run: 'Run simulation — advances stress + thermal solvers (Ctrl+Enter).',
     pause: 'Pause the active solver job.',
     reset: 'Reset loads, time, and visualization buffers.',
-    syncApi: 'Sync with REST API on localhost:8000 (codes/fastapi-master).',
+    syncApi: 'Sync with the configured same-origin REST API or VITE_FORGE_API_URL.',
   },
   settings: {
     showTooltips: 'Show rich tooltips and (?) help markers across the application.',

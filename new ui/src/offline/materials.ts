@@ -49,46 +49,49 @@ export function getMaterialById(id: string): MaterialDto | undefined {
 export interface CustomMaterial {
   id: string;
   name: string;
-  density: number; // kg/m³
-  yieldStrength: number; // MPa
-  restitution: number; // 0 to 1
+  density: number; // kg/m³; required positive authored input
+  yieldStrength: number; // MPa; required non-negative authored input
+  restitution: number; // 0 to 1; required authored input
   color: string; // hex color
   category: string;
+  /** Explicit provenance; legacy records are normalized to unverified on restore. */
+  provenance: 'authored' | 'unverified';
+  source: string;
 }
 
-export const DEFAULT_MATERIALS: CustomMaterial[] = [
-  { id: 'm1', name: 'AISI 1020 Steel', density: 7870, yieldStrength: 295, restitution: 0.1, color: '#4444ff', category: 'steel' },
-  { id: 'm2', name: 'Al 7075-T6', density: 2810, yieldStrength: 503, restitution: 0.3, color: '#aaaaaa', category: 'alu' },
-  { id: 'm3', name: 'Al 6061-T6', density: 2700, yieldStrength: 276, restitution: 0.3, color: '#bbbbbb', category: 'alu' },
-  { id: 'm4', name: 'Carbon Fiber (UD)', density: 1600, yieldStrength: 1500, restitution: 0.4, color: '#222222', category: 'composite' },
-  { id: 'm5', name: 'Titanium Ti-6Al-4V', density: 4430, yieldStrength: 880, restitution: 0.2, color: '#8888aa', category: 'steel' },
-  { id: 'm6', name: 'ABS Plastic', density: 1040, yieldStrength: 40, restitution: 0.6, color: '#dddddd', category: 'plastic' }
-];
+/** Never install demo engineering values in a new or restored project. */
+export const DEFAULT_MATERIALS: CustomMaterial[] = [];
 
-/** Use the same evidence for the inspector and the definition revision.
- * Names and colours are presentation. A project row supersedes bundled data. */
+/** Use the same evidence for the inspector and the definition revision. */
 export function catalogueMaterial(id: string, materials: readonly CustomMaterial[]) {
-  const local = (materials.length ? materials : DEFAULT_MATERIALS).find(row => row.id === id);
+  const local = materials.find(row => row.id === id);
   if (local) {
-    if (!Number.isFinite(local.density) || local.density <= 0) return undefined;
-    return { name: local.name, density: local.density,
-      key: JSON.stringify(['project', local.yieldStrength, local.restitution]) };
+    const density = Number.isFinite(local.density) && local.density > 0 ? local.density : undefined;
+    return {
+      name: local.name,
+      density,
+      key: JSON.stringify(['project', local.provenance, local.source, local.yieldStrength,
+        local.restitution, local.category]),
+    };
   }
   const row = getMaterialById(id);
   if (!row) return undefined;
-  const density = row.density_kg_m3;
-  return { name: row.name,
-    density: density != null && Number.isFinite(density) && density > 0 ? density : undefined,
+  const density = row.density_kg_m3 != null && Number.isFinite(row.density_kg_m3) && row.density_kg_m3 > 0
+    ? row.density_kg_m3 : undefined;
+  return {
+    name: row.name,
+    density,
     key: JSON.stringify(['bundled', row.provenance, row.yieldStrength_MPa, row.youngsModulus_GPa,
-      row.poissonsRatio, row.ultimateStrength_MPa, row.thermalExpansion_1_K, row.thermalConductivity_W_mK]) };
+      row.poissonsRatio, row.ultimateStrength_MPa, row.thermalExpansion_1_K, row.thermalConductivity_W_mK]),
+  };
 }
 
-export function getYieldMPa(materialId: string): number {
-  return getMaterialById(materialId)?.yieldStrength_MPa ?? 250;
+export function getYieldMPa(materialId: string): number | null {
+  return getMaterialById(materialId)?.yieldStrength_MPa ?? null;
 }
 
-export function getYoungsGPa(materialId: string): number {
-  return getMaterialById(materialId)?.youngsModulus_GPa ?? 200;
+export function getYoungsGPa(materialId: string): number | null {
+  return getMaterialById(materialId)?.youngsModulus_GPa ?? null;
 }
 
 export function getMaterialLabel(materialId: string): string {

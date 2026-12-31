@@ -1,12 +1,13 @@
 import React, { useEffect, useState } from 'react';
 import {
-  Box, Scale, Brain, Play, FolderPlus, Loader2, Link2, Plus, Trash2,
+  Box, Scale, Play, FolderPlus, Loader2, Link2, Plus, Trash2,
   Columns, Minus, Square,
 } from 'lucide-react';
 import { useProject } from '../store/ProjectContext';
 import { HelpHint } from './ui/HelpHint';
 import type { MemberKind, AttachEnd } from '../workshop/structuralAssembly';
 import { materialCatalog } from '../workshop/structuralAssembly';
+import { analysisStatusLabel, parseLoadSamples, validLoadSamples } from '../workshop/furnitureEngine';
 import { Code8LibraryPanel } from './Code8LibraryPanel';
 
 const KINDS: { id: MemberKind; label: string; icon: React.ReactNode }[] = [
@@ -38,13 +39,13 @@ export const StructuralWorkshopPanel: React.FC<{ onBuilt?: () => void }> = ({ on
     solveAssembly,
     applyLoad,
     measureLimits,
-    improveWithAI,
     previewLoad,
   } = useProject();
 
   const [tab, setTab] = useState<'kit' | 'presets' | 'code8'>('kit');
-  const [materialId, setMaterialId] = useState('MAT-STEEL-STRUCT');
-  const [loadKg, setLoadKg] = useState(200);
+  const [materialId, setMaterialId] = useState('');
+  const [loadKg, setLoadKg] = useState<number | null>(null);
+  const [sampleLoads, setSampleLoads] = useState('');
   const [kind, setKind] = useState<MemberKind>('beam');
   const [length, setLength] = useState(0.75);
   const [width, setWidth] = useState(0.08);
@@ -55,9 +56,12 @@ export const StructuralWorkshopPanel: React.FC<{ onBuilt?: () => void }> = ({ on
   const selected = members.find(m => m.id === selectedMemberId);
 
   useEffect(() => {
-    if (project?.materialId) setMaterialId(project.materialId);
-    if (project?.loadKg) setLoadKg(project.loadKg);
+    if (project?.materialId !== undefined) setMaterialId(project.materialId);
+    if (project?.loadKg !== undefined) setLoadKg(project.loadKg > 0 ? project.loadKg : null);
   }, [project?.materialId, project?.loadKg]);
+
+  const parsedSampleLoads = parseLoadSamples(sampleLoads);
+  const samplesValid = validLoadSamples(parsedSampleLoads);
 
   useEffect(() => {
     if (selected) {
@@ -71,7 +75,11 @@ export const StructuralWorkshopPanel: React.FC<{ onBuilt?: () => void }> = ({ on
   }, [selectedMemberId, selected]);
 
   const statusColor = (s: string) =>
-    s === 'FAIL' ? 'text-forge-red' : s === 'WARN' ? 'text-forge-yellow' : 'text-forge-green';
+    s === 'ABOVE_YIELD' || s === 'FAIL'
+      ? 'text-forge-red'
+      : s === 'REVIEW_REQUIRED' || s === 'WARN'
+        ? 'text-forge-yellow'
+        : 'text-forge-text-muted';
 
   return (
     <div className="border-t border-forge-border bg-forge-panel/80 p-3 flex flex-col gap-2 max-h-[420px] overflow-y-auto custom-scrollbar">
@@ -112,8 +120,9 @@ export const StructuralWorkshopPanel: React.FC<{ onBuilt?: () => void }> = ({ on
             <button
               key={p}
               type="button"
-              disabled={loading}
+              disabled={loading || !materialId || loadKg === null || loadKg <= 0}
               onClick={async () => {
+                if (loadKg === null) return;
                 await loadPreset(p, materialId, loadKg);
                 onBuilt?.();
               }}
@@ -241,29 +250,42 @@ export const StructuralWorkshopPanel: React.FC<{ onBuilt?: () => void }> = ({ on
         value={materialId}
         onChange={e => setMaterialId(e.target.value)}
       >
+        <option value="">Select material (required for solve)</option>
         {materialCatalog().map(m => (
           <option key={m.id} value={m.id}>
-            {m.label}
+            {m.label} — unverified bundled data
           </option>
         ))}
       </select>
 
       <label className="text-[8px] font-mono text-forge-text-muted">
-        Load — {loadKg} kg
+        Load — {loadKg === null ? 'not set' : `${loadKg} kg`}
       </label>
       <input
-        type="range"
-        min={10}
-        max={800}
-        step={10}
-        value={loadKg}
+        aria-label="Structural load (kg)"
+        type="number"
+        min="0.1"
+        step="any"
+        value={loadKg ?? ''}
         onChange={e => {
-          const v = Number(e.target.value);
-          setLoadKg(v);
-          if (members.length) previewLoad(v);
+          const raw = e.target.value;
+          const next = raw === '' ? null : Number(raw);
+          setLoadKg(next);
+          if (members.length && next !== null && next > 0 && materialId) previewLoad(next);
         }}
-        className="w-full"
+        className="w-full bg-forge-dark border border-forge-border rounded px-2 py-1 text-[9px] font-mono text-forge-text"
       />
+      <label className="text-[8px] font-mono text-forge-text-muted">
+        Limit sample loads (kg, comma-separated)
+        <input
+          aria-label="Limit sample loads (kg)"
+          type="text"
+          value={sampleLoads}
+          onChange={event => setSampleLoads(event.target.value)}
+          placeholder="Enter explicit positive sample loads"
+          className="mt-1 w-full bg-forge-dark border border-forge-border rounded px-2 py-1 text-[9px] font-mono text-forge-text"
+        />
+      </label>
 
       <div className="grid grid-cols-2 gap-1">
         <button
@@ -276,10 +298,11 @@ export const StructuralWorkshopPanel: React.FC<{ onBuilt?: () => void }> = ({ on
         </button>
         <button
           type="button"
-          disabled={loading || !members.length}
+          disabled={loading || !members.length || !materialId || loadKg === null || loadKg <= 0}
           onClick={async () => {
-            await solveAssembly(materialId, loadKg);
-            onBuilt?.();
+            if (loadKg === null) return;
+            const solved = await solveAssembly(materialId, loadKg);
+            if (solved) onBuilt?.();
           }}
           className="flex items-center justify-center gap-1 py-1.5 rounded text-[8px] font-mono border border-forge-border"
         >
@@ -287,37 +310,32 @@ export const StructuralWorkshopPanel: React.FC<{ onBuilt?: () => void }> = ({ on
         </button>
         <button
           type="button"
-          disabled={loading || !members.length}
-          onClick={() => applyLoad(loadKg)}
+          disabled={loading || !members.length || !materialId || loadKg === null || loadKg <= 0}
+          onClick={() => { if (loadKg !== null) void applyLoad(loadKg); }}
           className="flex items-center justify-center gap-1 py-1.5 rounded text-[8px] font-mono border border-forge-border"
         >
           <Scale size={10} /> LOAD
         </button>
         <button
           type="button"
-          disabled={loading || !members.length}
-          onClick={() => measureLimits()}
+          disabled={loading || !members.length || !materialId || !samplesValid}
+          onClick={() => { void measureLimits(parsedSampleLoads); }}
           className="flex items-center justify-center gap-1 py-1.5 rounded text-[8px] font-mono border border-forge-yellow/40 text-forge-yellow"
         >
           <Play size={10} /> LIMITS
         </button>
       </div>
 
-      <button
-        type="button"
-        disabled={loading || !members.length}
-        onClick={() => improveWithAI()}
-        className="w-full flex items-center justify-center gap-1 py-2 rounded text-[9px] font-mono bg-forge-purple/20 border border-forge-purple/40 text-forge-purple"
-      >
-        <Brain size={11} /> AI IMPROVE
-      </button>
+      <p className="text-[8px] leading-relaxed text-forge-text-muted">
+        AI improvement requires a configured, validated remote service. Offline results are approximate calculations, not safety certification.
+      </p>
 
       {parts.length > 0 && (
         <div className="space-y-0.5 max-h-20 overflow-y-auto">
           {parts.map(p => (
             <div key={p.name} className="flex justify-between text-[8px] font-mono">
               <span className="text-forge-text-dim">{p.name}</span>
-              <span className={statusColor(p.status)}>{(p.stressRatio * 100).toFixed(0)}%</span>
+              <span className={statusColor(p.status)}>{p.stressRatio === null ? 'Not analyzed' : `${(p.stressRatio * 100).toFixed(0)}% · ${analysisStatusLabel(p.status, p.stressRatio)}`}</span>
             </div>
           ))}
         </div>
@@ -329,7 +347,7 @@ export const StructuralWorkshopPanel: React.FC<{ onBuilt?: () => void }> = ({ on
           {limits.slice(0, 3).map(row => (
             <div key={row.loadKg} className="flex justify-between text-[8px] font-mono">
               <span>{row.loadKg} kg</span>
-              <span className={statusColor(row.status)}>{row.worstUtilization.toFixed(0)}%</span>
+              <span className={statusColor(row.status)}>{(row.worstUtilization * 100).toFixed(0)}% · {analysisStatusLabel(row.status, row.worstUtilization)}</span>
             </div>
           ))}
         </div>
@@ -337,7 +355,7 @@ export const StructuralWorkshopPanel: React.FC<{ onBuilt?: () => void }> = ({ on
 
       {aiInsights.length > 0 && (
         <p className="text-[8px] text-forge-purple line-clamp-2" data-testid="ai-insight">
-          AI: {aiInsights[0].title}
+          Local analysis: {aiInsights[0].title}
         </p>
       )}
     </div>

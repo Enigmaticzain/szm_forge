@@ -359,11 +359,13 @@ export function solveSketchOffline(sketch: {
   constraints?: Array<Record<string, unknown>>;
   parameters?: Record<string, number>;
   anchors?: Record<string, [number, number]>;
-}): { solved: boolean; dof: number; entities: SketchEntity[]; status?: string; diagnostics?: string[]; conflicting_constraints?: string[] } {
-  // Constrained sketch model path (real solver). Detected by presence of
-  // point map + parameters (the canonical cad_kernel-style sketch format).
-  if (sketch.points && sketch.parameters && Array.isArray(sketch.constraints)) {
-    const model = sketch as unknown as SketchModel;
+  model?: SketchModel;
+}): { solved: boolean; dof?: number; entities: SketchEntity[]; status?: string; diagnostics?: string[]; conflicting_constraints?: string[] } {
+  // The editor may wrap the canonical model for the extrusion DTO. Accept both
+  // that payload and a top-level cad_kernel-style model.
+  const candidate = sketch.model ?? sketch as unknown as SketchModel;
+  if (candidate.points && candidate.parameters && Array.isArray(candidate.constraints)) {
+    const model = candidate;
     const result = solveSketchModel(model, { rollbackOnConflict: false });
     const flat = sketchToExtrudableEntities(model);
     return {
@@ -375,8 +377,15 @@ export function solveSketchOffline(sketch: {
       conflicting_constraints: result.conflicting_constraints,
     };
   }
-  // Legacy freehand path: no real constraints to solve.
-  return { solved: true, dof: Math.max(0, sketch.entities.length * 2 - 4), entities: sketch.entities };
+  // Freehand entities have no constraint equations to solve. Returning solved
+  // true and a computed DOF here would be a fabricated engineering result.
+  return {
+    solved: false,
+    entities: sketch.entities,
+    status: 'unavailable',
+    diagnostics: ['Freehand sketch solving is unavailable; create a constrained sketch model first.'],
+    conflicting_constraints: [],
+  };
 }
 
 export function revolveSketchOffline(

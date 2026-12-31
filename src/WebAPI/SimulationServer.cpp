@@ -222,69 +222,40 @@ json SimulationServer::GetComponentInfo(uint32_t componentId) {
     }
     return {
         {"componentId", componentId},
-        {"name", "Component_" + std::to_string(componentId)},
-        {"type", "Part"},
-        {"material", "MAT-STEEL-STRUCT"},
-        {"massKg", 2.5f},
-        {"volumeM3", 0.001f}
+        {"status", "unavailable"},
+        {"name", nullptr},
+        {"type", "unavailable"},
+        {"material", nullptr},
+        {"massKg", nullptr},
+        {"volumeM3", nullptr},
+        {"error", "Component information is unavailable: the component is not present in the simulation engine"}
     };
 }
 
 json SimulationServer::CheckInterference(uint32_t componentId1, uint32_t componentId2) {
-    if (componentId1 == componentId2) {
-        return {
-            {"componentId1", componentId1},
-            {"componentId2", componentId2},
-            {"interference", true},
-            {"clearanceMm", 0.0f}
-        };
-    }
-    auto* comp1 = SZM::SimulationEngine::GetInstance().GetComponent(componentId1);
-    auto* comp2 = SZM::SimulationEngine::GetInstance().GetComponent(componentId2);
-    if (comp1 && comp2) {
-        // Compute clearance based on bounding dimensions
-        const float r1 = std::sqrt(comp1->area) * 0.5f;
-        const float r2 = std::sqrt(comp2->area) * 0.5f;
-        // Mock distance between centerlines for layout components
-        const float centerDist = std::abs(static_cast<float>(componentId1) - static_cast<float>(componentId2)) * 0.1f;
-        const float clearance = centerDist - (r1 + r2);
-        const bool overlap = clearance <= 0.0f;
-        return {
-            {"componentId1", componentId1},
-            {"componentId2", componentId2},
-            {"interference", overlap},
-            {"clearanceMm", overlap ? 0.0f : (clearance * 1000.0f)}
-        };
-    }
+    // Component IDs are not geometric poses. Without a real assembly/geometry
+    // engine bound to these components, neither overlap nor clearance is known.
     return {
         {"componentId1", componentId1},
         {"componentId2", componentId2},
-        {"interference", false},
-        {"clearanceMm", 25.0f}
+        {"status", "unavailable"},
+        {"interference", nullptr},
+        {"clearanceMm", nullptr},
+        {"error", "Interference check is unavailable: no validated assembly geometry is configured"}
     };
 }
 
 json SimulationServer::CalculateMassProperties(uint32_t componentId) {
-    auto* comp = SZM::SimulationEngine::GetInstance().GetComponent(componentId);
-    float massKg = 2.5f;
-    float density = 7850.0f;
-    float area = 0.01f;
-    float thickness = 0.05f;
-    if (comp) {
-        density = comp->density > 0.0f ? comp->density : 7850.0f;
-        area = comp->area;
-        thickness = comp->thickness;
-        massKg = std::max(1e-4f, area * thickness * density);
-    }
-    const float ix = (massKg / 12.0f) * (thickness * thickness + area);
-    const float iy = (massKg / 12.0f) * (thickness * thickness + area);
-    const float iz = (massKg / 12.0f) * (area * 2.0f);
+    // The simulation component's area/thickness proxy and default material
+    // values are not a validated solid model or inertia calculation.
     return {
         {"componentId", componentId},
-        {"massKg", massKg},
-        {"densityKgM3", density},
-        {"centerOfMass", {"x", 0.0f, "y", 0.0f, "z", 0.0f}},
-        {"inertia", {"ix", ix, "iy", iy, "iz", iz}}
+        {"status", "unavailable"},
+        {"massKg", nullptr},
+        {"densityKgM3", nullptr},
+        {"centerOfMass", nullptr},
+        {"inertia", nullptr},
+        {"error", "Mass properties are unavailable: no validated solid geometry and material record are configured"}
     };
 }
 
@@ -388,38 +359,20 @@ void SimulationServer::WorkerThreadMain() {
 
 bool SimulationServer::ExecuteSimulationJob(SimulationJob& job) {
     const std::string type = job.simulationType.empty() ? "stress" : job.simulationType;
-    auto* comp = SZM::SimulationEngine::GetInstance().GetComponent(job.componentId);
-
-    float maxStress = 80.0f;
-    float maxTemp = 45.0f;
-    float yieldMPa = 250.0f;
-    bool isDangerous = false;
-
-    if (comp) {
-        maxStress = comp->stress > 0.0f ? (comp->stress / 1e6f) : (comp->appliedForce / std::max(1e-6f, comp->area) / 1e6f);
-        maxTemp = comp->temperature - 273.15f;
-        yieldMPa = comp->yieldStrength / 1e6f;
-        isDangerous = comp->isDangerous;
-    } else {
-        maxStress = 50.0f;
-        maxTemp = 30.0f;
-    }
-
-    const float safetyFactor = maxStress > 0.01f ? (yieldMPa / maxStress) : 10.0f;
-    const std::string status = (safetyFactor < 1.25f || isDangerous) ? "warning" : "ok";
+    const std::string detail =
+        "Simulation result is unavailable: no validated solver is connected for " + type + ".";
 
     job.progress = 1.0f;
+    job.errorMessage = detail;
     job.result = {
         {"simulationType", type},
         {"componentId", job.componentId},
-        {"completed", true},
-        {"metrics", {
-            {"maxStress_MPa", maxStress},
-            {"maxTemperature_C", maxTemp},
-            {"yieldStrength_MPa", yieldMPa},
-            {"safetyFactor", safetyFactor},
-            {"status", status}
-        }}
+        {"success", false},
+        {"completed", false},
+        {"status", "unavailable"},
+        {"confidence", nullptr},
+        {"confidence_status", "unavailable — no validated simulation result"},
+        {"error", detail}
     };
 
     {
@@ -427,7 +380,7 @@ bool SimulationServer::ExecuteSimulationJob(SimulationJob& job) {
         m_ResultCache[job.jobId] = job.result;
     }
 
-    return true;
+    return false;
 }
 
 std::string SimulationServer::GenerateJobId() {

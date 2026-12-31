@@ -877,38 +877,20 @@ export default function CircuitDesigner() {
     }
   };
 
-  // Run simulation
+  // The editor retains user-authored components, but no random power-flow
+  // simulation or motor speed is presented as an engineering result.
   const runSimulation = () => {
-    setCircuitErrors([]);
-    
-    // Check for motors connected to power
-    const motors = components.filter(c => 
-      ['dc_motor', 'stepper_motor', 'servo_motor'].includes(c.type)
-    );
-    const vccCount = components.filter(c => c.type === 'vcc').length;
-    const gndCount = components.filter(c => c.type === 'gnd').length;
-    
-    if (vccCount === 0) setCircuitErrors(prev => [...prev, 'Warning: No VCC source']);
-    if (gndCount === 0) setCircuitErrors(prev => [...prev, 'Warning: No Ground connected']);
-    
-    // Set motor RPMs based on connected power
-    const newRPMs: Record<string, number> = {};
-    motors.forEach((motor) => {
-      newRPMs[motor.id] = vccCount > 0 ? (motor.rpm || 1500) * (0.8 + Math.random() * 0.4) : 0;
-    });
-    setMotorRPMs(newRPMs);
-    setIsSimulating(true);
-    isSimulatingRef.current = true;
-    
-    let time = 0;
-    const simulate = () => {
-      time += 0.016;
-      setSimulationTime(time);
-      if (isSimulatingRef.current) {
-        simRef.current = requestAnimationFrame(simulate);
-      }
-    };
-    simRef.current = requestAnimationFrame(simulate);
+    setIsSimulating(false);
+    isSimulatingRef.current = false;
+    if (simRef.current) {
+      cancelAnimationFrame(simRef.current);
+      simRef.current = 0;
+    }
+    setMotorRPMs({});
+    setSimulationTime(0);
+    setCircuitErrors([
+      'Circuit simulation unavailable: no validated power-flow solver is configured.',
+    ]);
   };
 
   const stopSimulation = () => {
@@ -1019,7 +1001,7 @@ export default function CircuitDesigner() {
                   : 'bg-forge-green/20 text-forge-green border border-forge-green/30 hover:bg-forge-green/30'
               }`}
             >
-              {isSimulating ? '⏹ STOP' : '▶ START'}
+              {isSimulating ? '⏹ STOP' : 'SIMULATION UNAVAILABLE'}
             </button>
             <button
               onClick={clearAll}

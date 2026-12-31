@@ -1,5 +1,6 @@
 import { useRef, useEffect, useState, useCallback } from 'react';
 import { useProject } from '../store/ProjectContext';
+import type { CircuitComponentRecord, CircuitProjectRecord, MotorPart } from '../workshop/furnitureEngine';
 
 // Component types
 type ComponentType = 
@@ -68,39 +69,45 @@ interface Tool {
 }
 
 type ComponentCategory = 'electrical' | 'motors' | 'motor_parts' | 'mechanical';
+const CATEGORY_LABELS: Record<ComponentCategory, string> = {
+  electrical: 'Electrical components',
+  motors: 'Motor components',
+  motor_parts: 'Motor parts',
+  mechanical: 'Mechanical components',
+};
 
 const ELECTRICAL_COMPONENTS: { type: ComponentType; name: string; icon: string; defaultValue: string }[] = [
-  { type: 'resistor', name: 'Resistor', icon: '⏛', defaultValue: '1kΩ' },
-  { type: 'capacitor', name: 'Capacitor', icon: '⊣⊢', defaultValue: '100nF' },
-  { type: 'inductor', name: 'Inductor', icon: '⌇', defaultValue: '10mH' },
-  { type: 'diode', name: 'Diode', icon: '◀|', defaultValue: '1N4148' },
-  { type: 'led', name: 'LED', icon: '◐', defaultValue: '2V' },
-  { type: 'npn_transistor', name: 'NPN', icon: '⌁', defaultValue: '2N2222' },
-  { type: 'pnp_transistor', name: 'PNP', icon: '⌁', defaultValue: '2N2907' },
-  { type: 'opamp', name: 'Op-Amp', icon: '△', defaultValue: 'LM741' },
-  { type: 'vcc', name: 'VCC', icon: '⏊', defaultValue: '5V' },
-  { type: 'gnd', name: 'Ground', icon: '⏚', defaultValue: '0V' },
+  { type: 'resistor', name: 'Resistor', icon: '⏛', defaultValue: 'Value not set' },
+  { type: 'capacitor', name: 'Capacitor', icon: '⊣⊢', defaultValue: 'Value not set' },
+  { type: 'inductor', name: 'Inductor', icon: '⌇', defaultValue: 'Value not set' },
+  { type: 'diode', name: 'Diode', icon: '◀|', defaultValue: 'Model not set' },
+  { type: 'led', name: 'LED', icon: '◐', defaultValue: 'Value not set' },
+  { type: 'npn_transistor', name: 'NPN', icon: '⌁', defaultValue: 'Model not set' },
+  { type: 'pnp_transistor', name: 'PNP', icon: '⌁', defaultValue: 'Model not set' },
+  { type: 'opamp', name: 'Op-Amp', icon: '△', defaultValue: 'Model not set' },
+  { type: 'vcc', name: 'VCC', icon: '⏊', defaultValue: 'Voltage not set' },
+  { type: 'gnd', name: 'Ground', icon: '⏚', defaultValue: 'Reference not set' },
 ];
 
 const MOTOR_COMPONENTS: { type: ComponentType; name: string; icon: string; defaultValue: string }[] = [
-  { type: 'dc_motor', name: 'DC Motor', icon: '⚙', defaultValue: '12V 3000RPM' },
-  { type: 'stepper_motor', name: 'Stepper', icon: '◑', defaultValue: 'NEMA17' },
-  { type: 'servo_motor', name: 'Servo', icon: '◎', defaultValue: 'MG996R' },
+  { type: 'dc_motor', name: 'DC Motor', icon: '⚙', defaultValue: 'Voltage not set' },
+  { type: 'stepper_motor', name: 'Stepper', icon: '◑', defaultValue: 'Model not set' },
+  { type: 'servo_motor', name: 'Servo', icon: '◎', defaultValue: 'Model not set' },
 ];
 
 const MECHANICAL_COMPONENTS: { type: ComponentType; name: string; icon: string; defaultValue: string }[] = [
-  { type: 'sprocket', name: 'Sprocket', icon: '⭘', defaultValue: '20T' },
-  { type: 'gear', name: 'Gear', icon: '⚪', defaultValue: '40T' },
-  { type: 'pulley', name: 'Pulley', icon: '◯', defaultValue: '50mm' },
-  { type: 'shaft', name: 'Shaft', icon: '|', defaultValue: '8mm' },
+  { type: 'sprocket', name: 'Sprocket', icon: '⭘', defaultValue: 'Teeth not set' },
+  { type: 'gear', name: 'Gear', icon: '⚪', defaultValue: 'Teeth not set' },
+  { type: 'pulley', name: 'Pulley', icon: '◯', defaultValue: 'Diameter not set' },
+  { type: 'shaft', name: 'Shaft', icon: '|', defaultValue: 'Diameter not set' },
 ];
 
 const MOTOR_PARTS: { type: ComponentType; name: string; icon: string; defaultValue: string }[] = [
-  { type: 'stator', name: 'Stator Body', icon: 'Ⓞ', defaultValue: 'Silicon Steel' },
-  { type: 'rotor', name: 'Rotor Body', icon: '◎', defaultValue: 'Steel' },
-  { type: 'coil', name: 'Copper Coil', icon: '➿', defaultValue: '100 Turns' },
-  { type: 'magnet', name: 'Magnet', icon: '🧲', defaultValue: 'Neodymium' },
-  { type: 'bearing', name: 'Bearing & Oil', icon: '⊚', defaultValue: 'Lubricated' },
+  { type: 'stator', name: 'Stator Body', icon: 'Ⓞ', defaultValue: 'Material not set' },
+  { type: 'rotor', name: 'Rotor Body', icon: '◎', defaultValue: 'Material not set' },
+  { type: 'coil', name: 'Copper Coil', icon: '➿', defaultValue: 'Turns not set' },
+  { type: 'magnet', name: 'Magnet', icon: '🧲', defaultValue: 'Strength not set' },
+  { type: 'bearing', name: 'Bearing', icon: '⊚', defaultValue: 'Lubricant not set' },
 ];
 
 const TOOLS: Tool[] = [
@@ -112,13 +119,15 @@ const TOOLS: Tool[] = [
 ];
 
 const GRID_SIZE = 20;
+const MATERIAL_SUGGESTIONS = ['Copper', 'Neodymium', 'Silicon Steel', 'Steel'];
+const LUBRICANT_SUGGESTIONS = ['Synthetic Oil', 'Lithium Grease'];
+const MOTOR_TYPE_SET = new Set(['dc_motor', 'stepper_motor', 'servo_motor']);
 
 export default function CircuitDesigner() {
-  const { customMaterials, saveMotorProject } = useProject();
+  const { customMaterials, saveMotorProject, project } = useProject();
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
-  const animRef = useRef<number>(0);
-  const simRef = useRef<number>(0);
+  const lastCircuitRef = useRef<CircuitProjectRecord | null>(null);
   
   const [components, setComponents] = useState<Component[]>([]);
   const [wires, setWires] = useState<Wire[]>([]);
@@ -130,10 +139,8 @@ export default function CircuitDesigner() {
   const [wireStart, setWireStart] = useState<{ x: number; y: number } | null>(null);
   const [chainStart, setChainStart] = useState<string | null>(null);
   const [mousePos, setMousePos] = useState<{ x: number; y: number }>({ x: 0, y: 0 });
-  const [isSimulating, setIsSimulating] = useState(false);
-  const [simulationTime, setSimulationTime] = useState(0);
   const [circuitErrors, setCircuitErrors] = useState<string[]>([]);
-  const [motorRPMs, setMotorRPMs] = useState<Record<string, number>>({});
+  const [saveStatus, setSaveStatus] = useState<string | null>(null);
 
   const snapToGrid = useCallback((value: number) => Math.round(value / GRID_SIZE) * GRID_SIZE, []);
   const generateId = () => Math.random().toString(36).substr(2, 9);
@@ -189,8 +196,6 @@ export default function CircuitDesigner() {
     const allComps = [...ELECTRICAL_COMPONENTS, ...MOTOR_COMPONENTS, ...MOTOR_PARTS, ...MECHANICAL_COMPONENTS];
     const comp = allComps.find(c => c.type === type);
     
-    const isMotor = type === 'dc_motor' || type === 'stepper_motor' || type === 'servo_motor';
-    const isSprocket = type === 'sprocket' || type === 'gear' || type === 'pulley';
     
     return {
       id: generateId(),
@@ -202,67 +207,146 @@ export default function CircuitDesigner() {
       label: `${type.toUpperCase()}_${generateId().slice(0, 3)}`,
       selected: false,
       pins: getPins(type),
-      rpm: isMotor ? 1500 : undefined,
-      torque: isMotor ? 0.5 : undefined,
-      direction: 'cw',
-      teeth: isSprocket ? 20 : undefined,
-      diameter: type === 'pulley' ? 50 : undefined,
-      material: type === 'stator' ? 'Silicon Steel' : type === 'rotor' ? 'Steel' : type === 'magnet' ? 'Neodymium' : type === 'coil' ? 'Copper' : undefined,
-      turns: type === 'coil' ? 100 : undefined,
-      magneticStrength: type === 'magnet' ? 1.2 : undefined,
-      lubricant: type === 'bearing' ? 'Synthetic Oil' : undefined,
+      rpm: undefined,
+      torque: undefined,
+      direction: undefined,
+      teeth: undefined,
+      diameter: undefined,
+      material: undefined,
+      turns: undefined,
+      magneticStrength: undefined,
+      lubricant: undefined,
     };
   };
 
-  // Calculate chain path between two sprockets
-  const getChainPath = (start: Component, end: Component, time: number) => {
-    const rpm1 = motorRPMs[start.id] || 0;
-    const rpm2 = motorRPMs[end.id] || 0;
-    const ratio = rpm2 / (rpm1 || 1);
-    
+  const componentToRecord = (component: Component): CircuitComponentRecord => {
+    const { selected: _selected, pins: _pins, ...record } = component;
+    // Selection and pin hit-state are view state, not project content.
+    void _selected;
+    void _pins;
+    return record;
+  };
+
+  const recordToComponent = (record: CircuitComponentRecord): Component => ({
+    ...record,
+    type: record.type as ComponentType,
+    selected: false,
+    pins: getPins(record.type as ComponentType),
+  });
+
+  const motorPartToRecord = (part: MotorPart): CircuitComponentRecord => ({
+    id: part.id,
+    type: part.type,
+    x: part.x ?? 0,
+    y: part.y ?? 0,
+    rotation: part.rotation ?? 0,
+    value: part.value ?? part.label ?? part.name ?? '',
+    label: part.label ?? part.name ?? part.type,
+    rpm: part.rpm,
+    torque: part.torque,
+    direction: part.direction,
+    teeth: part.teeth,
+    diameter: part.diameter,
+    material: part.material,
+    turns: part.turns,
+    magneticStrength: part.magneticStrength,
+    lubricant: part.lubricant,
+    chainStartId: part.chainStartId,
+    chainEndId: part.chainEndId,
+  });
+
+  // Restore authored circuit content when a project is opened or reloaded.
+  // Local edits do not rewrite project.circuit until the user saves, so typing
+  // and dragging cannot be overwritten by an autosave feedback loop.
+  useEffect(() => {
+    const motorProject = project?.furnitureType === 'motor' ? project : null;
+    const legacyParts = motorProject?.motorParts;
+    const legacyMotorIndex = legacyParts?.findIndex(part => MOTOR_TYPE_SET.has(part.type)) ?? -1;
+    // v1 stored one project-level speed. Migrate it to the first motor (or the
+    // first authored record for a parts-only legacy assembly), never to a
+    // rotor/stator merely because it happened to be index zero.
+    const legacyRpmIndex = legacyMotorIndex >= 0 ? legacyMotorIndex : 0;
+    const saved: CircuitProjectRecord | undefined = motorProject?.circuit ?? (
+      legacyParts
+        ? {
+            components: legacyParts.map((part, index) => ({
+              ...motorPartToRecord(part),
+              rpm: part.rpm ?? (index === legacyRpmIndex ? motorProject.motorRpm : undefined),
+            })),
+            wires: [],
+            chains: [],
+          }
+        : undefined
+    );
+    if (!saved) {
+      setComponents([]);
+      setWires([]);
+      setChainConnections([]);
+      setSelectedComponent(null);
+      lastCircuitRef.current = null;
+      return;
+    }
+    if (saved === lastCircuitRef.current) return;
+    lastCircuitRef.current = saved;
+    setComponents(saved.components.map(recordToComponent));
+    setWires(saved.wires.map(wire => ({ ...wire, selected: false })));
+    setChainConnections(saved.chains.map(chain => ({ ...chain })));
+    setSelectedComponent(null);
+    setCircuitErrors([]);
+    setSaveStatus('Restored authored circuit; analysis remains unavailable.');
+  }, [project]);
+
+  // Static chain geometry. Authored RPM is metadata, not a solver input here.
+  const getChainPath = (start: Component, end: Component) => {
     const x1 = start.x, y1 = start.y;
     const x2 = end.x, y2 = end.y;
-    
     const dx = x2 - x1, dy = y2 - y1;
     const angle = Math.atan2(dy, dx);
-    
-    // Chain path with tensioner offset
     const offset = 20;
     const midX = (x1 + x2) / 2 + Math.cos(angle + Math.PI / 2) * offset;
     const midY = (y1 + y2) / 2 + Math.sin(angle + Math.PI / 2) * offset;
-    
     return {
       points: [
         { x: x1, y: y1 },
         { x: midX, y: midY },
         { x: x2, y: y2 },
       ],
-      animatedOffset: time * (rpm1 / 60) * 2 * Math.PI * 0.1,
-      ratio,
     };
   };
 
-  // Draw sprocket with teeth
-  const drawSprocket = (ctx: CanvasRenderingContext2D, comp: Component, time: number, isSelected: boolean) => {
-    const { x, y, rotation, teeth = 20 } = comp;
+  const drawUnsetMechanical = (ctx: CanvasRenderingContext2D, comp: Component, message: string) => {
+    ctx.save();
+    ctx.translate(comp.x, comp.y);
+    ctx.rotate((comp.rotation * Math.PI) / 180);
+    ctx.strokeStyle = '#ffb020';
+    ctx.fillStyle = '#ffb020';
+    ctx.lineWidth = 2;
+    ctx.setLineDash([5, 4]);
+    ctx.beginPath();
+    ctx.arc(0, 0, 28, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.font = '9px monospace';
+    ctx.textAlign = 'center';
+    ctx.fillText(message, 0, 48);
+    ctx.restore();
+  };
+
+  // Draw sprocket with teeth. Missing dimensions remain visible as an
+  // explicitly unset schematic instead of disappearing from the canvas.
+  const drawSprocket = (ctx: CanvasRenderingContext2D, comp: Component, _time: number, isSelected: boolean) => {
+    const { x, y, rotation } = comp;
+    const teeth = comp.teeth;
+    if (typeof teeth !== 'number' || !Number.isFinite(teeth) || teeth <= 0) {
+      drawUnsetMechanical(ctx, comp, 'TEETH NOT SET');
+      return;
+    }
     const radius = 30 + teeth * 0.5;
-    const isPowered = motorRPMs[comp.id] && motorRPMs[comp.id] !== 0;
     
     ctx.save();
     ctx.translate(x, y);
     ctx.rotate((rotation * Math.PI) / 180);
     
-    // Outer glow for powered sprockets
-    if (isPowered && isSimulating) {
-      const glowGrad = ctx.createRadialGradient(0, 0, radius - 5, 0, 0, radius + 15);
-      glowGrad.addColorStop(0, 'rgba(0, 255, 136, 0.3)');
-      glowGrad.addColorStop(1, 'transparent');
-      ctx.fillStyle = glowGrad;
-      ctx.beginPath();
-      ctx.arc(0, 0, radius + 15, 0, Math.PI * 2);
-      ctx.fill();
-    }
-
     // Selection glow
     if (isSelected) {
       ctx.shadowColor = 'rgba(0, 238, 255, 0.6)';
@@ -271,11 +355,11 @@ export default function CircuitDesigner() {
 
     // Draw teeth
     ctx.fillStyle = '#00c2ff20';
-    ctx.strokeStyle = isPowered && isSimulating ? '#00ff88' : '#00c2ff';
+    ctx.strokeStyle = '#00c2ff';
     ctx.lineWidth = 2;
     
     for (let i = 0; i < teeth; i++) {
-      const angle = (i / teeth) * Math.PI * 2 + (isSimulating ? time * 0.01 * (motorRPMs[comp.id] || 0) / 60 : 0);
+      const angle = (i / teeth) * Math.PI * 2;
       const innerR = radius - 8;
       const outerR = radius + 5;
       
@@ -316,9 +400,8 @@ export default function CircuitDesigner() {
   };
 
   // Draw DC Motor
-  const drawMotor = (ctx: CanvasRenderingContext2D, comp: Component, time: number, isSelected: boolean) => {
-    const { x, y, rotation, type, rpm = 0 } = comp;
-    const isPowered = rpm !== 0 && isSimulating;
+  const drawMotor = (ctx: CanvasRenderingContext2D, comp: Component, _time: number, isSelected: boolean) => {
+    const { x, y, rotation, type } = comp;
     
     ctx.save();
     ctx.translate(x, y);
@@ -329,7 +412,7 @@ export default function CircuitDesigner() {
       ctx.shadowBlur = 20;
     }
 
-    ctx.strokeStyle = isPowered ? '#00ff88' : '#00c2ff';
+    ctx.strokeStyle = '#00c2ff';
     ctx.fillStyle = '#00c2ff15';
     ctx.lineWidth = 2;
 
@@ -345,20 +428,6 @@ export default function CircuitDesigner() {
     ctx.lineTo(50, 0);
     ctx.stroke();
 
-    // Shaft rotation indicator
-    if (isPowered) {
-      const rotAngle = time * 0.01 * rpm / 60 * 360;
-      ctx.beginPath();
-      ctx.arc(50, 0, 8, 0, Math.PI * 2);
-      ctx.stroke();
-      
-      // Arrow showing rotation
-      ctx.beginPath();
-      ctx.moveTo(50 + 6 * Math.cos(rotAngle), 6 * Math.sin(rotAngle));
-      ctx.lineTo(50 + 10 * Math.cos(rotAngle), 10 * Math.sin(rotAngle));
-      ctx.stroke();
-    }
-
     // Connection terminals
     ctx.fillStyle = '#00ff88';
     ctx.fillRect(-42, -8, 6, 6);
@@ -366,26 +435,22 @@ export default function CircuitDesigner() {
 
     // Motor type icon
     ctx.font = '10px monospace';
-    ctx.fillStyle = isPowered ? '#00ff88' : '#00c2ff';
+    ctx.fillStyle = '#00c2ff';
     ctx.textAlign = 'center';
     ctx.fillText(type === 'dc_motor' ? 'M' : type === 'stepper_motor' ? 'ST' : 'SV', -10, 5);
-
-    // Power indicator
-    if (isPowered) {
-      ctx.fillStyle = '#00ff88';
-      ctx.beginPath();
-      ctx.arc(-35, -15, 3, 0, Math.PI * 2);
-      ctx.fill();
-    }
 
     ctx.restore();
   };
 
   // Draw gear
-  const drawGear = (ctx: CanvasRenderingContext2D, comp: Component, time: number, isSelected: boolean) => {
-    const { x, y, rotation, teeth = 40 } = comp;
+  const drawGear = (ctx: CanvasRenderingContext2D, comp: Component, _time: number, isSelected: boolean) => {
+    const { x, y, rotation } = comp;
+    const teeth = comp.teeth;
+    if (typeof teeth !== 'number' || !Number.isFinite(teeth) || teeth <= 0) {
+      drawUnsetMechanical(ctx, comp, 'TEETH NOT SET');
+      return;
+    }
     const radius = 25 + teeth * 0.4;
-    const isPowered = motorRPMs[comp.id] && motorRPMs[comp.id] !== 0;
     
     ctx.save();
     ctx.translate(x, y);
@@ -396,13 +461,13 @@ export default function CircuitDesigner() {
       ctx.shadowBlur = 20;
     }
 
-    ctx.strokeStyle = isPowered && isSimulating ? '#00ff88' : '#ffa500';
+    ctx.strokeStyle = '#ffa500';
     ctx.fillStyle = '#ffa50015';
     ctx.lineWidth = 2;
 
     // Draw gear teeth
     for (let i = 0; i < teeth; i++) {
-      const angle = (i / teeth) * Math.PI * 2 + (isSimulating ? time * 0.01 * (motorRPMs[comp.id] || 0) / 60 : 0);
+      const angle = (i / teeth) * Math.PI * 2;
       const innerR = radius - 6;
       const outerR = radius;
       
@@ -435,10 +500,14 @@ export default function CircuitDesigner() {
   };
 
   // Draw pulley
-  const drawPulley = (ctx: CanvasRenderingContext2D, comp: Component, time: number, isSelected: boolean) => {
-    const { x, y, rotation, diameter = 50 } = comp;
+  const drawPulley = (ctx: CanvasRenderingContext2D, comp: Component, _time: number, isSelected: boolean) => {
+    const { x, y, rotation } = comp;
+    const diameter = comp.diameter;
+    if (typeof diameter !== 'number' || !Number.isFinite(diameter) || diameter <= 0) {
+      drawUnsetMechanical(ctx, comp, 'DIAMETER NOT SET');
+      return;
+    }
     const radius = diameter * 0.4;
-    const isPowered = motorRPMs[comp.id] && motorRPMs[comp.id] !== 0;
     
     ctx.save();
     ctx.translate(x, y);
@@ -449,7 +518,7 @@ export default function CircuitDesigner() {
       ctx.shadowBlur = 20;
     }
 
-    ctx.strokeStyle = isPowered && isSimulating ? '#00ff88' : '#ff6600';
+    ctx.strokeStyle = '#ff6600';
     ctx.fillStyle = '#ff660015';
     ctx.lineWidth = 2;
 
@@ -463,15 +532,6 @@ export default function CircuitDesigner() {
     ctx.ellipse(0, 0, radius - 5, (radius - 5) * 0.6, 0, 0, Math.PI * 2);
     ctx.stroke();
 
-    // Belt wrap indicator
-    if (isPowered && isSimulating) {
-      const beltAngle = time * 0.01 * (motorRPMs[comp.id] || 0) / 60 * Math.PI;
-      ctx.beginPath();
-      ctx.arc(0, 0, radius + 3, beltAngle, beltAngle + Math.PI * 1.5);
-      ctx.strokeStyle = '#ff660060';
-      ctx.stroke();
-    }
-
     // Center
     ctx.beginPath();
     ctx.arc(0, 0, 5, 0, Math.PI * 2);
@@ -483,13 +543,40 @@ export default function CircuitDesigner() {
     ctx.restore();
   };
 
+  const drawShaft = (ctx: CanvasRenderingContext2D, comp: Component, isSelected: boolean) => {
+    const diameter = comp.diameter;
+    ctx.save();
+    ctx.translate(comp.x, comp.y);
+    ctx.rotate((comp.rotation * Math.PI) / 180);
+    if (isSelected) {
+      ctx.shadowColor = 'rgba(255, 176, 32, 0.6)';
+      ctx.shadowBlur = 15;
+    }
+    ctx.strokeStyle = '#ffa500';
+    ctx.fillStyle = '#ffa500';
+    ctx.lineWidth = typeof diameter === 'number' && Number.isFinite(diameter) && diameter > 0
+      ? Math.max(2, Math.min(12, diameter))
+      : 2;
+    ctx.setLineDash(typeof diameter === 'number' && Number.isFinite(diameter) && diameter > 0 ? [] : [5, 4]);
+    ctx.beginPath();
+    ctx.moveTo(-45, 0);
+    ctx.lineTo(45, 0);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.font = '9px monospace';
+    ctx.textAlign = 'center';
+    ctx.fillText(typeof diameter === 'number' && Number.isFinite(diameter) && diameter > 0
+      ? `${diameter} mm` : 'DIAMETER NOT SET', 0, 25);
+    ctx.restore();
+  };
+
   // Draw chain between sprockets
-  const drawChain = (ctx: CanvasRenderingContext2D, chain: ChainConnection, time: number) => {
+  const drawChain = (ctx: CanvasRenderingContext2D, chain: ChainConnection, _time: number) => {
     const startComp = components.find(c => c.id === chain.startSprocketId);
     const endComp = components.find(c => c.id === chain.endSprocketId);
     if (!startComp || !endComp) return;
 
-    const path = getChainPath(startComp, endComp, time);
+    const path = getChainPath(startComp, endComp);
     
     if (path.points.length < 2) return;
 
@@ -506,7 +593,7 @@ export default function CircuitDesigner() {
     }
     ctx.stroke();
 
-    // Animated chain links distributed by arc length across all polyline segments
+    // Static links distributed by arc length; no motion is simulated.
     const segLengths: number[] = [];
     let totalDist = 0;
     for (let i = 0; i < path.points.length - 1; i++) {
@@ -520,7 +607,7 @@ export default function CircuitDesigner() {
     const numLinks = Math.floor(totalDist / 10);
     if (numLinks > 0 && totalDist > 0) {
       for (let i = 0; i < numLinks; i++) {
-        const t = (((i / numLinks) + path.animatedOffset) % 1 + 1) % 1;
+        const t = i / numLinks;
         let targetDist = t * totalDist;
         let segIdx = 0;
         while (segIdx < segLengths.length - 1 && targetDist > segLengths[segIdx]) {
@@ -545,30 +632,32 @@ export default function CircuitDesigner() {
   };
 
   // Draw component
-  const drawComponent = (ctx: CanvasRenderingContext2D, comp: Component, time: number) => {
+  const drawComponent = (ctx: CanvasRenderingContext2D, comp: Component, _time: number) => {
     const isSelected = selectedComponent === comp.id;
-    const isMechanical = ['sprocket', 'gear', 'pulley'].includes(comp.type);
+    const isMechanical = ['sprocket', 'gear', 'pulley', 'shaft'].includes(comp.type);
     const isMotor = ['dc_motor', 'stepper_motor', 'servo_motor'].includes(comp.type);
     const isMotorPart = ['stator', 'rotor', 'coil', 'magnet', 'bearing'].includes(comp.type);
 
     if (isMechanical) {
       if (comp.type === 'sprocket') {
-        drawSprocket(ctx, comp, time, isSelected);
+        drawSprocket(ctx, comp, 0, isSelected);
       } else if (comp.type === 'gear') {
-        drawGear(ctx, comp, time, isSelected);
+        drawGear(ctx, comp, 0, isSelected);
       } else if (comp.type === 'pulley') {
-        drawPulley(ctx, comp, time, isSelected);
+        drawPulley(ctx, comp, 0, isSelected);
+      } else if (comp.type === 'shaft') {
+        drawShaft(ctx, comp, isSelected);
       }
     } else if (isMotor) {
-      drawMotor(ctx, comp, time, isSelected);
+      drawMotor(ctx, comp, 0, isSelected);
     } else if (isMotorPart) {
-      drawMotorPart(ctx, comp, time, isSelected);
+      drawMotorPart(ctx, comp, 0, isSelected);
     } else {
-      drawElectricalComponent(ctx, comp, time, isSelected);
+      drawElectricalComponent(ctx, comp, 0, isSelected);
     }
   };
 
-  const drawMotorPart = (ctx: CanvasRenderingContext2D, comp: Component, time: number, isSelected: boolean) => {
+  const drawMotorPart = (ctx: CanvasRenderingContext2D, comp: Component, _time: number, isSelected: boolean) => {
     ctx.save();
     ctx.translate(comp.x, comp.y);
     ctx.rotate((comp.rotation * Math.PI) / 180);
@@ -599,11 +688,6 @@ export default function CircuitDesigner() {
         }
         break;
       case 'rotor':
-        // If simulating and part of a built motor, spin it!
-        const r_rpm = motorRPMs[comp.id] || 0;
-        if (isSimulating && r_rpm !== 0) {
-          ctx.rotate(time * 0.01 * r_rpm / 60 * Math.PI * 2);
-        }
         ctx.strokeStyle = '#aaaaaa';
         ctx.fillStyle = '#aaaaaa30';
         ctx.beginPath();
@@ -739,7 +823,7 @@ export default function CircuitDesigner() {
         ctx.moveTo(-30, 0); ctx.lineTo(-10, 0); ctx.stroke();
         ctx.beginPath();
         ctx.moveTo(-10, -12); ctx.lineTo(-10, 12); ctx.lineTo(10, 0); ctx.closePath();
-        ctx.fillStyle = isSimulating ? 'rgba(0, 255, 100, 0.5)' : 'rgba(255, 50, 50, 0.3)';
+        ctx.fillStyle = 'rgba(255, 50, 50, 0.3)';
         ctx.fill(); ctx.stroke();
         ctx.beginPath();
         ctx.moveTo(10, -12); ctx.lineTo(10, 12); ctx.stroke();
@@ -773,7 +857,7 @@ export default function CircuitDesigner() {
     ctx.restore();
   };
 
-  // Canvas rendering
+  // Canvas rendering: redraw authored state only; never animate a solver result.
   useEffect(() => {
     const canvas = canvasRef.current;
     const container = containerRef.current;
@@ -782,20 +866,17 @@ export default function CircuitDesigner() {
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
 
-    const resize = () => {
+    const render = () => {
       const rect = container.getBoundingClientRect();
-      canvas.width = rect.width;
-      canvas.height = rect.height;
-    };
-    resize();
-
-    const render = (time: number) => {
+      const width = Math.max(1, Math.round(rect.width));
+      const height = Math.max(1, Math.round(rect.height));
+      if (canvas.width !== width) canvas.width = width;
+      if (canvas.height !== height) canvas.height = height;
       const w = canvas.width, h = canvas.height;
 
       ctx.fillStyle = '#0a0c10';
       ctx.fillRect(0, 0, w, h);
 
-      // Grid
       ctx.strokeStyle = 'rgba(30, 34, 48, 0.5)';
       ctx.lineWidth = 0.5;
       for (let x = 0; x < w; x += GRID_SIZE) {
@@ -805,77 +886,51 @@ export default function CircuitDesigner() {
         ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke();
       }
 
-      // Draw chains
-      chainConnections.forEach(chain => drawChain(ctx, chain, time));
-
-      // Draw wires
+      chainConnections.forEach(chain => drawChain(ctx, chain, 0));
       wires.forEach(wire => {
         ctx.strokeStyle = wire.selected ? '#ff3366' : '#00eeff';
         ctx.lineWidth = wire.selected ? 3 : 2;
-        ctx.shadowColor = wire.selected ? 'rgba(255, 51, 102, 0.5)' : 'rgba(0, 238, 255, 0.3)';
-        ctx.shadowBlur = 8;
         ctx.beginPath();
         ctx.moveTo(wire.startX, wire.startY);
         ctx.lineTo(wire.endX, wire.endY);
         ctx.stroke();
-        ctx.shadowBlur = 0;
-
-        ctx.beginPath();
-        ctx.arc(wire.startX, wire.startY, 4, 0, Math.PI * 2);
-        ctx.fillStyle = wire.selected ? '#ff3366' : '#00eeff';
-        ctx.fill();
-        ctx.beginPath();
-        ctx.arc(wire.endX, wire.endY, 4, 0, Math.PI * 2);
-        ctx.fill();
+        for (const point of [{ x: wire.startX, y: wire.startY }, { x: wire.endX, y: wire.endY }]) {
+          ctx.beginPath(); ctx.arc(point.x, point.y, 4, 0, Math.PI * 2);
+          ctx.fillStyle = wire.selected ? '#ff3366' : '#00eeff'; ctx.fill();
+        }
       });
 
-      // In-progress wire
       if (wireStart) {
         ctx.strokeStyle = 'rgba(0, 238, 255, 0.6)';
         ctx.lineWidth = 2;
         ctx.setLineDash([5, 5]);
-        ctx.beginPath();
-        ctx.moveTo(wireStart.x, wireStart.y);
-        ctx.lineTo(mousePos.x, mousePos.y);
-        ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(wireStart.x, wireStart.y); ctx.lineTo(mousePos.x, mousePos.y); ctx.stroke();
         ctx.setLineDash([]);
       }
-
-      // In-progress chain
       if (chainStart) {
         const startComp = components.find(c => c.id === chainStart);
         if (startComp && ['sprocket', 'gear', 'pulley'].includes(startComp.type)) {
           ctx.strokeStyle = 'rgba(136, 136, 136, 0.6)';
           ctx.lineWidth = 3;
           ctx.setLineDash([5, 5]);
-          ctx.beginPath();
-          ctx.arc(mousePos.x, mousePos.y, 40, 0, Math.PI * 2);
-          ctx.stroke();
-          ctx.beginPath();
-          ctx.moveTo(startComp.x, startComp.y);
-          ctx.lineTo(mousePos.x, mousePos.y);
-          ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(startComp.x, startComp.y); ctx.lineTo(mousePos.x, mousePos.y); ctx.stroke();
           ctx.setLineDash([]);
         }
       }
 
-      // Draw components
-      components.forEach(comp => drawComponent(ctx, comp, time));
-
-      // Ghost component
+      components.forEach(comp => drawComponent(ctx, comp, 0));
       if (dragging && dragging.fromPalette) {
         ctx.globalAlpha = 0.5;
-        const ghost = createComponent(dragging.type, mousePos.x, mousePos.y);
-        drawComponent(ctx, ghost, time);
+        drawComponent(ctx, createComponent(dragging.type, mousePos.x, mousePos.y), 0);
         ctx.globalAlpha = 1;
       }
-
-      animRef.current = requestAnimationFrame(render);
     };
 
-    animRef.current = requestAnimationFrame(render);
-    return () => cancelAnimationFrame(animRef.current);
-  }, [components, wires, chainConnections, selectedComponent, wireStart, chainStart, mousePos, dragging, isSimulating, motorRPMs]);
+    render();
+    const observer = new ResizeObserver(render);
+    observer.observe(container);
+    return () => observer.disconnect();
+  }, [components, wires, chainConnections, selectedComponent, wireStart, chainStart, mousePos, dragging]);
 
   // Mouse handlers
   const handleMouseDown = (e: React.MouseEvent<HTMLCanvasElement>) => {
@@ -1016,162 +1071,38 @@ export default function CircuitDesigner() {
     }
   };
 
-  // Deterministic voltage/load scale (no random) — used when ngspice bridge is offline
-  const voltageLoadFactor = (motorRpm: number, vccCount: number, loadCount: number) => {
-    if (vccCount <= 0) return 0;
-    const voltageScale = Math.min(1.2, 0.85 + vccCount * 0.05);
-    const loadScale = 1 / (1 + Math.max(0, loadCount) * 0.08);
-    return (motorRpm || 1500) * voltageScale * loadScale;
-  };
-
-  // Run simulation
-  const runSimulation = async () => {
+  const saveCircuit = () => {
     setCircuitErrors([]);
-    
-    // Check for motors connected to power
-    const motors = components.filter(c => 
-      ['dc_motor', 'stepper_motor', 'servo_motor'].includes(c.type)
-    );
-    const vccCount = components.filter(c => c.type === 'vcc').length;
-    const gndCount = components.filter(c => c.type === 'gnd').length;
-    const loadCount = components.filter(c =>
-      ['resistor', 'led', 'sprocket', 'gear', 'pulley'].includes(c.type)
-    ).length;
-    
-    if (vccCount === 0) setCircuitErrors(prev => [...prev, 'Warning: No VCC source']);
-    if (gndCount === 0) setCircuitErrors(prev => [...prev, 'Warning: No Ground connected']);
-
-    // Prefer ngspice / circuit bridge when available
-    let apiScale = 1;
-    try {
-      const res = await fetch('/api/simulation/circuit/run', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          component_id: 1,
-          circuit_type: 'dc',
-          components: components.map(c => ({
-            name: c.id,
-            type: c.type,
-            value: c.value,
-            node1: 1,
-            node2: 0,
-          })),
-          parameters: { vcc_count: vccCount, load_count: loadCount },
-        }),
-      });
-      if (res.ok) {
-        const data = await res.json();
-        const v = Number(data?.results?.voltage ?? data?.voltage ?? data?.results?.Vout);
-        if (Number.isFinite(v) && v > 0) {
-          apiScale = Math.min(1.5, Math.max(0.4, v / 12));
-        }
-      }
-    } catch {
-      /* offline deterministic path */
+    const motorTypes = new Set(['dc_motor', 'stepper_motor', 'servo_motor', 'stator', 'rotor', 'coil', 'magnet', 'bearing']);
+    const motorComponents = components.filter(component => motorTypes.has(component.type));
+    if (motorComponents.length === 0) {
+      setSaveStatus(null);
+      setCircuitErrors(['Add a motor or motor component before saving a motor project.']);
+      return;
     }
-    
-    // Set motor RPMs based on connected power (deterministic)
-    const newRPMs: Record<string, number> = {};
-    motors.forEach((motor) => {
-      newRPMs[motor.id] = voltageLoadFactor(motor.rpm || 1500, vccCount, loadCount) * apiScale;
-      
-      // Also power any sprockets that are placed directly on the motor (overlapping)
-      components.forEach(comp => {
-        if (['sprocket', 'gear', 'pulley'].includes(comp.type)) {
-          if (Math.abs(comp.x - motor.x) < 20 && Math.abs(comp.y - motor.y) < 20) {
-            newRPMs[comp.id] = newRPMs[motor.id];
-          }
-        }
-      });
-    });
 
-    // Custom Built Motors Logic
-    const rotors = components.filter(c => c.type === 'rotor');
-    const stators = components.filter(c => c.type === 'stator');
-    const coils = components.filter(c => c.type === 'coil');
-    const magnets = components.filter(c => c.type === 'magnet');
-    const bearings = components.filter(c => c.type === 'bearing');
-
-    rotors.forEach(rotor => {
-      // Find enclosing stator
-      const stator = stators.find(s => Math.abs(s.x - rotor.x) < 30 && Math.abs(s.y - rotor.y) < 30);
-      if (stator && vccCount > 0) {
-        // Find attached coils to stator
-        const attachedCoils = coils.filter(c => Math.abs(c.x - stator.x) < 80 && Math.abs(c.y - stator.y) < 80);
-        // Find attached magnets to rotor
-        const attachedMagnets = magnets.filter(m => Math.abs(m.x - rotor.x) < 50 && Math.abs(m.y - rotor.y) < 50);
-        // Find attached bearing
-        const attachedBearing = bearings.find(b => Math.abs(b.x - rotor.x) < 40 && Math.abs(b.y - rotor.y) < 40);
-
-        if (attachedCoils.length > 0 && attachedMagnets.length > 0) {
-          const totalTurns = attachedCoils.reduce((sum, c) => sum + (c.turns || 100), 0);
-          const totalStrength = attachedMagnets.reduce((sum, m) => sum + (m.magneticStrength || 1.2), 0);
-          
-          let rpm = (totalTurns * totalStrength * 0.5);
-          if (attachedBearing && attachedBearing.lubricant) {
-            rpm *= 1.2; // Lubricant reduces friction
-          }
-          
-          newRPMs[rotor.id] = rpm;
-          
-          // Power any overlapping sprockets
-          components.forEach(comp => {
-            if (['sprocket', 'gear', 'pulley'].includes(comp.type)) {
-              if (Math.abs(comp.x - rotor.x) < 20 && Math.abs(comp.y - rotor.y) < 20) {
-                newRPMs[comp.id] = rpm;
-              }
-            }
-          });
-          
-          // Save the motor assembly to the global project state
-          saveMotorProject([stator, rotor, ...attachedCoils, ...attachedMagnets, ...(attachedBearing ? [attachedBearing] : [])], rpm);
-        }
-      }
-    });
-
-    // Propagate RPM through chains
-    let changed = true;
-    while (changed) {
-      changed = false;
-      chainConnections.forEach(chain => {
-        const startComp = components.find(c => c.id === chain.startSprocketId);
-        const endComp = components.find(c => c.id === chain.endSprocketId);
-        if (startComp && endComp) {
-          const r1 = newRPMs[startComp.id];
-          const r2 = newRPMs[endComp.id];
-          
-          if (r1 !== undefined && r2 === undefined) {
-             const t1 = startComp.teeth || startComp.diameter || 20;
-             const t2 = endComp.teeth || endComp.diameter || 20;
-             newRPMs[endComp.id] = r1 * (t1 / t2);
-             changed = true;
-          } else if (r2 !== undefined && r1 === undefined) {
-             const t1 = startComp.teeth || startComp.diameter || 20;
-             const t2 = endComp.teeth || endComp.diameter || 20;
-             newRPMs[startComp.id] = r2 * (t2 / t1);
-             changed = true;
-          }
-        }
-      });
-    }
-    
-    setMotorRPMs(newRPMs);
-    setIsSimulating(true);
-    
-    let time = 0;
-    const simulate = () => {
-      time += 0.016;
-      setSimulationTime(time);
-      if (isSimulating) simRef.current = requestAnimationFrame(simulate);
+    const circuit: CircuitProjectRecord = {
+      components: components.map(componentToRecord),
+      wires: wires.map(wire => {
+        const { selected: _selected, ...record } = wire;
+        void _selected;
+        return record;
+      }),
+      chains: chainConnections.map(chain => ({ ...chain })),
     };
-    simRef.current = requestAnimationFrame(simulate);
-  };
-
-  const stopSimulation = () => {
-    setIsSimulating(false);
-    setMotorRPMs({});
-    cancelAnimationFrame(simRef.current);
+    const authoredRpm = motorComponents.find(component => component.rpm !== undefined)?.rpm;
+    try {
+      saveMotorProject(motorComponents.map(componentToRecord), authoredRpm, circuit);
+      // The project update triggers the restoration effect. Mark this exact
+      // circuit as already restored so that effect cannot replace the save
+      // confirmation with a second restoration message.
+      lastCircuitRef.current = circuit;
+      const rpmCount = motorComponents.filter(component => component.rpm !== undefined).length;
+      setSaveStatus(`Saved ${components.length} authored ${components.length === 1 ? 'component' : 'components'}; ${rpmCount === 0 ? 'speed not recorded' : `${rpmCount} ${rpmCount === 1 ? 'component' : 'components'} with authored RPM`}. Analysis is unavailable.`);
+    } catch (error) {
+      setSaveStatus(null);
+      setCircuitErrors([error instanceof Error ? error.message : 'The motor project could not be saved.']);
+    }
   };
 
   const clearAll = () => {
@@ -1180,7 +1111,6 @@ export default function CircuitDesigner() {
     setChainConnections([]);
     setSelectedComponent(null);
     setCircuitErrors([]);
-    stopSimulation();
   };
 
   const selectedCompData = components.find(c => c.id === selectedComponent);
@@ -1193,9 +1123,9 @@ export default function CircuitDesigner() {
   );
 
   return (
-    <div className="flex h-full">
+    <div className="flex h-full min-w-0 flex-col overflow-y-auto lg:flex-row lg:overflow-hidden">
       {/* Component Palette */}
-      <div className="w-48 bg-forge-surface border-r border-forge-border flex flex-col overflow-hidden">
+      <div className="w-full flex-shrink-0 bg-forge-surface border-b lg:border-b-0 lg:border-r border-forge-border flex flex-col overflow-hidden lg:w-48">
         {/* Category Tabs */}
         <div className="flex border-b border-forge-border">
           {[
@@ -1206,6 +1136,9 @@ export default function CircuitDesigner() {
           ].map(cat => (
             <button
               key={cat.id}
+              type="button"
+              aria-label={CATEGORY_LABELS[cat.id as ComponentCategory]}
+              aria-pressed={selectedCategory === cat.id}
               onClick={() => setSelectedCategory(cat.id as ComponentCategory)}
               className={`flex-1 py-2 text-[7px] font-bold tracking-wider text-center transition-all ${
                 selectedCategory === cat.id
@@ -1229,6 +1162,9 @@ export default function CircuitDesigner() {
             {filteredTools.map(tool => (
               <button
                 key={tool.id}
+                type="button"
+                aria-label={tool.name}
+                aria-pressed={selectedTool === tool.id}
                 onClick={() => setSelectedTool(tool.id)}
                 className={`p-1.5 rounded text-center transition-all ${
                   selectedTool === tool.id
@@ -1248,9 +1184,13 @@ export default function CircuitDesigner() {
           </div>
           <div className="grid grid-cols-2 gap-1">
             {filteredComponents.map(comp => (
-              <div
+              <button
                 key={comp.type}
+                type="button"
                 draggable
+                aria-label={`Add ${comp.name}`}
+                title={`Drag or click to add ${comp.name}`}
+                onClick={() => setComponents(prev => [...prev, createComponent(comp.type, 200, 150)])}
                 onDragStart={(e) => {
                   e.dataTransfer.setData('componentType', comp.type);
                   setDragging({ type: comp.type, fromPalette: true });
@@ -1260,22 +1200,23 @@ export default function CircuitDesigner() {
               >
                 <div className="text-lg mb-0.5">{comp.icon}</div>
                 <div className="text-[7px] text-forge-text-dim truncate">{comp.name}</div>
-              </div>
+              </button>
             ))}
           </div>
 
-          {/* Simulation Controls */}
+          {/* Authoring and persistence controls */}
           <div className="mt-4 space-y-1">
             <button
-              onClick={isSimulating ? stopSimulation : runSimulation}
-              className={`w-full px-3 py-2 rounded text-[9px] font-bold tracking-wider transition-all ${
-                isSimulating
-                  ? 'bg-forge-danger/20 text-forge-danger border border-forge-danger/30'
-                  : 'bg-forge-green/20 text-forge-green border border-forge-green/30 hover:bg-forge-green/30'
-              }`}
+              type="button"
+              onClick={saveCircuit}
+              className="w-full px-3 py-2 rounded text-[9px] font-bold tracking-wider bg-forge-green/20 text-forge-green border border-forge-green/30 hover:bg-forge-green/30"
             >
-              {isSimulating ? '⏹ STOP' : '▶ START'}
+              SAVE MOTOR PROJECT
             </button>
+            <p className="text-[8px] leading-relaxed text-forge-text-muted">
+              Circuit simulation is unavailable offline. Saving preserves authored values only; it does not calculate RPM or structural safety.
+            </p>
+            {saveStatus && <p role="status" className="text-[8px] leading-relaxed text-forge-green">{saveStatus}</p>}
             <button
               onClick={clearAll}
               className="w-full px-3 py-1.5 rounded text-[9px] font-semibold bg-forge-panel/50 text-forge-text-dim border border-transparent hover:text-forge-danger hover:border-forge-danger/30 transition-all"
@@ -1284,65 +1225,16 @@ export default function CircuitDesigner() {
             </button>
           </div>
 
-          {/* Motor Presets */}
-          {(selectedCategory === 'motors' || selectedCategory === 'motor_parts') && (
-            <div className="mt-4 glass-panel rounded-lg p-2">
-              <div className="text-[8px] font-bold text-forge-text-muted tracking-wider mb-2">MOTOR PRESETS</div>
-              <div className="space-y-1">
-                {[
-                  { name: 'Conveyor', rpm: 100, teeth: 20, ratio: '1:2' },
-                  { name: 'Hoist', rpm: 500, teeth: 10, ratio: '2:1' },
-                  { name: 'Wheel Drive', rpm: 200, teeth: 30, ratio: '1:3' },
-                ].map(preset => (
-                  <button
-                    key={preset.name}
-                    onClick={() => {
-                      const sprocket = createComponent('sprocket', 200, 150);
-                      sprocket.teeth = preset.teeth;
-                      const motor = createComponent('dc_motor', 200, 150);
-                      motor.rpm = preset.rpm;
-                      const vcc = createComponent('vcc', 200, 150);
-                      const gnd = createComponent('gnd', 200, 150);
-                      setComponents(prev => [...prev, sprocket, motor, vcc, gnd]);
-                    }}
-                    className="w-full px-2 py-1 rounded text-left bg-forge-panel/50 hover:bg-forge-panel text-[8px] text-forge-text-dim transition-all"
-                  >
-                    <div className="font-semibold">{preset.name}</div>
-                    <div className="text-forge-text-muted">{preset.rpm}RPM | {preset.ratio}</div>
-                  </button>
-                ))}
-                
-                <button
-                  onClick={() => {
-                    const cx = 250, cy = 150;
-                    const stator = createComponent('stator', cx, cy);
-                    const rotor = createComponent('rotor', cx, cy);
-                    const coil1 = createComponent('coil', cx, cy - 30);
-                    const coil2 = createComponent('coil', cx, cy + 30);
-                    coil1.rotation = 90; coil2.rotation = 90;
-                    const magnet1 = createComponent('magnet', cx, cy - 15);
-                    const magnet2 = createComponent('magnet', cx, cy + 15);
-                    const bearing = createComponent('bearing', cx, cy);
-                    const vcc = createComponent('vcc', cx - 100, cy);
-                    const gnd = createComponent('gnd', cx - 100, cy + 30);
-                    setComponents(prev => [...prev, stator, rotor, coil1, coil2, magnet1, magnet2, bearing, vcc, gnd]);
-                  }}
-                  className="w-full px-2 py-1 rounded text-left bg-forge-accent/20 hover:bg-forge-accent/40 text-[8px] text-forge-text-dim transition-all border border-forge-accent/30 mt-2"
-                >
-                  <div className="font-semibold text-forge-accent">Custom Motor Assembly</div>
-                  <div className="text-forge-text-muted">Stator, Rotor, Coils & Magnets</div>
-                </button>
-              </div>
-            </div>
-          )}
         </div>
       </div>
 
       {/* Canvas Area */}
-      <div className="flex-1 flex flex-col">
+      <div ref={containerRef} className="flex min-h-[320px] w-full min-w-0 flex-1 flex-col lg:min-h-0">
         <canvas
           ref={canvasRef}
-          className="flex-1 cursor-crosshair"
+          tabIndex={0}
+          aria-label="Circuit canvas"
+          className="block h-full w-full min-w-0 flex-1 cursor-crosshair"
           onMouseDown={handleMouseDown}
           onMouseMove={handleMouseMove}
           onMouseUp={handleMouseUp}
@@ -1366,17 +1258,8 @@ export default function CircuitDesigner() {
             <span className="font-semibold">MOTORS:</span>
             <span className="text-forge-green">{components.filter(c => ['dc_motor', 'stepper_motor', 'servo_motor'].includes(c.type)).length}</span>
           </div>
-          {isSimulating && (
-            <>
-              <div className="w-px h-4 bg-forge-border" />
-              <div className="flex items-center gap-2 text-[9px] text-green-400">
-                <span className="font-semibold">● LIVE</span>
-                <span className="font-mono">{simulationTime.toFixed(1)}s</span>
-              </div>
-            </>
-          )}
           {circuitErrors.map((err, i) => (
-            <span key={i} className="text-[9px] text-forge-warning">⚠ {err}</span>
+            <span key={i} role="alert" className="text-[9px] text-forge-warning">⚠ {err}</span>
           ))}
           <div className="flex-1" />
           <div className="text-[8px] text-forge-text-muted">
@@ -1388,7 +1271,7 @@ export default function CircuitDesigner() {
       </div>
 
       {/* Properties Panel */}
-      <div className="w-56 bg-forge-surface border-l border-forge-border p-3 overflow-y-auto">
+      <div className="w-full flex-shrink-0 bg-forge-surface border-t lg:border-t-0 lg:border-l border-forge-border p-3 overflow-y-auto lg:w-56">
         <div className="text-[9px] font-bold text-forge-electrical tracking-wider mb-3">PROPERTIES</div>
 
         {selectedCompData ? (
@@ -1404,6 +1287,7 @@ export default function CircuitDesigner() {
                   <label className="text-[8px] text-forge-text-muted block mb-1">LABEL</label>
                   <input
                     type="text"
+                    aria-label="Label"
                     value={selectedCompData.label}
                     onChange={(e) => setComponents(prev => prev.map(c => 
                       c.id === selectedCompData.id ? { ...c, label: e.target.value } : c
@@ -1416,6 +1300,7 @@ export default function CircuitDesigner() {
                   <label className="text-[8px] text-forge-text-muted block mb-1">VALUE</label>
                   <input
                     type="text"
+                    aria-label="Value"
                     value={selectedCompData.value}
                     onChange={(e) => setComponents(prev => prev.map(c => 
                       c.id === selectedCompData.id ? { ...c, value: e.target.value } : c
@@ -1431,9 +1316,11 @@ export default function CircuitDesigner() {
                       <label className="text-[8px] text-forge-text-muted block mb-1">RPM</label>
                       <input
                         type="number"
-                        value={selectedCompData.rpm || 0}
+                        aria-label="RPM"
+                        min={0}
+                        value={selectedCompData.rpm ?? ''}
                         onChange={(e) => setComponents(prev => prev.map(c => 
-                          c.id === selectedCompData.id ? { ...c, rpm: parseInt(e.target.value) || 0 } : c
+                          c.id === selectedCompData.id ? { ...c, rpm: e.target.value === '' ? undefined : Number(e.target.value) } : c
                         ))}
                         className="w-full bg-forge-panel/50 border border-forge-border rounded px-2 py-1 text-[10px] text-forge-green font-mono focus:border-forge-electrical outline-none"
                       />
@@ -1442,10 +1329,11 @@ export default function CircuitDesigner() {
                       <label className="text-[8px] text-forge-text-muted block mb-1">TORQUE (Nm)</label>
                       <input
                         type="number"
+                        aria-label="Torque (Nm)"
                         step="0.1"
-                        value={selectedCompData.torque || 0}
+                        value={selectedCompData.torque ?? ''}
                         onChange={(e) => setComponents(prev => prev.map(c => 
-                          c.id === selectedCompData.id ? { ...c, torque: parseFloat(e.target.value) || 0 } : c
+                          c.id === selectedCompData.id ? { ...c, torque: e.target.value === '' ? undefined : e.target.valueAsNumber } : c
                         ))}
                         className="w-full bg-forge-panel/50 border border-forge-border rounded px-2 py-1 text-[10px] text-forge-green font-mono focus:border-forge-electrical outline-none"
                       />
@@ -1456,6 +1344,9 @@ export default function CircuitDesigner() {
                         {['cw', 'ccw'].map(dir => (
                           <button
                             key={dir}
+                            type="button"
+                            aria-label={dir === 'cw' ? 'Clockwise' : 'Counterclockwise'}
+                            aria-pressed={selectedCompData.direction === dir}
                             onClick={() => setComponents(prev => prev.map(c => 
                               c.id === selectedCompData.id ? { ...c, direction: dir as 'cw' | 'ccw' } : c
                             ))}
@@ -1478,24 +1369,22 @@ export default function CircuitDesigner() {
                   <>
                     {['stator', 'rotor', 'coil', 'magnet'].includes(selectedCompData.type) && (
                       <div>
-                        <label className="text-[8px] text-forge-text-muted block mb-1">MATERIAL (Synthesized)</label>
-                        <select
-                          value={selectedCompData.material || ''}
-                          onChange={(e) => setComponents(prev => prev.map(c => 
-                            c.id === selectedCompData.id ? { ...c, material: e.target.value } : c
-                          ))}
-                          className="w-full bg-forge-panel/50 border border-forge-border rounded px-2 py-1 text-[10px] text-forge-electrical font-mono focus:border-forge-electrical outline-none appearance-none"
-                        >
-                          <option value="">Select Material...</option>
-                          <option value="Copper">Standard Copper</option>
-                          <option value="Neodymium">Standard Neodymium</option>
-                          <option value="Silicon Steel">Standard Silicon Steel</option>
-                          {customMaterials.map(mat => (
-                            <option key={mat.id || mat.name} value={mat.name}>
-                              {mat.name} (R:{mat.restitution} D:{mat.density})
-                            </option>
-                          ))}
-                        </select>
+                        <label className="text-[8px] text-forge-text-muted block mb-1">MATERIAL (authored)</label>
+                        <input
+                        type="text"
+                        aria-label="Material"
+                        value={selectedCompData.material ?? ''}
+                        onChange={(e) => setComponents(prev => prev.map(c =>
+                          c.id === selectedCompData.id ? { ...c, material: e.target.value || undefined } : c
+                        ))}
+                        placeholder="Enter material"
+                        list={`material-options-${selectedCompData.id}`}
+                        className="w-full bg-forge-panel/50 border border-forge-border rounded px-2 py-1 text-[10px] text-forge-electrical font-mono focus:border-forge-electrical outline-none"
+                      />
+                      <datalist id={`material-options-${selectedCompData.id}`}>
+                        {Array.from(new Set([...MATERIAL_SUGGESTIONS, ...customMaterials.map(mat => mat.name)]))
+                          .map(material => <option key={material} value={material} />)}
+                      </datalist>
                       </div>
                     )}
                     {selectedCompData.type === 'coil' && (
@@ -1503,9 +1392,11 @@ export default function CircuitDesigner() {
                         <label className="text-[8px] text-forge-text-muted block mb-1">TURNS</label>
                         <input
                           type="number"
-                          value={selectedCompData.turns || 0}
+                          aria-label="Turns"
+                          min={0}
+                          value={selectedCompData.turns ?? ''}
                           onChange={(e) => setComponents(prev => prev.map(c => 
-                            c.id === selectedCompData.id ? { ...c, turns: parseInt(e.target.value) || 0 } : c
+                            c.id === selectedCompData.id ? { ...c, turns: e.target.value === '' ? undefined : e.target.valueAsNumber } : c
                           ))}
                           className="w-full bg-forge-panel/50 border border-forge-border rounded px-2 py-1 text-[10px] text-forge-electrical font-mono focus:border-forge-electrical outline-none"
                         />
@@ -1516,10 +1407,11 @@ export default function CircuitDesigner() {
                         <label className="text-[8px] text-forge-text-muted block mb-1">STRENGTH (T)</label>
                         <input
                           type="number"
+                          aria-label="Magnetic strength (T)"
                           step="0.1"
-                          value={selectedCompData.magneticStrength || 0}
+                          value={selectedCompData.magneticStrength ?? ''}
                           onChange={(e) => setComponents(prev => prev.map(c => 
-                            c.id === selectedCompData.id ? { ...c, magneticStrength: parseFloat(e.target.value) || 0 } : c
+                            c.id === selectedCompData.id ? { ...c, magneticStrength: e.target.value === '' ? undefined : e.target.valueAsNumber } : c
                           ))}
                           className="w-full bg-forge-panel/50 border border-forge-border rounded px-2 py-1 text-[10px] text-forge-electrical font-mono focus:border-forge-electrical outline-none"
                         />
@@ -1527,54 +1419,49 @@ export default function CircuitDesigner() {
                     )}
                     {selectedCompData.type === 'bearing' && (
                       <div>
-                        <label className="text-[8px] text-forge-text-muted block mb-1">LUBRICANT (Synthesized)</label>
-                        <select
-                          value={selectedCompData.lubricant || ''}
-                          onChange={(e) => setComponents(prev => prev.map(c => 
-                            c.id === selectedCompData.id ? { ...c, lubricant: e.target.value } : c
-                          ))}
-                          className="w-full bg-forge-panel/50 border border-forge-border rounded px-2 py-1 text-[10px] text-forge-electrical font-mono focus:border-forge-electrical outline-none appearance-none"
-                        >
-                          <option value="">Select Lubricant...</option>
-                          <option value="Synthetic Oil">Standard Synthetic Oil</option>
-                          <option value="Lithium Grease">Standard Lithium Grease</option>
-                          {customMaterials.map(mat => (
-                            <option key={mat.id || mat.name} value={mat.name}>
-                              {mat.name} (Synthesized)
-                            </option>
-                          ))}
-                        </select>
+                        <label className="text-[8px] text-forge-text-muted block mb-1">LUBRICANT (authored)</label>
+                        <input
+                        type="text"
+                        aria-label="Lubricant"
+                        value={selectedCompData.lubricant ?? ''}
+                        onChange={(e) => setComponents(prev => prev.map(c =>
+                          c.id === selectedCompData.id ? { ...c, lubricant: e.target.value || undefined } : c
+                        ))}
+                        placeholder="Enter lubricant"
+                        list={`lubricant-options-${selectedCompData.id}`}
+                        className="w-full bg-forge-panel/50 border border-forge-border rounded px-2 py-1 text-[10px] text-forge-electrical font-mono focus:border-forge-electrical outline-none"
+                      />
+                      <datalist id={`lubricant-options-${selectedCompData.id}`}>
+                        {LUBRICANT_SUGGESTIONS.map(lubricant => <option key={lubricant} value={lubricant} />)}
+                      </datalist>
                       </div>
                     )}
                   </>
                 )}
 
-                {/* Sprocket-specific properties */}
-                {['sprocket', 'gear', 'pulley'].includes(selectedCompData.type) && (
+                {/* Mechanical dimension properties */}
+                {['sprocket', 'gear', 'pulley', 'shaft'].includes(selectedCompData.type) && (
                   <>
                     <div>
                       <label className="text-[8px] text-forge-text-muted block mb-1">
-                        {selectedCompData.type === 'pulley' ? 'DIAMETER (mm)' : 'TEETH'}
+                        {selectedCompData.type === 'pulley' || selectedCompData.type === 'shaft' ? 'DIAMETER (mm)' : 'TEETH'}
                       </label>
                       <input
                         type="number"
-                        value={selectedCompData.type === 'pulley' ? (selectedCompData.diameter || 50) : (selectedCompData.teeth || 20)}
+                        aria-label={selectedCompData.type === 'pulley' || selectedCompData.type === 'shaft' ? 'Diameter (mm)' : 'Teeth'}
+                        min={0}
+                        value={selectedCompData.type === 'pulley' || selectedCompData.type === 'shaft'
+                          ? (selectedCompData.diameter ?? '') : (selectedCompData.teeth ?? '')}
                         onChange={(e) => setComponents(prev => prev.map(c => 
                           c.id === selectedCompData.id 
-                            ? selectedCompData.type === 'pulley' 
-                              ? { ...c, diameter: parseInt(e.target.value) || 50 }
-                              : { ...c, teeth: parseInt(e.target.value) || 20 }
+                            ? selectedCompData.type === 'pulley' || selectedCompData.type === 'shaft'
+                              ? { ...c, diameter: e.target.value === '' ? undefined : e.target.valueAsNumber }
+                              : { ...c, teeth: e.target.value === '' ? undefined : e.target.valueAsNumber }
                             : c
                         ))}
                         className="w-full bg-forge-panel/50 border border-forge-border rounded px-2 py-1 text-[10px] text-forge-electrical font-mono focus:border-forge-electrical outline-none"
                       />
                     </div>
-                    {motorRPMs[selectedCompData.id] !== undefined && (
-                      <div className="flex justify-between text-[9px]">
-                        <span className="text-forge-text-muted">Current RPM</span>
-                        <span className="text-forge-green font-mono">{motorRPMs[selectedCompData.id]?.toFixed(0) || 0}</span>
-                      </div>
-                    )}
                   </>
                 )}
 
@@ -1585,6 +1472,9 @@ export default function CircuitDesigner() {
                     {[0, 45, 90, 135, 180, 225, 270, 315].map(rot => (
                       <button
                         key={rot}
+                        type="button"
+                        aria-label={`${rot} degrees`}
+                        aria-pressed={selectedCompData.rotation === rot}
                         onClick={() => setComponents(prev => prev.map(c => 
                           c.id === selectedCompData.id ? { ...c, rotation: rot } : c
                         ))}
@@ -1677,9 +1567,9 @@ export default function CircuitDesigner() {
               </span>
             </div>
             <div className="flex justify-between">
-              <span className="text-forge-text-dim">Active Motors</span>
+              <span className="text-forge-text-dim">Motors with authored RPM</span>
               <span className="text-forge-green font-mono">
-                {Object.values(motorRPMs).filter(rpm => rpm > 0).length}
+                {components.filter(component => component.rpm !== undefined && component.rpm > 0).length}
               </span>
             </div>
           </div>
@@ -1692,8 +1582,8 @@ export default function CircuitDesigner() {
             <div>• Drag motors/sprockets from palette</div>
             <div>• Chain tool (C) links sprockets</div>
             <div>• Wire tool (W) for electrical</div>
-            <div>• Motors power linked sprockets</div>
-            <div>• Gear ratio affects chain speed</div>
+            <div>• Save records authored components and connections</div>
+            <div>• Simulation and gear-ratio analysis are unavailable</div>
           </div>
         </div>
       </div>

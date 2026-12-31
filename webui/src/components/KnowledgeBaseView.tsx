@@ -4,7 +4,7 @@
  * Backend: ai_service (already in repo) via the node proxy —
  *   GET  /api/kg/stats        → entity counts by ontology type
  *   GET  /api/llm/status      → configured LLM provider (optional)
- *   POST /api/graphrag/query  → answer + KG context + confidence
+ *   POST /api/graphrag/query  → validated answer + KG context + textual confidence status
  * No new AI code — this is UI glue over the existing service.
  */
 import { useEffect, useState } from 'react';
@@ -23,13 +23,35 @@ interface LlmStatus {
 }
 
 interface GraphRagResult {
-  query: string;
-  answer: string;
-  context: unknown[];
-  confidence: number;
-  matchedTerms: (string | number)[];
-  llm_provider: string;
-  llm_generated: boolean;
+  query?: string;
+  status?: string;
+  answer?: string;
+  error?: string;
+  context?: unknown[];
+  /** Present only for backwards compatibility; never render it as a score. */
+  confidence?: number | null;
+  confidence_status?: string | null;
+  matchedTerms?: (string | number)[];
+  llm_provider?: string;
+  llm_generated?: boolean;
+}
+
+function findErrorDetail(payload: unknown): unknown {
+  if (!payload || typeof payload !== 'object') return undefined;
+  const body = payload as Record<string, unknown>;
+  for (const key of ['detail', 'error']) {
+    if (body[key] !== undefined) return body[key];
+  }
+  return body.result && typeof body.result === 'object'
+    ? findErrorDetail(body.result)
+    : undefined;
+}
+
+function errorMessage(payload: unknown, status: number): string {
+  const detail = findErrorDetail(payload);
+  if (typeof detail === 'string') return detail;
+  if (detail !== undefined) return JSON.stringify(detail) ?? `HTTP ${status}`;
+  return `HTTP ${status}`;
 }
 
 const EXAMPLES = [
@@ -78,16 +100,28 @@ export default function KnowledgeBaseView() {
     if (!question || busy) return;
     setBusy(true);
     setErr(null);
+    setResult(null);
     try {
       const res = await fetch('/api/graphrag/query', {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
         body: JSON.stringify({ query: question }),
       });
-      const j = await res.json().catch(() => null);
-      if (!res.ok) throw new Error(j?.detail ? String(j.detail) : `HTTP ${res.status}`);
-      setResult(j as GraphRagResult);
+      const payload: unknown = await res.json().catch(() => null);
+      if (!res.ok) throw new Error(errorMessage(payload, res.status));
+      if (!payload || typeof payload !== 'object') {
+        throw new Error('The knowledge service returned no validated answer');
+      }
+      const data = payload as GraphRagResult;
+      if (data.status === 'unavailable' || data.status === 'fallback' || data.error) {
+        throw new Error(data.error || 'The knowledge service is unavailable');
+      }
+      if (typeof data.answer !== 'string' || !data.answer.trim()) {
+        throw new Error('The knowledge service returned no validated answer');
+      }
+      setResult(data);
     } catch (e) {
+      setResult(null);
       setErr(e instanceof Error ? e.message : String(e));
     } finally {
       setBusy(false);
@@ -201,12 +235,8 @@ export default function KnowledgeBaseView() {
                 <div className="mb-1 flex items-center justify-between">
                   <span className="text-[11px] font-semibold uppercase tracking-wide text-cyan-300">Answer</span>
                   <span className="flex items-center gap-2 text-[11px] text-slate-400">
-                    <span
-                      className={`rounded px-1.5 py-0.5 ${
-                        result.confidence >= 0.85 ? 'bg-emerald-500/20 text-emerald-300' : 'bg-amber-500/20 text-amber-300'
-                      }`}
-                    >
-                      confidence {(result.confidence * 100).toFixed(0)}%
+                    <span className="rounded bg-slate-800 px-1.5 py-0.5">
+                      {result.confidence_status || 'Confidence not reported'}
                     </span>
                     <span className="rounded bg-slate-800 px-1.5 py-0.5">
                       {result.llm_generated ? `LLM: ${result.llm_provider}` : 'KG verbatim (no LLM configured)'}
@@ -216,7 +246,7 @@ export default function KnowledgeBaseView() {
                 <pre className="whitespace-pre-wrap font-sans text-[13px] leading-relaxed text-slate-100">{result.answer}</pre>
               </div>
 
-              {result.matchedTerms.length > 0 && (
+              {Array.isArray(result.matchedTerms) && result.matchedTerms.length > 0 && (
                 <div className="flex flex-wrap gap-1.5">
                   {result.matchedTerms.map((t, i) => (
                     <span key={i} className="rounded-full bg-slate-800/70 px-2 py-0.5 text-[10px] text-slate-300">

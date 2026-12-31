@@ -602,6 +602,7 @@ export function reconcileContractWithBodyShapes(
   materials?: readonly CustomMaterial[],
 ): PartContract {
   const rowById = new Map(rows.map(row => [row.id, row]));
+  const previousDefinitionById = new Map(contract.definitions.map(definition => [definition.definitionId, definition]));
   let changed = false;
 
   const definitions: PartDefinition[] = [];
@@ -664,6 +665,22 @@ export function reconcileContractWithBodyShapes(
       continue;
     }
     const row = rowById.get(definition.source.shapeId)!;
+    const previousDefinition = previousDefinitionById.get(occurrence.definitionId);
+    // The scene row is the authority for a raw material assignment. An
+    // occurrence-specific evidence override must not silently keep the old
+    // material (or its density) after that assignment is edited. Sibling
+    // overrides and definition-level selections are handled independently.
+    const rawMaterialChanged = previousDefinition?.source.kind === 'legacy-scene-object'
+      && definition.source.kind === 'legacy-scene-object'
+      && previousDefinition.material.materialId !== (row.materialId ?? null);
+    let nextOccurrence = occurrence;
+    let occurrenceChanged = false;
+    if (rawMaterialChanged && occurrence.materialOverride !== undefined) {
+      const { materialOverride: _removedOverride, ...inherited } = occurrence;
+      nextOccurrence = inherited;
+      occurrenceChanged = true;
+    }
+
     const placement = occurrence.placement;
     const translation = { ...row.position };
     const inSync = placement.unit === definition.unit
@@ -675,12 +692,13 @@ export function reconcileContractWithBodyShapes(
       && placement.translation.x === translation.x
       && placement.translation.y === translation.y
       && placement.translation.z === translation.z;
-    if (!inSync) {
+    if (!inSync) occurrenceChanged = true;
+    if (occurrenceChanged) {
       changed = true;
       occurrences.push({
-        ...occurrence,
+        ...nextOccurrence,
         revision: requireRevision(occurrence.revision + 1, 'occurrence.revision'),
-        placement: { frame: contract.worldFrame, unit: definition.unit, translation,
+        placement: inSync ? placement : { frame: contract.worldFrame, unit: definition.unit, translation,
           ...(row.rotation && { rotation: structuredClone(row.rotation) }) },
       });
     } else {

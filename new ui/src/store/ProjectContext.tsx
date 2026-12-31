@@ -8,6 +8,7 @@ import {
   restoreProjectFile,
   loadPersistedProject,
   persistProject,
+  validateCircuitProject,
   type PersistResult,
   type PersistedSketchModel,
 } from '../offline/projectPersistence';
@@ -34,16 +35,16 @@ import {
 } from '../offline/assetRefs';
 import {
   createFurniture,
-  runAIImprove as apiAI,
   runLimitSweep as apiLimits,
-  setLoad as apiSetLoad,
   getPresetMembers,
 } from '../services/furnitureWorkshop';
 import {
   type AIInsightDto,
+  type CircuitProjectRecord,
   type FurniturePart,
   type FurnitureType,
   type LimitSweepRow,
+  type MotorPart,
   type ProjectState,
 } from '../workshop/furnitureEngine';
 import {
@@ -79,7 +80,7 @@ import type { Joint } from '../components/BodyDesign/BodyDesignLayout';
 export type InspectionUnit = 'm' | 'mm';
 export type InspectorServiceStatus = 'idle' | 'pending' | 'available' | 'unavailable' | 'failed';
 /** How one value block was produced. Estimates are always distinctly labeled. */
-export type ReportValueSource = 'estimate' | 'service';
+export type ReportValueSource = 'estimate' | 'service' | 'unavailable';
 
 export interface Vec3 {
   x: number;
@@ -106,9 +107,10 @@ export interface AssemblyOccurrence {
   instanceIndex: number;
   label: string;
   kind: 'body' | 'member';
-  /** Undefined uses the legacy catalogue estimate. Null explicitly withholds mass. */
+  /** Null means the occurrence has no authored material assignment. */
+  materialId: string | null;
+  /** Undefined is a labelled legacy estimate; null explicitly withholds density. */
   boundDensity?: number | null;
-  materialId: string;
   /** Unit of the authored `localSize`. */
   unit: InspectionUnit;
   localSize: Vec3;
@@ -129,14 +131,20 @@ export interface InspectionRequest {
 }
 
 /** BOM row as returned by the live service (`bom` entries of the response). */
+export type AssemblyDensityStatus = 'unknown' | 'unverified_material' | 'assumption';
+
 export interface LiveBomRow {
   rowId: string;
   label: string;
   specKind: string;
+  materialId: string | null;
+  densityKgM3: number | null;
+  densityStatus: AssemblyDensityStatus;
   quantity: number;
   unitVolumeMm3: number;
   unitMassKg: number | null;
   totalMassKg: number | null;
+  knownTotalMassKg: number;
 }
 
 /** System bounds block of the live response (`system`). */
@@ -150,12 +158,13 @@ export interface LiveSystemBounds {
 /** One per-item row of the live response (`items`), normalized from the wire. */
 export interface LiveAssemblyItem {
   occurrenceId: string;
-  materialId: string;
+  materialId: string | null;
   bomRowId: string;
   index: number;
   label: string;
   volumeMm3: number;
   densityKgM3: number | null;
+  densityStatus: AssemblyDensityStatus;
   massKg: number | null;
   centerOfMassMm: [number, number, number];
   bboxSizeMm: [number, number, number];
@@ -169,7 +178,15 @@ export interface AssemblyReportData {
   items: LiveAssemblyItem[];
   bom: LiveBomRow[];
   system: LiveSystemBounds;
-  total: { count: number; volumeMm3: number; massKg: number | null };
+  total: {
+    count: number;
+    volumeMm3: number;
+    massKg: number | null;
+    /** Numeric subtotal even when the complete total is unknown. */
+    knownMassKg: number;
+    massComplete: boolean;
+    unknownDensityItemIndices: number[];
+  };
 }
 
 /**
@@ -185,10 +202,11 @@ export interface LiveOccurrenceValues {
   label: string;
   volumeMm3: number;
   densityKgM3: number | null;
+  densityStatus: AssemblyDensityStatus;
   massKg: number | null;
   /** World center of mass (mm) — the response transforms this by the item placement. */
   centerOfMassMm: [number, number, number];
-  /** Local bounds size (mm) as reported by the service (F05: untransformed). */
+  /** World-frame bounds size (mm), computed from transformed occurrence vertices. */
   bboxSizeMm: [number, number, number];
   bomRow: LiveBomRow | null;
   system: LiveSystemBounds;
@@ -200,7 +218,7 @@ export interface OccurrenceReport {
   definitionId: string;
   instanceIndex: number;
   label: string;
-  materialId: string;
+  materialId: string | null;
   materialName: string;
   densityKgM3: number | null;
   unit: InspectionUnit;
@@ -208,6 +226,7 @@ export interface OccurrenceReport {
   local: {
     size: Vec3;
     volumeM3: number;
+    /** Null when no valid material density was authored or supplied. */
     massKg: number | null;
     center: Vec3;
   };
@@ -242,7 +261,7 @@ export interface BomRow {
   bomRowId: string;
   definitionId: string;
   label: string;
-  materialId: string;
+  materialId: string | null;
   materialName: string;
   quantity: number;
   unit: InspectionUnit;
@@ -255,7 +274,10 @@ function toMetres(value: number, unit: InspectionUnit): number {
   return unit === 'mm' ? value * 0.001 : value;
 }
 
-const DEFAULT_DENSITY_KG_M3 = 7850;
+/** Only a positive, finite authored/catalogue density can produce mass. */
+function validDensity(value: unknown): number | null {
+  return typeof value === 'number' && Number.isFinite(value) && value > 0 ? value : null;
+}
 
 /** mm per canonical metre for the mm-based service contract. */
 const M_TO_MM = 1000;
@@ -307,7 +329,7 @@ export function resolveOccurrences(
       instanceIndex,
       label: bp.name || `${bp.type} ${index + 1}`,
       kind: 'body',
-      materialId: bp.materialId ?? 'MAT-STEEL-STRUCT',
+      materialId: bp.materialId ?? null,
       unit: bp.lengthUnit ?? bodyUnit,
       localSize: { ...bp.size },
       placement: {
@@ -407,7 +429,7 @@ function aabbOverlaps(aMin: Vec3, aMax: Vec3, bMin: Vec3, bMax: Vec3, eps = 1e-9
 export function computeOccurrenceReport(
   occ: AssemblyOccurrence,
   all: AssemblyOccurrence[],
-  getMaterial: (id: string) => { name: string; density: number } | undefined,
+  getMaterial: (id: string | null) => { name: string; density: number | null } | undefined,
   live: LiveOccurrenceValues | null = null,
   serviceStatus: InspectorServiceStatus = 'idle',
   reportError: string | null = null,
@@ -420,7 +442,8 @@ export function computeOccurrenceReport(
   };
   const volumeM3 = sizeM.x * sizeM.y * sizeM.z;
   const mat = getMaterial(occ.materialId);
-  const density = occ.boundDensity === undefined ? mat?.density ?? DEFAULT_DENSITY_KG_M3 : occ.boundDensity;
+  const density = occ.boundDensity === undefined
+    ? validDensity(mat?.density) : validDensity(occ.boundDensity);
   const massKg = density === null ? null : volumeM3 * density;
 
   const aabb = computeWorldAabb(occ);
@@ -452,7 +475,7 @@ export function computeOccurrenceReport(
     instanceIndex: occ.instanceIndex,
     label: occ.label,
     materialId: occ.materialId,
-    materialName: mat?.name ?? occ.materialId,
+    materialName: mat?.name ?? occ.materialId ?? 'Not assigned',
     densityKgM3: density,
     unit: occ.unit,
     local: { size: sizeM, volumeM3, massKg, center: { x: 0, y: 0, z: 0 } },
@@ -463,13 +486,13 @@ export function computeOccurrenceReport(
       max: aabb.max,
       center: worldCenter,
     },
-    bomRowId: estimateRowId(occ),
+    bomRowId: estimateRowId(occ, getMaterial),
     clashes,
     valueSources: {
       local: 'estimate',
       world: 'estimate',
-      mass: 'estimate',
-      bom: live?.bomRow ? 'service' : 'estimate',
+      mass: density === null ? 'unavailable' : 'estimate',
+      bom: live?.bomRow ? 'service' : density === null ? 'unavailable' : 'estimate',
     },
     live,
     serviceStatus,
@@ -478,22 +501,24 @@ export function computeOccurrenceReport(
   };
 }
 
-function estimateRowId(occ: AssemblyOccurrence) {
+function estimateRowId(
+  occ: AssemblyOccurrence,
+  getMaterial: (id: string | null) => { name: string; density: number | null } | undefined,
+) {
   const base = `bom:${occ.definitionId}:${occ.materialId}`;
-  // Legacy definition IDs can be just "box" or "beam". A quantity is
-  // meaningful only when every item has the same dimensions and density.
-  const density = occ.boundDensity === undefined ? 'catalogue' : occ.boundDensity;
-  return `${base}:${density}:${occ.unit}:${occ.localSize.x},${occ.localSize.y},${occ.localSize.z}`;
+  const density = occ.boundDensity === undefined
+    ? validDensity(getMaterial(occ.materialId)?.density) : validDensity(occ.boundDensity);
+  return `${base}:${density ?? 'unknown'}:${occ.unit}:${occ.localSize.x},${occ.localSize.y},${occ.localSize.z}`;
 }
 
 /** Roll up identical estimated units, preserving unknown mass. */
 export function computeBomRows(
   occurrences: AssemblyOccurrence[],
-  getMaterial: (id: string) => { name: string; density: number } | undefined,
+  getMaterial: (id: string | null) => { name: string; density: number | null } | undefined,
 ): BomRow[] {
   const groups = new Map<string, AssemblyOccurrence[]>();
   for (const o of occurrences) {
-    const key = estimateRowId(o);
+    const key = estimateRowId(o, getMaterial);
     const arr = groups.get(key) ?? [];
     arr.push(o);
     groups.set(key, arr);
@@ -506,14 +531,15 @@ export function computeBomRows(
       toMetres(first.localSize.y, first.unit) *
       toMetres(first.localSize.z, first.unit);
     const mat = getMaterial(first.materialId);
-    const density = first.boundDensity === undefined ? mat?.density ?? DEFAULT_DENSITY_KG_M3 : first.boundDensity;
+    const density = first.boundDensity === undefined
+      ? validDensity(mat?.density) : validDensity(first.boundDensity);
     const unitMass = density === null ? null : v * density;
     rows.push({
-      bomRowId: estimateRowId(first),
+      bomRowId: estimateRowId(first, getMaterial),
       definitionId: first.definitionId,
       label: first.label,
       materialId: first.materialId,
-      materialName: mat?.name ?? first.materialId,
+      materialName: mat?.name ?? first.materialId ?? 'Not assigned',
       quantity: group.length,
       unit: first.unit,
       unitVolumeM3: v,
@@ -553,7 +579,7 @@ export interface AssemblyItemSpecWire {
 
 export interface AssemblyItemWire {
   id: string;
-  material_id: string;
+  material_id: string | null;
   label: string;
   spec: AssemblyItemSpecWire;
   /** mm — the service mesh frame is millimetre-based. */
@@ -569,7 +595,13 @@ export interface AssemblyItemWire {
 export interface AssemblyReportRequestWire {
   spec: { kind: 'assembly'; items: AssemblyItemWire[] };
   density_kg_m3?: number;
-  item_densities: { index: number; density_kg_m3: number }[];
+  item_densities: {
+    index: number;
+    /** Null means no authored material assignment. */
+    material_id: string | null;
+    /** Null is the service's explicit unknown-density representation. */
+    density_kg_m3: number | null;
+  }[];
 }
 
 /**
@@ -602,7 +634,9 @@ function occurrenceToSpec(occ: AssemblyOccurrence): AssemblyItemSpecWire {
 /** Build the exact `POST /cad/assembly-report` body for the current occurrences. */
 export function buildAssemblyReportRequest(
   occurrences: AssemblyOccurrence[],
-  getMaterial: (id: string) => { name: string; density: number } | undefined,
+  getMaterial: (id: string | null) => {
+    name: string; density: number | null; cadDensityAuthorized?: boolean;
+  } | undefined,
 ): { request: AssemblyReportRequestWire; sentOccurrenceIds: string[] } {
   const sent = mappableOccurrences(occurrences);
   const items: AssemblyItemWire[] = sent.map(occ => ({
@@ -617,10 +651,16 @@ export function buildAssemblyReportRequest(
     ry: occ.placement.rotationDeg.y,
     rz: occ.placement.rotationDeg.z,
   }));
-  const item_densities = sent.flatMap((occ, index) => occ.boundDensity === null ? [] : [{
+  const item_densities = sent.map((occ, index) => ({
     index,
-    density_kg_m3: occ.boundDensity ?? getMaterial(occ.materialId)?.density ?? DEFAULT_DENSITY_KG_M3,
-  }]);
+    material_id: occ.materialId,
+    // Explicit selections take precedence. Otherwise only an authored custom
+    // project material may authorize CAD use; bundled/unverified estimates stay local.
+    density_kg_m3: occ.boundDensity === undefined
+      ? getMaterial(occ.materialId)?.cadDensityAuthorized === true
+        ? validDensity(getMaterial(occ.materialId)?.density) : null
+      : validDensity(occ.boundDensity),
+  }));
   return {
     request: {
       spec: { kind: 'assembly', items },
@@ -634,82 +674,154 @@ function num(value: unknown): number | null {
   return typeof value === 'number' && Number.isFinite(value) ? value : null;
 }
 
-function mmTriple(value: unknown): [number, number, number] | null {
-  if (!Array.isArray(value) || value.length < 3) return null;
-  const a = num(value[0]);
-  const b = num(value[1]);
-  const c = num(value[2]);
-  return a === null || b === null || c === null ? null : [a, b, c];
+/** A nullable triple is valid only when it is null or exactly three finite numbers. */
+function mmTriple(value: unknown): [number, number, number] | null | undefined {
+  if (value === null) return null;
+  if (!Array.isArray(value) || value.length !== 3) return undefined;
+  const values = value.map(num);
+  return values.every((entry): entry is number => entry !== null)
+    ? values as [number, number, number]
+    : undefined;
+}
+
+/** Undefined means missing/malformed; null is the contract's explicit unknown. */
+function nullablePositive(value: unknown): number | null | undefined {
+  if (value === null) return null;
+  const parsed = num(value);
+  return parsed !== null && parsed > 0 ? parsed : undefined;
+}
+
+function densityStatus(value: unknown): AssemblyDensityStatus | null {
+  return value === 'unknown' || value === 'unverified_material' || value === 'assumption' ? value : null;
 }
 
 /**
  * Validate and normalize a `POST /cad/assembly-report` response. Returns null
  * for malformed payloads so the caller can mark the service 'failed' without
- * corrupting prior work (failing-control path).
+ * corrupting prior work. In particular, null never becomes a numeric zero or
+ * an invented density, and a known-mass subtotal is not a complete total.
  */
 export function parseAssemblyReportResponse(json: unknown): AssemblyReportData | null {
-  if (typeof json !== 'object' || json === null) return null;
+  if (typeof json !== 'object' || json === null || Array.isArray(json)) return null;
   const raw = json as Record<string, unknown>;
-  if (raw.status !== 'success') return null;
-  if (!Array.isArray(raw.items) || !Array.isArray(raw.bom)) return null;
+  if (raw.status !== 'success' || !Array.isArray(raw.items) || !Array.isArray(raw.bom)
+    || raw.items.length === 0) return null;
+  const defaultDensity = nullablePositive(raw.density_kg_m3);
+  if (defaultDensity === undefined) return null;
+
   const items: LiveAssemblyItem[] = [];
   for (const entry of raw.items) {
-    if (typeof entry !== 'object' || entry === null) return null;
+    if (typeof entry !== 'object' || entry === null || Array.isArray(entry)) return null;
     const e = entry as Record<string, unknown>;
     const index = num(e.index);
     const volumeMm3 = num(e.volume_mm3);
     const com = mmTriple(e.center_of_mass_mm);
     const bbox = mmTriple(e.bbox_size_mm);
-    if (index === null || volumeMm3 === null || com === null || bbox === null) return null;
-    if (typeof e.occurrence_id !== 'string' || typeof e.material_id !== 'string'
-        || typeof e.bom_row_id !== 'string' || index !== items.length) return null;
+    const density = nullablePositive(e.density_kg_m3);
+    const mass = nullablePositive(e.mass_kg);
+    const status = densityStatus(e.density_status);
+    const triangles = num(e.triangles);
+    if (index === null || !Number.isSafeInteger(index) || index !== items.length
+      || volumeMm3 === null || volumeMm3 <= 0 || !com || !bbox
+      || density === undefined || mass === undefined || (density === null) !== (mass === null)
+      || status === null || (status === 'unknown') !== (density === null)
+      || typeof e.occurrence_id !== 'string' || !e.occurrence_id
+      || (e.material_id !== null && typeof e.material_id !== 'string')
+      || typeof e.bom_row_id !== 'string' || !e.bom_row_id
+      || typeof e.label !== 'string' || triangles === null
+      || !Number.isSafeInteger(triangles) || triangles < 0) return null;
     items.push({
       occurrenceId: e.occurrence_id,
       materialId: e.material_id,
       bomRowId: e.bom_row_id,
       index,
-      label: typeof e.label === 'string' ? e.label : `item-${index}`,
+      label: e.label,
       volumeMm3,
-      densityKgM3: num(e.density_kg_m3),
-      massKg: num(e.mass_kg),
+      densityKgM3: density,
+      densityStatus: status,
+      massKg: mass,
       centerOfMassMm: com,
       bboxSizeMm: bbox,
-      triangles: num(e.triangles) ?? 0,
+      triangles,
     });
   }
+
   const bom: LiveBomRow[] = [];
   for (const entry of raw.bom) {
-    if (typeof entry !== 'object' || entry === null) return null;
+    if (typeof entry !== 'object' || entry === null || Array.isArray(entry)) return null;
     const e = entry as Record<string, unknown>;
-    if (typeof e.label !== 'string' || typeof e.quantity !== 'number') return null;
-    if (typeof e.row_id !== 'string') return null;
+    const quantity = num(e.quantity);
+    const unitVolume = num(e.unit_volume_mm3);
+    const unitMass = nullablePositive(e.unit_mass_kg);
+    const totalMass = nullablePositive(e.total_mass_kg);
+    const knownTotal = num(e.known_total_mass_kg);
+    const density = nullablePositive(e.density_kg_m3);
+    const status = densityStatus(e.density_status);
+    if (typeof e.label !== 'string' || typeof e.row_id !== 'string' || !e.row_id
+      || typeof e.spec_kind !== 'string' || quantity === null || !Number.isSafeInteger(quantity) || quantity < 1
+      || unitVolume === null || unitVolume <= 0 || unitMass === undefined || totalMass === undefined
+      || (unitMass === null) !== (totalMass === null) || knownTotal === null || knownTotal < 0
+      || density === undefined || status === null || (status === 'unknown') !== (density === null)
+      || (e.material_id !== null && typeof e.material_id !== 'string')) return null;
     bom.push({
       rowId: e.row_id,
       label: e.label,
-      specKind: typeof e.spec_kind === 'string' ? e.spec_kind : '?',
-      quantity: e.quantity,
-      unitVolumeMm3: num(e.unit_volume_mm3) ?? 0,
-      unitMassKg: num(e.unit_mass_kg),
-      totalMassKg: num(e.total_mass_kg),
+      specKind: e.spec_kind,
+      materialId: e.material_id,
+      densityKgM3: density,
+      densityStatus: status,
+      quantity,
+      unitVolumeMm3: unitVolume,
+      unitMassKg: unitMass,
+      totalMassKg: totalMass,
+      knownTotalMassKg: knownTotal,
     });
   }
-  const systemRaw = (typeof raw.system === 'object' && raw.system !== null ? raw.system : {}) as Record<string, unknown>;
-  const totalRaw = (typeof raw.total === 'object' && raw.total !== null ? raw.total : {}) as Record<string, unknown>;
+
+  if (typeof raw.system !== 'object' || raw.system === null || Array.isArray(raw.system)
+    || typeof raw.total !== 'object' || raw.total === null || Array.isArray(raw.total)) return null;
+  const systemRaw = raw.system as Record<string, unknown>;
+  const totalRaw = raw.total as Record<string, unknown>;
+  const center = mmTriple(systemRaw.center_of_mass_mm);
+  const bboxMin = mmTriple(systemRaw.bbox_min_mm);
+  const bboxMax = mmTriple(systemRaw.bbox_max_mm);
+  const bboxSize = mmTriple(systemRaw.bbox_size_mm);
+  if (center === undefined || bboxMin === undefined || bboxMax === undefined || bboxSize === undefined) return null;
+
+  const count = num(totalRaw.count);
+  const volume = num(totalRaw.volume_mm3);
+  const mass = nullablePositive(totalRaw.mass_kg);
+  const knownMass = num(totalRaw.known_mass_kg);
+  const unknownIndices = totalRaw.unknown_density_item_indices;
+  if (count === null || count !== items.length || volume === null || volume <= 0
+    || mass === undefined || knownMass === null || knownMass < 0
+    || !bboxMin || !bboxMax || !bboxSize
+    || typeof totalRaw.mass_complete !== 'boolean' || !Array.isArray(unknownIndices)
+    || !unknownIndices.every(index => typeof index === 'number' && Number.isSafeInteger(index) && index >= 0)
+    || new Set(unknownIndices).size !== unknownIndices.length
+    || JSON.stringify(unknownIndices) !== JSON.stringify(items.filter(item => item.densityKgM3 === null).map(item => item.index))
+    || (totalRaw.mass_complete
+      ? mass === null || unknownIndices.length > 0 || center === null
+      : mass !== null || unknownIndices.length === 0 || center !== null)) return null;
+
   return {
     status: raw.status,
-    densityKgM3: num(raw.density_kg_m3),
+    densityKgM3: defaultDensity,
     items,
     bom,
     system: {
-      centerOfMassMm: Array.isArray(systemRaw.center_of_mass_mm) ? systemRaw.center_of_mass_mm.map(v => num(v) ?? 0) : null,
-      bboxMinMm: Array.isArray(systemRaw.bbox_min_mm) ? systemRaw.bbox_min_mm.map(v => num(v) ?? 0) : null,
-      bboxMaxMm: Array.isArray(systemRaw.bbox_max_mm) ? systemRaw.bbox_max_mm.map(v => num(v) ?? 0) : null,
-      bboxSizeMm: Array.isArray(systemRaw.bbox_size_mm) ? systemRaw.bbox_size_mm.map(v => num(v) ?? 0) : null,
+      centerOfMassMm: center,
+      bboxMinMm: bboxMin,
+      bboxMaxMm: bboxMax,
+      bboxSizeMm: bboxSize,
     },
     total: {
-      count: num(totalRaw.count) ?? items.length,
-      volumeMm3: num(totalRaw.volume_mm3) ?? 0,
-      massKg: num(totalRaw.mass_kg),
+      count,
+      volumeMm3: volume,
+      massKg: mass,
+      knownMassKg: knownMass,
+      massComplete: totalRaw.mass_complete,
+      unknownDensityItemIndices: unknownIndices,
     },
   };
 }
@@ -720,7 +832,7 @@ export function liveValuesForOccurrence(
   occurrences: AssemblyOccurrence[],
   data: AssemblyReportData,
   revision: number,
-  _getMaterial: (id: string) => { name: string; density: number } | undefined,
+  _getMaterial: (id: string | null) => { name: string; density: number | null } | undefined,
 ): LiveOccurrenceValues | null {
   const sent = mappableOccurrences(occurrences);
   const requestIndex = sent.findIndex(o => o.occurrenceId === occ.occurrenceId);
@@ -738,6 +850,7 @@ export function liveValuesForOccurrence(
     label: item.label,
     volumeMm3: item.volumeMm3,
     densityKgM3: item.densityKgM3,
+    densityStatus: item.densityStatus,
     massKg: item.massKg,
     centerOfMassMm: item.centerOfMassMm,
     bboxSizeMm: item.bboxSizeMm,
@@ -791,17 +904,23 @@ const IDLE_LIVE_STATE: AssemblyLiveState = {
   lastSyncedRevision: null,
 };
 
-export { DEFAULT_MATERIALS, type CustomMaterial } from '../offline/materials';
+export { DEFAULT_MATERIALS, type CustomMaterial };
 
-// A reopened empty project can contain a copy of the defaults. Compare the
-// actual fields so edits under an existing material ID still count as work.
+/** Authored/restored rows are work; the built-in default catalogue is empty. */
 function hasCustomCatalogue(materials: CustomMaterial[]): boolean {
-  if (materials === DEFAULT_MATERIALS) return false;
-  return materials.length !== DEFAULT_MATERIALS.length || materials.some((row, index) => {
-    const original = DEFAULT_MATERIALS[index];
-    const keys = Object.keys(original) as (keyof CustomMaterial)[];
-    return Object.keys(row).length !== keys.length || keys.some(key => row[key] !== original[key]);
-  });
+  return materials.length > 0;
+}
+
+/** Restore the contract without turning an empty/non-legacy document into content. */
+function contractForRestoredProject(data: {
+  bodyParts: SceneObject[];
+  customMaterials: CustomMaterial[];
+  partContract?: PartContract | null;
+}): PartContract | null {
+  if (data.partContract !== undefined) return data.partContract;
+  return data.bodyParts.length > 0
+    ? contractFromSceneShapes(data.bodyParts, { materials: data.customMaterials })
+    : null;
 }
 
 function getProjectPresetMembers(type: FurnitureType, materialId: string): StructuralMember[] | null {
@@ -827,7 +946,7 @@ interface ProjectContextValue {
   setSelectedMemberId: (id: string | null) => void;
   lastAction: string | null;
   newProject: (name: string) => Promise<void>;
-  buildFurniture: (materialId: string, loadKg: number) => Promise<void>;
+  buildFurniture: (materialId: string, loadKg: number) => Promise<boolean>;
   loadPreset: (preset: 'table' | 'chair' | 'ladder', materialId: string, loadKg: number) => Promise<void>;
   addMember: (
     kind: MemberKind,
@@ -838,10 +957,10 @@ interface ProjectContextValue {
   ) => void;
   removeMember: (id: string) => void;
   updateSelectedMember: (patch: Partial<StructuralMember>) => void;
-  solveAssembly: (materialId: string, loadKg: number) => Promise<void>;
-  applyLoad: (loadKg: number) => Promise<void>;
-  measureLimits: () => Promise<void>;
-  improveWithAI: () => Promise<void>;
+  solveAssembly: (materialId: string, loadKg: number) => Promise<boolean>;
+  applyLoad: (loadKg: number) => Promise<boolean>;
+  /** Run only at explicitly supplied, finite positive sample loads (kg). */
+  measureLimits: (loadsKg: readonly number[]) => Promise<boolean>;
   previewLoad: (loadKg: number) => void;
   gearboxStudy?: GearboxStudy;
   updateGearboxStudy: (input: GearboxStudyInput) => boolean;
@@ -851,12 +970,13 @@ interface ProjectContextValue {
    * the saved file, or interpreted from legacy rows when the file predates it.
    */
   partContract: PartContract | null;
+  /** Replace only one occurrence's evidence-backed material selection. */
+  setOccurrenceMaterialOverride: (instanceId: string, selection: PartMaterialSelection | null | undefined) => void;
   /**
    * Move one occurrence's placement. Only that occurrence changes (its
    * revision increments); sibling occurrences, definitions and results keep
    * their identity. Throws for unknown occurrences or invalid placements.
    */
-  setOccurrenceMaterialOverride: (instanceId: string, selection: PartMaterialSelection | null | undefined) => void;
   updateOccurrenceTransform: (instanceId: string, placement: Placement) => void;
   /** True only when the result's shape/material revision key is still current. */
   isPartResultCurrent: (result: PartResult) => boolean;
@@ -869,7 +989,7 @@ interface ProjectContextValue {
   removeAssetOccurrence: (occurrenceId: string) => void;
   customMaterials: CustomMaterial[];
   addMaterial: (mat: Omit<CustomMaterial, 'id'>) => void;
-  saveMotorProject: (motorParts: any[], rpm: number) => void;
+  saveMotorProject: (motorParts: MotorPart[], rpm: number | undefined, circuit?: CircuitProjectRecord) => void;
   /** Persistence state: what was saved/restored, degraded saves, warnings. */
   persistStatus: {
     restored: boolean;
@@ -1001,7 +1121,9 @@ export const ProjectProvider: React.FC<{ children: React.ReactNode }> = ({ child
   const restored = hydration.data;
 
   const [project, setProject] = useState<ProjectState | null>(restored?.project ?? null);
-  const [parts, setParts] = useState<FurniturePart[]>([]);
+  const [parts, setParts] = useState<FurniturePart[]>(() =>
+    restored?.project?.furnitureType === 'motor' ? restored.parts : [],
+  );
   const [bodyParts, setRawBodyParts] = useState<SceneObject[]>(restored?.bodyParts ?? []);
   const [bodyJoints, setRawBodyJoints] = useState<Joint[]>(restored?.bodyJoints ?? []);
   const [limits, setLimits] = useState<LimitSweepRow[]>([]);
@@ -1025,13 +1147,13 @@ export const ProjectProvider: React.FC<{ children: React.ReactNode }> = ({ child
   const [gearboxStudy, setGearboxStudy] = useState(restored?.gearboxStudy);
   const [sketch, setSketch] = useState<PersistedSketchModel | null>(restored?.sketch ?? null);
   const [customMaterials, setCustomMaterials] = useState<CustomMaterial[]>(
-    restored?.customMaterials?.length ? restored.customMaterials : DEFAULT_MATERIALS,
+    restored ? restored.customMaterials : DEFAULT_MATERIALS,
   );
   // Part contract: read the persisted section when the file carries one,
   // otherwise interpret the legacy rows in their previous (SI) interpretation.
   // No authored number is changed by this hydration.
   const [partContract, setPartContract] = useState<PartContract | null>(() =>
-    restored?.partContract ?? (restored ? contractFromSceneShapes(restored.bodyParts, { materials: customMaterials }) : null),
+    restored ? contractForRestoredProject(restored) : null,
   );
   // Family definitions and their occurrences (assignment 13.001). Hydrated from
   // the persisted section and saved back unchanged; an unsupported future
@@ -1158,24 +1280,37 @@ export const ProjectProvider: React.FC<{ children: React.ReactNode }> = ({ child
     updateAssetRefs(refs);
   }, [setBodyJoints, updateAssetRefs]);
 
-  const materialLookup = useCallback((id: string) => {
+  const materialLookup = useCallback((id: string | null) => {
+    if (!id) return undefined;
+    const local = customMaterials.find(material => material.id === id);
+    if (local) {
+      return {
+        name: local.name,
+        density: validDensity(local.density),
+        cadDensityAuthorized: local.provenance === 'authored' && Boolean(local.source.trim()),
+      };
+    }
     const material = catalogueMaterial(id, customMaterials);
-    return material?.density !== undefined ? { name: material.name, density: material.density } : undefined;
+    return material
+      ? { name: material.name, density: validDensity(material.density), cadDensityAuthorized: false }
+      : undefined;
   }, [customMaterials]);
 
   const occurrences = useMemo(() => {
     const resolved = resolveOccurrences(bodyParts, members, { bodyUnit: 'm', memberUnit: 'm' });
-    // Body rows precede members in resolveOccurrences. Never promote missing
-    // evidence to a steel measurement or share density between instances.
     bodyParts.forEach((part, index) => {
-      const selection = materialSelectionForOccurrence(partContract, 'occ-' + part.id);
-      if (selection === undefined && part.materialId && materialLookup(part.materialId)) return;
+      const selection = materialSelectionForOccurrence(partContract, `occ-${part.id}`);
       const occ = resolved[index];
-      occ.materialId = selection === undefined ? part.materialId ?? 'unassigned' : selection?.materialId ?? 'unassigned';
-      occ.boundDensity = inspectPartMass(null, selection ?? null).density.kgM3;
+      occ.materialId = selection === undefined
+        ? part.materialId ?? null : selection?.materialId ?? null;
+      // Undefined means an explicitly labelled legacy inspector/BOM estimate.
+      // Such an estimate is not evidence for a CAD density request. A concrete
+      // selection resolves to a number only when its property/temperature is valid.
+      occ.boundDensity = selection === undefined
+        ? undefined : inspectPartMass(null, selection).density.kgM3;
     });
     return resolved;
-  }, [bodyParts, members, partContract, materialLookup]);
+  }, [bodyParts, members, partContract]);
   // Latest-value ref: lets refreshAssemblyReport detect a stale closure whose
   // snapshot predates an edit (its request would carry pre-edit content).
   const occurrencesRef = useRef(occurrences);
@@ -1299,7 +1434,9 @@ export const ProjectProvider: React.FC<{ children: React.ReactNode }> = ({ child
       if (revision !== assemblyRevisionRef.current) return; // late after edit → discard
       if (!parsed || parsed.items.length !== sentOccurrenceIds.length ||
           parsed.items.some((item, i) => item.occurrenceId !== sentOccurrenceIds[i] ||
-            item.materialId !== request.spec.items[i].material_id)) {
+            item.materialId !== request.spec.items[i].material_id ||
+            item.densityKgM3 !== request.item_densities[i].density_kg_m3 ||
+            (item.densityKgM3 === null) !== (item.massKg === null))) {
         setAssemblyLive(prev => ({
           ...prev,
           status: 'failed',
@@ -1368,12 +1505,17 @@ export const ProjectProvider: React.FC<{ children: React.ReactNode }> = ({ child
   );
 
   const addMaterial = useCallback((mat: Omit<CustomMaterial, 'id'>) => {
-    if (!Number.isFinite(mat.density) || mat.density <= 0) {
-      setError('Material density must be positive and finite.');
-      return;
+    if (!mat.name.trim() || !mat.source.trim()
+      || !Number.isFinite(mat.density) || mat.density <= 0
+      || !Number.isFinite(mat.yieldStrength) || mat.yieldStrength < 0
+      || !Number.isFinite(mat.restitution) || mat.restitution < 0 || mat.restitution > 1) {
+      throw new Error('A material requires a name, source, positive density, non-negative yield strength, and restitution from 0 to 1.');
+    }
+    if (!['authored', 'unverified'].includes(mat.provenance)) {
+      throw new Error('Material provenance must be authored or unverified.');
     }
     setCustomMaterials(prev => [...prev, { ...mat, id: `mat_${Date.now()}` }]);
-    setLastAction(`Synthesized new material: ${mat.name}`);
+    setLastAction(`Added ${mat.provenance === 'authored' ? 'user-authored assumption' : 'unverified'} material: ${mat.name}`);
   }, []);
 
   const hasActiveDocument =
@@ -1403,7 +1545,7 @@ export const ProjectProvider: React.FC<{ children: React.ReactNode }> = ({ child
         members,
         bodyParts,
         bodyJoints,
-        parts: [],
+        parts,
         customMaterials,
         gearboxStudy,
         partContract,
@@ -1427,7 +1569,7 @@ export const ProjectProvider: React.FC<{ children: React.ReactNode }> = ({ child
     return () => {
       if (persistTimer.current) clearTimeout(persistTimer.current);
     };
-  }, [hasActiveDocument, project, members, bodyParts, bodyJoints, customMaterials, gearboxStudy, partContract, familyDocument, assetRefs, sketch]);
+  }, [hasActiveDocument, project, members, bodyParts, bodyJoints, parts, customMaterials, gearboxStudy, partContract, familyDocument, assetRefs, sketch]);
 
   const clearSavedProject = useCallback(() => {
     if (persistTimer.current) clearTimeout(persistTimer.current);
@@ -1540,11 +1682,11 @@ export const ProjectProvider: React.FC<{ children: React.ReactNode }> = ({ child
   }, [setBodyParts, updateAssetRefs]);
 
   const exportProjectFile = useCallback(() => encodeProjectFile({
-    project, members, bodyParts, bodyJoints, parts: [], customMaterials, gearboxStudy, sketch,
+    project, members, bodyParts, bodyJoints, parts, customMaterials, gearboxStudy, sketch,
     partContract: partContract ? reconcileContractWithBodyShapes(partContract, bodyParts, customMaterials) : null,
     families: familyDocument,
     assetRefs,
-  }), [project, members, bodyParts, bodyJoints, customMaterials, gearboxStudy, partContract, familyDocument, assetRefs, sketch]);
+  }), [project, members, bodyParts, bodyJoints, parts, customMaterials, gearboxStudy, partContract, familyDocument, assetRefs, sketch]);
 
   const invalidateStructuralResults = useCallback(() => {
     const revision = ++structuralRevision.current;
@@ -1558,19 +1700,22 @@ export const ProjectProvider: React.FC<{ children: React.ReactNode }> = ({ child
     if (operationLoading.current || activeSolves.current) throw new Error('Wait for the active project operation to finish.');
     const data = restoreProjectFile(raw);
     if (persistTimer.current) clearTimeout(persistTimer.current);
+    // Invalidate stale solver requests before hydrating authored state. The
+    // invalidation helper clears result caches, so it must precede setParts.
+    invalidateStructuralResults();
     setProject(data.project);
+    setParts(data.parts);
     setGearboxStudy(data.gearboxStudy);
     setMembers(data.members);
     replaceScene(data.bodyParts, data.bodyJoints, data.assetRefs ?? null,
-      data.partContract ?? contractFromSceneShapes(data.bodyParts, { materials: data.customMaterials }));
+      contractForRestoredProject(data));
     setFamilyDocument(data.families ?? null);
-    setCustomMaterials(data.customMaterials.length ? data.customMaterials : DEFAULT_MATERIALS);
+    setCustomMaterials(data.customMaterials);
     setSketch(data.sketch ?? null);
     setFurnitureType(data.project?.furnitureType ?? 'ladder');
     setSelectedMemberId(null);
     setPendingSketchImport(null);
     pendingSketchImportRef.current = null;
-    invalidateStructuralResults();
     setError(null);
     setLastAction('Opened project file.');
     setPersistStatus({
@@ -1584,9 +1729,14 @@ export const ProjectProvider: React.FC<{ children: React.ReactNode }> = ({ child
   }, [invalidateStructuralResults, replaceScene]);
 
   const runLocalSolve = useCallback(
-    async (mList: StructuralMember[], materialId: string, loadKg: number) => {
+    async (mList: StructuralMember[], materialId: string | null, loadKg: number | null) => {
       const revision = invalidateStructuralResults();
       if (mList.length === 0) return null;
+      if (!materialId?.trim() || loadKg === null || !Number.isFinite(loadKg) || loadKg <= 0) {
+        setError('Structural analysis is unavailable until an authored material and load are supplied.');
+        setLastAction('Solve not run; missing material or load was not replaced with a default.');
+        return null;
+      }
 
       activeSolves.current++;
       try {
@@ -1615,8 +1765,14 @@ export const ProjectProvider: React.FC<{ children: React.ReactNode }> = ({ child
   const newProject = useCallback(
     async (name: string) => {
       const next: ProjectState = {
-        projectName: name, hasFurniture: false, furnitureType,
-        materialId: 'MAT-STEEL-STRUCT', material: 'Structural Steel', loadKg: 200, aiImproved: false,
+        projectName: name,
+        hasFurniture: false,
+        furnitureType,
+        // Empty metadata/zero viewport load are not solver inputs.
+        materialId: '',
+        material: '',
+        loadKg: 0,
+        aiImproved: false,
       };
       // Replace recovery in one validated write before discarding the old scene.
       const saved = persistProject({
@@ -1649,6 +1805,12 @@ export const ProjectProvider: React.FC<{ children: React.ReactNode }> = ({ child
     async (preset: 'table' | 'chair' | 'ladder', materialId: string, loadKg: number) => {
       setLoading(true);
       setError(null);
+      if (!materialId.trim() || !Number.isFinite(loadKg) || loadKg <= 0) {
+        setError('A preset requires an authored material and a positive finite load.');
+        setLastAction('Preset not loaded; no material or load was assumed.');
+        setLoading(false);
+        return;
+      }
       const list = getPresetMembers(preset, materialId);
       setMembers(list);
       // A preset replaces the structural project. Do not carry family or asset
@@ -1689,7 +1851,7 @@ export const ProjectProvider: React.FC<{ children: React.ReactNode }> = ({ child
       const next = [...members, m];
       setMembers(next);
       setSelectedMemberId(m.id);
-      const load = project?.loadKg ?? 200;
+      const load = project?.hasFurniture ? project.loadKg : null;
       void runLocalSolve(next, materialId, load);
       setProject(prev => ({
         projectName: prev?.projectName ?? 'Structural Assembly',
@@ -1697,10 +1859,10 @@ export const ProjectProvider: React.FC<{ children: React.ReactNode }> = ({ child
         furnitureType: prev?.furnitureType ?? 'table',
         materialId,
         material: materialId,
-        loadKg: load,
+        loadKg: load ?? 0,
         aiImproved: false,
       }));
-      setLastAction(`Added ${name} (${kind})${attachTo ? ' — attached' : ''}.`);
+      setLastAction(`Added ${name} (${kind})${attachTo ? ' — attached' : ''}; analysis requires an authored load.`);
     },
     [members, project, runLocalSolve]
   );
@@ -1710,8 +1872,12 @@ export const ProjectProvider: React.FC<{ children: React.ReactNode }> = ({ child
       const next = members.filter(m => m.id !== id);
       setMembers(next);
       if (selectedMemberId === id) setSelectedMemberId(null);
-      void runLocalSolve(next, project?.materialId ?? 'MAT-STEEL-STRUCT', project?.loadKg ?? 200);
-      setLastAction('Member removed.');
+      void runLocalSolve(
+        next,
+        project?.materialId || null,
+        project?.hasFurniture ? project.loadKg : null,
+      );
+      setLastAction('Member removed; solver results require authored material and load.');
     },
     [members, selectedMemberId, project, runLocalSolve]
   );
@@ -1729,8 +1895,12 @@ export const ProjectProvider: React.FC<{ children: React.ReactNode }> = ({ child
         return updated;
       });
       setMembers(next);
-      void runLocalSolve(next, project?.materialId ?? 'MAT-STEEL-STRUCT', project?.loadKg ?? 200);
-      setLastAction('Member updated — stress recalculated.');
+      void runLocalSolve(
+        next,
+        project?.materialId || null,
+        project?.hasFurniture ? project.loadKg : null,
+      );
+      setLastAction('Member updated; solver results require authored material and load.');
     },
     [selectedMemberId, members, project, runLocalSolve]
   );
@@ -1741,20 +1911,25 @@ export const ProjectProvider: React.FC<{ children: React.ReactNode }> = ({ child
       if (!members.length) {
         setError('Add members or load a preset first.');
         setLoading(false);
-        return;
+        return false;
       }
-      setProject(prev => ({
-        projectName: prev?.projectName ?? 'Structural Assembly',
-        hasFurniture: true,
-        furnitureType: prev?.furnitureType ?? 'table',
-        materialId,
-        material: materialId,
-        loadKg,
-        aiImproved: false,
-      }));
       const result = await runLocalSolve(members, materialId, loadKg);
-      if (result) setLastAction(`Solved ${members.length} members — von Mises + beam bending + rod buckling check.`);
+      if (result) {
+        setProject(prev => ({
+          projectName: prev?.projectName ?? 'Structural Assembly',
+          hasFurniture: true,
+          furnitureType: prev?.furnitureType ?? 'table',
+          materialId,
+          material: materialId,
+          loadKg,
+          aiImproved: false,
+        }));
+        setLastAction(`Solved ${members.length} members with approximate offline mechanics; review the results before engineering use.`);
+      } else {
+        setLastAction('Solve failed; the authored project was not changed.');
+      }
       setLoading(false);
+      return Boolean(result);
     },
     [members, runLocalSolve]
   );
@@ -1763,28 +1938,30 @@ export const ProjectProvider: React.FC<{ children: React.ReactNode }> = ({ child
     async (materialId: string, loadKg: number) => {
       setLoading(true);
       setError(null);
-      const revision = invalidateStructuralResults();
-      const res = await createFurniture(furnitureType, materialId, loadKg);
-      if (revision !== structuralRevision.current) {
+      const revision = structuralRevision.current;
+      try {
+        const res = await createFurniture(furnitureType, materialId, loadKg);
+        if (revision !== structuralRevision.current) return false;
+        if (!res?.ok || !res.project || !res.members || !res.parts?.length) {
+          setError('Furniture could not be built because structural analysis is unavailable.');
+          setLastAction('Build failed; the previous authored project and results were preserved.');
+          return false;
+        }
+        invalidateStructuralResults();
+        setMembers(res.members);
+        setParts(res.parts);
+        setProject(res.project);
+        setLastAction(`Built ${furnitureType} (${res.parts.length} parts) with approximate offline analysis.`);
+        return true;
+      } catch (cause) {
+        if (revision === structuralRevision.current) {
+          setError(cause instanceof Error ? cause.message : 'Furniture build failed.');
+          setLastAction('Build failed; the previous authored project was preserved.');
+        }
+        return false;
+      } finally {
         setLoading(false);
-        return;
       }
-      const built = res?.parts ?? [];
-      if (res?.members) setMembers(res.members);
-      setParts(built);
-      setProject(res?.project ?? {
-        projectName: `${furnitureType} Study`,
-        hasFurniture: true,
-        furnitureType,
-        materialId,
-        material: built[0]?.material ?? materialId,
-        loadKg,
-        aiImproved: false,
-      });
-      setLastAction(
-        `Built ${furnitureType} (${built.length} parts). Press APPLY LOAD or LIMITS.`,
-      );
-      setLoading(false);
     },
     [furnitureType, invalidateStructuralResults],
   );
@@ -1793,131 +1970,155 @@ export const ProjectProvider: React.FC<{ children: React.ReactNode }> = ({ child
     async (loadKg: number) => {
       setLoading(true);
       setError(null);
-      const materialId = project?.materialId ?? 'MAT-STEEL-STRUCT';
-      if (members.length > 0) {
+      try {
+        const materialId = project?.materialId?.trim() ? project.materialId : null;
+        if (!materialId || !Number.isFinite(loadKg) || loadKg <= 0) {
+          setError('Structural analysis requires an authored material and a positive finite load.');
+          setLastAction('Load was not applied; no material or load was assumed.');
+          return false;
+        }
+        const mList = members.length > 0
+          ? members
+          : project?.hasFurniture
+            ? getProjectPresetMembers(project.furnitureType ?? furnitureType, materialId)
+            : null;
+        if (!mList?.length) {
+          setError(project?.furnitureType === 'motor'
+            ? 'Structural analysis is unavailable for motor projects without structural members.'
+            : 'Add structural members or load a supported preset before applying a load.');
+          setLastAction('Load was not applied; the authored project was preserved.');
+          return false;
+        }
+
+        const result = await runLocalSolve(mList, materialId, loadKg);
+        if (!result) {
+          setLastAction('Load was not applied because the solve failed; the authored project was preserved.');
+          return false;
+        }
         setProject(prev => (prev ? { ...prev, loadKg } : prev));
-        const result = await runLocalSolve(members, materialId, loadKg);
-        if (result) setLastAction(`Applied ${loadKg} kg to assembly — see 3D stress colors.`);
+        setLastAction(`Applied ${loadKg} kg with approximate offline results; review before engineering use.`);
+        return true;
+      } catch (cause) {
+        setError(cause instanceof Error ? cause.message : 'The load could not be applied.');
+        setLastAction('Load was not applied; the authored project was preserved.');
+        return false;
+      } finally {
         setLoading(false);
-        return;
       }
-      setProject(prev => (prev ? { ...prev, loadKg } : prev));
-      if (project?.hasFurniture) {
-        const mList = getProjectPresetMembers(project.furnitureType ?? furnitureType, materialId);
-        if (!mList) {
-          setError('Structural analysis is unavailable for motor projects without structural members.');
-          setLoading(false);
-          return;
-        }
-        const revision = invalidateStructuralResults();
-        const res = await apiSetLoad(loadKg, mList, materialId);
-        if (revision !== structuralRevision.current) {
-          setLoading(false);
-          return;
-        }
-        if (res?.parts) setParts(res.parts);
-      }
-      setLastAction(`Applied ${loadKg} kg — check viewport (Stress mode) and Analysis → RESULTS.`);
-      setLoading(false);
     },
-    [project, members, furnitureType, runLocalSolve, invalidateStructuralResults],
+    [project, members, furnitureType, runLocalSolve],
   );
 
-  const measureLimits = useCallback(async () => {
+  const measureLimits = useCallback(async (loadsKg: readonly number[]) => {
     setLoading(true);
     setError(null);
-    const materialId = project?.materialId ?? 'MAT-STEEL-STRUCT';
+    const materialId = project?.materialId?.trim() ? project.materialId : null;
+    if (!materialId || loadsKg.length === 0 || loadsKg.some(load => !Number.isFinite(load) || load <= 0)) {
+      setError('A limit sweep requires an authored material and explicit positive finite sample loads.');
+      setLastAction('Limit sweep not run; no sample loads were assumed.');
+      setLoading(false);
+      return false;
+    }
     const mList = members.length > 0
       ? members
       : getProjectPresetMembers(project?.furnitureType ?? furnitureType, materialId);
-    if (!mList) {
-      setError('Structural analysis is unavailable for motor projects without structural members.');
+    if (!mList?.length) {
+      setError(project?.furnitureType === 'motor'
+        ? 'Structural analysis is unavailable for motor projects without structural members.'
+        : 'Add structural members or load a supported preset before running a limit sweep.');
       setLoading(false);
-      return;
+      return false;
     }
     const revision = structuralRevision.current;
-    const res = await apiLimits(mList, materialId);
-    if (revision === structuralRevision.current && res?.results) {
-      setLimits(res.results);
-      setLastAction(
-        `Limit sweep: safe up to ${res.maxSafeLoadKg ?? '?'} kg` +
-          (res.firstFailureLoadKg != null ? `; failure near ${res.firstFailureLoadKg} kg.` : '.'),
-      );
+    try {
+      const res = await apiLimits(mList, materialId, loadsKg);
+      if (revision !== structuralRevision.current) return false;
+      if (res?.results) {
+        setLimits(res.results);
+        setError(null);
+        setLastAction(
+          `Sampled approximation through ${res.sampledMaximumLoadKg ?? '?'} kg; ` +
+            (res.firstFailureLoadKg != null ? `first sampled failure at ${res.firstFailureLoadKg} kg. Not a certified safe-load limit.` : 'no sampled failure. Not a certified safe-load limit.'),
+        );
+        return true;
+      }
+      setError('Limit sweep did not return results.');
+      return false;
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'Limit sweep failed.');
+      return false;
+    } finally {
+      setLoading(false);
     }
-    setLoading(false);
   }, [project, members, furnitureType]);
 
   const previewLoad = useCallback(
     (loadKg: number) => {
-      const materialId = project?.materialId ?? 'MAT-STEEL-STRUCT';
-      if (members.length > 0) {
-        void runLocalSolve(members, materialId, loadKg);
-        setProject(prev => (prev ? { ...prev, loadKg, hasFurniture: true } : prev));
+      const materialId = project?.materialId?.trim() ? project.materialId : null;
+      if (!materialId || !Number.isFinite(loadKg) || loadKg <= 0 || members.length === 0) {
+        invalidateStructuralResults();
+        setError('A load preview requires an authored material, a positive finite load, and structural members.');
         return;
       }
-      if (project?.hasFurniture) {
-        invalidateStructuralResults();
-        setProject(prev => (prev ? { ...prev, loadKg } : prev));
-      }
+      void runLocalSolve(members, materialId, loadKg).then(result => {
+        if (result) setProject(prev => (prev ? { ...prev, loadKg, hasFurniture: true } : prev));
+      });
     },
     [project, members, runLocalSolve, invalidateStructuralResults],
   );
 
-  const improveWithAI = useCallback(async () => {
-    setLoading(true);
-    setError(null);
-    const materialId = project?.materialId ?? 'MAT-STEEL-STRUCT';
-    const loadKg = project?.loadKg ?? 200;
-    const mList = members.length > 0
-      ? members
-      : getProjectPresetMembers(project?.furnitureType ?? furnitureType, materialId);
-    if (!mList) {
-      setError('Structural analysis is unavailable for motor projects without structural members.');
-      setLoading(false);
-      return;
+  const saveMotorProject = useCallback((motorParts: MotorPart[], rpm: number | undefined, circuit?: CircuitProjectRecord) => {
+    if (!Array.isArray(motorParts)) throw new Error('Motor components must be an array.');
+    if (rpm !== undefined && (!Number.isFinite(rpm) || rpm < 0)) {
+      throw new Error('Motor RPM must be a finite, non-negative number, or omitted when not recorded.');
     }
-    const revision = ++structuralRevision.current;
-    setParts([]);
-    setAiInsights([]);
-    const res = await apiAI(mList, materialId, loadKg);
-    if (revision !== structuralRevision.current) {
-      setLoading(false);
-      return;
-    }
-    if (res?.insights) setAiInsights(res.insights);
-    if (res?.parts) setParts(res.parts);
-    if (res?.materialId) {
-      if (res.materialId !== materialId) {
-        setLimits([]);
-      }
-      setProject(prev =>
-        prev
-          ? {
-              ...prev,
-              materialId: res.materialId!,
-              material: res.materialId,
-              aiImproved: true,
-            }
-          : prev,
-      );
-    } else {
-      setProject(prev => (prev ? { ...prev, aiImproved: true } : prev));
-    }
-    setLastAction('AI improvements applied — review insights in Analysis panel.');
-    setLoading(false);
-  }, [project, members, furnitureType]);
-
-  const saveMotorProject = useCallback((motorParts: any[], rpm: number) => {
-    const newParts: FurniturePart[] = motorParts.map((p, i) => ({
-      name: `${p.type.toUpperCase()}_${i}`,
-      stress_MPa: 0,
-      yield_MPa: 100,
-      stressRatio: p.type === 'bearing' ? 0.8 : 0.2, // Arbitrary for visualization
-      status: p.type === 'bearing' ? 'WARN' : 'ACTIVE',
-      material: p.material || p.lubricant || 'Unknown',
+    const authoredParts: MotorPart[] = motorParts.map((part, index) => ({
+      ...part,
+      // Older callers supplied only a component type. Keep that compatibility
+      // without inventing a physical measurement; the ID is local UI identity.
+      id: part.id || `motor-part-${index + 1}`,
     }));
-    
+    if (authoredParts.some(part => typeof part.type !== 'string' || !part.type.trim())) {
+      throw new Error('Every motor component must have a type.');
+    }
+    for (const part of authoredParts) {
+      if (part.rpm !== undefined && (!Number.isFinite(part.rpm) || part.rpm < 0)) {
+        throw new Error(`Motor component ${part.id} has invalid RPM; omit it when speed is not recorded.`);
+      }
+      for (const key of ['x', 'y', 'rotation', 'torque', 'turns', 'magneticStrength', 'teeth', 'diameter'] as const) {
+        const value = part[key];
+        if (value !== undefined && !Number.isFinite(value)) {
+          throw new Error(`Motor component ${part.id} has an invalid ${key} value.`);
+        }
+      }
+      if (part.turns !== undefined && part.turns < 0) {
+        throw new Error(`Motor component ${part.id} has negative turns.`);
+      }
+      if ((part.teeth !== undefined && part.teeth <= 0) || (part.diameter !== undefined && part.diameter <= 0)) {
+        throw new Error(`Motor component ${part.id} has a non-positive tooth count or diameter.`);
+      }
+      if (part.direction !== undefined && part.direction !== 'cw' && part.direction !== 'ccw') {
+        throw new Error(`Motor component ${part.id} has an invalid rotation direction.`);
+      }
+    }
+    const ids = new Set<string>();
+    for (const part of authoredParts) {
+      if (!part.id || ids.has(part.id)) throw new Error('Motor component IDs must be present and unique.');
+      ids.add(part.id);
+    }
+    if (circuit) validateCircuitProject(circuit);
+    const newParts: FurniturePart[] = authoredParts.map((part, index) => ({
+      name: `${part.type.toUpperCase()}_${index}`,
+      // No motor structural solver has run. Authored geometry is not stress evidence.
+      stress_MPa: null,
+      yield_MPa: null,
+      stressRatio: null,
+      status: 'UNAVAILABLE',
+      ...(part.material ? { material: part.material } : {}),
+    }));
+
     invalidateStructuralResults();
+    setMembers([]);
     setParts(newParts);
     setFurnitureType('motor');
     setProject({
@@ -1926,11 +2127,14 @@ export const ProjectProvider: React.FC<{ children: React.ReactNode }> = ({ child
       furnitureType: 'motor',
       materialId: 'mixed',
       material: 'Custom Assembly',
-      loadKg: rpm, // Hijack loadKg to store RPM for display
+      loadKg: 0,
+      motorRpm: rpm,
+      motorParts: authoredParts,
+      ...(circuit ? { circuit } : {}),
       aiImproved: false,
     });
-    setLastAction(`Saved Custom Motor Project with ${newParts.length} parts and ${rpm.toFixed(1)} RPM.`);
-  }, [invalidateStructuralResults]);
+    setLastAction(`Saved ${circuit ? 'Circuit Motor' : 'Custom Motor'} Project with ${newParts.length} parts and ${rpm === undefined ? 'speed not recorded' : `${rpm.toFixed(1)} RPM`}. Structural analysis is unavailable.`);
+  }, [invalidateStructuralResults, setMembers]);
 
   return (
     <ProjectContext.Provider
@@ -1961,7 +2165,6 @@ export const ProjectProvider: React.FC<{ children: React.ReactNode }> = ({ child
         solveAssembly: solveAssemblyAction,
         applyLoad,
         measureLimits,
-        improveWithAI,
         previewLoad,
         gearboxStudy,
         updateGearboxStudy,

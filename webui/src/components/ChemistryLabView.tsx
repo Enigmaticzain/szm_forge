@@ -36,12 +36,15 @@ interface MaterialSynthesisResult {
   engine_used?: string;
   targetApplication?: string;
   manufacturingProcess?: string;
-  viable: boolean;
+  viable: boolean | null;
+  viable_basis?: string;
+  confidence?: number | null;
+  confidence_status?: string;
   promoted?: boolean;
   scores: {
-    manufacturing: number;
-    performance: number;
-    confidence: number;
+    manufacturing: number | null;
+    performance: number | null;
+    confidence?: number | null;
   };
   material: {
     id: string;
@@ -54,6 +57,11 @@ interface MaterialSynthesisResult {
     thermal_conductivity: number;
     thermal_expansion: number;
     composition?: Array<{ symbol: string; percent: number; fraction: number }>;
+  } | null;
+  input?: {
+    name: string;
+    family: string;
+    constituents: Array<{ symbol: string; percent: number; fraction: number }>;
   };
   recommendations: string[];
 }
@@ -227,11 +235,10 @@ export default function ChemistryLabView() {
   const [showBondLabels, setShowBondLabels] = useState(true);
   const [balancedEquation, setBalancedEquation] = useState('');
   const [equationError, setEquationError] = useState('');
-  const [synthesisName, setSynthesisName] = useState('ChemLab Candidate Alloy');
-  const [synthesisFamily, setSynthesisFamily] = useState<'alloy' | 'composite' | 'polymer' | 'ceramic'>('alloy');
-  const [synthesisProcess, setSynthesisProcess] = useState('CNC machining');
-  const [targetApplication, setTargetApplication] = useState('lightweight structural bracket');
-  const [promoteToCatalog, setPromoteToCatalog] = useState(true);
+  const [synthesisName, setSynthesisName] = useState('');
+  const [synthesisFamily, setSynthesisFamily] = useState<'alloy' | 'composite' | 'polymer' | 'ceramic' | ''>('');
+  const [synthesisProcess, setSynthesisProcess] = useState('');
+  const [targetApplication, setTargetApplication] = useState('');
   const [synthesisResult, setSynthesisResult] = useState<MaterialSynthesisResult | null>(null);
   const [synthesisError, setSynthesisError] = useState('');
   const [isSynthesizing, setIsSynthesizing] = useState(false);
@@ -247,13 +254,7 @@ export default function ChemistryLabView() {
     }, {});
     const total = Object.values(counts).reduce((sum, count) => sum + count, 0);
 
-    if (total === 0) {
-      return [
-        { symbol: 'Al', fraction: 0.86 },
-        { symbol: 'Mg', fraction: 0.08 },
-        { symbol: 'Si', fraction: 0.06 },
-      ];
-    }
+    if (total === 0) return [];
 
     return Object.entries(counts).map(([symbol, count]) => ({
       symbol,
@@ -264,6 +265,7 @@ export default function ChemistryLabView() {
   const synthesizeMaterial = useCallback(async () => {
     setIsSynthesizing(true);
     setSynthesisError('');
+    setSynthesisResult(null);
     try {
       const response = await fetch('/api/materials/synthesize', {
         method: 'POST',
@@ -273,7 +275,6 @@ export default function ChemistryLabView() {
           family: synthesisFamily,
           targetApplication,
           manufacturingProcess: synthesisProcess,
-          addToCatalog: promoteToCatalog,
           constituents: deriveConstituentsFromAtoms(),
         }),
       });
@@ -291,7 +292,6 @@ export default function ChemistryLabView() {
     }
   }, [
     deriveConstituentsFromAtoms,
-    promoteToCatalog,
     synthesisFamily,
     synthesisName,
     synthesisProcess,
@@ -999,9 +999,10 @@ export default function ChemistryLabView() {
                   />
                   <select
                     value={synthesisFamily}
-                    onChange={(e) => setSynthesisFamily(e.target.value as 'alloy' | 'composite' | 'polymer' | 'ceramic')}
+                    onChange={(e) => setSynthesisFamily(e.target.value as 'alloy' | 'composite' | 'polymer' | 'ceramic' | '')}
                     className="w-full rounded border border-forge-border bg-forge-panel/50 px-2 py-1.5 text-[10px] text-forge-text outline-none focus:border-forge-accent"
                   >
+                    <option value="">Select family (optional)</option>
                     <option value="alloy">Alloy</option>
                     <option value="composite">Composite</option>
                     <option value="polymer">Polymer</option>
@@ -1012,6 +1013,7 @@ export default function ChemistryLabView() {
                     onChange={(e) => setSynthesisProcess(e.target.value)}
                     className="w-full rounded border border-forge-border bg-forge-panel/50 px-2 py-1.5 text-[10px] text-forge-text outline-none focus:border-forge-accent"
                   >
+                    <option value="">Select process (optional)</option>
                     <option value="CNC machining">CNC machining</option>
                     <option value="additive manufacturing">Additive manufacturing</option>
                     <option value="casting">Casting</option>
@@ -1023,15 +1025,6 @@ export default function ChemistryLabView() {
                     placeholder="Target application"
                     className="w-full rounded border border-forge-border bg-forge-panel/50 px-2 py-1.5 text-[10px] text-forge-text outline-none focus:border-forge-accent"
                   />
-                  <label className="flex items-center gap-2 py-1">
-                    <input
-                      type="checkbox"
-                      checked={promoteToCatalog}
-                      onChange={(e) => setPromoteToCatalog(e.target.checked)}
-                      className="w-3 h-3 accent-forge-accent"
-                    />
-                    <span className="text-[9px] text-forge-text-dim">Promote to material catalog</span>
-                  </label>
                 </div>
               </div>
 
@@ -1047,17 +1040,17 @@ export default function ChemistryLabView() {
                 </div>
                 {atoms.length === 0 && (
                   <div className="text-[7px] text-forge-text-muted mt-2">
-                    No atoms on canvas; using Al-Mg-Si demo alloy.
+                    Add atoms to define a composition; no default alloy is assumed.
                   </div>
                 )}
               </div>
 
               <button
                 onClick={synthesizeMaterial}
-                disabled={isSynthesizing}
+                disabled={isSynthesizing || atoms.length === 0}
                 className="w-full px-3 py-2 rounded bg-forge-accent/20 text-forge-accent text-[9px] font-bold hover:bg-forge-accent/30 disabled:opacity-50 transition-all"
               >
-                {isSynthesizing ? '◇ SYNTHESIZING…' : '◇ SYNTHESIZE MATERIAL'}
+                {isSynthesizing ? '◇ CHECKING MATERIAL MODEL…' : atoms.length === 0 ? '◇ ADD ATOMS FIRST' : '◇ CHECK MATERIAL ASSESSMENT'}
               </button>
 
               {synthesisError && (
@@ -1066,44 +1059,20 @@ export default function ChemistryLabView() {
 
               {synthesisResult && (
                 <div className="glass-panel rounded-lg p-2.5">
-                  <div className="flex items-center justify-between mb-2">
-                    <div className="text-[8px] font-bold text-forge-accent tracking-wider">CANDIDATE</div>
-                    <span className={`text-[7px] font-bold ${synthesisResult.viable ? 'text-forge-green' : 'text-forge-warning'}`}>
-                      {synthesisResult.viable ? 'VIABLE' : 'REVIEW'}
-                    </span>
-                  </div>
-                  <div className="text-[10px] font-bold text-forge-text">{synthesisResult.material.name}</div>
-                  <div className="text-[8px] text-forge-text-muted mb-2">{synthesisResult.material.id}</div>
-                  <div className="space-y-1 text-[8px]">
-                    <div className="flex justify-between">
-                      <span className="text-forge-text-muted">Density</span>
-                      <span className="text-forge-text font-mono">{synthesisResult.material.density.toFixed(0)} kg/m³</span>
-                    </div>
-                    <div className="flex justify-between">
-                      <span className="text-forge-text-muted">E</span>
-                      <span className="text-forge-text font-mono">{synthesisResult.material.youngs_modulus.toFixed(1)} GPa</span>
-                    </div>
-                    <div className="flex justify-between">
-                      <span className="text-forge-text-muted">Yield</span>
-                      <span className="text-forge-green font-mono">{synthesisResult.material.yield_strength.toFixed(0)} MPa</span>
-                    </div>
-                    <div className="flex justify-between">
-                      <span className="text-forge-text-muted">k</span>
-                      <span className="text-forge-text font-mono">{synthesisResult.material.thermal_conductivity.toFixed(1)} W/mK</span>
-                    </div>
-                    <div className="flex justify-between">
-                      <span className="text-forge-text-muted">MFG score</span>
-                      <span className="text-forge-accent font-mono">{Math.round(synthesisResult.scores.manufacturing * 100)}%</span>
-                    </div>
-                    <div className="flex justify-between">
-                      <span className="text-forge-text-muted">Promoted</span>
-                      <span className={synthesisResult.promoted ? 'text-forge-green' : 'text-forge-text-muted'}>
-                        {synthesisResult.promoted ? 'Yes' : 'Preview only'}
-                      </span>
-                    </div>
+                  <div className="mb-2 text-[8px] font-bold text-forge-warning tracking-wider">MATERIAL ASSESSMENT UNAVAILABLE</div>
+                  <div className="text-[10px] font-bold text-forge-text">{synthesisResult.input?.name || synthesisName || 'Submitted composition'}</div>
+                  <div className="mt-1 space-y-1 text-[8px] text-forge-text-muted">
+                    {(synthesisResult.input?.constituents || []).map(item => (
+                      <div key={item.symbol} className="flex justify-between">
+                        <span>{item.symbol}</span><span className="font-mono">{item.percent.toFixed(1)}%</span>
+                      </div>
+                    ))}
                   </div>
                   <div className="mt-2 text-[8px] text-forge-text-muted leading-relaxed">
-                    {synthesisResult.recommendations[0]}
+                    {synthesisResult.confidence_status || synthesisResult.viable_basis || 'No validated material model is configured.'}
+                  </div>
+                  <div className="mt-1 text-[8px] text-forge-text-muted leading-relaxed">
+                    Catalog promotion is disabled. No material properties or manufacturing recommendation were generated.
                   </div>
                 </div>
               )}
@@ -1262,28 +1231,13 @@ export default function ChemistryLabView() {
 
         {synthesisResult && (
           <div className="mt-4 glass-panel rounded-lg p-3">
-            <div className="text-[8px] font-bold text-forge-accent tracking-wider mb-2">MANUFACTURING MATERIAL</div>
-            <div className="text-[10px] font-bold text-forge-text">{synthesisResult.material.name}</div>
-            <div className="text-[8px] text-forge-text-muted mb-2">
-              {synthesisResult.material.family} • {synthesisResult.manufacturingProcess || synthesisProcess}
+            <div className="text-[8px] font-bold text-forge-warning tracking-wider mb-2">MATERIAL ASSESSMENT UNAVAILABLE</div>
+            <div className="text-[10px] font-bold text-forge-text">{synthesisResult.input?.name || synthesisName || 'Submitted composition'}</div>
+            <div className="mt-1 text-[8px] text-forge-text-muted">
+              {(synthesisResult.input?.family || synthesisFamily) || 'Unspecified family'} • {synthesisResult.manufacturingProcess || synthesisProcess}
             </div>
-            <div className="space-y-1 text-[8px]">
-              <div className="flex justify-between">
-                <span className="text-forge-text-muted">Viability</span>
-                <span className={synthesisResult.viable ? 'text-forge-green' : 'text-forge-warning'}>
-                  {synthesisResult.viable ? 'Ready' : 'Review'}
-                </span>
-              </div>
-              <div className="flex justify-between">
-                <span className="text-forge-text-muted">Performance</span>
-                <span className="text-forge-accent font-mono">{Math.round(synthesisResult.scores.performance * 100)}%</span>
-              </div>
-              <div className="flex justify-between">
-                <span className="text-forge-text-muted">Catalog</span>
-                <span className={synthesisResult.promoted ? 'text-forge-green' : 'text-forge-text-muted'}>
-                  {synthesisResult.promoted ? 'Registered' : 'Preview'}
-                </span>
-              </div>
+            <div className="mt-2 text-[8px] text-forge-text-muted leading-relaxed">
+              No properties, viability score, or catalog entry was produced.
             </div>
           </div>
         )}

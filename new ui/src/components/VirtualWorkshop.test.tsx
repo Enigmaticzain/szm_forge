@@ -76,7 +76,7 @@ describe('VirtualWorkshop workspace', () => {
     expect(screen.getByRole('button', { name: /ABORT/i })).toBeInTheDocument();
 
     await waitFor(() => {
-      expect(screen.getByText(/PASS|FAIL/)).toBeInTheDocument();
+      expect(screen.getByText(/^VIRTUAL (PASS|FAIL)$/)).toBeInTheDocument();
     }, { timeout: 20000 });
   }, 25000);
 

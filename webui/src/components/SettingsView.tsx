@@ -60,7 +60,7 @@ const input =
   'w-full rounded border border-white/10 bg-slate-950/80 px-2.5 py-1.5 text-[12px] text-slate-100 outline-none focus:border-cyan-400/60';
 
 const PROVIDER_HINTS: Record<string, string> = {
-  none: 'No LLM — GraphRAG answers come straight from the seeded ontology (always works, fully offline).',
+  none: 'No LLM — matching seeded-ontology context is returned verbatim; if no grounded answer is available, the service returns an explicit 503.',
   ollama: 'Free & local. Run `ollama serve` then pick a model you pulled (ollama pull llama3.2).',
   openai_compatible:
     'Any OpenAI-standard endpoint: OpenRouter & Groq free tiers, LM Studio, vLLM, llama.cpp server, or Ollama\u2019s /v1 API.',

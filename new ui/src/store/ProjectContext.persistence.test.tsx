@@ -13,6 +13,20 @@ import contractFixture from '../../../tests/fixtures/005-part-contract.v1.json';
 import familyFixture from '../../../tests/fixtures/013-family-occurrence.v1.json';
 import ownedAssetFixture from '../../../docs/reports/13.003/owned_fixture.json';
 import { assessSolveBindings, createAssetRefsProject, createSolveBinding, decodeAssetRecord } from '../offline/assetRefs';
+import type { CustomMaterial } from '../offline/materials';
+
+const authoredMaterial = (id: string, name: string, density: number): CustomMaterial => ({
+  id, name, density, yieldStrength: 250, restitution: 0.1, color: '#4444ff', category: 'steel',
+  provenance: 'authored', source: `Independent ${name} fixture`,
+});
+const fixtureSteel = authoredMaterial('m1', 'AISI 1020 Steel', 7870);
+const fixtureAluminium = authoredMaterial('m2', 'Al 7075-T6', 2810);
+
+function seedProjectMaterials(materials: CustomMaterial[]): void {
+  localStorage.setItem('szm_forge_project_v1', encodeProjectFile({
+    project: null, bodyParts: [], members: [], bodyJoints: [], parts: [], customMaterials: structuredClone(materials),
+  }));
+}
 
 const extrudedPart: SceneObject = {
   id: 'obj-ext',
@@ -33,7 +47,7 @@ const Probe: React.FC = () => {
       <div data-testid="restored">{persistStatus.restored ? 'RESTORED' : 'FRESH'}</div>
       <button onClick={() => void newProject('Wipe Test')}>NEW</button>
       <button onClick={() => void applyLoad(100)}>APPLY</button>
-      <button onClick={() => saveMotorProject([{ type: 'bearing' }], 900)}>MOTOR</button>
+      <button onClick={() => saveMotorProject([{ id: 'bearing-0', type: 'bearing' }], 900)}>MOTOR</button>
     </div>
   );
 };
@@ -182,6 +196,142 @@ it('opens a portable project transactionally and drops solver output from anothe
   expect(reopened.result.current.bodyParts[0].id).toBe(replacement.id);
 });
 
+it('round-trips explicit motor unavailable rows and RPM without reviving structural results', () => {
+  const current = renderHook(useProject, { wrapper: ProjectProvider });
+  act(() => current.result.current.saveMotorProject([
+    { id: 'stator-1', type: 'stator', material: 'Electrical steel' },
+    { id: 'bearing-0', type: 'bearing', lubricant: 'Oil' },
+  ], 900));
+
+  expect(current.result.current.parts).toEqual([
+    expect.objectContaining({ name: 'STATOR_0', stress_MPa: null, yield_MPa: null, stressRatio: null, status: 'UNAVAILABLE', material: 'Electrical steel' }),
+    expect.objectContaining({ name: 'BEARING_1', stress_MPa: null, yield_MPa: null, stressRatio: null, status: 'UNAVAILABLE' }),
+  ]);
+  expect(current.result.current.parts[1]).not.toHaveProperty('material');
+  expect(current.result.current.project).toMatchObject({ furnitureType: 'motor', loadKg: 0, motorRpm: 900 });
+
+  const exported = current.result.current.exportProjectFile();
+  const decoded = decodeProjectFile(exported);
+  expect(decoded.parts).toHaveLength(2);
+  expect(decoded.parts[0]).toMatchObject({ stress_MPa: null, yield_MPa: null, stressRatio: null, status: 'UNAVAILABLE' });
+  expect(decoded.project).toMatchObject({ furnitureType: 'motor', loadKg: 0, motorRpm: 900 });
+  expect(decoded.project?.motorParts?.[1]).toMatchObject({ id: 'bearing-0', lubricant: 'Oil' });
+
+  act(() => current.result.current.openProjectFile(exported));
+  expect(current.result.current.parts).toHaveLength(2);
+  expect(current.result.current.parts.every(part => part.status === 'UNAVAILABLE')).toBe(true);
+  current.unmount();
+
+  const reopened = renderHook(useProject, { wrapper: ProjectProvider });
+  expect(reopened.result.current.parts).toHaveLength(2);
+  expect(reopened.result.current.project?.motorRpm).toBe(900);
+  expect(reopened.result.current.project?.loadKg).toBe(0);
+  reopened.unmount();
+});
+
+it('round-trips authored circuit topology and RPM through export and reload', () => {
+  const current = renderHook(useProject, { wrapper: ProjectProvider });
+  const circuit = {
+    components: [
+      { id: 'rotor-1', type: 'rotor', x: 0, y: 0, rotation: 0, value: 'Steel', label: 'Rotor', rpm: 1200 },
+      { id: 'sprocket-a', type: 'sprocket', x: 100, y: 0, rotation: 0, value: '20T', label: 'Sprocket A', teeth: 20 },
+      { id: 'sprocket-b', type: 'sprocket', x: 200, y: 0, rotation: 0, value: '40T', label: 'Sprocket B', teeth: 40 },
+    ],
+    wires: [{ id: 'wire-1', startX: 0, startY: 0, endX: 100, endY: 0 }],
+    chains: [{ id: 'chain-1', startSprocketId: 'sprocket-a', endSprocketId: 'sprocket-b', startAngle: 0, endAngle: 0 }],
+  };
+  act(() => current.result.current.saveMotorProject([
+    { id: 'rotor-1', type: 'rotor', material: 'Steel', rpm: 1200 },
+  ], 1200, circuit));
+
+  expect(current.result.current.project?.circuit).toEqual(circuit);
+  expect(current.result.current.project?.motorRpm).toBe(1200);
+  expect(current.result.current.parts[0]).toMatchObject({ stress_MPa: null, yield_MPa: null, stressRatio: null, status: 'UNAVAILABLE' });
+
+  const exported = current.result.current.exportProjectFile();
+  expect(decodeProjectFile(exported).project?.circuit).toEqual(circuit);
+  act(() => current.result.current.openProjectFile(exported));
+  expect(current.result.current.project?.circuit).toEqual(circuit);
+  current.unmount();
+
+  const reopened = renderHook(useProject, { wrapper: ProjectProvider });
+  expect(reopened.result.current.project?.circuit).toEqual(circuit);
+  expect(reopened.result.current.project?.motorRpm).toBe(1200);
+  reopened.unmount();
+});
+
+it('rejects invalid motor and circuit records without changing active state or recovery bytes', () => {
+  persistProject({
+    project: null, members: [], bodyParts: [extrudedPart], bodyJoints: [], parts: [], customMaterials: [],
+  });
+  const current = renderHook(useProject, { wrapper: ProjectProvider });
+  const snapshot = localStorage.getItem('szm_forge_project_v1');
+  const originalParts = current.result.current.bodyParts;
+  const originalProject = current.result.current.project;
+  const validCircuit = {
+    components: [
+      { id: 'motor-1', type: 'dc_motor', x: 0, y: 0, rotation: 0, value: '', label: 'Motor' },
+      { id: 'sprocket-1', type: 'sprocket', x: 100, y: 0, rotation: 0, value: '', label: 'Sprocket' },
+    ],
+    wires: [],
+    chains: [],
+  };
+
+  act(() => {
+    expect(() => current.result.current.saveMotorProject([
+      { id: 'motor-1', type: 'dc_motor', rpm: -1 },
+    ], 100)).toThrow(/invalid RPM/);
+    expect(() => current.result.current.saveMotorProject([
+      { id: 'motor-1', type: 'dc_motor', direction: 'sideways' as 'cw' },
+    ], 100)).toThrow(/invalid rotation direction/);
+    expect(() => current.result.current.saveMotorProject([
+      { id: 'motor-1', type: 'dc_motor' },
+    ], 100, {
+      ...validCircuit,
+      chains: [{ id: 'bad-chain', startSprocketId: 'missing', endSprocketId: 'sprocket-1', startAngle: 0, endAngle: 0 }],
+    })).toThrow(/Invalid circuit chain reference/);
+  });
+
+  expect(current.result.current.bodyParts).toBe(originalParts);
+  expect(current.result.current.project).toBe(originalProject);
+  expect(localStorage.getItem('szm_forge_project_v1')).toBe(snapshot);
+  current.unmount();
+});
+
+it('rejects invalid legacy motor data and circuit references transactionally on open', () => {
+  const current = renderHook(useProject, { wrapper: ProjectProvider });
+  const circuit = {
+    components: [
+      { id: 'motor-1', type: 'dc_motor', x: 0, y: 0, rotation: 0, value: '', label: 'Motor' },
+      { id: 'sprocket-1', type: 'sprocket', x: 100, y: 0, rotation: 0, value: '', label: 'Sprocket' },
+    ],
+    wires: [],
+    chains: [{ id: 'chain-1', startSprocketId: 'motor-1', endSprocketId: 'sprocket-1', startAngle: 0, endAngle: 0 }],
+  };
+  act(() => current.result.current.saveMotorProject([
+    { id: 'motor-1', type: 'dc_motor', rpm: 900 },
+  ], 900, circuit));
+  const validRaw = current.result.current.exportProjectFile();
+  act(() => current.result.current.openProjectFile(validRaw));
+  const snapshot = localStorage.getItem('szm_forge_project_v1');
+  const openedProject = current.result.current.project;
+
+  const invalidLegacy = JSON.parse(validRaw);
+  invalidLegacy.project.motorParts[0].rpm = -1;
+  expect(() => act(() => current.result.current.openProjectFile(JSON.stringify(invalidLegacy))))
+    .toThrow(/project\.motorParts/);
+  expect(current.result.current.project).toBe(openedProject);
+  expect(localStorage.getItem('szm_forge_project_v1')).toBe(snapshot);
+
+  const invalidCircuit = JSON.parse(validRaw);
+  invalidCircuit.project.circuit.chains[0].endSprocketId = 'missing';
+  expect(() => act(() => current.result.current.openProjectFile(JSON.stringify(invalidCircuit))))
+    .toThrow(/Invalid circuit chain reference/);
+  expect(current.result.current.project).toBe(openedProject);
+  expect(localStorage.getItem('szm_forge_project_v1')).toBe(snapshot);
+  current.unmount();
+});
+
 it('rejects an orphaned mate without changing live state or the recovery snapshot', () => {
   const prior = {
     project: null, members: [], bodyParts: [extrudedPart], bodyJoints: [], parts: [], customMaterials: [],
@@ -212,9 +362,9 @@ it('keeps the latest structural result when solves finish out of order and disca
     ok: true, parts: [{ name: 'beam-1', status: 'SAFE', stress_MPa: stress, yield_MPa: 250, stressRatio: stress / 250 }],
   });
   try {
-    act(() => result.current.addMember(
-      'beam', { length: 1, width: 0.05, height: 0.05 }, 'MAT-STEEL-STRUCT', null, 'end',
-    ));
+    act(() => {
+      void result.current.loadPreset('table', 'MAT-STEEL-STRUCT', 100);
+    });
     act(() => result.current.previewLoad(400));
     expect(result.current.parts).toEqual([]);
     await act(async () => solves[1](solved(2)));
@@ -638,7 +788,11 @@ it('propagates only supported occurrence densities to the assembly, BOM and curr
   expect(masses[2]).toBeNull();
   expect(result.current.bomRows.map(row => row.unitMassKg)).toEqual(masses);
   expect(buildAssemblyReportRequest(result.current.occurrences, () => undefined).request.item_densities)
-    .toEqual([{ index: 0, density_kg_m3: 7850 }, { index: 1, density_kg_m3: 2700 }]);
+    .toEqual([
+      { index: 0, material_id: 'm1', density_kg_m3: 7850 },
+      { index: 1, material_id: 'm1', density_kg_m3: 2700 },
+      { index: 2, material_id: 'm1', density_kg_m3: null },
+    ]);
 });
 
 it('does not reopen a marked proxy stripped of its receipt', () => {
@@ -708,6 +862,7 @@ it('autosaves a new material with no scene and restores it as an active project'
     act(() => result.current.addMaterial({
       name: 'Test alloy', density: 5900, yieldStrength: 32, category: 'alloy',
       color: '#444444', restitution: 0.5,
+      source: 'Independent test measurement notebook', provenance: 'authored',
     }));
     tick();
     const authored = result.current.customMaterials;
@@ -721,18 +876,25 @@ it('autosaves a new material with no scene and restores it as an active project'
   }
 });
 
-it('distinguishes a changed density from an empty file containing the default catalogue', () => {
+it('distinguishes a changed authored density from an empty project', () => {
   const { result } = renderHook(useProject, { wrapper: ProjectProvider });
   const empty = JSON.parse(result.current.exportProjectFile());
   act(() => result.current.openProjectFile(JSON.stringify(empty)));
   expect(result.current.hasActiveDocument).toBe(false);
+  expect(result.current.customMaterials).toEqual([]);
+
+  empty.customMaterials.push(structuredClone(fixtureSteel));
+  act(() => result.current.openProjectFile(JSON.stringify(empty)));
+  expect(result.current.hasActiveDocument).toBe(true);
   empty.customMaterials[0].density += 1;
   act(() => result.current.openProjectFile(JSON.stringify(empty)));
   expect(result.current.hasActiveDocument).toBe(true);
+  expect(result.current.customMaterials[0].density).toBe(7871);
 });
 
 it('invalidates only studies inheriting edited catalogue properties on the first inspection', () => {
   const ids = ['A', 'B', 'C'];
+  seedProjectMaterials([fixtureSteel, fixtureAluminium]);
   const { result, unmount } = renderHook(useProject, { wrapper: ProjectProvider });
   const project = () => result.current;
   act(() => {
@@ -782,6 +944,7 @@ it('invalidates only studies inheriting edited catalogue properties on the first
 });
 
 it.each([0, -1])('rejects a catalogue density of %s before replacing recovery', density => {
+  seedProjectMaterials([fixtureSteel]);
   const { result } = renderHook(useProject, { wrapper: ProjectProvider });
   const raw = result.current.exportProjectFile();
   act(() => result.current.openProjectFile(raw));

@@ -21,6 +21,15 @@ from collections import defaultdict
 
 logger = logging.getLogger(__name__)
 
+TRAINING_UNAVAILABLE_DETAIL = (
+    "AI training is unavailable: no validated reasoning provider or "
+    "project-specific simulator is configured."
+)
+
+
+class TrainingUnavailableError(RuntimeError):
+    """Raised when callers request the legacy placeholder training loop."""
+
 
 class LearningPhase(Enum):
     """Phases of training"""
@@ -48,7 +57,7 @@ class SimulationResult:
     passed_checks: bool
     failure_modes: List[str] = field(default_factory=list)
     margin_of_safety: float = 1.0
-    confidence: float = 1.0
+    confidence: Optional[float] = None  # Null unless a validated result supplies it
     timestamp: str = field(default_factory=lambda: datetime.now().isoformat())
 
     def to_dict(self) -> Dict:
@@ -64,7 +73,7 @@ class ReasoningTrace:
     hypotheses: List[str]  # Design hypotheses generated
     chosen_design: str
     justification: str  # Why this design was chosen
-    confidence: float
+    confidence: Optional[float] = None
     timestamp: str = field(default_factory=lambda: datetime.now().isoformat())
 
     def to_dict(self) -> Dict:
@@ -144,9 +153,8 @@ class RewardCalculator:
         if objective == TrainingObjective.EFFICIENCY:
             reward += 0.2 * min(result.outputs.get("efficiency", 0.5), 1.0)
 
-        # Confidence in result
-        reward *= result.confidence
-
+        # Confidence is metadata, not a reward weight. Unknown confidence must
+        # not turn a measured simulation outcome into a fabricated score.
         return np.clip(reward, -1.0, 1.0)
 
 
@@ -251,107 +259,12 @@ class TrainingLoop:
         objective: TrainingObjective = TrainingObjective.DESIGN_VALIDITY,
         phase: Optional[LearningPhase] = None
     ) -> TrainingEpisode:
-        """
-        Run a single training episode.
-        
-        Flow:
-        1. Agent reasons about problem
-        2. Agent proposes design
-        3. Simulation evaluates design
-        4. Calculate reward
-        5. Learn from feedback
-        """
-        if phase is None:
-            phase = self.phase
-
-        episode_id = f"episode_{self.episode_count}"
-        self.episode_count += 1
-
-        import time
-        start_time = time.time()
-
-        # Iterative Re-design Loop
-        max_iterations = 5
-        iteration = 0
-        best_sim_results = []
-        best_reward = -1.0
-        best_reasoning = None
-        current_thickness = 0.05
-        
-        # Publish live status via a global or callback if available
-        # But we can just log for now
-        
-        while iteration < max_iterations:
-            iteration += 1
-            logger.info(f"[{episode_id}] ITERATION {iteration}: REASONING PHASE (thickness: {current_thickness})")
-            
-            # Phase 1: Reasoning
-            reasoning_trace = self._reasoning_phase(problem, episode_id, current_thickness)
-
-            # Phase 2: Simulation
-            logger.info(f"[{episode_id}] ITERATION {iteration}: SIMULATION PHASE")
-            sim_results = self._simulation_phase(reasoning_trace, episode_id, current_thickness)
-
-            # Phase 3: Evaluation
-            logger.info(f"[{episode_id}] ITERATION {iteration}: EVALUATION PHASE")
-            reward = self._evaluation_phase(sim_results, objective, episode_id)
-            
-            if reward > best_reward:
-                best_reward = reward
-                best_sim_results = sim_results
-                best_reasoning = reasoning_trace
-                
-            if reward > 0.3:
-                logger.info(f"[{episode_id}] ITERATION {iteration}: SUCCESS! Design meets constraints.")
-                break
-                
-            logger.warning(f"[{episode_id}] ITERATION {iteration}: FAILED. Initiating autonomous re-design...")
-            # Re-design strategy: increase thickness
-            current_thickness *= 1.5
-
-        # Phase 4: Learning
-        logger.info(f"[{episode_id}] LEARNING PHASE (final reward={best_reward:.2f})")
-        self._learning_phase(best_reasoning, best_sim_results, best_reward)
-
-        duration = time.time() - start_time
-
-        # Create episode record
-        episode = TrainingEpisode(
-            episode_id=episode_id,
-            phase=phase,
-            problem=problem,
-            target_objective=objective,
-            reasoning_trace=best_reasoning,
-            simulation_results=best_sim_results,
-            reward=best_reward,
-            success=best_reward > 0.3,  # Threshold for success
-            duration_seconds=duration
-        )
-
-        self.dataset.add_episode(episode)
-        return episode
+        """Refuse to run the legacy placeholder training episode."""
+        raise TrainingUnavailableError(TRAINING_UNAVAILABLE_DETAIL)
 
     def _reasoning_phase(self, problem: str, episode_id: str, thickness: float) -> ReasoningTrace:
-        """Agent reasons about the problem using chain-of-thought"""
-        reasoning_steps = [
-            f"Understanding problem: {problem}",
-            "Identifying relevant components and constraints",
-            "Searching knowledge graph for similar designs",
-            f"Generating design hypotheses with thickness {thickness:.3f}m",
-            "Evaluating hypotheses against constraints"
-        ]
-
-        trace = ReasoningTrace(
-            design_id=episode_id,
-            problem_statement=problem,
-            reasoning_steps=reasoning_steps,
-            hypotheses=["Design option A", "Design option B", "Design option C"],
-            chosen_design=f"Design option B (Thickness: {thickness:.3f}m)",
-            justification="Best balance of performance and safety",
-            confidence=0.85
-        )
-
-        return trace
+        """Refuse to invent design hypotheses or a confidence score."""
+        raise TrainingUnavailableError(TRAINING_UNAVAILABLE_DETAIL)
 
     def _simulation_phase(
         self,
@@ -359,29 +272,8 @@ class TrainingLoop:
         episode_id: str,
         thickness: float
     ) -> List[SimulationResult]:
-        """Simulate the proposed design"""
-        results = []
-
-        # Default simulation if none provided
-        if self.simulator is None:
-            result = SimulationResult(
-                design_id=episode_id,
-                simulation_type="structural_analysis",
-                parameters={"material": "titanium", "thickness": 5.0},
-                outputs={"max_stress": 450.0, "deflection": 2.1},
-                passed_checks=True,
-                margin_of_safety=1.22,
-                confidence=0.95
-            )
-            results.append(result)
-        else:
-            result = self.simulator(reasoning.chosen_design, thickness)
-            if isinstance(result, list):
-                results.extend(result)
-            else:
-                results.append(result)
-
-        return results
+        """Do not substitute a fabricated default structural result."""
+        raise TrainingUnavailableError(TRAINING_UNAVAILABLE_DETAIL)
 
     def _evaluation_phase(
         self,
@@ -455,17 +347,14 @@ class TrainingLoop:
         logger.info(f"Curriculum complete. Statistics: {dict(self.dataset.statistics)}")
 
     def get_training_report(self) -> Dict:
-        """Generate training report"""
-        successful = self.dataset.get_successful_episodes()
+        """Report unavailable training evidence instead of empty/zero metrics."""
         return {
-            "total_episodes": len(self.dataset.episodes),
-            "successful": len(successful),
-            "success_rate": len(successful) / len(self.dataset.episodes) if self.dataset.episodes else 0,
-            "current_phase": self.phase.value,
-            "avg_reward": np.mean([ep.reward for ep in self.dataset.episodes]) if self.dataset.episodes else 0,
-            "statistics": dict(self.dataset.statistics)
+            "status": "unavailable",
+            "error": TRAINING_UNAVAILABLE_DETAIL,
+            "confidence": None,
+            "confidence_status": "unavailable — no validated training result",
         }
 
     def export_training_data(self, filepath: str):
-        """Export training data for analysis"""
-        self.dataset.export_to_json(filepath)
+        """Do not export placeholder episodes as training evidence."""
+        raise TrainingUnavailableError(TRAINING_UNAVAILABLE_DETAIL)

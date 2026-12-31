@@ -454,14 +454,14 @@ class CausalRule:
     antecedent: str
     consequent: str
     reasoning: str = ""
-    confidence: float = 0.9
+    confidence: Optional[float] = None
 
 
 @dataclass
 class ReasoningChain:
     goal: str
     steps: List[CausalRule]
-    confidence: float = 0.0
+    confidence: Optional[float] = None
 
 
 class CausalReasoningEngine(CausalReasoner):
@@ -477,7 +477,7 @@ class CausalReasoningEngine(CausalReasoner):
         antecedent: str,
         consequent: str,
         reasoning: str = "",
-        confidence: float = 0.9,
+        confidence: Optional[float] = None,
     ) -> CausalRule:
         rule = CausalRule(
             antecedent=antecedent,
@@ -522,8 +522,13 @@ class CausalReasoningEngine(CausalReasoner):
             goal_lower = target.lower()
         if not steps:
             return None
-        conf = 1.0
+        # Multiply only explicitly supplied rule confidences. An unknown rule
+        # confidence makes the chain confidence unknown, not zero or one.
+        conf: Optional[float] = 1.0
         for step in steps:
+            if step.confidence is None:
+                conf = None
+                break
             conf *= step.confidence
         return ReasoningChain(goal=goal, steps=list(reversed(steps)), confidence=conf)
 

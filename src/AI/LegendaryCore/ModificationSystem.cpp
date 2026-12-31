@@ -31,23 +31,23 @@ void ModificationSystem::AnalyzeRisk(ModificationProposal& proposal) {
     for (const auto& diff : proposal.diffs) {
         total_lines += diff.lines_added + diff.lines_removed;
     }
+    // Diff counts are measured metadata. Do not turn arbitrary line/module
+    // thresholds into a numeric AI risk or confidence claim.
     risk_analysis["lines_changed"] = total_lines;
     risk_analysis["affected_modules"] = proposal.affected_modules.size();
-    risk_analysis["complexity"] = "medium";
+    risk_analysis["status"] = "unavailable";
+    risk_analysis["error"] =
+        "AI modification risk assessment is unavailable: no validated code-risk provider is configured.";
 
-    float risk = 0.0f;
-    if (total_lines > 100) risk += 0.2f;
-    if (proposal.affected_modules.size() > 3) risk += 0.2f;
-    if (proposal.type == ModificationType::ARCHITECTURE_CHANGE) risk += 0.3f;
-
-    proposal.risk_score = std::min(1.0f, risk);
+    proposal.risk_score = std::nullopt;
     proposal.risk_analysis = risk_analysis;
 }
 
 json ModificationSystem::GetRiskReport(const ModificationProposal& proposal) {
     json report;
     report["proposal_id"] = proposal.id;
-    report["risk_score"] = proposal.risk_score;
+    if (proposal.risk_score) report["risk_score"] = *proposal.risk_score;
+    else report["risk_score"] = nullptr;
     report["analysis"] = proposal.risk_analysis;
     return report;
 }
@@ -95,12 +95,14 @@ ModificationResult ModificationSystem::ApplyModification(const ModificationPropo
     result.proposal_id = proposal.id;
     result.success = false;
     result.error_message = "Source preview only. Isolated testing and reviewed promotion are unavailable.";
+    result.confidence = std::nullopt;
     modification_history.push_back(result);
     return result;
 }
 
 void ModificationSystem::ValidateModification(ModificationResult& result) {
     result.success = false;
+    result.confidence = std::nullopt;
     result.validation_errors = {"No isolated code runner is configured"};
 }
 

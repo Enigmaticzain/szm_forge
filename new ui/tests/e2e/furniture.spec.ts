@@ -9,13 +9,19 @@ test.describe('Furniture Workshop Workflow', () => {
     await expect(page.getByText('FURNITURE WORKSHOP')).toBeVisible();
 
     await page.getByRole('button', { name: 'Ladder' }).click();
-
     await page.getByRole('button', { name: /1\. NEW PROJECT/i }).click();
+
+    // The fail-closed workshop requires explicit engineering inputs. Use the
+    // real bundled steel row rather than silently inventing a default material
+    // or load, and provide explicit samples for the approximate limit sweep.
+    await page.getByTitle('Material for all structural members').selectOption('MAT-STEEL-STRUCT');
+    await page.getByRole('spinbutton', { name: 'Structural load (kg)' }).fill('100');
+    await page.getByRole('textbox', { name: 'Limit sample loads (kg)' }).fill('50, 100, 200');
     await page.getByRole('button', { name: /2\. BUILD/i }).click();
     await page.getByRole('button', { name: /3\. APPLY LOAD/i }).click();
     await page.getByRole('button', { name: /4\. LIMITS/i }).click();
-    await page.getByRole('button', { name: /5\. AI IMPROVE/i }).click();
 
+    await expect(page.getByText(/AI improvement is unavailable/)).toBeVisible();
     await expect(page.locator('text=Limit sweep').first()).toBeVisible();
     await expect(page.getByText('Rail-Left')).toBeVisible();
 
