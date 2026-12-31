@@ -30,7 +30,18 @@ jobs:
           MERGE: ${{ github.event.workflow_run.head_sha }}
         run: |
           set -euo pipefail
-          pr="$(gh api --paginate "repos/$GITHUB_REPOSITORY/commits/$MERGE/pulls" --jq ".[] | select(.merge_commit_sha == \"$MERGE\" and .base.ref == \"main\") | .number")"
+          gh api --paginate "repos/$GITHUB_REPOSITORY/commits/$MERGE/pulls" > "$RUNNER_TEMP/merged-prs.json"
+          # Only GitHub's immutable Dependabot account (ID 49699333) is exempt
+          # from the assignment return: its PRs carry no [ID] or return.json
+          # and are gated by the security, dependency-diff, required-return
+          # and Full App build checks on the PR itself. Never trust title,
+          # labels or branch name for this decision.
+          if python3 -B scripts/security/delivery_verify.py --merge "$MERGE" --payload "$RUNNER_TEMP/merged-prs.json"; then
+            echo "### Dependabot dependency merge on $MERGE" >> "$GITHUB_STEP_SUMMARY"
+            echo "Verified by the protected PR checks (security gate, dependency diff, required-return and full build). No assignment return applies." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          pr="$(python3 -B scripts/security/delivery_verify.py --merge "$MERGE" --payload "$RUNNER_TEMP/merged-prs.json" || true)"
           if [[ ! "$pr" =~ ^[1-9][0-9]*$ ]]; then
             echo "No single merged PR identified for $MERGE. No delivery recorded." >> "$GITHUB_STEP_SUMMARY"
             exit 0
