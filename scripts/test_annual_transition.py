@@ -424,6 +424,49 @@ class OwnerCheckpointTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, 'changed main policy'):
                 transition.profile(transition.PLANNING)
 
+    def test_adapter_repair_requires_exact_tree_and_independent_checks(self):
+        from scripts import annual_runtime, finish
+        received, revision, head = 'c'*40, 'd'*40, transition.ADAPTER_TESTS
+        owner = dict(login=finish.REPO.split('/')[0])
+        pr = dict(task='ops-rea-adapter-tests', head=head, state='closed', merged_at='fixture',
+                  draft=False, target='main', branch='test/rea-adapter-portability')
+        repo = dict(ref=dict(target=dict(oid=revision)))
+        candidate = dict(oid=head)
+        commit = dict(oid=revision, messageBody=finish.PREFIX+'fixture')
+        merged = dict(author=owner, mergedBy=owner, headRepository=dict(nameWithOwner=finish.REPO),
+                      state='MERGED', isDraft=False, headRefName=pr['branch'], headRefOid=head,
+                      mergeCommit=commit, commits=dict(nodes=[dict(commit=candidate)]))
+        parents = (received+' '+head).encode()
+        paths = (b'ai_service/evidence/tests/test_adapter.py\0'
+                 b'docs/reports/ops-rea-adapter-tests/return.json\0')
+
+        def verify(*, change=None, pull=None, history=parents, scope=paths, valid=True, ci=None, state='DONE'):
+            remote = dict(pulls={'251':pr | (pull or {})}, main=revision)
+            response = (repo, merged | (change or {}), pr['task'], None)
+            with patch.object(finish, 'inspect', return_value=response), \
+                 patch.object(transition, 'control_git', side_effect=[history, scope]), \
+                 patch.object(plan, 'git_ok', return_value=valid), \
+                 patch.object(finish, 'ci', return_value=ci) as checks, \
+                 patch.object(annual_runtime, 'secure_checks') as security, \
+                 patch.object(finish, 'follow', return_value=(state, 'fixture')) as follow:
+                result = transition.adapter_successor(finish, remote, received)
+                self.assertEqual(result, revision)
+                checks.assert_called_once_with(candidate, False, maintenance=True)
+                self.assertEqual(security.call_count, 2)
+                security.assert_any_call(finish, candidate, False)
+                security.assert_any_call(finish, commit, True)
+                follow.assert_called_once_with(251, expected=head)
+
+        verify()
+        for change in [dict(pull=dict(head='f'*40)), dict(pull=dict(task='ops-other')),
+                       dict(change=dict(mergedBy=None)), dict(change=dict(headRefOid=received)),
+                       dict(change=dict(mergeCommit=commit | dict(messageBody='no replay'))),
+                       dict(history=(revision+' '+head).encode()), dict(valid=False),
+                       dict(scope=paths+b'ai_service/evidence/adapter.py\0'), dict(scope=b''),
+                       dict(ci=('REPAIR','failed')), dict(state='VERIFY_MAIN')]:
+            with self.subTest(change=change), self.assertRaises(ValueError):
+                verify(**change)
+
     def test_planning_successor_holds_on_missing_evidence_or_changed_product(self):
         from scripts import finish
         head, received = 'a'*40, 'c'*40

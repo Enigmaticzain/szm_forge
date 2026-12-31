@@ -15,9 +15,6 @@ python3 -B scripts/plan.py --annual results --html > ../forge-results.html
 
 The [case map](../../engineering/annual/technology.csv) provides an operation to try even when specialist research is missing. The [trial record](technology-trials.json) distinguishes local measurements from annual delivery. The [updated transport rehearsal](rehearsal-reuse.json) uses 163 checks per full group, including one new mandatory row for each worker and B. Approvals and coverage in the rehearsal are synthetic.
 
-## Agent checklist$/,/^<!-- end checklist -->$/p' "$manual"
-```
-
 ## Agent checklist
 
 **Preview only.** Follow current `AGENTS.md` and `docs/development/REPOSITORY_GOVERNANCE.md`. Work only on a live, authorized assignment. Replay and review roles stay read-only where the brief requires it.
@@ -62,7 +59,7 @@ To repeat the service example, create a 100 × 60 × 6 mm box with the local `PO
 
 The live audit recognizes the reviewed receiving fixes in #236 and #235 and the owner procedure in #247. It verifies the recorded archive tags for the 16 retired tips, the surviving branches, #191, and the two authenticated worker histories. While #216 is open the published base remains 12B. The current holder resumes 13B.001 on that PR. A submitted head still needs independent review and passing checks. The owner's maintenance authorization cannot replace the numbered integration procedure.
 
-After #216, the audit requires the merged report, original worker histories, combined C2 evidence, clean checks and a verified receiving commit. It can then report the ordinary Set 14 queue. The only further merge covered by this checkpoint is a directly following, reviewed #156 refreshed on that receiving commit. Its fixed planning files must match the reviewed planning revision. Any other product or policy change requires a fresh comparison. This includes intervening architecture or research integration. A refusal leaves the annual queue empty. It never authorizes an alternate launch.
+After #216, the audit requires the merged report, original worker histories, combined C2 evidence, clean checks and a verified receiving commit. It can then report the ordinary Set 14 queue. The audit also recognizes [#251](https://github.com/Enigmaticzain/szm_forge/pull/251) at `32972170` directly after #216. It checks the owner, both parents, the two changed paths, the submitted tree, the independent review and CI on the submission and merge. This repair affects only the adapter tests and their return. The reviewed #156 must follow the verified base directly. Its fixed planning files must match the reviewed planning revision. Any other product or policy change requires a fresh comparison. This includes intervening architecture or research integration. A refusal leaves the annual queue empty. It never authorizes an alternate launch.
 
 ## Read the board
 
@@ -136,7 +133,7 @@ Both combinations rejected duplicate ownership, scope overlap, duplicate PRs, st
 Use a new full-history clone of `Enigmaticzain/szm_forge`. Fetch main and the PR, compare the head with the submitted commit on #156 and inspect the change after the reported tested commit. It should touch only this assignment's return. Preserve local changes in any existing checkout. Use the historical fetch command in [MIGRATION.md](../../engineering/annual/MIGRATION.md) before the live checks. The legacy tools also print missing object fetch commands. A changed live input demands a new comparison. Do not overwrite the capture with an unchecked refresh.
 
 ```sh
-git fetch --no-tags origin main refs/pull/157/head refs/pull/158/head refs/pull/160/head refs/pull/190/head refs/pull/191/head refs/pull/193/head refs/pull/216/head refs/pull/234/head refs/pull/235/head refs/pull/236/head
+git fetch --no-tags origin main refs/pull/157/head refs/pull/158/head refs/pull/160/head refs/pull/190/head refs/pull/191/head refs/pull/193/head refs/pull/216/head refs/pull/234/head refs/pull/235/head refs/pull/236/head refs/pull/251/head
 git fetch --no-tags --no-write-fetch-head --refmap= origin f98a8e269c6f503c14d715c1042dbce4721043a2
 git fetch --no-tags origin refs/pull/156/head
 git switch --detach FETCH_HEAD

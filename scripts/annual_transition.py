@@ -292,6 +292,7 @@ PLANNING = '2c6cdd66d1caa928f0e60f554591837ef35bd69a'
 # The original annual cards and policy stay pinned above. Also bind the added planning tools.
 REUSE_CANDIDATE = '98b38faa806fb5a5b3229dc14fc6710c319eade9'
 REPAIRED = '9b545eccaf2286acd080bb583d9e8f5877098c94'
+ADAPTER_TESTS = '32972170ec8fb0c506a241c42387acf74bb72ae6'
 MAINTENANCE = {'235': REUSE, '236': SUBMISSION}
 MODULES = ('dispatch', 'returns', 'claims', 'finish', 'set_cycle', 'plan')
 POLICY_PATHS = ['scripts/'+module+'.py' for module in MODULES] + [
@@ -650,15 +651,23 @@ def receiving_evidence(snapshot, remote, jobs, recorded):
         commit = merged['mergeCommit']['oid']
         require(plan.SHA.fullmatch(commit) and plan.git_ok('merge-base', '--is-ancestor', commit, main),
                 'Require the #216 receiving commit on main')
+        planning_base = commit
+        if remote['pulls'].get('251', {}).get('merged_at'):
+            planning_base = adapter_successor(finish, remote, commit)
         parents = validator.git('show', '-s', '--format=%P', commit, cwd=plan.ROOT).split()
         require(len(parents) == 2 and parents[1] == head and reviewed_control(parents[0])
                 and profile(parents[0]) == (OWNER_CONTROL if profile(main) == PLANNING else profile(main))
                 and plan.git_ok('merge-base', '--is-ancestor', SUBMISSION, parents[0])
                 and (profile(main) == CORRECTION or plan.git_ok('merge-base', '--is-ancestor', REUSE, parents[0]))
-                and plan.git_ok('diff', '--quiet', head, commit, '--')
-                and (planning_successor(finish, remote, commit) if profile(main) == PLANNING
-                     else plan.git_ok('diff', '--quiet', commit, main, '--', '.', ':!docs/reports')),
-                'Reconcile receiving tree, control or subsequent product changes')
+                and plan.git_ok('diff', '--quiet', head, commit, '--'),
+                'Reconcile receiving tree or control')
+        if profile(main) == PLANNING:
+            planning_successor(finish, remote, planning_base)
+        elif planning_base != commit:
+            require(main == planning_base, 'Reconcile subsequent changes after #251')
+        else:
+            require(plan.git_ok('diff', '--quiet', commit, main, '--', '.', ':!docs/reports'),
+                    'Reconcile subsequent product changes')
         candidate = merged['commits']['nodes'][0]['commit']
         require(candidate['oid'] == head and finish.ci(candidate, False) is None, 'Recheck #216 CI')
         annual_runtime.secure_checks(finish, candidate, False)
@@ -823,8 +832,46 @@ def verify_combined_rows(validator, expected, gate):
                         for r in gate['checks']) == 1, 'Require the exact worker replay criterion')
 
 
+def adapter_successor(finish, remote, received_commit):
+    """Recognize only the reviewed, test-only repair directly on received Set 13."""
+    if __package__:
+        from . import annual_runtime
+    else:
+        import annual_runtime
+    pr = remote['pulls']['251']
+    task = 'ops-rea-adapter-tests'
+    require(pr['head'] == ADAPTER_TESTS and pr['task'] == task and pr['target'] == 'main'
+            and pr['branch'] == 'test/rea-adapter-portability' and pr['state'] == 'closed'
+            and pr['merged_at'] and not pr['draft'], 'Check the identity of the #251 repair')
+    repo, merged, key, _ = finish.inspect(251)
+    require_owner_merge(finish, merged)
+    commit = merged['mergeCommit']
+    revision = commit['oid']
+    candidate = merged['commits']['nodes'][0]['commit']
+    require(key == task and merged['state'] == 'MERGED' and not merged['isDraft']
+            and merged['headRefName'] == pr['branch'] and merged['headRefOid'] == ADAPTER_TESTS
+            and repo['ref']['target']['oid'] == remote['main'] and plan.SHA.fullmatch(revision)
+            and commit['messageBody'].startswith(finish.PREFIX)
+            and candidate['oid'] == ADAPTER_TESTS and finish.ci(candidate, False, maintenance=True) is None,
+            'Check the reviewed #251 submission and current main')
+    parents = control_git('show', '-s', '--format=%P', revision).decode().split()
+    paths = control_git('diff', '--no-renames', '--name-only', '-z', received_commit, revision)
+    require(parents == [received_commit, ADAPTER_TESTS]
+            and plan.git_ok('merge-base', '--is-ancestor', received_commit, ADAPTER_TESTS)
+            and plan.git_ok('merge-base', '--is-ancestor', revision, remote['main'])
+            and plan.git_ok('diff', '--quiet', ADAPTER_TESTS, revision, '--')
+            and set(paths.decode().split('\0')) == {'ai_service/evidence/tests/test_adapter.py',
+                                                    'docs/reports/ops-rea-adapter-tests/return.json', ''},
+            'Reconcile #251 ancestry, test or return')
+    annual_runtime.secure_checks(finish, candidate, False)
+    annual_runtime.secure_checks(finish, commit, True)
+    state, detail = finish.follow(251, expected=ADAPTER_TESTS)
+    require(state == 'DONE', f'Hold #251 for {state}. {detail}')
+    return revision
+
+
 def planning_successor(finish, remote, received_commit):
-    """Only a verified, direct planning merge may follow receipt in this audit."""
+    """Require a direct planning merge on the verified base."""
     pr, main = remote['pulls']['156'], remote['main']
     parents = control_git('show', '-s', '--format=%P', main).decode().split()
     require(pr['state'] == 'closed' and pr['merged_at'] and not pr['draft']
@@ -903,13 +950,18 @@ def check_inventory(snapshot, remote):
             require(old == pr, f'Reconcile PR #{num}')
     for num in pulls.keys() - snapshot['pulls'].keys() - {'247'}:
         pr = pulls[num]
+        if num == '251' and pr['merged_at']:
+            # The complete repair identity, history and checks are verified in receiving_evidence.
+            require(pulls['216']['merged_at'] and pr['head'] == ADAPTER_TESTS,
+                    'Reconcile the reviewed test repair after #216')
+            continue
         require(pr['state'] == 'open' and pr['target'] == 'main' and not pr['merged_at']
                 and ((pr['task'] or '').startswith('ops-') or
                      (pr['task'] is None and pr['branch'].startswith('dependabot/'))),
                 f'Reconcile additional PR #{num}')
     expected = {'main': remote['main']}
     for num, pr in pulls.items():
-        if pr['state'] == 'open' or (num in {'156','190','193','216','235','236','247'}
+        if pr['state'] == 'open' or (num in {'156','190','193','216','235','236','247','251'}
                                      and pr['branch'] in remote['heads']):
             require(pr['branch'] not in expected, f'Check duplicate branch #{num}')
             expected[pr['branch']] = pr['head']
