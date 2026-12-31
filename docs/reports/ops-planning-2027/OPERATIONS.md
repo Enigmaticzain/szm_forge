@@ -46,6 +46,18 @@ For example, in **78.002**, `cq_warehouse.thread.IsoThread` can help compare pro
 
 The [branch checklist](../../development/REPOSITORY_GOVERNANCE.md#branch-and-pr-checklist) and [PR template](../../../.github/PULL_REQUEST_TEMPLATE.md) govern cleanup. The [GitHub ruleset files](../../../security/branch-protection/README.md) are proposals. Recheck live protection and automatic deletion separately. Preserve any branch needed by another open PR.
 
+### Choose the reader by artifact
+
+Use the [authorized inventory procedure](../../../.agents/skills/szm-feature-reconstruction/SKILL.md#reverse-engineer-anything) with the explicit verified CLI path. The service default still depends on a developer installation. The local check used rea-agents 7.1.0 on an owned executable. Treat an unsupported format as a reason to switch to a suitable reader. Keep the original and record the refusal.
+
+| Input | Tested reader | Observation |
+|---|---|---|
+| Owned local executable | REA with an explicit entry | Inventory succeeded. A missing file was rejected. |
+| Two STEP exports | CadQuery with Open CASCADE | REA reported an unsupported target on both. The CAD reader reopened valid solids at 36,000 and 72,000 mm³. |
+| Two XZ sections | ezdxf | Each DXF reopened as one closed polyline. The 100 mm span stayed fixed while the thickness changed from 6 to 12 mm. |
+
+To repeat the service example, create a 100 × 60 × 6 mm box with the local `POST /cad/documents` route. Export STEP through `POST /cad/export` and the XZ section at zero through `POST /cad/dxf/export`. Edit height to 12 mm with expected revision 1, try to restore the old spec using revision 1, and read the saved record again. Expect HTTP 409 for the stale edit and revision 2 on disk. Export the saved dimensions again and compare the reopened files with the values above. These observations describe existing application behavior. They cannot earn annual credit.
+
 ## Receiving checkpoint after the maintenance merges
 
 The live audit recognizes the reviewed receiving fixes in #236 and #235 and the owner procedure in #247. It verifies the recorded archive tags for the 16 retired tips, the surviving branches, #191, and the two authenticated worker histories. While #216 is open the published base remains 12B. The current holder resumes 13B.001 on that PR. A submitted head still needs independent review and passing checks. The owner's maintenance authorization cannot replace the numbered integration procedure.
