@@ -44,7 +44,9 @@ class MockCompletedProcess:
 def test_adapter_unavailable_when_binary_missing(monkeypatch, tmp_path, artifact):
     """When binary is missing, result status is unavailable with safe message."""
     monkeypatch.setattr(subprocess, "run", unexpected_run)
-    adapter = ReaAdapter(cli_entry=str(tmp_path / "missing.mjs"))
+    # Keep the diagnostic independent of words in the temporary parent path.
+    monkeypatch.chdir(tmp_path)
+    adapter = ReaAdapter(cli_entry="missing.mjs")
     result = adapter.inspect_artifact(artifact)
     assert result.status == "unavailable"
     assert "not found" in result.error_message.lower()
