@@ -8,6 +8,35 @@
 
 namespace SZM {
 
+namespace {
+bool ValidPoint(const SensorDataPoint& point) {
+    return !point.sensorType.empty() && point.timestamp >= 0 &&
+           std::isfinite(point.timestamp) && std::isfinite(point.value);
+}
+
+bool Earlier(const SensorDataPoint& a, const SensorDataPoint& b) {
+    return a.timestamp < b.timestamp;
+}
+
+nlohmann::json EncodeStream(const TelemetryStream& stream, bool panel) {
+    // The historical native disk projection is shared with Python. Keep
+    // that wire shape while using the same lossless point encoder for both.
+    auto points = nlohmann::json::array();
+    for (const auto& point : stream.history) {
+        points.push_back({{"timestamp", point.timestamp}, {"sensorType", point.sensorType},
+                          {"value", point.value}});
+    }
+    nlohmann::json result{{"streamId", stream.streamId}, {"assetUUID", stream.assetUUID}};
+    if (panel) {
+        result["formatVersion"] = 1;
+        result["timeUnit"] = "s";
+        result["pointCount"] = points.size();
+    }
+    result[panel ? "dataPoints" : "data"] = std::move(points);
+    return result;
+}
+} // namespace
+
 void SensorTelemetry::Initialize() {
     std::lock_guard<std::mutex> lock(m_Mutex);
     if (m_IsInitialized) return;
@@ -25,6 +54,7 @@ void SensorTelemetry::Shutdown() {
 }
 
 bool SensorTelemetry::CreateStreamUnlocked(const std::string& streamId, const std::string& assetUUID) {
+    if (streamId.empty() || assetUUID.empty()) return false;
     if (m_Streams.find(streamId) != m_Streams.end()) {
         std::cerr << "[SensorTelemetry] Stream ID already exists: " << streamId << "\n";
         return false;
@@ -66,27 +96,33 @@ std::optional<SensorDataPoint> SensorTelemetry::PushDataUnlocked(const std::stri
     }
 
     SensorDataPoint point{timestamp, sensorType, value};
-    it->second.history.push_back(point);
+    if (!ValidPoint(point)) return std::nullopt;
+    AppendPoint(it->second, point);
+    return point;
+}
+
+void SensorTelemetry::AppendPoint(TelemetryStream& stream, const SensorDataPoint& point) {
+    const auto& sensorType = point.sensorType;
+    stream.history.push_back(point);
 
     // Simple rolling average over the last 10 points of the same type
     double sum = 0.0;
     int count = 0;
     int maxPoints = 10;
-    int startIdx = std::max(0, static_cast<int>(it->second.history.size()) - maxPoints);
+    int startIdx = std::max(0, static_cast<int>(stream.history.size()) - maxPoints);
 
-    for (size_t i = startIdx; i < it->second.history.size(); ++i) {
-        if (it->second.history[i].sensorType == sensorType) {
-            sum += it->second.history[i].value;
+    for (size_t i = startIdx; i < stream.history.size(); ++i) {
+        if (stream.history[i].sensorType == sensorType) {
+            sum += stream.history[i].value;
             count++;
         }
     }
 
     if (count > 0) {
-        it->second.currentAverage = sum / count;
+        stream.currentAverage = sum / count;
     }
 
-    PruneHistory(it->second);
-    return point;
+    PruneHistory(stream);
 }
 
 void SensorTelemetry::PushData(const std::string& streamId, const std::string& sensorType, double timestamp, double value) {
@@ -100,20 +136,22 @@ void SensorTelemetry::PushData(const std::string& streamId, const std::string& s
     }
 }
 
-double SensorTelemetry::GetLatestValueUnlocked(const TelemetryStream& stream, const std::string& sensorType) const {
-    for (auto rit = stream.history.rbegin(); rit != stream.history.rend(); ++rit) {
-        if (rit->sensorType == sensorType) {
-            return rit->value;
+const SensorDataPoint* SensorTelemetry::LatestPointUnlocked(const TelemetryStream& stream,
+                                                           const std::string& sensorType) const {
+    const SensorDataPoint* latest = nullptr;
+    for (const auto& point : stream.history) {
+        if (point.sensorType == sensorType && (!latest || point.timestamp >= latest->timestamp)) {
+            latest = &point;
         }
     }
-    return 0.0;
+    return latest;
 }
 
 double SensorTelemetry::GetLatestValue(const std::string& streamId, const std::string& sensorType) const {
     std::lock_guard<std::mutex> lock(m_Mutex);
     auto it = m_Streams.find(streamId);
     if (it != m_Streams.end()) {
-        return GetLatestValueUnlocked(it->second, sensorType);
+        if (const auto* point = LatestPointUnlocked(it->second, sensorType)) return point->value;
     }
     return 0.0;
 }
@@ -130,6 +168,7 @@ std::vector<SensorDataPoint> SensorTelemetry::QueryByTimeRange(const std::string
             }
         }
     }
+    std::stable_sort(result.begin(), result.end(), Earlier);
     return result;
 }
 
@@ -144,9 +183,10 @@ TelemetryStatistics SensorTelemetry::GetStatistics(const std::string& streamId,
     std::vector<double> values;
     double currentTime = 0.0;
     
-    // Get the current time (last timestamp in history)
-    if (!it->second.history.empty()) {
-        currentTime = it->second.history.back().timestamp;
+    // Anchor to the stream clock, matching the time-ordered plot query.
+    const auto& history = it->second.history;
+    if (timeWindowSeconds > 0 && !history.empty()) {
+        currentTime = std::max_element(history.begin(), history.end(), Earlier)->timestamp;
     }
 
     double startTime = (timeWindowSeconds > 0) ? (currentTime - timeWindowSeconds) : 0.0;
@@ -191,9 +231,8 @@ bool SensorTelemetry::CheckAlerts(const std::string& streamId) const {
     if (it == m_Streams.end()) return false;
 
     for (const auto& [sensorType, threshold] : it->second.thresholds) {
-        double latestValue = GetLatestValueUnlocked(it->second, sensorType);
-        
-        if (latestValue < threshold.criticalLow || latestValue > threshold.criticalHigh) {
+        const auto* latest = LatestPointUnlocked(it->second, sensorType);
+        if (latest && (latest->value < threshold.criticalLow || latest->value > threshold.criticalHigh)) {
             return true;
         }
     }
@@ -205,26 +244,7 @@ std::string SensorTelemetry::ExportToJSON(const std::string& streamId) const {
     auto it = m_Streams.find(streamId);
     if (it == m_Streams.end()) return "{}";
 
-    std::ostringstream json;
-    json << "{\n";
-    json << "  \"streamId\": \"" << it->second.streamId << "\",\n";
-    json << "  \"assetUUID\": \"" << it->second.assetUUID << "\",\n";
-    json << "  \"dataPoints\": [\n";
-    
-    for (size_t i = 0; i < it->second.history.size(); ++i) {
-        const auto& point = it->second.history[i];
-        json << "    {\n";
-        json << "      \"timestamp\": " << point.timestamp << ",\n";
-        json << "      \"sensorType\": \"" << point.sensorType << "\",\n";
-        json << "      \"value\": " << point.value << "\n";
-        json << "    }";
-        if (i < it->second.history.size() - 1) json << ",";
-        json << "\n";
-    }
-    
-    json << "  ]\n";
-    json << "}\n";
-    return json.str();
+    return EncodeStream(it->second, true).dump(2);
 }
 
 std::string SensorTelemetry::ExportToCSV(const std::string& streamId) const {
@@ -243,48 +263,64 @@ std::string SensorTelemetry::ExportToCSV(const std::string& streamId) const {
 }
 
 bool SensorTelemetry::ImportFromJSON(const std::string& jsonData) {
+    std::vector<std::pair<std::string, SensorDataPoint>> arrivals;
     try {
-        auto parsed = nlohmann::json::parse(jsonData);
-        std::vector<std::pair<std::string, SensorDataPoint>> pushedEvents;
+        auto records = nlohmann::json::parse(jsonData);
+        if (records.is_object()) records = nlohmann::json::array({std::move(records)});
+        if (!records.is_array()) return false;
 
-        auto ingestObject = [&](const nlohmann::json& obj) {
-            std::string streamId = obj.value("streamId", "");
-            if (streamId.empty()) return;
-            std::string assetUUID = obj.value("assetUUID", "");
-            if (m_Streams.find(streamId) == m_Streams.end()) {
-                CreateStreamUnlocked(streamId, assetUUID);
+        // Keep imports append-only. Check the whole batch, including repeated
+        // identities within it, before changing history or notifying consumers.
+        std::lock_guard<std::mutex> lock(m_Mutex);
+        std::unordered_map<std::string, TelemetryStream> staged;
+        for (const auto& record : records) {
+            const auto id = record.at("streamId").get<std::string>();
+            const auto asset = record.at("assetUUID").get<std::string>();
+            const bool panel = record.contains("dataPoints");
+            if (id.empty() || asset.empty() || panel == record.contains("data")) return false;
+            const auto& points = record.at(panel ? "dataPoints" : "data");
+            if (!points.is_array()) return false;
+            // Accept bare disk and legacy panel records. Refuse unknown
+            // metadata rather than losing units, quality or provenance.
+            if (record.contains("formatVersion")) {
+                if (record.size() != 6 || record.at("formatVersion") != 1 ||
+                    record.at("timeUnit") != "s" || record.at("pointCount") != points.size()) return false;
+            } else if (record.size() != 3) {
+                return false;
             }
-            if (obj.contains("data") && obj["data"].is_array()) {
-                for (const auto& dp : obj["data"]) {
-                    double ts = dp.value("timestamp", 0.0);
-                    std::string st = dp.value("sensorType", "Generic");
-                    double val = dp.value("value", 0.0);
-                    if (auto pt = PushDataUnlocked(streamId, st, ts, val)) {
-                        pushedEvents.emplace_back(streamId, *pt);
-                    }
+
+            auto [it, fresh] = staged.try_emplace(id);
+            auto& stream = it->second;
+            if (fresh) {
+                if (const auto live = m_Streams.find(id); live != m_Streams.end()) {
+                    stream = live->second;
+                } else {
+                    stream.streamId = id;
+                    stream.assetUUID = asset;
                 }
             }
-        };
+            if (stream.assetUUID != asset || stream.history.size() + points.size() > stream.maxHistorySize)
+                return false;
 
-        {
-            std::lock_guard<std::mutex> lock(m_Mutex);
-            if (parsed.is_array()) {
-                for (const auto& item : parsed) {
-                    ingestObject(item);
-                }
-            } else if (parsed.is_object()) {
-                ingestObject(parsed);
+            for (const auto& row : points) {
+                if (row.size() != 3 || !row.at("timestamp").is_number() || !row.at("value").is_number())
+                    return false;
+                SensorDataPoint point{row.at("timestamp").get<double>(),
+                                      row.at("sensorType").get<std::string>(),
+                                      row.at("value").get<double>()};
+                if (!ValidPoint(point)) return false;
+                AppendPoint(stream, point);
+                arrivals.emplace_back(id, std::move(point));
             }
         }
-
-        for (const auto& [streamId, pt] : pushedEvents) {
-            NotifyDataArrival(streamId, pt);
+        for (auto& [id, stream] : staged) {
+            m_Streams.insert_or_assign(id, std::move(stream));
         }
-        return true;
-    } catch (const std::exception& e) {
-        std::cerr << "[SensorTelemetry] JSON parse error: " << e.what() << "\n";
+    } catch (const nlohmann::json::exception&) {
         return false;
     }
+    for (const auto& [id, point] : arrivals) NotifyDataArrival(id, point);
+    return true;
 }
 
 bool SensorTelemetry::SaveToDisk(const std::string& filePath) {
@@ -293,26 +329,16 @@ bool SensorTelemetry::SaveToDisk(const std::string& filePath) {
         {
             std::lock_guard<std::mutex> lock(m_Mutex);
             for (const auto& [streamId, stream] : m_Streams) {
-                nlohmann::json sObj;
-                sObj["streamId"] = streamId;
-                sObj["assetUUID"] = stream.assetUUID;
-                nlohmann::json pts = nlohmann::json::array();
-                for (const auto& p : stream.history) {
-                    pts.push_back({
-                        {"timestamp", p.timestamp},
-                        {"sensorType", p.sensorType},
-                        {"value", p.value}
-                    });
-                }
-                sObj["data"] = pts;
-                outArr.push_back(sObj);
+                outArr.push_back(EncodeStream(stream, false));
             }
         }
 
+        const auto serialized = outArr.dump(2);
         std::ofstream file(filePath);
         if (!file.is_open()) return false;
-        file << outArr.dump(2);
+        file << serialized;
         file.close();
+        if (!file) return false;
         std::cout << "[SensorTelemetry] Saved telemetry to " << filePath << "\n";
         return true;
     } catch (...) {
@@ -344,9 +370,9 @@ void SensorTelemetry::RegisterDataCallback(DataCallback callback) {
 
 void SensorTelemetry::PruneHistory(TelemetryStream& stream) {
     if (stream.history.size() > stream.maxHistorySize) {
-        // Keep only the most recent data
-        size_t removeCount = stream.history.size() - stream.maxHistorySize;
-        stream.history.erase(stream.history.begin(), stream.history.begin() + removeCount);
+        // One point just arrived. Drop the oldest event, including this point
+        // if it arrived later than everything inside the retention window.
+        stream.history.erase(std::min_element(stream.history.begin(), stream.history.end(), Earlier));
     }
 }
 

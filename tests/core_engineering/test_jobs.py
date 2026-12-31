@@ -26,7 +26,7 @@ def fixture():
 
 
 def baseline_probe():
-    """Document the upstream gaps without requiring future code to retain them."""
+    """Challenge the production queue and CAD registry with the original bad records."""
     doc = fixture()
     tokens = ResultRequestRegistry()
     sample = tokens.publish(doc, tokens.begin(doc, "volume"), {"volume_mm3": 20_000})
@@ -57,8 +57,10 @@ def http_probe():
     from fastapi.testclient import TestClient
     from cad_service import main
     from cad_service.documents import DocumentStore
-    import external_engine_bridge as bridge
-    from solvers import PhysicsSimulationService
+    import sys
+    with patch.object(sys, "path", [str(Path(__file__).resolve().parents[2] / "ai_service"), *sys.path]):
+        import external_engine_bridge as bridge
+        from solvers import PhysicsSimulationService
 
     with TemporaryDirectory() as root, TestClient(main.app) as client, \
             patch.object(main, "DOCUMENT_STORE", DocumentStore(root)):
@@ -69,12 +71,28 @@ def http_probe():
             "kind": "volume", "result_id": "volume", "expected_revision": 1,
         }).raise_for_status().json()
         path = Path(root) / (doc_id + ".json")
+        assert result["valid"] is True and result["value"]["units"] == "mm^3"
+        assert isclose(result["value"]["volume_mm3"], 20_000, abs_tol=1e-6, rel_tol=0)
         payload = json.loads(path.read_text())
         payload["derived_result_records"][result["request_id"]]["value"] = None
         path.write_text(json.dumps(payload))
+        main.DOCUMENT_STORE = DocumentStore(root)
         loaded = client.get(url).raise_for_status().json()
         cad = {"before": result["value"], "after": loaded["results"][0]["value"],
                "valid": loaded["results"][0]["valid"], "recompute": loaded["recompute_required"]}
+        assert cad["after"] is None and cad["valid"] is False and cad["recompute"] is True
+        assert loaded["results"][0]["validity"] == {"state": "stale", "reason": "invalid_result_value"}
+        replacement = client.post(url + "/recompute", json={
+            "kind": "volume", "result_id": "volume", "expected_revision": 1,
+        }).raise_for_status().json()
+        assert replacement["request_id"] != result["request_id"] and replacement["value"] == result["value"]
+        main.DOCUMENT_STORE = DocumentStore(root)
+        recovered = client.get(url).raise_for_status().json()
+        assert recovered["recompute_required"] is False
+        assert {r["request_id"]: r["valid"] for r in recovered["results"]} == {
+            result["request_id"]: False, replacement["request_id"]: True,
+        }
+        cad["recovered"] = True
     with TemporaryDirectory() as root, patch.object(bridge, "_PLAN04_SERVICE", PhysicsSimulationService(root)), \
             TestClient(bridge.app) as client:
         url = "/api/plan04/jobs"
@@ -86,14 +104,30 @@ def http_probe():
         jid = submitted["job"]["job_id"]
         if bridge._PLAN04_SERVICE.jobs.wait(jid)["state"] != "SUCCEEDED":
             raise RuntimeError("HTTP baseline execution failed")
+        # Reopen through a new service, with the original request and result on disk.
+        bridge._PLAN04_SERVICE.shutdown()
+        bridge._PLAN04_SERVICE = PhysicsSimulationService(root)
+        endpoint = f"{url}/{jid}/result?require_revision=1"
+        before = client.get(endpoint).raise_for_status().json()
+        assert before["ok"] is True and before["units"]["tip_deflection"] == "m"
+        assert isclose(before["outputs"]["tip_deflection"], 1e-5, rel_tol=1e-9, abs_tol=1e-15)
         path = Path(root) / "jobs" / jid / "result.json"
         raw = json.loads(path.read_text())
         raw["outputs"] = {}
         raw["quality"]["converged"] = False
         path.write_text(json.dumps(raw))
-        result = client.get(f"{url}/{jid}/result?require_revision=1")
-        return {"JOB-01": {"http": result.status_code, "ok": result.json().get("ok")},
+        result = client.get(endpoint)
+        assert result.status_code == 500, result.text
+        refusal = result.json()["detail"]
+        assert refusal["ok"] is False and "outputs" not in refusal
+        assert refusal["error"]["code"] == "OUTPUT_VALIDATION_FAILED"
+        return {"JOB-01": {"http": result.status_code, "ok": refusal["ok"],
+                           "error": refusal["error"]["code"]},
                 "JOB-02": cad}
+
+
+def test_http_result_readers():
+    http_probe()
 
 
 class TestJobs(unittest.TestCase):

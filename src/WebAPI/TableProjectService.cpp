@@ -142,12 +142,11 @@ nlohmann::json TableProjectService::CreateFurniture(const std::string& type,
                                                      float loadKg) {
     std::lock_guard<std::mutex> lock(m_Mutex);
 
-    std::string matId = materialId.empty() ? "MAT-STEEL-STRUCT" : materialId;
-    if (!Materials::MaterialDatabase::GetInstance().GetMaterial(matId).has_value()) {
-        matId = "MAT-STEEL-STRUCT";
+    if (!SimulationEngine::CanUseMaterial(materialId)) {
+        return {{"ok", false}, {"error", "Unknown or incomplete material."}};
     }
-    m_MaterialId = matId;
-    m_MaterialLabel = materialLabel(matId);
+    m_MaterialId = materialId;
+    m_MaterialLabel = materialLabel(materialId);
     m_LoadKg = std::max(loadKg, 1.0f);
     m_FurnitureType = type.empty() ? "table" : type;
     m_LegArea = 0.05f * 0.05f;

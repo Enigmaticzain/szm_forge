@@ -86,9 +86,6 @@ namespace SZM::Workshop3D {
         void EnsureDefaultAssembly();
         void ClearWorkshopSimulationComponents();
 
-        static float MaterialYieldStrength(const std::string& materialName);
-        static float MaterialThermalConductivity(const std::string& materialName);
-
         WorkshopSceneSync m_SceneSync;
         PartLibrary m_PartLibrary;
         AssemblyManager m_AssemblyManager;

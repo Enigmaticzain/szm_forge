@@ -1,0 +1,54 @@
+{
+  "task": "ops-core-repairs-2027",
+  "status": "ready",
+  "base": "0b025df5bba1f5231579585f610ba5debab4b39b",
+  "tested": "426df41e57e92c093038bfc5b48b4b804c68b216",
+  "owner": "Codex 3 engineering repairs",
+  "summary": "Draft PR 160 mesh and exact follow-up at 028f6e9a56e09f881c6d30779ce98f011f2200ac. Reproduction, four changed code and test paths and controlled observations in repair-manifest.json under meshFollowUp. Separate combined review in PR 234 at bc6b5ab7b9920fed0c1f848dcc03069bee7acf5a. No production migration or qualification.",
+  "skills": "Used Forge reconstruction to trace workshop, solver and UI entry points, and resource sharing to isolate edits and limit compiler parallelism. Replayed through native applications, Uvicorn, Node and Chromium with disposable state.",
+  "sources_and_rights": "Existing Forge sources at base and synthetic fixtures. ImGui MIT source at gitlink a31071573b34d7b7e2e9e23857070e1f881b4ade used for a scratch build. NetworkX 3.2 from the repository requirements used for DXF tests. No vendor sources, binaries or private projects added. Gmsh 4.13.1 used as an optional local meshing test dependency only. Requests and Hypothesis used for supplemental tests. PR 158 research receipts read in scratch. No research inputs promoted.",
+  "decisions": "Use the selected backend and compare local mesh evidence to the actual triangulated solid with independent display resolution per field. Cache validated observations per mesh, geometry and density. Preserve unrounded sums, explicit unknown mass and stale evidence. Keep PR 157 and the planning and research branches unchanged.",
+  "defects": "The previous draft silently accepted contradictions when integrating the mesh directly. A separate challenge found that report provenance could disagree with component methods. The new gates reject both. All earlier evidence remains available.",
+  "remaining": "Review PR 157 first and the PR 234 combined candidate before integrating these paths. Keep the experimental editing and migration targets disabled. Maintain prior limitations on sampled gears, accuracy, physical telemetry, deployment, mixed units and optional datasets.",
+  "next_owner": "Independent core integrator. Codex 1 reviews the new repair pins. Codex 2 reviews the combined gear selector in PR 234.",
+  "resume": "git status --short --branch && gh pr view 160 --json baseRefName,headRefOid,isDraft,state && cat docs/reports/ops-core-repairs-2027/CONTINUE.md",
+  "rollback": "Keep the prototype branch unchanged. Trial on copies and restore the entire pretrial project, worker store and V1 export together. Preserve historical records. Use a reviewed revert if integrated.",
+  "checks": [
+    {
+      "command": "CONTINUE.md Mesh and exact challenge on a32664bf3",
+      "expected": "Reproduce all three 200 responses in mesh only, preserving exact refusals.",
+      "observed": "Mesh 127 passed, 1 failed, 1 skipped. Exact 129 passed. Each passed 29 subtests. The owner probe independently recorded each observation.",
+      "result": "pass"
+    },
+    {
+      "command": "CONTINUE.md Mesh and exact challenge on the tested product",
+      "expected": "Refuse inconsistent center, volume and mass before reuse. Retain clean totals, all nine inertia terms and previous valid bytes.",
+      "observed": "Both returned structured 422 in all three cases. Mesh 152 passed, 1 exact-only skip. Exact 153 passed. Both passed 29 subtests.",
+      "result": "pass"
+    },
+    {
+      "command": "bash tests/core_engineering/run.sh",
+      "expected": "Retain original architecture, Node, type checks, HTTP recovery and demonstrations.",
+      "observed": "382 Python, 77 subtests, five Node. Both type checks, three HTTP recoveries and demos passed.",
+      "result": "pass"
+    },
+    {
+      "command": "PYTHONPATH=$scratch/cad-extras bash tests/core_engineering/run_integrity.sh",
+      "expected": "Exercise assembly, CAD, worker, telemetry and no-kernel controls.",
+      "observed": "391 CAD, 358 subtests, 163 worker tests passed. One conditional skip passed separately in the no-kernel process.",
+      "result": "pass"
+    },
+    {
+      "command": "CONTINUE.md coordination and scope checks",
+      "expected": "Keep evidence reproducible across versions and owners.",
+      "observed": "All four owner slots, 38 deliverables, 18 original IDs, manifest paths and replay syntax checked. Original pins and historical evidence survive.",
+      "result": "pass"
+    },
+    {
+      "command": "Earlier scope at a32664bf323eac3d0cce969742111b00a366c751",
+      "expected": "Preserve detailed native, UI, performance, migration and solver evidence at its original revision.",
+      "observed": "The previous return remains in Git history. See PR 234 for the combined replay. No new release approval.",
+      "result": "pass"
+    }
+  ]
+}

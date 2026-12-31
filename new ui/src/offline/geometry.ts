@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { STLExporter } from 'three/examples/jsm/exporters/STLExporter.js';
 import { assembleLoops, singleProfileLoop, type Segment2 } from './profileLoops';
-import { solveSketchModel, sketchToExtrudableEntities } from './sketchModel';
+import { cloneSketch, solveSketchModel, sketchToExtrudableEntities } from './sketchModel';
 import type { SketchModel } from './sketchModel';
 
 /** Endpoint snap tolerance when assembling unordered sketch segments (mm). */
@@ -255,7 +255,23 @@ export interface SketchExtrusion {
   volumeM3: number;
 }
 
-type ExtrusionSketch = { entities: SketchEntity[]; units?: 'mm' | 'm' };
+type ExtrusionSketch = { entities: SketchEntity[]; units?: 'mm' | 'm'; model?: SketchModel };
+
+// Flat entities are a display cache when the editor supplies a nested model.
+// Solve a detached copy before either solid operation. Never consume cached
+// coordinates after a conflict or an unsupported constrained projection.
+function resolvedEntities(sketch: ExtrusionSketch): SketchEntity[] | null {
+  if (!('model' in sketch)) return sketch.entities;
+  if (sketch.model?.units !== 'mm' || (sketch.units !== undefined && sketch.units !== 'mm')) return null;
+  try {
+    const model = cloneSketch(sketch.model);
+    if (!solveSketchModel(model).converged) return null;
+    const flat = sketchToExtrudableEntities(model);
+    return flat.length === model.entities.filter(e => !e.construction).length ? flat : null;
+  } catch {
+    return null;
+  }
+}
 
 export function createSketchExtrusion(
   sketch: ExtrusionSketch,
@@ -269,7 +285,9 @@ export function createSketchExtrusion(
     Array.isArray(p) && p.length === 2 && p.every(n => Number.isFinite(n) && Number.isFinite(n * scale))
       ? [p[0] * scale, p[1] * scale] : null;
   const lines: Segment2[] = [];
-  const profile = sketch.entities.filter(e => e.construction !== true);
+  const entities = resolvedEntities(sketch);
+  if (!entities) return null;
+  const profile = entities.filter(e => e.construction !== true);
   const shape = new THREE.Shape();
   let areaMm2 = 0;
   for (const entity of profile) {
@@ -312,12 +330,14 @@ export interface SketchRevolution {
  * to the axis with an explicit warning (never silently mirrored).
  */
 export function createSketchRevolution(
-  sketch: { entities: SketchEntity[] },
+  sketch: ExtrusionSketch,
   segments = 64,
 ): SketchRevolution | null {
   const warnings: string[] = [];
-  const lines = sketch.entities.filter(e => e.type === 'line' && e.p2);
-  if (lines.length < 3 || lines.length !== sketch.entities.length) return null;
+  const entities = resolvedEntities(sketch);
+  if (!entities) return null;
+  const lines = entities.filter(e => e.type === 'line' && e.p2);
+  if (lines.length < 3 || lines.length !== entities.length) return null;
 
   const assembly = assembleLoops(
     lines.map(l => ({ p1: l.p1, p2: l.p2! })),
@@ -353,18 +373,21 @@ export function createSketchRevolution(
   return { geometry, volumeM3, warnings };
 }
 
-export function solveSketchOffline(sketch: {
-  entities: SketchEntity[];
+export function solveSketchOffline(sketch: ExtrusionSketch & {
   points?: Record<string, { id: string; x: number; y: number }>;
   constraints?: Array<Record<string, unknown>>;
   parameters?: Record<string, number>;
   anchors?: Record<string, [number, number]>;
-}): { solved: boolean; dof: number; entities: SketchEntity[]; status?: string; diagnostics?: string[]; conflicting_constraints?: string[] } {
+}): { solved: boolean; dof: number; entities: SketchEntity[]; status?: string; diagnostics?: string[]; conflicting_constraints?: string[]; redundant_constraints?: string[] } {
   // Constrained sketch model path (real solver). Detected by presence of
   // point map + parameters (the canonical cad_kernel-style sketch format).
-  if (sketch.points && sketch.parameters && Array.isArray(sketch.constraints)) {
-    const model = sketch as unknown as SketchModel;
-    const result = solveSketchModel(model, { rollbackOnConflict: false });
+  if ('model' in sketch || (sketch.points && sketch.parameters && Array.isArray(sketch.constraints))) {
+    const input = 'model' in sketch ? sketch.model : sketch as unknown as SketchModel;
+    if (!input || (sketch.units !== undefined && sketch.units !== 'mm') || input.units !== 'mm') {
+      throw new Error('Constrained sketches require millimetre coordinates.');
+    }
+    const model = cloneSketch(input);
+    const result = solveSketchModel(model);
     const flat = sketchToExtrudableEntities(model);
     return {
       solved: result.converged,
@@ -373,6 +396,7 @@ export function solveSketchOffline(sketch: {
       status: result.status,
       diagnostics: result.diagnostics,
       conflicting_constraints: result.conflicting_constraints,
+      redundant_constraints: result.redundant_constraints,
     };
   }
   // Legacy freehand path: no real constraints to solve.

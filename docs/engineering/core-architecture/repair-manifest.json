@@ -1,0 +1,1297 @@
+{
+  "version": 1,
+  "contribution": "ops-core-repairs-2027",
+  "status": "Production paths exercised on a draft branch. Independent replay and owner acceptance outstanding.",
+  "pullRequest": 160,
+  "target": "work",
+  "base": "0b025df5bba1f5231579585f610ba5debab4b39b",
+  "testedProduct": "028f6e9a56e09f881c6d30779ce98f011f2200ac",
+  "meshFollowUp": {
+    "priorHead": "a32664bf323eac3d0cce969742111b00a366c751",
+    "testedProduct": "028f6e9a56e09f881c6d30779ce98f011f2200ac",
+    "changedFiles": [
+      "cad_service/assembly_report.py",
+      "cad_service/main.py",
+      "cad_service/measurement_validation.py",
+      "tests/test_measurement_integrity.py"
+    ],
+    "reviewedPullRequests": {
+      "156": "d396f27d51d3c5d6165ee61451f1bbeca435b36c",
+      "158": "d5606278c452f451328a0df5cd17a0c2a23e83b8"
+    },
+    "main": "ff73ca64526cb29b796ae9584efe8f7393f80638",
+    "integrationCandidate": {
+      "pr": 234,
+      "testedCode": "bc6b5ab7b9920fed0c1f848dcc03069bee7acf5a",
+      "integrated": false
+    },
+    "productionMigrationEnabled": false,
+    "qualified": false,
+    "gate": "Validate selected representation, evidence, density and occurrence surface before request-local caching. Aggregate actual mesh properties. Reject contradictions with HTTP 422 INVALID_ENGINEERING_RESULT. Validate method and representation at assembly publication and historical read.",
+    "precision": {
+      "meshHalfStepAllowance": {
+        "mm": 5.01e-05,
+        "mm2": 5.01e-05,
+        "mm3": 5.01e-05,
+        "kg": 5.01e-07,
+        "kg_m2": 5.01e-13
+      },
+      "relative": 1e-12
+    },
+    "observations": {
+      "mesh": {
+        "before": {
+          "representation": "triangulated_solid",
+          "inertia_kg_m2": [
+            [
+              0.00016362,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.00239562,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.002556
+            ]
+          ],
+          "mass_kg": 0.54,
+          "volume_mm3": 72000.0,
+          "center_mm": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "observations": {
+            "center_of_mass_mm": {
+              "injected": [
+                1100,
+                0,
+                0
+              ],
+              "status": 200,
+              "matches_clean": true,
+              "calls": 1,
+              "reason": null
+            },
+            "volume_mm3": {
+              "injected": 1,
+              "status": 200,
+              "matches_clean": true,
+              "calls": 1,
+              "reason": null
+            },
+            "mass_kg": {
+              "injected": 80,
+              "status": 200,
+              "matches_clean": true,
+              "calls": 1,
+              "reason": null
+            }
+          },
+          "all_refused": false
+        },
+        "after": {
+          "representation": "triangulated_solid",
+          "inertia_kg_m2": [
+            [
+              0.00016362,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.00239562,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.002556
+            ]
+          ],
+          "mass_kg": 0.54,
+          "volume_mm3": 72000.0,
+          "center_mm": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "observations": {
+            "center_of_mass_mm": {
+              "injected": [
+                1100,
+                0,
+                0
+              ],
+              "status": 422,
+              "matches_clean": false,
+              "calls": 1,
+              "reason": "item 0 (item-0): inconsistent mesh center"
+            },
+            "volume_mm3": {
+              "injected": 1,
+              "status": 422,
+              "matches_clean": false,
+              "calls": 1,
+              "reason": "item 0 (item-0): inconsistent mesh volume"
+            },
+            "mass_kg": {
+              "injected": 80,
+              "status": 422,
+              "matches_clean": false,
+              "calls": 1,
+              "reason": "item 0 (item-0): inconsistent mesh mass"
+            }
+          },
+          "all_refused": true
+        }
+      },
+      "exact": {
+        "before": {
+          "representation": "exact_brep",
+          "inertia_kg_m2": [
+            [
+              0.00016362,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.00239562,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.002556
+            ]
+          ],
+          "mass_kg": 0.54,
+          "volume_mm3": 72000.0,
+          "center_mm": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "observations": {
+            "center_of_mass_mm": {
+              "injected": [
+                1100,
+                0,
+                0
+              ],
+              "status": 422,
+              "matches_clean": false,
+              "calls": 1,
+              "reason": "centroid outside solid bounds"
+            },
+            "volume_mm3": {
+              "injected": 1,
+              "status": 422,
+              "matches_clean": false,
+              "calls": 1,
+              "reason": "inconsistent box volume"
+            },
+            "mass_kg": {
+              "injected": 80,
+              "status": 422,
+              "matches_clean": false,
+              "calls": 1,
+              "reason": "inconsistent mass"
+            }
+          },
+          "all_refused": true
+        },
+        "after": {
+          "representation": "exact_brep",
+          "inertia_kg_m2": [
+            [
+              0.00016362,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.00239562,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.002556
+            ]
+          ],
+          "mass_kg": 0.54,
+          "volume_mm3": 72000.0,
+          "center_mm": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "observations": {
+            "center_of_mass_mm": {
+              "injected": [
+                1100,
+                0,
+                0
+              ],
+              "status": 422,
+              "matches_clean": false,
+              "calls": 1,
+              "reason": "item 0 (item-0): centroid outside solid bounds"
+            },
+            "volume_mm3": {
+              "injected": 1,
+              "status": 422,
+              "matches_clean": false,
+              "calls": 1,
+              "reason": "item 0 (item-0): inconsistent box volume"
+            },
+            "mass_kg": {
+              "injected": 80,
+              "status": 422,
+              "matches_clean": false,
+              "calls": 1,
+              "reason": "item 0 (item-0): inconsistent mass"
+            }
+          },
+          "all_refused": true
+        }
+      }
+    },
+    "regressions": {
+      "testFirst": "33c8e2e0a",
+      "meshFix": "713536de7",
+      "reportControl": "1f21d73d8",
+      "reportFix": "028f6e9a56e09f881c6d30779ce98f011f2200ac"
+    },
+    "owners": "Maintain the earlier integrityFollowUp and its research pins as historical evidence. Recheck the four inactive slots in PR 156 and the combined selector in PR 158 before acceptance."
+  },
+  "suppliesEvidenceFor": "docs/engineering/core-architecture/ARCHITECTURE_MANIFEST.json",
+  "evidence": {
+    "baseline": "docs/reports/ops-core-repairs-2027/baseline.json",
+    "observations": "docs/reports/ops-core-repairs-2027/README.md",
+    "replay": "docs/reports/ops-core-repairs-2027/CONTINUE.md",
+    "integrity": "docs/reports/ops-core-repairs-2027/engineering-integrity.md",
+    "bomBaseline": "docs/reports/ops-core-repairs-2027/bom-baseline.json",
+    "solver": "docs/reports/ops-core-repairs-2027/solver-integrity.md",
+    "gearsAndSketches": "docs/reports/ops-core-repairs-2027/gear-sketch.md",
+    "edits": "docs/reports/ops-core-repairs-2027/edit-integrity.md",
+    "timings": "docs/reports/ops-core-repairs-2027/edit-benchmark.json",
+    "migration": "docs/reports/ops-core-repairs-2027/migration-rehearsal.md",
+    "testedWithReports": "docs/reports/ops-core-repairs-2027/return.json#/tested"
+  },
+  "confirmedRepairs": [
+    {
+      "ids": ["NAT-02", "NAT-03"],
+      "production": "WorkshopManager save, restart, load, select and simulate. Assembly mutation and scene synchronization.",
+      "changedInterfaces": [
+        "PartLibrary restores UUIDs, accepts repeated display labels and rejects conflicting UUID registrations. Ambiguous part and assembly name lookups return nullptr.",
+        "parts.tsv appends mesh_v1. Assembly files append NEXT to retire deleted instance IDs. Existing metadata and pose formats are readable.",
+        "Assembly::AddConstraint returns bool. Assembly now owns edits to the instance constraint list."
+      ],
+      "tests": ["tests/core_engineering/native/workshop.cpp", "tests/core_engineering/native/probe.cpp"]
+    },
+    {
+      "ids": ["NAT-06", "NAT-05"],
+      "production": "SimulationEngine, workshop setup, FastAPI bridge and TableProjectService.",
+      "changedInterfaces": [
+        "CanUseMaterial checks catalog data. Explicit AddComponent returns 0 on rejection. Callers must handle failure.",
+        "Accepted Tet4 submissions immediately invalidate published fields and ECS output. A worker must still own the current input generation at publication."
+      ],
+      "tests": ["tests/core_engineering/native/probe.cpp", "tests/core_engineering/native/physics.hpp", "tests/core_engineering/native/workshop.cpp", "tests/test_simulation_tet4_job.cpp"]
+    },
+    {
+      "ids": ["NAT-07", "NAT-01"],
+      "production": "Scene::UpdateWorldTransforms and WorkshopSceneSync::Sync. Live STEP import through the bridge and ImGui viewport.",
+      "changedInterfaces": [
+        "Use the world linear basis and TransformPoint for nested geometry. Euler angles and scale alone cannot express shear.",
+        "Existing mutable buffers remain supported. Sync compares geometry and refreshes shared occurrences in place.",
+        "The STEP bridge resolves the packaged CAD kernel from the repository root and supports direct launch."
+      ],
+      "tests": ["tests/core_engineering/native/probe.cpp", "tests/test_workshop_scene_sync.cpp", "tests/test_workshop_cad_live.cpp", "tests/test_workshop_ui_live.cpp", "ai_service/tests/test_cad_bridge_contract.py"]
+    },
+    {
+      "ids": ["NAT-04a", "NAT-04b", "NAT-04c"],
+      "production": "SensorTelemetry ingest, threshold evaluation, statistics, plot queries, panel JSON and disk restore for synthetic assets.",
+      "changedInterfaces": [
+        "History preserves arrival order. Latest uses event seconds and last arrival for equal times. Range queries are stably time ordered.",
+        "Panel formatVersion 1 declares timeUnit s and pointCount. Read legacy data or dataPoints. Reject ambiguous, invalid or misbound batches before notification."
+      ],
+      "tests": ["tests/core_engineering/native/probe.cpp", "tests/core_engineering/native/physics.hpp", "tests/core_engineering/native/exchange.py"]
+    },
+    {
+      "ids": ["JOB-01", "JOB-02"],
+      "production": "Plan 04 and CAD document HTTP services, including fresh Uvicorn processes over existing storage.",
+      "changedInterfaces": [
+        "Job status carries request_sha256 and result_sha256. Corrupt or unsealed output is unavailable. Stale revisions still return 409.",
+        "New CAD records carry value_sha256 and an optional result_id. Validate known measurement shapes, scalar domains and units at publication and read. Retain stale history on recompute."
+      ],
+      "tests": ["tests/core_engineering/http_restart.py", "tests/core_engineering/test_jobs.py", "ai_service/tests/test_plan04_jobs.py", "tests/test_result_validity.py"]
+    },
+    {
+      "ids": ["UI-01", "UI-02", "UI-03", "UI-04", "UI-05", "UI-06", "UI-07"],
+      "production": "ProjectProvider, project persistence, material and BOM reports, hierarchy, inspector and ModernApp file controls.",
+      "changedInterfaces": [
+        "Normalize moves and plate checks using declared units. Missing density remains unknown and mass requests require positive density.",
+        "Group by definition. Key custom geometry on attribute and index data. Enforce positive safe revision numbers in both V1 decoders.",
+        "CAD-only supported boxes expose existing IDs and bounds without creating body rows. File export is available for CAD-only projects."
+      ],
+      "tests": ["tests/core_engineering/ui/application.test.mjs", "tests/core_engineering/ui/restart.mjs", "tests/core_engineering/ui/browser.mjs", "tests/core_engineering/ui/test_interop.py", "new ui/src/store/ProjectContext.inspection.test.tsx", "new ui/src/offline/partContract.test.ts"]
+    }
+  ],
+  "additionalFindings": [
+    "Repeated part names previously evicted referenced definitions. Repeated assembly labels failed the staged cold reader. Both now round trip by UUID.",
+    "Repository-root bridge launch could select the wrong CAD module. The native STEP import now resolves the intended kernel.",
+    "CAD-only files exposed a disabled save control and example inspector properties. Two browser export cycles now preserve V1 data."
+  ],
+  "staging": {
+    "CORE-01": "cad_service.part_contract.definition_from_document(previous=...) is opt-in. Reject gaps. No automatic backfill or host switch.",
+    "CORE-02": "experimental.core_engineering.geometry.verify_fixture_results checks metre-scale inputs. Production CAD documents remain in mm.",
+    "tests": ["tests/core_engineering/test_geometry.py"]
+  },
+  "coordination": {
+    "planner": "38058b2bacb742c168c82451e27aac60804d7cbd",
+    "research": "21107cdfdc828a4e18b827585cb2d56a4f19cf17",
+    "activated": false,
+    "reservations": [
+      {"slot": 70, "owner": "ARC-COMPONENT-001", "path": "cad_service/part_contract.py", "references": ["EIL-MAT-001", "EIL-STEP-001", "EIL-MASS-001", "EIL-ASSET-001"]},
+      {"slot": 71, "owner": "ARC-RESULTS-001", "path": "cad_service/result_validity.py", "references": ["EIL-MASS-001", "EIL-MASS-002", "EIL-MAT-001"]},
+      {"slot": 72, "owner": "ARC-SOLVER-001", "path": "ai_service/solvers/jobs.py", "references": ["EIL-CYCLE-001", "EIL-CYCLE-002", "EIL-LIFE-001", "EIL-MAT-001"]},
+      {"slot": 73, "owner": "ARC-PERSISTENCE-001", "path": "new ui/src/offline/projectPersistence.ts", "references": ["EIL-ASSET-001", "EIL-STEP-001"]}
+    ]
+  },
+  "integrityFollowUp": {
+    "stackReplay": {
+      "asOf": "2026-12-27",
+      "planContext": "13.001",
+      "issuedProduct": "0ce7052bbedc9631c40f22b3e83373360ef70af0",
+      "main": "87d74bdfa2f33cd3582ba32a1b3a93b7569efb97",
+      "issuedTree": "7d3df117b8a24de83b06966979c6b6df36c2749f",
+      "mainTree": "ef7d2ce311f07cfab0a630f23d476cbbe2fe4e65",
+      "order": [
+        157,
+        160
+      ],
+      "method": "Disposable indexes, no branch integration",
+      "application": "Apply PR 157 then 160 to each pin. Retain family metadata. Replay again after 157 integration.",
+      "issuedChecks": {"architecturePython": 394, "subtests": 77, "focusedCAD": 159, "focusedSubtests": 29},
+      "mainChecks": {"architecturePython": 682, "subtests": 77, "focusedCAD": 175, "focusedSubtests": 29},
+      "mateReferenceTrial": {
+        "main": "5cc2c222dbda18180f8c05571dd58a9a0303f378",
+        "tree": "2d28e1718cb04564acd0d777f9ee4a88891bf5e7",
+        "conflict": "cad_service/main.py",
+        "method": "Only in the disposable index. Combine the mate resolver and diagnostic response with both revision checks, assembly validation and complete contact validation. See CONTINUE.md.",
+        "resolvedBlob": "ecfb4fc998d05d9f0919ae96a68e365958bd56d1",
+        "focusedCAD": 186,
+        "focusedSubtests": 29,
+        "architecturePython": 682,
+        "subtests": 77,
+        "integrated": false
+      },
+      "integrated": false
+    },
+    "priorRepair": "a65c9ab12fd599aa3c3e505e8011b11e25c0b1e8",
+    "priorTestedProduct": "02370ffb4fc3a880b08400abec9a2974ce17e9a8",
+    "priorTestedWithReports": "933a5466aff6a73547f1519f0ac8f0ae5649301a",
+    "testedCode": "19cd30637e7d2979ef071a75e4e3aeeaf98b75bf",
+    "testedProduct": "19cd30637e7d2979ef071a75e4e3aeeaf98b75bf",
+    "independentlyQualified": false,
+    "productionMigrationEnabled": false,
+    "reviewedPullRequests": {
+      "156": "534e4340d0a28c7eef06442cd15be605967133e0",
+      "157": "0b025df5bba1f5231579585f610ba5debab4b39b",
+      "158": "a3ea301045a4481003437538c64ecf5142b87d3e"
+    },
+    "changedProductionFiles": [
+      "ai_service/external_engine_bridge.py",
+      "ai_service/simulation_integration.py",
+      "ai_service/solvers/beam.py",
+      "ai_service/solvers/contracts.py",
+      "ai_service/solvers/domains.py",
+      "ai_service/solvers/electrical.py",
+      "ai_service/solvers/integrity.py",
+      "ai_service/solvers/jobs.py",
+      "ai_service/solvers/mechanics.py",
+      "ai_service/solvers/registry.py",
+      "ai_service/solvers/service.py",
+      "ai_service/solvers/units.py",
+      "cad_kernel/constraints.py",
+      "cad_service/assembly_report.py",
+      "cad_service/bom_validation.py",
+      "cad_service/documents.py",
+      "cad_service/main.py",
+      "cad_service/measurement_validation.py",
+      "cad_service/result_validity.py",
+      "cad_service/standard_parts.py",
+      "new ui/src/components/geometry/SketchEditor.tsx",
+      "new ui/src/offline/geometry.ts",
+      "new ui/src/offline/sketchModel.ts",
+      "new ui/src/offline/stepImport.ts",
+      "new ui/src/services/forgeApi.ts",
+      "src/WebAPI/FastAPIBridge.cpp"
+    ],
+    "changedPrototypeFiles": [
+      "experimental/core_engineering/benchmark.py",
+      "experimental/core_engineering/dependencies.py",
+      "experimental/core_engineering/migration.py",
+      "experimental/core_engineering/project.py",
+      "experimental/core_engineering/tools.py"
+    ],
+    "changedRegressionFiles": [
+      "ai_service/tests/test_plan04_containment.py",
+      "ai_service/tests/test_plan04_integrity.py",
+      "ai_service/tests/test_telemetry_integrity.py",
+      "new ui/src/components/geometry/SketchEditor.workflow.test.tsx",
+      "new ui/src/offline/sketchModel.test.ts",
+      "new ui/src/offline/stepImport.test.ts",
+      "new ui/src/services/forgeApi.sketch.test.ts",
+      "scripts/verify_plan04_physics.py",
+      "tests/core_engineering/http_restart.py",
+      "tests/core_engineering/measure_integrity.py",
+      "tests/core_engineering/native/physics.hpp",
+      "tests/core_engineering/run_integrity.sh",
+      "tests/core_engineering/test_edit_design.py",
+      "tests/core_engineering/test_edit_transactions.py",
+      "tests/core_engineering/test_migration.py",
+      "tests/test_bom_integrity.py",
+      "tests/test_gear_sketch_integrity.py",
+      "tests/test_measurement_integrity.py",
+      "tests/test_result_validity.py"
+    ],
+    "changedContracts": [
+      {
+        "owner": "ARC-GEOMETRY-001",
+        "paths": ["new ui/src/offline/stepImport.ts"],
+        "change": "Accept numeric Three.js views. Validate finite float coordinates, supplied normals and complete, in-range triangle indices before conversion. Refuse partial multi-body imports."
+      },
+      {
+        "owner": "ARC-RESULTS-001",
+        "ids": [
+          "JOB-02",
+          "BOM-A",
+          "BOM-B"
+        ],
+        "paths": [
+          "cad_service/result_validity.py",
+          "cad_service/bom_validation.py",
+          "cad_service/measurement_validation.py",
+          "cad_service/main.py",
+          "cad_service/assembly_report.py"
+        ],
+        "change": "Reject inconsistent aggregate, scalar, measurement, bounds, contact or assembly publication. HTTP 422 INVALID_ENGINEERING_RESULT for invalid derived values. Recheck stale historical payloads including digestless values. Known subtotal is separate from null complete mass. Revision race returns 409."
+      },
+      {
+        "owner": "ARC-PERSISTENCE-001",
+        "paths": [
+          "cad_service/documents.py"
+        ],
+        "change": "Summary fingerprints cover geometry, pose and material. Recompute old gear summaries. Reject ambiguous schema-zero authority before migration, invalid direct-store density and unknown required extensions. Do not rewrite refused files."
+      },
+      {
+        "owner": "ARC-SOLVER-001",
+        "ids": [
+          "JOB-01",
+          "NAT-05"
+        ],
+        "change": "Validate all twelve built-ins at solve, publish and reopen. Re-normalize source units. Preserve signed tip and root values, add extrema, dimensional residuals, quality.field_accuracy.recovered_root_stress.accepted and opt-in refine_beam_root_stress. Rerun old versions.",
+        "outerContract": "1.0.0",
+        "version": "1.0.1",
+        "descriptors": [
+          "beam.cantilever.analytic",
+          "beam.cantilever.fe_static",
+          "beam.cantilever.fe_modal",
+          "dynamics.pendulum.rk4",
+          "thermal.conduction_1d.steady_fv",
+          "electrical.mna.dc"
+        ]
+      },
+      {
+        "owner": "ARC-ASSEMBLY-001",
+        "change": "Correct gear center and radial root generation. clearance_verified is false. Flag undercut risk. Invalidate old geometry-dependent values."
+      },
+      {
+        "owner": "ARC-GEOMETRY-001",
+        "change": "A completed sketch diagnostic retains HTTP 200. Inspect solved and redundant IDs. Preserve unsolved authored points and refuse solid generation. Editor and service accept the typed sketch model."
+      },
+      {
+        "owner": "ARC-TWIN-001",
+        "ids": [
+          "NAT-04a",
+          "NAT-04b",
+          "NAT-04c",
+          "NAT-06"
+        ],
+        "change": "Stream asset and per-sensor unit conflicts return 409. Preserve zero time, stable event windows and nullable uncertainty. Native missing components return not_found. No invented history, mass, forecast or confidence."
+      },
+      {
+        "owner": "ARC-PROJECT-001",
+        "ids": [
+          "CORE-03",
+          "PERF-01"
+        ],
+        "change": "Prototype only. One target-bound dimension with distinct approval. Indexed single pose with full reference fallback. Rehearsal writes disposable copies only. Recognize static schema 3 unit provenance in mm, reject active families."
+      }
+    ],
+    "affectedExperiments": [
+      {
+        "id": "EXP-0004",
+        "name": "Compare solid and mesh inertia",
+        "changedDependencies": [
+          "cad_service/result_validity.py"
+        ],
+        "links": [
+          "SRC-0004",
+          "SRC-0005",
+          "ALG-0001"
+        ],
+        "impact": "Shared production file changed. Replay at the new pin before transferring research evidence. No new experiment result claimed."
+      },
+      {
+        "id": "EXP-0005",
+        "name": "Count signed stress ranges",
+        "changedDependencies": [
+          "ai_service/solvers/mechanics.py"
+        ],
+        "links": [
+          "SRC-0006",
+          "SRC-0007",
+          "ALG-0002"
+        ],
+        "impact": "Shared production file changed. Replay at the new pin before transferring research evidence. No new experiment result claimed."
+      },
+      {
+        "id": "EXP-0006",
+        "name": "Backtest age and wear estimates",
+        "changedDependencies": [
+          "ai_service/solvers/jobs.py"
+        ],
+        "links": [
+          "SRC-0008",
+          "DAT-0003"
+        ],
+        "impact": "Shared production file changed. Replay at the new pin before transferring research evidence. No new experiment result claimed."
+      },
+      {
+        "id": "EXP-0007",
+        "name": "Edit a parametric bolt and compare thread pitch",
+        "changedDependencies": [
+          "cad_service/standard_parts.py"
+        ],
+        "links": [
+          "ALG-0101",
+          "SKL-0003"
+        ],
+        "impact": "Shared production file changed. Replay at the new pin before transferring research evidence. No new experiment result claimed."
+      },
+      {
+        "id": "EXP-0008",
+        "name": "Check dimension and rotation conversions",
+        "changedDependencies": [
+          "ai_service/solvers/units.py"
+        ],
+        "links": [
+          "SRC-0203",
+          "SKL-0006"
+        ],
+        "impact": "Shared production file changed. Replay at the new pin before transferring research evidence. No new experiment result claimed."
+      },
+      {
+        "id": "EXP-0010",
+        "name": "Check cantilever displacement and root stress",
+        "changedDependencies": [
+          "ai_service/solvers/beam.py"
+        ],
+        "links": [
+          "SRC-0201",
+          "SKL-0004",
+          "ALG-0114"
+        ],
+        "impact": "Shared production file changed. Replay at the new pin before transferring research evidence. No new experiment result claimed."
+      },
+      {
+        "id": "EXP-0015",
+        "name": "Test passive one-dimensional impact",
+        "changedDependencies": [
+          "ai_service/solvers/mechanics.py"
+        ],
+        "links": [
+          "ALG-0003"
+        ],
+        "impact": "Shared production file changed. Replay at the new pin before transferring research evidence. No new experiment result claimed."
+      },
+      {
+        "id": "EXP-0102",
+        "name": "Parametric bolt blank volumes",
+        "changedDependencies": [
+          "cad_service/standard_parts.py"
+        ],
+        "links": [],
+        "impact": "Recheck shared product inputs on the candidate before adopting evidence."
+      },
+      {
+        "id": "EXP-0103",
+        "name": "Preloaded joint load sharing",
+        "changedDependencies": [
+          "ai_service/solvers/mechanics.py"
+        ],
+        "links": [],
+        "impact": "Recheck shared product inputs on the candidate before adopting evidence."
+      },
+      {
+        "id": "EXP-0104",
+        "name": "Plate net and projected bearing stresses",
+        "changedDependencies": [
+          "ai_service/solvers/beam.py"
+        ],
+        "links": [],
+        "impact": "Recheck shared product inputs on the candidate before adopting evidence."
+      },
+      {
+        "id": "EXP-0105",
+        "name": "Bearing reactions and synthetic capacity comparison",
+        "changedDependencies": [
+          "ai_service/solvers/mechanics.py"
+        ],
+        "links": [],
+        "impact": "Recheck shared product inputs on the candidate before adopting evidence."
+      },
+      {
+        "id": "EXP-0106",
+        "name": "Solid circular shaft torsion",
+        "changedDependencies": [
+          "ai_service/solvers/beam.py",
+          "cad_service/standard_parts.py"
+        ],
+        "links": [],
+        "impact": "Recheck shared product inputs on the candidate before adopting evidence."
+      },
+      {
+        "id": "EXP-0107",
+        "name": "Involute spur gear pitch and base geometry",
+        "changedDependencies": [
+          "cad_service/standard_parts.py"
+        ],
+        "links": [],
+        "impact": "Recheck shared product inputs on the candidate before adopting evidence."
+      },
+      {
+        "id": "EXP-0108",
+        "name": "Two-stage gearbox reduction and power balance",
+        "changedDependencies": [
+          "ai_service/solvers/mechanics.py"
+        ],
+        "links": [],
+        "impact": "Recheck shared product inputs on the candidate before adopting evidence."
+      },
+      {
+        "id": "EXP-0109",
+        "name": "Exact integer spur pair optimization",
+        "changedDependencies": [
+          "ai_service/solvers/mechanics.py"
+        ],
+        "links": [],
+        "impact": "Recheck shared product inputs on the candidate before adopting evidence."
+      },
+      {
+        "id": "EXP-0110",
+        "name": "Fan and system pressure intersection",
+        "changedDependencies": [
+          "ai_service/solvers/electrical.py"
+        ],
+        "links": [],
+        "impact": "Recheck shared product inputs on the candidate before adopting evidence."
+      },
+      {
+        "id": "EXP-0113",
+        "name": "Damped suspension free vibration",
+        "changedDependencies": [
+          "ai_service/solvers/mechanics.py"
+        ],
+        "links": [],
+        "impact": "Recheck shared product inputs on the candidate before adopting evidence."
+      },
+      {
+        "id": "EXP-0114",
+        "name": "Stage bracket beam bending and grid convergence",
+        "changedDependencies": [
+          "ai_service/solvers/beam.py"
+        ],
+        "links": [],
+        "impact": "Recheck shared product inputs on the candidate before adopting evidence."
+      },
+      {
+        "id": "EXP-0115",
+        "name": "Stage thermal offset and screw travel",
+        "changedDependencies": [
+          "ai_service/solvers/units.py"
+        ],
+        "links": [],
+        "impact": "Recheck shared product inputs on the candidate before adopting evidence."
+      },
+      {
+        "id": "EXP-0201",
+        "name": "Through bore volume from the mesh service, analytical cutter and STEP solid",
+        "changedDependencies": [
+          "cad_service/main.py"
+        ],
+        "links": [
+          "SRC-1038",
+          "SRC-0004",
+          "SKL-0009",
+          "DAT-0001"
+        ],
+        "impact": "Shared production file changed. Replay at the new pin before transferring research evidence. No new experiment result claimed."
+      },
+      {
+        "id": "EXP-0202",
+        "name": "Distinguish overlap, contact, clearance and distance outside the search interval",
+        "changedDependencies": [
+          "cad_service/main.py"
+        ],
+        "links": [
+          "SRC-1038",
+          "SKL-0009"
+        ],
+        "impact": "Shared production file changed. Replay at the new pin before transferring research evidence. No new experiment result claimed."
+      },
+      {
+        "id": "EXP-0211",
+        "name": "Persisted 1D fin against DOP853 and exact heat flow",
+        "changedDependencies": [
+          "ai_service/solvers/domains.py",
+          "ai_service/solvers/jobs.py"
+        ],
+        "links": [
+          "SRC-0202",
+          "SKL-0010",
+          "ALG-0211"
+        ],
+        "impact": "Shared production file changed. Replay at the new pin before transferring research evidence. No new experiment result claimed."
+      },
+      {
+        "id": "EXP-0212",
+        "name": "Predict five unseen convection cases with a reduced heat balance",
+        "changedDependencies": [
+          "ai_service/solvers/domains.py",
+          "ai_service/solvers/jobs.py"
+        ],
+        "links": [
+          "SRC-0202",
+          "SKL-0010",
+          "ALG-0212"
+        ],
+        "impact": "Shared production file changed. Replay at the new pin before transferring research evidence. No new experiment result claimed."
+      },
+      {
+        "id": "EXP-0231",
+        "name": "Installed spur pair phase sweep",
+        "changedDependencies": [
+          "cad_service/standard_parts.py"
+        ],
+        "links": [
+          "SRC-0102",
+          "SKL-0001",
+          "ALG-0231"
+        ],
+        "prototype": "PRT-0231",
+        "impact": "Historical installed and centered peaks change. Keep legacy counterexample on the original pin, repeat 64, 128, 256 phases with a 20/12 control. No clearance certificate."
+      },
+      {
+        "id": "EXP-0232",
+        "name": "Distinguish sketch rank and inconsistent constraints",
+        "changedDependencies": [
+          "cad_kernel/constraints.py",
+          "cad_service/main.py"
+        ],
+        "links": [
+          "SKL-0012",
+          "ALG-0232"
+        ],
+        "prototype": "PRT-0232",
+        "impact": "Keep HTTP 200 for a completed diagnostic. Check solved, unchanged authored geometry and the redundant constraint ID on success and conflict."
+      },
+      {
+        "id": "EXP-0241",
+        "name": "Distributed-load stress refinement",
+        "changedDependencies": [
+          "ai_service/solvers/beam.py",
+          "ai_service/solvers/contracts.py"
+        ],
+        "links": [
+          "ALG-0241",
+          "SRC-1052",
+          "SKL-0013"
+        ],
+        "prototype": "PRT-0241",
+        "impact": "Retain 16.67% error on one element. Check independent field rejection, 0.1% threshold at 16 elements and the eight-element cap failure."
+      },
+      {
+        "id": "EXP-0242",
+        "name": "Rough-wall Darcy loss by bracketed residual",
+        "changedDependencies": [
+          "ai_service/solvers/contracts.py"
+        ],
+        "links": [
+          "ALG-0242",
+          "SKL-0014",
+          "SRC-0204"
+        ],
+        "prototype": "PRT-0242",
+        "impact": "Recheck rough pipe loss, regime, friction residual and unit evidence at solver publication and job readback."
+      },
+      {
+        "id": "EXP-0243",
+        "name": "Recompute through-slot extent after an edit",
+        "changedDependencies": [
+          "cad_service/main.py"
+        ],
+        "links": [
+          "ALG-0243",
+          "SKL-0009",
+          "SRC-1035",
+          "SRC-1038"
+        ],
+        "impact": "Shared production file changed. Replay at the new pin before transferring research evidence. No new experiment result claimed."
+      },
+      {
+        "id": "EXP-0251",
+        "name": "Unloaded axial rotor and work balance",
+        "changedDependencies": [
+          "ai_service/solvers/units.py"
+        ],
+        "links": [
+          "ALG-0251",
+          "SKL-0015",
+          "SRC-1058"
+        ],
+        "impact": "Recheck shared product inputs on the candidate before adopting evidence."
+      },
+      {
+        "id": "EXP-0257",
+        "name": "Rotor replay after a late speed correction",
+        "changedDependencies": [
+          "ai_service/solvers/units.py"
+        ],
+        "links": [
+          "ALG-0257",
+          "SKL-0015"
+        ],
+        "impact": "Recheck shared product inputs on the candidate before adopting evidence."
+      },
+      {
+        "id": "EXP-0261",
+        "name": "Filter bearing envelopes and measure a generated 6204",
+        "changedDependencies": [
+          "cad_service/standard_parts.py"
+        ],
+        "links": [
+          "ALG-0261",
+          "SKL-0016",
+          "DAT-0013"
+        ],
+        "impact": "Recheck shared product inputs on the candidate before adopting evidence."
+      },
+      {
+        "id": "EXP-0271",
+        "name": "Identity after renaming and moving repeated bolts",
+        "changedDependencies": [
+          "cad_service/documents.py",
+          "cad_service/result_validity.py"
+        ],
+        "links": [
+          "ALG-0271",
+          "SKL-0017"
+        ],
+        "impact": "Recheck shared product inputs on the candidate before adopting evidence."
+      },
+      {
+        "id": "EXP-0272",
+        "name": "Concurrent width edits with a shared base",
+        "changedDependencies": [
+          "cad_service/documents.py",
+          "cad_service/result_validity.py"
+        ],
+        "links": [
+          "ALG-0272",
+          "SKL-0017"
+        ],
+        "impact": "Recheck shared product inputs on the candidate before adopting evidence."
+      },
+      {
+        "id": "EXP-0273",
+        "name": "Atomic bore and bolt replacement under a failed save",
+        "changedDependencies": [
+          "cad_service/assembly_report.py",
+          "cad_service/documents.py",
+          "cad_service/main.py",
+          "cad_service/result_validity.py",
+          "cad_service/standard_parts.py"
+        ],
+        "links": [
+          "ALG-0273",
+          "SKL-0017"
+        ],
+        "impact": "Recheck shared product inputs on the candidate before adopting evidence."
+      },
+      {
+        "id": "EXP-0274",
+        "name": "Refuse late volume and mesh publication",
+        "changedDependencies": [
+          "cad_service/documents.py",
+          "cad_service/result_validity.py"
+        ],
+        "links": [
+          "ALG-0274",
+          "SKL-0017"
+        ],
+        "impact": "Recheck shared product inputs on the candidate before adopting evidence."
+      },
+      {
+        "id": "EXP-0275",
+        "name": "Trace a clearance expression across a geometry edit",
+        "changedDependencies": [
+          "cad_service/documents.py",
+          "cad_service/result_validity.py"
+        ],
+        "links": [
+          "ALG-0275",
+          "SKL-0017"
+        ],
+        "impact": "Recheck shared product inputs on the candidate before adopting evidence."
+      },
+      {
+        "id": "EXP-0276",
+        "name": "M8 nominal ports after pitch and hand changes",
+        "changedDependencies": [
+          "cad_service/standard_parts.py"
+        ],
+        "links": [
+          "ALG-0276",
+          "SKL-0017"
+        ],
+        "impact": "Recheck shared product inputs on the candidate before adopting evidence."
+      },
+      {
+        "id": "EXP-0277",
+        "name": "Recompute mass but retain volume on a density change",
+        "changedDependencies": [
+          "ai_service/solvers/units.py",
+          "cad_service/assembly_report.py",
+          "cad_service/documents.py",
+          "cad_service/main.py",
+          "cad_service/result_validity.py",
+          "cad_service/standard_parts.py"
+        ],
+        "links": [
+          "ALG-0277",
+          "SKL-0017"
+        ],
+        "impact": "Recheck shared product inputs on the candidate before adopting evidence."
+      },
+      {
+        "id": "EXP-0278",
+        "name": "Dependency closure, cycle isolation and one-time rebuild",
+        "changedDependencies": [
+          "cad_service/result_validity.py"
+        ],
+        "links": [
+          "ALG-0278",
+          "SKL-0017",
+          "SRC-1211"
+        ],
+        "impact": "Recheck shared product inputs on the candidate before adopting evidence."
+      },
+      {
+        "id": "EXP-0279",
+        "name": "Preserve explicit millimetres through legacy migration",
+        "changedDependencies": [
+          "ai_service/solvers/units.py",
+          "cad_service/documents.py",
+          "cad_service/result_validity.py"
+        ],
+        "links": [
+          "ALG-0279",
+          "SKL-0017"
+        ],
+        "impact": "Recheck shared product inputs on the candidate before adopting evidence."
+      },
+      {
+        "id": "EXP-0303",
+        "name": "Bending stress distribution",
+        "changedDependencies": [
+          "ai_service/solvers/beam.py"
+        ],
+        "links": [
+          "ALG-0303",
+          "SKL-0013"
+        ],
+        "impact": "Recheck shared product inputs on the candidate before adopting evidence."
+      },
+      {
+        "id": "EXP-0304",
+        "name": "Rough tube resistance",
+        "changedDependencies": [
+          "ai_service/solvers/contracts.py"
+        ],
+        "links": [
+          "ALG-0304",
+          "SKL-0014",
+          "SRC-0204"
+        ],
+        "impact": "Recheck shared product inputs on the candidate before adopting evidence."
+      }
+    ],
+    "experimentScope": "Direct forge dependencies across 100 PR 158 cases intersecting production changes since priorRepair. The broader dependency selector below includes indirect paths.",
+    "codex1": {
+      "reviewed": "534e4340d0a28c7eef06442cd15be605967133e0",
+      "slots": [
+        70,
+        71,
+        72,
+        73
+      ],
+      "pinnedResearch": "8b9b891d0cfc65bdfb7793387b9e1ae8eb1d581e",
+      "pinnedRepair": "a65c9ab12fd599aa3c3e505e8011b11e25c0b1e8",
+      "action": "Keep original coordination and frozen manifests. After independent replay, review REPAIR, REPAIR_PRODUCT, REPAIR_TESTED and manifest digest together. Slot 71 rejects 36000 to 1 and 0.27 to 80. No slot is activated."
+    },
+    "codex2": {
+      "reviewed": "a3ea301045a4481003437538c64ecf5142b87d3e",
+      "ownerTests": {
+        "source": "0b1521e7ce6740aeac45c9090207a5701f830957",
+        "failedBefore": 34,
+        "passedBefore": 43,
+        "passedUnmodifiedOnCandidate": 77,
+        "expandedPassed": 99
+      },
+      "selector": "docs.engineering.research.trials.revalidate --status",
+      "observedOn": "19cd30637e7d2979ef071a75e4e3aeeaf98b75bf",
+      "selection": [
+        {
+          "comparedTo": "0b1521e7ce6740aeac45c9090207a5701f830957",
+          "storedReceiptCounts": {
+            "valid": 24,
+            "outdated": 76
+          },
+          "changedFiles": [
+            "cad_service/result_validity.py",
+            "ai_service/solvers/registry.py",
+            "ai_service/solvers/domains.py",
+            "ai_service/solvers/jobs.py",
+            "ai_service/solvers/beam.py",
+            "ai_service/solvers/electrical.py",
+            "cad_service/documents.py",
+            "cad_service/main.py",
+            "cad_service/assembly_report.py"
+          ],
+          "replay": [
+            "EXP-0004",
+            "EXP-0005",
+            "EXP-0006",
+            "EXP-0008",
+            "EXP-0009",
+            "EXP-0010",
+            "EXP-0015",
+            "EXP-0101",
+            "EXP-0102",
+            "EXP-0103",
+            "EXP-0104",
+            "EXP-0105",
+            "EXP-0106",
+            "EXP-0107",
+            "EXP-0108",
+            "EXP-0109",
+            "EXP-0110",
+            "EXP-0111",
+            "EXP-0112",
+            "EXP-0113",
+            "EXP-0114",
+            "EXP-0115",
+            "EXP-0116",
+            "EXP-0117",
+            "EXP-0118",
+            "EXP-0119",
+            "EXP-0201",
+            "EXP-0202",
+            "EXP-0203",
+            "EXP-0211",
+            "EXP-0212",
+            "EXP-0232",
+            "EXP-0241",
+            "EXP-0242",
+            "EXP-0243",
+            "EXP-0251",
+            "EXP-0252",
+            "EXP-0253",
+            "EXP-0254",
+            "EXP-0255",
+            "EXP-0256",
+            "EXP-0257",
+            "EXP-0258",
+            "EXP-0271",
+            "EXP-0272",
+            "EXP-0273",
+            "EXP-0274",
+            "EXP-0275",
+            "EXP-0276",
+            "EXP-0277",
+            "EXP-0278",
+            "EXP-0279",
+            "EXP-0281",
+            "EXP-0282",
+            "EXP-0283",
+            "EXP-0284",
+            "EXP-0285",
+            "EXP-0286",
+            "EXP-0287",
+            "EXP-0288",
+            "EXP-0289",
+            "EXP-0290",
+            "EXP-0291",
+            "EXP-0292",
+            "EXP-0293",
+            "EXP-0294",
+            "EXP-0295",
+            "EXP-0296",
+            "EXP-0297",
+            "EXP-0298",
+            "EXP-0299",
+            "EXP-0300",
+            "EXP-0301",
+            "EXP-0302",
+            "EXP-0303",
+            "EXP-0304"
+          ]
+        },
+        {
+          "comparedTo": "a65c9ab12fd599aa3c3e505e8011b11e25c0b1e8",
+          "storedReceiptCounts": {
+            "valid": 21,
+            "outdated": 79
+          },
+          "changedFiles": [
+            "cad_service/result_validity.py",
+            "ai_service/solvers/contracts.py",
+            "ai_service/solvers/mechanics.py",
+            "ai_service/solvers/registry.py",
+            "ai_service/solvers/units.py",
+            "ai_service/solvers/domains.py",
+            "ai_service/solvers/jobs.py",
+            "ai_service/solvers/service.py",
+            "cad_service/standard_parts.py",
+            "ai_service/solvers/beam.py",
+            "ai_service/solvers/electrical.py",
+            "cad_service/documents.py",
+            "cad_service/main.py",
+            "docs/engineering/research/trials/products/mesh.py",
+            "cad_kernel/constraints.py",
+            "cad_service/assembly_report.py"
+          ],
+          "replay": [
+            "EXP-0004",
+            "EXP-0005",
+            "EXP-0006",
+            "EXP-0007",
+            "EXP-0008",
+            "EXP-0009",
+            "EXP-0010",
+            "EXP-0015",
+            "EXP-0101",
+            "EXP-0102",
+            "EXP-0103",
+            "EXP-0104",
+            "EXP-0105",
+            "EXP-0106",
+            "EXP-0107",
+            "EXP-0108",
+            "EXP-0109",
+            "EXP-0110",
+            "EXP-0111",
+            "EXP-0112",
+            "EXP-0113",
+            "EXP-0114",
+            "EXP-0115",
+            "EXP-0116",
+            "EXP-0117",
+            "EXP-0118",
+            "EXP-0119",
+            "EXP-0201",
+            "EXP-0202",
+            "EXP-0203",
+            "EXP-0211",
+            "EXP-0212",
+            "EXP-0231",
+            "EXP-0232",
+            "EXP-0241",
+            "EXP-0242",
+            "EXP-0243",
+            "EXP-0251",
+            "EXP-0252",
+            "EXP-0253",
+            "EXP-0254",
+            "EXP-0255",
+            "EXP-0256",
+            "EXP-0257",
+            "EXP-0258",
+            "EXP-0261",
+            "EXP-0271",
+            "EXP-0272",
+            "EXP-0273",
+            "EXP-0274",
+            "EXP-0275",
+            "EXP-0276",
+            "EXP-0277",
+            "EXP-0278",
+            "EXP-0279",
+            "EXP-0281",
+            "EXP-0282",
+            "EXP-0283",
+            "EXP-0284",
+            "EXP-0285",
+            "EXP-0286",
+            "EXP-0287",
+            "EXP-0288",
+            "EXP-0289",
+            "EXP-0290",
+            "EXP-0291",
+            "EXP-0292",
+            "EXP-0293",
+            "EXP-0294",
+            "EXP-0295",
+            "EXP-0296",
+            "EXP-0297",
+            "EXP-0298",
+            "EXP-0299",
+            "EXP-0300",
+            "EXP-0301",
+            "EXP-0302",
+            "EXP-0303",
+            "EXP-0304"
+          ]
+        }
+      ],
+      "action": "Retain historical observations. Run a full capture on this product after checking indirect modules such as solvers/integrity.py and the new CAD validators. Offline selection is not an experiment replay."
+    }
+  },
+  "migrationRequirements": [
+    "Rebuild native consumers together. Preserve originals, compare staged copies, verify endpoints, active selection, units, shape and material after two opens. Recover missing legacy geometry only from a verified source.",
+    "Recompute unverifiable worker results and stale CAD values. Keep historical bytes. Treat old custom mesh markers conservatively on first reconciliation.",
+    "Keep previous V1 files and STEP identity sidecars separate. Compare dependency domains in shadow mode before migrating. Require pose for world inertia."
+  ],
+  "remainingDefects": {
+    "CORE-03": "One target-bound dimension works in the prototype. Production session identity, approval persistence, UI and deployment policy need owners.",
+    "PERF-01": "Indexed single-pose prototype verified through 100000 lightweight occurrences. Full saves, bulk edits, mutable mesh comparisons and interactive geometry remain unqualified."
+  },
+  "ownerDecisions": [
+    "Choose absolute acceptance at zero beam reference stress, validate gear contact beyond samples and resolve the secondary cross-runtime sketch residuals.",
+    "Independent replay, native format rollout and backup policy, including power-loss recovery and mixed-version access.",
+    "Approve material aliases and data provenance, adjacent revision mapping and old job retention before a shared migration.",
+    "Approve installation, calibration, clock quality and expiry rules before any physical telemetry use.",
+    "Choose integration order with PR 157. Only the planner and research owners can advance their pins and gates."
+  ]
+}

@@ -44,7 +44,22 @@ A record whose `schema_version` is newer than the service supports is refused
 ## Transient sketch preview unit contract
 
 `POST /api/sketch/solve` and `/cad/sketch/solve` accept the constrained
-`cad_kernel` sketch DTO; its point/parameter coordinates use millimetres.
+`cad_kernel` sketch DTO with point and parameter coordinates in millimetres.
+An editor DTO can supply this model as `model` or `sketch.model`. In this
+form the model takes precedence over cached drawing entities. Its declared
+units must agree with the wrapper and be millimetres.
+
+HTTP 200 with `ok: true` means the diagnostic request completed. Check
+`solved` before using its geometry. In an inconsistent constrained sketch,
+`solved` is false and the response keeps the supplied coordinates. The
+reported residuals and `conflicting_constraints` describe the rejected
+iteration. Use them as diagnostic leads. The IDs in `redundant_constraints`
+identify subsequent copies of an equation with the same target. Duplicates
+remain in the solve. A consistent sketch may still have free dimensions or
+an open profile. The legacy flat sketch echo performs no constraint solve.
+Malformed model envelopes return HTTP 422. A solid preview requires a
+converged constrained model when supplied and a valid closed profile.
+
 `POST /api/sketch/extrude` and `/cad/sketch/extrude` accept that DTO wrapped as
 `{"sketch": ...}` and a positive finite `distance`. A bare `distance` is
 interpreted as metres for backward compatibility with the desktop UI (including
@@ -59,6 +74,19 @@ This preview route does not persist a document. Durable `SketchSpec.points`,
 CAD document specs; their schema and existing records are not reinterpreted.
 Callers that previously sent a bare millimetre number to the transient route
 must migrate to `distance_unit: "mm"`.
+
+## Gear previews
+
+Gear and gear pair results use the sampled profile
+`involute-radial-root-v2`. Recompute stored results from earlier geometry
+revisions, including assemblies containing these parts. The driven wheel
+is phased about its own axis and installed along +X. Each gear's
+`undercut_risk` screens a standard unshifted rack with unit addendum.
+The pair's `theoretical_clearance_mm` is the nominal dedendum allowance.
+`clearance_verified` remains false. This preview omits cutter fillets,
+generated undercut and tolerance analysis.
+
+## Document revisions
 
 `expected_revision` is the revision the editor opened. It is re-checked under a
 per-document operating-system lock, so two service workers (or two processes on

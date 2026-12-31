@@ -10,6 +10,7 @@
  */
 
 import * as THREE from 'three';
+import { toAttributeGeometryJson } from './geometryData';
 import { isGearboxStudy, type GearboxStudy } from '../components/mechanical/gearboxOperatingPoint';
 import { decodePartContract, type PartContract } from './partContract';
 import type { SceneObject } from '../components/BodyDesign/InteractivePartEditor';
@@ -94,33 +95,6 @@ export interface PersistResult {
 export interface LoadResult {
   data: Omit<PersistedProjectV1, 'bodyParts'> & { bodyParts: SceneObject[] } | null;
   warnings: string[];
-}
-
-/**
- * THREE's typed primitives (BoxGeometry etc.) serialize as constructor params
- * which BufferGeometryLoader cannot rebuild. Normalize to attribute-level
- * BufferGeometry JSON — the same representation CSG/extrusion results have.
- */
-function toAttributeGeometryJson(geo: THREE.BufferGeometry): Record<string, unknown> {
-  const plain = new THREE.BufferGeometry();
-  for (const [name, attr] of Object.entries(geo.attributes)) {
-    if ('isInterleavedBufferAttribute' in attr) {
-      const packed = attr.data.array.slice(0, attr.count * attr.itemSize);
-      for (let index = 0; index < attr.count; index++) {
-        const offset = index * attr.data.stride + attr.offset;
-        for (let component = 0; component < attr.itemSize; component++) {
-          packed[index * attr.itemSize + component] = attr.data.array[offset + component];
-        }
-      }
-      plain.setAttribute(name, new THREE.BufferAttribute(packed, attr.itemSize, attr.normalized));
-    } else {
-      plain.setAttribute(name, attr);
-    }
-  }
-  if (!geo.getAttribute('position')) throw new Error('Geometry has no positions.');
-  if (geo.index) plain.setIndex(geo.index);
-  for (const group of geo.groups) plain.addGroup(group.start, group.count, group.materialIndex);
-  return plain.toJSON() as unknown as Record<string, unknown>;
 }
 
 function serializeSceneObject(
@@ -323,6 +297,15 @@ function findIncompatibleTwoPlateJoint(
   const partById = new Map(bodyParts.map(part => [part.id, part]));
   const readVector = (value: unknown) => hasFields(value, [], coordinates)
     ? { x: Number(value.x), y: Number(value.y), z: Number(value.z) } : null;
+  // Joint schema v1 fixes hole, hardware and pose metadata in mm. Preserve
+  // its original numeric comparison for untagged historical two-plate rows.
+  const plateVectorMm = (part: Record<string, unknown>, key: 'size' | 'position') => {
+    const value = readVector(part[key]);
+    if (!value || (part.lengthUnit !== undefined && part.lengthUnit !== 'mm' && part.lengthUnit !== 'm')) return null;
+    if (part.lengthUnit !== 'm') return value;
+    const mm = { x: value.x * 1000, y: value.y * 1000, z: value.z * 1000 };
+    return Object.values(mm).every(Number.isFinite) ? mm : null;
+  };
   const dot = (a: { x: number; y: number; z: number }, b: { x: number; y: number; z: number }) =>
     a.x * b.x + a.y * b.y + a.z * b.z;
   const norm = (value: { x: number; y: number; z: number }) => Math.hypot(value.x, value.y, value.z);
@@ -359,7 +342,7 @@ function findIncompatibleTwoPlateJoint(
       if (!part || part.type !== 'plate') {
         return mismatch(joint, 'E_MISSING_PART_REFERENCE', `references a missing or non-plate ${role} part.`);
       }
-      const size = readVector(part.size);
+      const size = plateVectorMm(part, 'size');
       if (!size || Object.values(size).some(value => value <= 0)) {
         return mismatch(joint, 'E_PLATE_DIMENSIONS', `has invalid ${role} plate dimensions.`);
       }
@@ -486,8 +469,8 @@ function findIncompatibleTwoPlateJoint(
     if (!baseCenter || !movingCenter || !authoredBase || !authoredMoving) {
       return mismatch(joint, 'E_COMMITTED_POSE', 'has missing or non-finite authored/committed plate positions.');
     }
-    const basePartPosition = basePart ? readVector(basePart.position) : null;
-    const movingPartPosition = movingPart ? readVector(movingPart.position) : null;
+    const basePartPosition = basePart ? plateVectorMm(basePart, 'position') : null;
+    const movingPartPosition = movingPart ? plateVectorMm(movingPart, 'position') : null;
     if (!basePartPosition || !movingPartPosition
         || distance(authoredBase, basePartPosition) > Number(tolerance)
         || distance(authoredMoving, movingPartPosition) > Number(tolerance)

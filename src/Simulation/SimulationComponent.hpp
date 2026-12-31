@@ -39,6 +39,10 @@ struct SimulationComponent {
     std::vector<std::array<uint32_t, 3>> feaSurfaceTriangles; // boundary faces, zero-based
     std::vector<float> nodalStressField; // Pa; aligned with the FEA result mesh node order
     std::vector<Geometry::Vector3> nodalDisplacementField; // m; aligned with FEA result mesh node order
+    // Scoped to generation. Advance on accepted payloads and FEA input edits,
+    // including changes that later revert to the same scalar values.
+    uint64_t    feaInputRevision = 0;
+    bool        explicitTet4 = false;
     bool        feaResultAvailable;
     std::string feaSolver;
     std::string feaMeshSource; // "cad_gmsh" | "client_mesh" | "rectangular_beam_proxy"

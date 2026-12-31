@@ -119,6 +119,38 @@ class PhysicsSimulationService:
             require_revision=source_revision if require_current else None,
         )
 
+    def refine_beam_root_stress(
+        self, inputs: Mapping[str, Any], *, source_revision: str, max_elements: int = 512,
+    ) -> List[SolverResult]:
+        """Run bounded mesh doubling and preserve each job, including rejected coarse fields.
+
+        Return the sequence only when the last curvature stress meets the EXP-0241
+        budget. Individual equilibrium results remain inspectable by job ID.
+        """
+        from .beam import MAX_BEAM_STATIC_ELEMENTS
+        from .units import require_int
+
+        solver = "beam.cantilever.fe_static"
+        snapshot = self.registry.get_descriptor(solver).validate_inputs(inputs)
+        limit = require_int(max_elements, "max_elements", min_value=snapshot["element_count"],
+                            max_value=MAX_BEAM_STATIC_ELEMENTS)
+        history: List[SolverResult] = []
+        while True:
+            if self.jobs.revision_provider and self.jobs.revision_provider() != source_revision:
+                raise SolverError(FailureCode.STALE_REVISION, "Source changed during mesh refinement")
+            result = self.solve_and_wait(solver, snapshot, source_revision=source_revision)
+            if self.jobs.revision_provider and self.jobs.revision_provider() != source_revision:
+                raise SolverError(FailureCode.STALE_REVISION, "Source changed during mesh refinement")
+            history.append(result)
+            evidence = result.quality.field_accuracy["recovered_root_stress"]
+            if evidence["accepted"]:
+                return history
+            next_count = evidence["next_element_count"]
+            if next_count is None or snapshot["element_count"] >= limit:
+                raise SolverError(FailureCode.NOT_CONVERGED, "Root stress accuracy budget unmet",
+                                  details={"job_ids": [r.job_id for r in history]})
+            snapshot = dict(snapshot, element_count=min(next_count, limit))
+
     # ── Saved cases (WP10) ──
     def save_case(
         self,

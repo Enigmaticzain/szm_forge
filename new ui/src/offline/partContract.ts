@@ -25,6 +25,9 @@
  * all import these pure functions (same pattern as workshop/virtualWorkshop).
  */
 
+import { toAttributeGeometryJson } from './geometryData';
+import type { BufferGeometry } from 'three';
+
 export const PART_CONTRACT_VERSION = 1;
 
 /** Length units the contract can carry. Matches assignment 003's tags. */
@@ -218,7 +221,10 @@ function validateDefinition(value: unknown, index: number): PartDefinition {
     materialId: materialId as string | null,
     revision: requireRevision(value.material.revision, `${field}.material.revision`),
   };
-  if (isFiniteNumber(value.material.densityKgM3)) {
+  if (value.material.densityKgM3 !== undefined) {
+    if (!isFiniteNumber(value.material.densityKgM3) || value.material.densityKgM3 <= 0) {
+      fail(`${field}.material.densityKgM3 must be a finite positive number when supplied.`);
+    }
     material.densityKgM3 = value.material.densityKgM3;
   }
   if (value.spec !== undefined && !isRecord(value.spec)) {
@@ -375,7 +381,7 @@ export function updateOccurrencePlacement(
   const occurrences = contract.occurrences.map(occurrence => {
     if (occurrence.instanceId !== instanceId) return occurrence; // sibling: same reference
     found = true;
-    return { ...occurrence, revision: occurrence.revision + 1, placement: validated };
+    return { ...occurrence, revision: requireRevision(occurrence.revision + 1, 'occurrence.revision'), placement: validated };
   });
   if (!found) throw new Error(`Unknown part occurrence "${instanceId}".`);
   return { ...contract, occurrences };
@@ -442,25 +448,27 @@ export interface SceneShapeRow {
   bendAngle?: number;
   bendAxis?: 'x' | 'y' | 'z';
   materialId?: string;
-  /** Runtime THREE geometry (truthiness only). */
+  /** Runtime THREE geometry. */
   customGeometry?: unknown;
-  /** Persisted geometry JSON (truthiness only). */
+  /** Persisted geometry JSON. */
   customGeometryJson?: unknown;
   /** Optional unit tag (assignment 003 forward-compatibility). */
   lengthUnit?: string;
 }
 
 /**
- * Change-detection fingerprint for a scene shape. Stable across the
- * runtime/persisted representations of the same row (a custom mesh hashes to
- * the same token whether it is a THREE geometry or its JSON), short enough to
- * store inside the contract, and honest about its limits: it covers the
- * primitive descriptor, not every mesh vertex.
+ * Match the persisted attribute/index payload. The THREE UUID changes on
+ * every encode, while a same-object buffer edit need not change the bounds.
+ * Existing primitive fingerprints stay stable. Pre-upgrade custom markers
+ * change once, retiring any result that did not include mesh dependencies.
  */
 export function shapeFingerprint(row: SceneShapeRow): string {
-  const geometry = row.customGeometryJson !== undefined || row.customGeometry !== undefined
-    ? 'custom'
-    : 'primitive';
+  const mesh = row.customGeometry as BufferGeometry | undefined;
+  const encoded = mesh?.isBufferGeometry ? toAttributeGeometryJson(mesh) : row.customGeometryJson;
+  const data = isRecord(encoded) ? encoded.data : undefined;
+  const geometry = isRecord(data) && isRecord(data.attributes) && data.attributes.position
+    ? data
+    : row.customGeometryJson !== undefined || row.customGeometry !== undefined ? 'custom' : 'primitive';
   return `f32-${hash32(JSON.stringify({
     type: row.type ?? null,
     size: row.size,
@@ -564,9 +572,10 @@ export function reconcileContractWithBodyShapes(
     definitions.push({
       ...definition,
       unit,
-      shapeRevision: definition.shapeRevision + (geometryChanged ? 1 : 0),
+      shapeRevision: geometryChanged
+        ? requireRevision(definition.shapeRevision + 1, 'shapeRevision') : definition.shapeRevision,
       material: materialChanged
-        ? { ...definition.material, materialId, revision: definition.material.revision + 1 }
+        ? { materialId, revision: requireRevision(definition.material.revision + 1, 'material.revision') }
         : definition.material,
       source: geometryChanged
         ? { ...definition.source, fingerprint }
@@ -610,7 +619,7 @@ export function reconcileContractWithBodyShapes(
       changed = true;
       occurrences.push({
         ...occurrence,
-        revision: occurrence.revision + 1,
+        revision: requireRevision(occurrence.revision + 1, 'occurrence.revision'),
         placement: { frame: contract.worldFrame, unit: definition.unit, translation },
       });
     } else {

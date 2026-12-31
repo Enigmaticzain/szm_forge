@@ -55,6 +55,8 @@ from cad_service.documents import (
 )
 from cad_service import bounds as _bounds, contact_classification, result_validity
 from cad_service.assembly_report import build_assembly_report
+from cad_service import measurement_validation
+from cad_service.bom_validation import EngineeringValueError
 from cad_service.plate import PlateHistory
 
 try:
@@ -101,7 +103,7 @@ app.add_middleware(
 # ---------------------------------------------------------------------------
 
 PositiveMM = Annotated[float, Field(gt=0, allow_inf_nan=False, description="positive millimetres")]
-PositiveDensity = Annotated[float, Field(gt=0, allow_inf_nan=False, description="positive kg/m^3")]
+PositiveDensity = Annotated[float, Field(strict=True, gt=0, allow_inf_nan=False, description="positive kg/m^3")]
 
 
 @app.exception_handler(_bounds.NonFinitePlacementError)
@@ -324,7 +326,7 @@ class AssemblyItem(BaseModel):
     spec: "Spec"  # ForwardRef — the union below resolves it after all classes exist
     material_id: Optional[str] = Field(default=None, max_length=120)
     material_grade: Optional[str] = Field(default=None, max_length=120)
-    density_kg_m3: Optional[float] = Field(default=None, gt=0, le=25000, allow_inf_nan=False)
+    density_kg_m3: Optional[float] = Field(default=None, strict=True, gt=0, le=25000, allow_inf_nan=False)
     x: float = 0.0
     y: float = 0.0
     z: float = 0.0
@@ -552,6 +554,7 @@ def _measure_occurrences(
             method = "transformed_local_boxes"
         measured.append({
             "item": it,
+            "geometry_revision": geometry_revision,
             "mesh": mesh,
             "transform": tf,
             "local_bounds": (local_lo, local_hi),
@@ -586,7 +589,7 @@ class AssemblySource(BaseModel):
 class AssemblyReportRequest(AssemblySource):
     """Compute per-item and total mass properties for an assembly spec."""
 
-    density_kg_m3: Optional[float] = Field(default=None, gt=0, le=25000, allow_inf_nan=False,
+    density_kg_m3: Optional[float] = Field(default=None, strict=True, gt=0, le=25000, allow_inf_nan=False,
                                             description="default density for items without override")
     item_densities: List["_ItemDensity"] = Field(
         default_factory=list,
@@ -610,7 +613,7 @@ class _ItemDensity(BaseModel):
 
     label: Optional[str] = None
     index: Optional[int] = None
-    density_kg_m3: Optional[Annotated[float, Field(gt=0, le=25000, allow_inf_nan=False)]]  # null means unknown
+    density_kg_m3: Optional[Annotated[float, Field(strict=True, gt=0, le=25000, allow_inf_nan=False)]]  # null means unknown
     material_id: Optional[str] = None
     material_grade: Optional[str] = None
 
@@ -1622,11 +1625,18 @@ def assembly_report(req: AssemblyReportRequest):
             req,
             occurrences,
             _measure_spec,
+            uses_exact=_exact_step_supported,
             world_frame=_bounds.WORLD_FRAME,
             envelope=_bounds.envelope,
             merge_boxes=_bounds.merge_boxes,
         )
+        measurement_validation.assembly(report, occurrences=occurrences)
+        if req.document_id and DOCUMENT_STORE.get(req.document_id)["revision"] != revision:
+            raise HTTPException(409, "assembly changed while measuring")
         return {**report, "revision": revision, "document_id": req.document_id}
+    except EngineeringValueError as exc:
+        raise HTTPException(422, {"code": "INVALID_ENGINEERING_RESULT", "kind": "assembly_report",
+                                  "reason": str(exc)}) from exc
     except HTTPException:
         raise
     except Exception as exc:  # noqa: BLE001
@@ -1694,7 +1704,7 @@ def assembly_clash_route(req: AssemblyClashRequest):
     try:
         # Keep the existing pairwise-work limit, even for patterned input.
         _expand_items(assembly, max_items=256)
-        return contact_classification.classify_assembly(
+        result = contact_classification.classify_assembly(
             assembly,
             tolerance_mm=req.tolerance_mm,
             search_length_mm=req.search_length,
@@ -1702,6 +1712,12 @@ def assembly_clash_route(req: AssemblyClashRequest):
             document_id=req.document_id,
             mate_rules=[(rule.occurrence_a, rule.occurrence_b) for rule in assembly.mate_rules],
         )
+        if req.document_id and DOCUMENT_STORE.get(req.document_id)["revision"] != revision:
+            raise HTTPException(409, "assembly changed during classification")
+        if result.get("errors"):
+            return {**result, "complete": False}  # Preserve partial diagnostic evidence.
+        measurement_validation.contact(result, {"spec": assembly.model_dump(mode="json")})
+        return {**result, "complete": True}
     except HTTPException:
         raise
     except (ValueError, ArithmeticError) as exc:
@@ -1826,6 +1842,7 @@ def _derived_value(spec: Spec, kind: str, density: Optional[float]) -> dict:
         raise HTTPException(422, "a BOM requires an assembly")
     else:
         values = _measure_spec(spec, density)
+        measurement_validation.measurement(values, density, spec.model_dump(mode="json"))
     # Only store outputs covered by the selected dependency set. In particular,
     # the mass record must not carry position-dependent centers or bounds.
     if kind == "mass":
@@ -1847,6 +1864,8 @@ def recompute_document_result_route(document_id: str, req: DerivedRecomputeReque
         )
         try:
             value = _derived_value(spec, req.kind, document.get("density_kg_m3"))
+            if not isinstance(value, dict):
+                raise result_validity.ResultValidityError("expected a result object")
             result = DOCUMENT_STORE.publish_result_request(
                 document_id, token, {**value, "result_id": req.result_id}
             )
@@ -1857,6 +1876,9 @@ def recompute_document_result_route(document_id: str, req: DerivedRecomputeReque
         raise HTTPException(404, str(exc)) from exc
     except result_validity.StaleResultError as exc:
         raise HTTPException(409, str(exc)) from exc
+    except (result_validity.ResultValidityError, EngineeringValueError) as exc:
+        raise HTTPException(422, {"code": "INVALID_ENGINEERING_RESULT", "kind": req.kind,
+                                  "reason": str(exc)}) from exc
     except DocumentStorageError as exc:
         raise HTTPException(500, str(exc)) from exc
     except (ValueError, DocumentError) as exc:
@@ -1874,9 +1896,14 @@ def document_derived_results_route(document_id: str):
     # A stale historical record remains visible after a newer solve succeeds.
     def key(r):
         value = r.get("value")
-        return (r.get("kind"), value.get("result_id") if isinstance(value, dict) else None)
+        kind = r.get("kind")
+        label = r.get("result_id", value.get("result_id") if isinstance(value, dict) else None)
+        # Malformed historical records can contain unhashable values.
+        if not isinstance(kind, str) or (label is not None and not isinstance(label, str)):
+            return None
+        return kind, label
 
-    current = {key(r) for r in results if r["valid"]}
+    current = {key(r) for r in results if r["valid"]} - {None}
     return {"results": results, "recompute_required": any(key(r) not in current for r in results)}
 
 
@@ -2094,6 +2121,9 @@ def document_measurement_route(
         if record:
             measurement["part_record"] = record
         stored = DOCUMENT_STORE.mark_results_current(document_id, expected_revision, measurement)
+    except result_validity.ResultValidityError as exc:
+        raise HTTPException(422, {"code": "INVALID_ENGINEERING_RESULT", "kind": "measurement",
+                                  "reason": str(exc)}) from exc
     except DocumentNotFound as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from exc
     except RevisionConflict as exc:
@@ -2183,6 +2213,7 @@ def update_document_route(document_id: str, req: UpdateDocumentRequest, response
 def mass_properties_route(req: MassPropertiesRequest):
     try:
         result = _measure_spec(req.spec, req.density_kg_m3)
+        measurement_validation.measurement(result, req.density_kg_m3, req.spec.model_dump(mode="json"))
         record = describe_threaded_part(req.spec)
         if record:
             result["part_record"] = record
@@ -2611,7 +2642,8 @@ class SketchSolveRequest(BaseModel):
     # UI DTO format
     plane: Optional[Dict[str, Any]] = None
     dimensions: Optional[List[Dict[str, Any]]] = None
-    # wrapped form { "sketch": { ... } }
+    # The desktop sends the model alongside its flat rendering cache.
+    model: Optional[Dict[str, Any]] = None
     sketch: Optional[Dict[str, Any]] = None
 
 
@@ -2694,18 +2726,23 @@ def _solve_ui_dto(payload: Dict[str, Any]) -> Dict[str, Any]:
 @app.post("/cad/sketch/solve")
 def sketch_solve_route(req: SketchSolveRequest):
     payload = req.model_dump(exclude_none=True)
-    # Unwrap { sketch: {...} } if present
-    if "sketch" in payload and isinstance(payload["sketch"], dict):
-        inner = payload["sketch"]
-        # If inner carries a constrained model, prefer it.
-        if isinstance(inner.get("model"), dict) and "points" in inner["model"]:
-            payload = inner["model"]
-        elif "points" in inner and "parameters" in inner:
-            payload = inner
-        elif "points" in inner and "entities" in inner and "constraints" in inner:
+    inner = payload.get("sketch", payload)
+    if "model" in req.model_fields_set and req.sketch is not None:
+        raise HTTPException(status_code=422, detail="Specify one authoritative sketch model")
+    if "model" in inner or "model" in req.model_fields_set:
+        # A malformed constrained model must never become a successful
+        # unconstrained echo of the editor's cached line segments.
+        model = inner.get("model")
+        if (not isinstance(model, dict) or not isinstance(model.get("points"), dict)
+                or not isinstance(model.get("parameters"), dict)):
+            raise HTTPException(status_code=422, detail="Expected a constrained sketch model")
+        if any(item.get("units", "mm") != "mm" for item in (payload, inner, model)):
+            raise HTTPException(status_code=422, detail="Use millimetres for the constrained editor model")
+        payload = model
+    elif "sketch" in payload:
+        if "points" in inner and ("parameters" in inner or "constraints" in inner):
             payload = inner
         else:
-            # may be a wrapped simple DTO
             payload = {**inner, **{k: v for k, v in payload.items() if k != "sketch"}}
 
     # cad_kernel format?

@@ -180,11 +180,17 @@ def _cad_call(function, *args):
 
 
 def _cad_kernel():
-    # Supports both python -m ai_service.external_engine_bridge and direct script execution.
-    try:
+    # When launched as external_engine_bridge:app from the repository root,
+    # plain import cad_kernel resolves to the sketch package, not this bridge.
+    if __package__:
         from . import cad_kernel
-    except ImportError:
-        import cad_kernel
+    else:
+        try:
+            from ai_service import cad_kernel
+        except ModuleNotFoundError as exc:
+            if exc.name != "ai_service":
+                raise
+            import cad_kernel  # Direct script from inside ai_service/
     return cad_kernel
 
 
@@ -1455,31 +1461,37 @@ async def ai_generate(request: AIGenerateRequest):
 # TELEMETRY INGESTION LAYER (Plan 10: Digital Twin Telemetry)
 # ============================================================================
 
-class TelemetryDataRequest(BaseModel):
-    stream_id: str
-    asset_uuid: str = None
-    sensor_type: str
+class _TelemetryRequest(BaseModel, strict=True, allow_inf_nan=False):
+    stream_id: str = Field(min_length=1, pattern=r"\S")
+
+
+class TelemetryDataRequest(_TelemetryRequest):
+    asset_uuid: Optional[str] = None
+    sensor_type: str = Field(min_length=1, pattern=r"\S")
     value: float
-    timestamp: float = None
+    timestamp: Optional[float] = None
+    unit: Optional[str] = Field(default=None, min_length=1, pattern=r"\S")
+    uncertainty: Optional[float] = Field(default=None, ge=0)
 
-class TelemetryStreamRequest(BaseModel):
-    stream_id: str
-    asset_uuid: str
 
-class TelemetryQueryRequest(BaseModel):
-    stream_id: str
-    sensor_type: str = None
-    start_time: float = None
-    end_time: float = None
-    time_window_seconds: float = None  # For statistics
+class TelemetryStreamRequest(_TelemetryRequest):
+    asset_uuid: str = Field(min_length=1, pattern=r"\S")
 
-class AlertThresholdRequest(BaseModel):
-    stream_id: str
-    sensor_type: str
-    warning_low: float = None
-    warning_high: float = None
-    critical_low: float = None
-    critical_high: float = None
+
+class TelemetryQueryRequest(_TelemetryRequest):
+    sensor_type: Optional[str] = None
+    start_time: Optional[float] = None
+    end_time: Optional[float] = None
+    time_window_seconds: Optional[float] = Field(default=None, gt=0)
+
+
+class AlertThresholdRequest(_TelemetryRequest):
+    sensor_type: str = Field(min_length=1, pattern=r"\S")
+    warning_low: Optional[float] = None
+    warning_high: Optional[float] = None
+    critical_low: Optional[float] = None
+    critical_high: Optional[float] = None
+
 
 # In-memory telemetry store (in production, use a database)
 telemetry_streams = {}
@@ -1497,6 +1509,8 @@ async def create_telemetry_stream(request: TelemetryStreamRequest):
             "asset_uuid": request.asset_uuid,
             "created_at": __import__('time').time(),
             "data_points": 0,
+            "sensor_units": {},
+            "time_unit": "s",
             "latest_update": None
         }
         telemetry_history[request.stream_id] = []
@@ -1519,28 +1533,35 @@ async def ingest_telemetry_data(request: TelemetryDataRequest):
             return {"status": "error", "error": f"Stream '{request.stream_id}' not found"}
         
         import time
-        timestamp = request.timestamp if request.timestamp else time.time()
-        
-        data_point = {
-            "timestamp": timestamp,
-            "sensor_type": request.sensor_type,
-            "value": request.value
-        }
-        
-        telemetry_history[request.stream_id].append(data_point)
-        telemetry_streams[request.stream_id]["latest_update"] = timestamp
-        telemetry_streams[request.stream_id]["data_points"] += 1
-        
-        # Keep only last 10000 points in memory
-        if len(telemetry_history[request.stream_id]) > 10000:
-            telemetry_history[request.stream_id] = telemetry_history[request.stream_id][-10000:]
-        
+        stream = telemetry_streams[request.stream_id]
+        if request.asset_uuid is not None and request.asset_uuid != stream["asset_uuid"]:
+            raise HTTPException(409, "stream belongs to a different asset")
+        units = stream["sensor_units"]
+        if request.sensor_type in units and units[request.sensor_type] != request.unit:
+            raise HTTPException(409, "sensor unit changed, start a separate stream")
+        if request.unit == "K" and request.value < 0:
+            raise HTTPException(422, "temperature below absolute zero")
+        timestamp = request.timestamp if request.timestamp is not None else time.time()
+        units[request.sensor_type] = request.unit
+        history = telemetry_history[request.stream_id]
+        history.append({"timestamp": timestamp, "sensor_type": request.sensor_type,
+                        "value": request.value, "unit": request.unit,
+                        "uncertainty": request.uncertainty})
+        latest = stream["latest_update"]
+        stream["latest_update"] = timestamp if latest is None else max(latest, timestamp)
+        stream["data_points"] += 1
+        if len(history) > 10000:
+            # Retain the latest events without rewriting the remaining arrival order.
+            del history[min(range(len(history)), key=lambda i: history[i]["timestamp"])]
+
         logger.debug(f"[Telemetry] Ingested: {request.stream_id}/{request.sensor_type} = {request.value}")
         return {
             "status": "success",
             "stream_id": request.stream_id,
             "data_point_count": len(telemetry_history[request.stream_id])
         }
+    except HTTPException:
+        raise
     except Exception as e:
         logger.error(f"Error ingesting telemetry data: {str(e)}")
         return {"status": "error", "error": str(e)}
@@ -1554,35 +1575,41 @@ async def query_telemetry_data(request: TelemetryQueryRequest):
         
         history = telemetry_history[request.stream_id]
         
-        # Filter by sensor type
-        if request.sensor_type:
-            history = [p for p in history if p["sensor_type"] == request.sensor_type]
-        
-        # Filter by time range
-        if request.start_time and request.end_time:
-            history = [p for p in history if request.start_time <= p["timestamp"] <= request.end_time]
-        
-        # Calculate statistics if time window is specified
+        start, end = request.start_time, request.end_time
+        if start is not None and end is not None and start > end:
+            raise HTTPException(422, "inverted time range")
+        history = sorted((p for p in history
+                          if (not request.sensor_type or p["sensor_type"] == request.sensor_type)
+                          and (start is None or start <= p["timestamp"])
+                          and (end is None or p["timestamp"] <= end)), key=lambda p: p["timestamp"])
         stats = None
-        if request.time_window_seconds and request.sensor_type:
-            values = [p["value"] for p in history if p["sensor_type"] == request.sensor_type]
+        if request.time_window_seconds is not None and request.sensor_type and history:
+            import statistics
+            import math
+            anchor = history[-1]["timestamp"] if end is None else end
+            cutoff = anchor - request.time_window_seconds
+            values = [p["value"] for p in history if p["timestamp"] >= cutoff]
             if values:
-                import statistics
-                stats = {
-                    "count": len(values),
-                    "min": min(values),
-                    "max": max(values),
-                    "avg": statistics.mean(values),
-                    "stdev": statistics.stdev(values) if len(values) > 1 else 0
-                }
-        
+                deviation = statistics.stdev(values) if len(values) > 1 else None
+                if deviation is not None and not math.isfinite(deviation):
+                    raise HTTPException(422, "statistics overflow")
+                stats = {"count": len(values), "min": min(values), "max": max(values),
+                         "avg": statistics.mean(values), "stdev": deviation,
+                         "unit": history[-1]["unit"], "window_end": anchor}
+
         return {
             "status": "success",
             "stream_id": request.stream_id,
             "data_point_count": len(history),
+            "asset_uuid": telemetry_streams[request.stream_id]["asset_uuid"],
+            "time_unit": "s",
             "data_points": history[-100:],  # Return last 100 points
             "statistics": stats
         }
+    except HTTPException:
+        raise
+    except OverflowError as exc:
+        raise HTTPException(422, "statistics overflow") from exc
     except Exception as e:
         logger.error(f"Error querying telemetry data: {str(e)}")
         return {"status": "error", "error": str(e)}
@@ -1677,6 +1704,10 @@ async def set_alert_threshold(request: AlertThresholdRequest):
         if request.stream_id not in telemetry_streams:
             return {"status": "error", "error": f"Stream '{request.stream_id}' not found"}
         
+        levels = [v for v in (request.critical_low, request.warning_low, request.warning_high,
+                              request.critical_high) if v is not None]
+        if not levels or levels != sorted(levels):
+            raise HTTPException(422, "missing or inverted threshold levels")
         # Store alert config
         if "alerts" not in telemetry_streams[request.stream_id]:
             telemetry_streams[request.stream_id]["alerts"] = {}
@@ -1696,6 +1727,8 @@ async def set_alert_threshold(request: AlertThresholdRequest):
             "sensor_type": request.sensor_type,
             "message": "Alert threshold configured"
         }
+    except HTTPException:
+        raise
     except Exception as e:
         logger.error(f"Error setting alert threshold: {str(e)}")
         return {"status": "error", "error": str(e)}

@@ -238,3 +238,43 @@ def test_simulation_engine_ambiguous_units_cpp_guard_and_coupled_guard():
     )
     assert len(coupled) == 1 and coupled[0].success is False
     assert coupled[0].error_code == "UNSUPPORTED_CAPABILITY"
+
+
+def test_opposing_loads_require_span_extrema_in_design_report():
+    def run(load):
+        result = SimulationEngine().run_structural_with_fallback(SimulationInputs(
+            "opposing", "", "fixture",
+            {"youngs_modulus_pa": 200e9, "yield_strength_pa": 225e6, "poisson_ratio": .3},
+            {"tip_force_n": load, "distributed_load_n_m": 120.}, {},
+            parameters={"idealization": "cantilever_beam", "length_m": 1., "width_m": .02, "height_m": .04},
+        ))
+        assert result.success
+        return result
+    zero_root = run(-60.)
+    assert zero_root.max_stress == pytest.approx(2.8125, abs=1e-12)  # MPa
+    assert zero_root.min_safety_factor == pytest.approx(80., abs=1e-10)
+    zero_tip = run(-45.)
+    assert zero_tip.nodal_displacements[-1] == pytest.approx(0., abs=1e-15)
+    # The nonzero interior solution of 20*x^2 - 37.5*x + 15 = 0 sets the maximum.
+    x = (37.5 - (37.5**2 - 4*20*15)**.5) / 40
+    expected = (7.5*x**2 - 12.5*x**3 + 5*x**4) / (2e11 * .02 * .04**3 / 12)
+    assert zero_tip.si_outputs["max_deflection"] == pytest.approx(expected, abs=1e-15)
+    assert zero_tip.max_deflection == pytest.approx(1000*expected, abs=1e-12)
+
+
+def test_uniform_load_stress_rejection_visible_in_api(client):
+    import json
+    responses = []
+    for n in (1, 16):
+        setup = {
+            "solver_id": "beam.cantilever.fe_static", "source_revision": "exp-241",
+            "inputs": {"length": 1., "width": .02, "height": .04, "youngs_modulus": 2e11,
+                       "poisson_ratio": .3, "distributed_load": 120., "element_count": n},
+        }
+        response = client.post("/simulation/run", json={"setup_json": json.dumps(setup)})
+        assert response.status_code == 200
+        result = response.json()
+        assert result["provenance"]["source_revision"] == "exp-241"
+        assert result["quality"]["converged"] is True
+        responses.append(result["quality"]["field_accuracy"]["recovered_root_stress"])
+    assert [row["accepted"] for row in responses] == [False, True]
