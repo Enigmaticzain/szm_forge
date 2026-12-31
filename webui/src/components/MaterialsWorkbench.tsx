@@ -9,6 +9,7 @@
  *     Wiener k bounds)
  *   - Mendeleev periodic-table sheet (elements 1-94, incl. price & producers)
  */
+import partRegister from '../data/materials.json';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 // ---------------------------------------------------------------------------
@@ -339,8 +340,45 @@ const MIX_PRESETS: { label: string; comps: [string, number][] }[] = [
   { label: 'Sn-Pb eutectic-ish', comps: [['sol-sn63', 60], ['sol-sac305', 40]] },
 ];
 
+function PartPropertyRegister() {
+  const [selectedId, setSelectedId] = useState('');
+  const material = partRegister.entries.find(item => item.id === selectedId);
+  const provenance = partRegister.propertyRegister;
+  const keys = Object.keys(provenance.properties) as (keyof typeof provenance.properties)[];
+  const names: Record<(typeof keys)[number], string> = {
+    density_kg_m3: 'Density', youngsModulus_GPa: 'Young’s modulus', poissonsRatio: 'Poisson’s ratio',
+    yieldStrength_MPa: 'Yield strength', ultimateStrength_MPa: 'Ultimate strength',
+    thermalExpansion_1_K: 'Thermal expansion', thermalConductivity_W_mK: 'Thermal conductivity',
+  };
+  return (
+    <section className={`${chip} min-h-0 overflow-auto`} aria-label="Part material register">
+      <label className="block max-w-lg">
+        <span className={label}>Part material reference</span>
+        <select className={field} value={selectedId} onChange={event => setSelectedId(event.target.value)}>
+          <option value="">Select a reference material</option>
+          {partRegister.entries.map(item => <option key={item.id} value={item.id}>{item.name} ({item.id})</option>)}
+        </select>
+      </label>
+      <p className="mt-2 text-slate-400">Reference only. Selecting a row here does not assign it to a part.</p>
+      {material && (
+        <>
+          <p className="mt-3 text-amber-300">Unverified reference values, not supplier measurements. No documented temperature interval; do not use these values as temperature-qualified inputs.</p>
+          <dl className="mt-2 grid gap-1 sm:grid-cols-[12rem_1fr]">
+            <dt>Source</dt><dd>{material.source || 'Unavailable'}</dd>
+            <dt>Source revision</dt><dd>{provenance.sourceRevision ?? 'Not documented'}</dd>
+            <dt>Register revision</dt><dd className="break-all font-mono">{provenance.registerRevision}</dd>
+            <dt>Temperature validity</dt><dd>Not documented</dd>
+            <dt>Data rights</dt><dd>{provenance.rights}</dd>
+            {keys.map(key => <div key={key} className="contents"><dt>{names[key]}</dt><dd>{material[key] == null ? 'Unavailable' : `${num(material[key], 10)} ${provenance.properties[key]}`}</dd></div>)}
+          </dl>
+        </>
+      )}
+    </section>
+  );
+}
+
 export default function MaterialsWorkbench() {
-  const [tab, setTab] = useState<'select' | 'mix' | 'elements'>('select');
+  const [tab, setTab] = useState<'select' | 'register' | 'mix' | 'elements'>('select');
 
   // ---- library state ----
   const [mats, setMats] = useState<Material[]>([]);
@@ -476,11 +514,11 @@ export default function MaterialsWorkbench() {
         <div>
           <h1 className="text-lg font-semibold tracking-wide text-slate-100">MATERIALS LAB</h1>
           <p className="text-[11px] text-slate-400">
-            88-material engineering library · rule-of-mixtures blending · Mendeleev element sheet
+            88-material engineering library · rule-of-mixtures estimates · Mendeleev element sheet
           </p>
         </div>
         <div className="flex gap-1 rounded-lg border border-white/10 bg-black/30 p-1">
-          {([['select', 'SELECT'], ['mix', 'MIXER'], ['elements', 'ELEMENTS']] as const).map(([id, lbl]) => (
+          {([['select', 'SELECT'], ['register', 'PART REGISTER'], ['mix', 'MIXER'], ['elements', 'ELEMENTS']] as const).map(([id, lbl]) => (
             <button
               key={id}
               onClick={() => { setTab(id); if (id === 'elements') loadElements(); }}
@@ -494,11 +532,13 @@ export default function MaterialsWorkbench() {
         </div>
       </div>
 
-      {libErr && (
+      {libErr && tab !== 'register' && (
         <div className="rounded border border-red-500/30 bg-red-500/10 p-2 text-[12px] text-red-300">
           Library load failed: {libErr}
         </div>
       )}
+
+      {tab === 'register' && <PartPropertyRegister />}
 
       {/* ---------------- SELECT TAB ---------------- */}
       {tab === 'select' && (

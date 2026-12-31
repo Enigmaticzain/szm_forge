@@ -94,6 +94,36 @@ describe('10.004 · local part mass answers cite their measurement', () => {
     expect(result.notes.join(' ')).toMatch(/unverified material catalogue/);
   });
 
+  it('keeps explicit occurrence density evidence authored instead of calling it an unverified catalogue', async () => {
+    const result = await answerPartMass({
+      ...millimetreCube,
+      materialSelection: {
+        materialId: steel.id,
+        temperatureC: 20,
+        densityOverride: {
+          value: 1234,
+          unit: 'kg/m³',
+          source: 'Occurrence fixture alloy',
+          sourceRevision: 'occurrence-r1',
+          registerRevision: null,
+          evidence: 'synthetic-estimate',
+          temperatureRangeC: [0, 100],
+        },
+      },
+    }, { materials: [steel] });
+    expect(result.status).toBe('resolved');
+    if (result.status !== 'resolved') return;
+    expect(result.density).toMatchObject({
+      value: 1234,
+      source: 'Occurrence fixture alloy',
+      provenance: 'authored',
+      sourceKind: 'stored-material',
+      assumed: false,
+    });
+    expect(result.notes.join(' ')).not.toMatch(/unverified material catalogue/);
+    expect(describePartAnswer(result)).not.toMatch(/unverified catalogue/);
+  });
+
   it('resolves 0.01 m and 10 mm at 7800 kg/m³ to the same 7.8 g, then 20 mm to 15.6 g', async () => {
     const metres = await answerPartMass(metreCube, { materials: [steel] });
     const millimetres = await answerPartMass(millimetreCube, { materials: [steel] });

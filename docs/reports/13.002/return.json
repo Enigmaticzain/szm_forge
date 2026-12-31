@@ -1,0 +1,89 @@
+{
+  "task": "13.002",
+  "status": "ready",
+  "base": "0ce7052bbedc9631c40f22b3e83373360ef70af0",
+  "tested": "1c6595c9ca16fec671c3733aaf64ad22ee420059",
+  "owner": "Forge-Materials-13.002",
+  "summary": "PR #190 on arena/64f9eae6-szm-forge retains the Materials Lab register and offline adapter from 487254b06bfa3a30feda7e7677664bd51693069f. This recovery changes only return.json. Workshop wiring is proposed on this branch and active in the separate #216 replay at 947f22484332c3b30d4fca29876ffbce56833c1d (product 2640a7074234a2143b89106f2df12637a23f9a79). The worker result is submitted for review.",
+  "skills": "Forge reconstruction: compared the issued product baseline and traced source/rights, independent numerical checks and rejected inputs. Explore-codebase: used git grep to trace the dashboard MaterialsWorkbench, Workshop partEvidence resolver, ProjectContext and the codec, and excluded the separate mixture/prediction/assembly fallbacks. Recovery used the same skills and review-changes with Git as the graph fallback. Traced ComponentDesignView and AIChatBot through materialSelectionForOccurrence, buildPartEvidenceRequest, ProjectContext and the project codec. Checked the CAD route, occurrence revision ceiling, invalid edits and fresh-process reopen.",
+  "sources_and_rights": "See evidence.md. Forge register 01ec4673050d1b47bb5f8c9ba3a04b2523cbda41, upstream rights and validity unverified. Pint pinned bbbb2451b8ffc5d65f6a1ae90f5e2b7ca7aa2703 BSD-3-Clause; released 0.25.2 used to derive/test conversion. CoolProp pinned c12dea10cda30c689c6f7d1cca806680963e8222 MIT; released 7.2.0 used for independent covered water state only. No upstream code copied. The recovery verified the original register blob 8e7feb9491a05fe7a02551da48248e34a332a23c, reran Pint 0.25.2 and used CoolProp 8.2.0 solely for the same water reference. The earlier 7.2.0 run is recorded in evidence.md.",
+  "decisions": "Preserve all original register values and IDs, display no assumed ranges, retain source/units on explicit density input, and keep volume independent of mass availability. Reuse existing verified CAD volume and the project codec; leave out-of-scope paths untouched and include exact proposed hunks. Issued 12B and branch point 7eba4da4d17e317cf725381fb25022b128dc5ca4 differ only by the published 12B report. Checked #216 as a detached descendant of the blocked worker head. No second application of the patch there.",
+  "defects": "Initial Python 3.11 setup could not install scipy 1.18.1 (requires Python 3.12); reran recipe with pinned mesh runtime and scipy 1.17.1 only for local sandbox. Initial replay assumed solid_mass_suitable and mass_kg were always present; corrected to honor watertight and optional mass in issued mesh response. Proposed binding initially broke the assistant test that expected unconditional nominal mass; replaced that fixture with explicit project density and added unqualified-reference rejection coverage. The blocked return at 1c6595c9ca16fec671c3733aaf64ad22ee420059 recorded the original [integration] row as not-run. The first browser attempt in recovery omitted data/knowledge from the sparse checkout. Vite could not resolve @kb/materials.json and the build identity failed to display. Restored the tracked directory and restarted the run. The initial Workshop run under concurrent load had one MechanicalWorkspace G4 timeout at the default 5 s, 487 passes and one live-service skip. Repeated the full suite with its own mesh service and unchanged timeouts.",
+  "remaining": "The prior extra [integration] row combined a product replay with independent review and a verified main merge. Only the product replay is measured below. Independent acceptance of the new head and verification of the eventual main merge are still outstanding for the reviewer and 13B.001 integrator. Keep #190 separate from landing and carry its history through #216. Two existing mixedUnitBaseline.test.ts scene synchronization cases are expected failures outside these materials criteria. No qualification of supplier data, installed desktop or general mesh accuracy.",
+  "next_owner": "Forge-Materials-13.002 for worker findings, a distinct reviewer for independent replay, and the 13B.001 integrator for receipt checks, combined replay, review and delivery through #216.",
+  "resume": "From clean current main run python3 -B scripts/returns.py board 13 --github and python3 -B scripts/finish.py 190 for inspection. Use docs/reports/13B.001/worker-recovery.md on #216 and docs/reports/13.002/evidence.md here. Retain this submission as an ancestor, recheck the final combined candidate with a different reviewer and use finish.py on #216. Do not merge #190 separately.",
+  "rollback": "Keep the original failed evidence and receipt history. For the disposable proposal use git apply -R on the unchanged overlay. For product rollback coordinate with 13B.001, preserve project files and revert the Workshop binding together with the scoped adapter from 487254b06bfa3a30feda7e7677664bd51693069f.",
+  "checks": [
+    {
+      "command": "PYTHONPATH=.:ai_service \"$MESH\" -B docs/reports/13.002/replay.py \"$scratch/cube.json\" && node docs/reports/13.002/replay.mjs \"$scratch/cube.json\"",
+      "expected": "[C1] Switch kg/m³ to g/cm³ on one material. Verify equivalent mass, source retention and rejection outside a temperature interval. Do not extrapolate missing properties.",
+      "observed": "Both density units returned 0.00785 kg (CAD), 0.007850000000000001 kg (adapter); source/revision/range retained. At 25.001 °C > 25 °C result was outside-validity, with no mass. Unqualified reference withheld. Exit 0. Source revision fixture-1 persisted. Both 15 and 25 °C were accepted. Synthetic certificate mass 0.008 kg stayed separate from calculated mass. Water at 293.15 K and 101325 Pa gave 998.207150468 kg/m³.",
+      "result": "pass"
+    },
+    {
+      "command": "PYTHONPATH=.:ai_service \"$MESH\" -B docs/reports/13.002/replay.py \"$scratch/cube.json\" && node docs/reports/13.002/replay.mjs \"$scratch/cube.json\"",
+      "expected": "[C2] A 10 mm cube at an explicitly supplied 7,850 kg/m³ reports 0.00785 kg within its declared mesh tolerance.",
+      "observed": "Mesh CAD returned 0.00785 kg for 12 triangles, watertight 1000 mm³; declared planar-box tolerances are 1e-6 kg and 1e-4 mm³. Exit 0.",
+      "result": "pass"
+    },
+    {
+      "command": "PYTHONPATH=.:ai_service \"$MESH\" -B docs/reports/13.002/replay.py \"$scratch/cube.json\" && node docs/reports/13.002/replay.mjs \"$scratch/cube.json\"",
+      "expected": "[C3] Changing density changes computed mass only; missing density leaves calculated mass unavailable and preserves the geometric volume.",
+      "observed": "2700 kg/m³ returned 0.0027 kg; missing density returned no mass; 1000 mm³ unchanged for both. Exit 0.",
+      "result": "pass"
+    },
+    {
+      "command": "PYTHONPATH=.:ai_service \"$MESH\" -B docs/reports/13.002/replay.py \"$scratch/cube.json\" && node docs/reports/13.002/replay.mjs \"$scratch/cube.json\"",
+      "expected": "[negative] Reject a deliberately invalid case and retain the last good state or result",
+      "observed": "Negative density returned HTTP 422; valid retry still 0.00785 kg. Offline invalid unit and open solid produced no calculated mass. Exit 0.",
+      "result": "pass"
+    },
+    {
+      "command": "On the worker with Node 24.22.3 and npm ci in each frontend, run the mesh service via $MESH -B -m uvicorn cad_service.main:app --host 127.0.0.1 --port 8021 from the repository root. In new ui run SZM_CAD_SERVICE_URL=http://127.0.0.1:8021 npm test. In each of new ui and webui run npx tsc --noEmit && npm run build -- --outDir <separate-temporary-output>.",
+      "expected": "[regression] Scoped Workshop tests and both frontend typechecks/builds succeed.",
+      "observed": "Worker HEAD on Linux x86-64, Python 3.12.14. Workshop 489 passed across 57 files, including the live assembly-report probe (HTTP 200). Both frontends typechecked and built. All exited 0. Workshop build-info.json identified clean 1c6595c9 with index SHA-256 5d2d3a1595a30656c4b52d2f52aa54a78024aa4466fbb104cec1f091a578ee6a.",
+      "result": "pass"
+    },
+    {
+      "command": "Run the five existing focused files from evidence.md on the issued input. In a separate detached worker checkout at 1c6595c9, check and apply proposed-workshop-binding.patch, check reverse application, then run the six-file command and npx tsc --noEmit from evidence.md.",
+      "expected": "[candidate] Override scope, project round trip, inspector and assistant replay in the disposable worker checkout with the proposal applied.",
+      "observed": "62 passed on issued 0ce7052b. On the proposal, 65 passed, typecheck and both patch checks exited 0. SHA-256 07c8c81c1e42d6573c903d3cc300d2e31de18f6f42908a835a64a717eae171b3. The worker branch retains the proposal only.",
+      "result": "pass"
+    },
+    {
+      "command": "On detached #216 at 947f22484332c3b30d4fca29876ffbce56833c1d in new ui, run npm test -- src/offline/materialBinding src/store/ProjectContext.persistence src/offline/partContract src/offline/projectPersistence src/components/BodyDesign/partEvidence src/components/AIChatBot.part src/offline/mixedUnitBaseline && npx tsc --noEmit.",
+      "expected": "[integration] Workshop material wiring and persistence on the combined product, including range refusal, source revision and safe override increments.",
+      "observed": "90 passed and two pre-existing expected failures in mixed-unit scene synchronization across eight files. No unexpected failures. The material checks rejected unsafe revision increments and negative overrides, retained sibling placements and withheld unqualified density. Vitest and TypeScript exited 0.",
+      "result": "pass"
+    },
+    {
+      "command": "On the same #216 head use the 005-part-contract.v1.json siblings and synthetic selection in materialBinding.test.ts. Set the definition to revision 2 with 7.85 g/cm³ at 20 °C, valid 15–25 °C, source revision fixture-1. Use updateOccurrenceMaterial with 2700 kg/m³ (override-2) and explicit null density respectively. Run encodeProjectFile then decodeProjectFile in a second Node process. Resolve both via materialSelectionForOccurrence, inspectPartMass and buildPartEvidenceRequest. Clear the first override with undefined and retry at 25.001 °C and with negative density.",
+      "expected": "[reopen] Distinct occurrence values survive a project round trip and inherited density is restored when the override is cleared.",
+      "observed": "Both processes exited 0. At 1000 mm³ the first gave 0.0027000000000000006 kg and override-2, the sibling had no mass. Clearing restored 7850 kg/m³, fixture-1 and 0.007850000000000001 kg without affecting the sibling. At 25.001 °C no density was sent and no mass was calculated. Negative density threw without state changes. Definition and placements were unchanged.",
+      "result": "pass"
+    },
+    {
+      "command": "On the same #216 head, export PYTHONPATH=.:ai_service and run \"$EXACT\" -B docs/reports/13B.001/replay_mass.py exact && \"$MESH\" -B docs/reports/13B.001/replay_mass.py mesh. Repeat the worker Python and Node replay there.",
+      "expected": "[kernels] Both real backends match the 10 mm cube reference within 1e-9 kg exact or 1e-6 kg mesh.",
+      "observed": "CadQuery 2.8.0 with OCP 7.9.3.1.1 and Manifold3D 3.5.5 with trimesh 5.2.2 each gave 1000 mm³. Both equivalent inputs gave 0.00785 kg, 2700 kg/m³ gave 0.0027 kg, and missing density omitted mass. Invalid input returned 422, valid retry gave 0.00785 kg. Both kernels and the paired replay exited 0.",
+      "result": "pass"
+    },
+    {
+      "command": "In new ui on the same #216 head, SZM_CHROMIUM_PATH=/usr/bin/chromium SZM_STARTER_REVISION=$(git rev-parse HEAD) SZM_CAD_TEST_PYTHON=\"$MESH\" SZM_REQUIRE_MESH=1 bash ../scripts/with_cad_service.sh npm run test:e2e -- --config \"$BROWSER_CONFIG\" --output=\"$scratch/browser\" --retries=0 engineering-starter.spec.ts. Used an external Playwright config selecting system Chromium, one worker, localhost:3000, list reporter and temporary output.",
+      "expected": "[browser] Live CAD-backed material edit, save and reopen with a deliberate missing-action control.",
+      "observed": "System Chromium 156.0.8078.79 and the mesh service passed 4/4 tests, exit 0. Strict connected workflow recorded 14 passes, no failures or blocked steps. UI 947f22484 showed 7870 g in both inspector and assistant. Doubling width changed it to 15740 g. The separate 10 mm primitive at 7870 kg/m³ gave 7.87 g. Reopening retained material m1 and widths 200 and 10 mm. Hiding the save action triggered the expected N1 refusal.",
+      "result": "pass"
+    }
+  ],
+  "ownership": {
+    "assignment": "13.002",
+    "session_id": "session-f2070c0587cc4f82ad4d8c0e5f5e90be",
+    "holder": "Forge-Materials-13.002",
+    "branch": "arena/64f9eae6-szm-forge",
+    "base": "0ce7052bbedc9631c40f22b3e83373360ef70af0",
+    "tested": "1c6595c9ca16fec671c3733aaf64ad22ee420059",
+    "receipt": "4f5d65a6450c484586f87af8d1d5e683",
+    "recorded_at": 1798472989,
+    "replaces": null
+  }
+}

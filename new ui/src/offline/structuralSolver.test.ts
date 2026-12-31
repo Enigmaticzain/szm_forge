@@ -16,6 +16,7 @@ describe('offline structural qualification', () => {
     expect(result.ok).toBe(true);
     expect(result.parts.length).toBeGreaterThan(0);
     expect(result.parts.every(part => part.status !== 'SAFE' && part.status !== 'FAIL')).toBe(true);
+    expect(result.parts.map(part => part.memberId)).toEqual(members.map(member => member.id));
     expect(result.solver).toMatch(/approximate|not certified/i);
   });
 
@@ -37,9 +38,13 @@ describe('offline structural qualification', () => {
     expect(() => setLoadOffline(members, 'MAT-STEEL-STRUCT', 0)).toThrow(/positive/);
   });
 
-  it('does not invent properties for an unknown material', () => {
+  it('does not invent properties for an unknown or project-only material', () => {
     expect(getYieldMPa('NOT-A-REGISTERED-MATERIAL')).toBeNull();
     expect(getYoungsGPa('NOT-A-REGISTERED-MATERIAL')).toBeNull();
+    const custom = solveStructural(presetTable('project-only-material'), 'project-only-material', 100);
+    expect(custom.ok).toBe(false);
+    expect(custom.parts).toEqual([]);
+    expect(custom.error).toMatch(/no available structural properties/i);
   });
 
   it('does not relabel heuristic improvement as AI or mutate material', () => {

@@ -14,15 +14,15 @@
 // mutated, so a rejected file leaves the project byte-identical.
 import * as THREE from 'three';
 
-export type OcctNumericArray = ArrayLike<number>;
+export type OcctNumericArray = number[] | THREE.TypedArray;
 
 export type OcctMeshJson = {
   name?: string;
   attributes: {
-    position: { array: OcctNumericArray };
-    normal?: { array: OcctNumericArray };
+    position: { array: number[] | THREE.TypedArray };
+    normal?: { array: number[] | THREE.TypedArray };
   };
-  index: { array: OcctNumericArray };
+  index: { array: number[] | THREE.TypedArray };
 };
 
 export type OcctResultJson = {
@@ -78,20 +78,37 @@ export function looksLikeStep(bytes: Uint8Array): boolean {
 }
 
 export function meshJsonToGeometry(mesh: OcctMeshJson): THREE.BufferGeometry {
+  // Three.js exposes the underlying numeric view as TypedArray. Check its
+  // values before conversion so integer wrapping and float overflow cannot
+  // silently change the mesh returned by the producer.
   const pos = mesh.attributes.position?.array;
-  if (!pos || pos.length === 0 || pos.length % 3 !== 0) {
-    throw new Error('invalid position data in STEP mesh');
+  // Array.every skips holes, which would turn into NaN or zero in a typed array.
+  const valid = (data: number[] | THREE.TypedArray, check: (x: number) => boolean) => {
+    if (!Array.isArray(data) && !ArrayBuffer.isView(data)) return false;
+    for (let i = 0; i < data.length; i++) if (!check(data[i])) return false;
+    return true;
+  };
+  const finiteFloat = (x: number) => Number.isFinite(x) && Number.isFinite(Math.fround(x));
+  if (!pos || pos.length === 0 || pos.length % 3 !== 0 || !valid(pos, finiteFloat)) {
+    throw new StepParseError('invalid_mesh', 'invalid position data in STEP mesh');
+  }
+  const normals = mesh.attributes.normal?.array;
+  if (normals && (normals.length !== pos.length || !valid(normals, finiteFloat))) {
+    throw new StepParseError('invalid_mesh', 'invalid normal data in STEP mesh');
+  }
+  const indices = mesh.index?.array;
+  const count = pos.length / 3;
+  if (indices?.length ? indices.length % 3 !== 0 ||
+      !valid(indices, i => Number.isSafeInteger(i) && i >= 0 && i < count) : count % 3 !== 0) {
+    throw new StepParseError('invalid_mesh', 'invalid triangle index data in STEP mesh');
   }
   const geometry = new THREE.BufferGeometry();
-  geometry.setAttribute('position', new THREE.Float32BufferAttribute(Array.from(pos), 3));
-  const normals = mesh.attributes.normal?.array;
-  if (normals && normals.length === pos.length) {
-    geometry.setAttribute('normal', new THREE.Float32BufferAttribute(Array.from(normals), 3));
+  geometry.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  if (indices?.length) geometry.setIndex(Array.from(indices));
+  if (normals) {
+    geometry.setAttribute('normal', new THREE.Float32BufferAttribute(normals, 3));
   } else {
     geometry.computeVertexNormals();
-  }
-  if (mesh.index?.array && mesh.index.array.length > 0) {
-    geometry.setIndex(Array.from(mesh.index.array));
   }
   geometry.scale(MM_TO_SCENE, MM_TO_SCENE, MM_TO_SCENE);
   geometry.computeBoundingBox();
@@ -517,6 +534,10 @@ export async function parseStepBytes(
   const summary = occtResultToParts(result, filename);
   if (summary.parts.length === 0) {
     throw new StepParseError('no_solids', `No readable solids in "${filename}".`);
+  }
+  if (summary.parts.length !== result.meshes.length) {
+    for (const part of summary.parts) part.geometry.dispose();
+    throw new StepParseError('invalid_mesh', 'STEP reader returned an incomplete assembly.');
   }
   return summary;
 }

@@ -1,5 +1,10 @@
 import { expect, test, type Page } from '@playwright/test';
 import { readFile } from 'node:fs/promises';
+import { createAssetRefsProject, decodeAssetRecord } from '../../src/offline/assetRefs';
+
+const ALUMINUM_MATERIAL_ID = 'MAT-AL-7075-T6';
+const ALUMINUM_MATERIAL_LABEL = '7075-T6 Aluminum';
+const LEGACY_MATERIAL_SOURCE = 'Legacy project material; provenance not recorded';
 
 async function enterGeometry(page: Page) {
   await page.goto('/');
@@ -14,6 +19,7 @@ async function openFile(page: Page, name: string, buffer: Buffer) {
 
 async function saveFile(page: Page) {
   await page.getByRole('button', { name: 'IMPORT / ADD' }).click();
+  await expect(page.getByRole('button', { name: 'Save project file' })).toBeEnabled();
   const downloading = page.waitForEvent('download');
   await page.getByRole('button', { name: 'Save project file' }).click();
   const download = await downloading;
@@ -114,8 +120,8 @@ test('creates a part, shares it with assembly, and reopens its project in a fres
   await page.getByRole('button', { name: 'FULL BODY & MATERIALS' }).click();
   await expect(page.getByTestId('scene-measurements').getByText('Box 1', { exact: true })).toBeVisible();
   await page.getByRole('region', { name: 'Material BOM' }).getByText('Box 1', { exact: true }).click();
-  await page.getByText('Al 7075-T6', { exact: true }).click();
-  await expect(page.getByText('Al 7075-T6', { exact: true })).toHaveCount(2);
+  await page.getByText(ALUMINUM_MATERIAL_LABEL, { exact: true }).click();
+  await expect(page.getByText(ALUMINUM_MATERIAL_LABEL, { exact: true })).toHaveCount(2);
 
   await page.getByRole('button', { name: 'ASSEMBLY', exact: true }).click();
   await expect(page.getByText('Box 1', { exact: true })).toBeVisible();
@@ -124,7 +130,7 @@ test('creates a part, shares it with assembly, and reopens its project in a fres
   expect(project.bodyParts).toHaveLength(1);
   expect(project.bodyParts[0]).toMatchObject({
     id: expect.any(String), name: 'Box 1', size: { x: 120, y: 100, z: 100 },
-    position: { x: 50, y: 0, z: 0 }, materialId: 'm2',
+    position: { x: 50, y: 0, z: 0 }, materialId: ALUMINUM_MATERIAL_ID,
   });
 
   const baseURL = new URL(page.url()).origin;
@@ -136,7 +142,7 @@ test('creates a part, shares it with assembly, and reopens its project in a fres
     await expect(reopened.getByRole('dialog')).toHaveCount(0);
     await expect(reopened.getByRole('button', { name: 'Box 1', exact: true })).toBeVisible();
     await reopened.getByRole('button', { name: 'FULL BODY & MATERIALS' }).click();
-    await expect(reopened.getByText('Al 7075-T6', { exact: true })).toHaveCount(2);
+    await expect(reopened.getByText(ALUMINUM_MATERIAL_LABEL, { exact: true })).toHaveCount(2);
     const catalog = process.env.SZM_STARTER_STRICT === '1'
       ? reopened.waitForResponse(res => new URL(res.url()).pathname === '/api/cad/documents')
       : undefined;
@@ -187,7 +193,8 @@ test('opens a historical v1 project with omitted collections and normalizes its 
   expect(recovered.bodyJoints).toEqual([]);
   expect(recovered.members).toEqual([]);
   expect(recovered.parts).toEqual([]);
-  expect(recovered.customMaterials.length).toBeGreaterThan(0);
+  // An old ID-only material reference does not authorize inventing a catalogue row.
+  expect(recovered.customMaterials).toEqual([]);
 });
 
 test('cancels and rejects orphan-joint imports without losing the last good assembly', async ({ page, browser }) => {
@@ -315,4 +322,80 @@ test('an interrupted autosave keeps the previous complete project in a fresh con
   } finally {
     await recovered.close();
   }
+});
+
+for (const section of ['assetRefs', 'families', 'partContract'] as const) {
+  test(`${section} alone supports file export and protects recovery from example replacement`, async ({ page }) => {
+    const fixture = async (path: string) => JSON.parse(await readFile(path, 'utf8'));
+    let content;
+    if (section === 'assetRefs') {
+      const record = decodeAssetRecord(await fixture('../docs/reports/13.003/owned_fixture.json'));
+      content = createAssetRefsProject([{ id: record.package_id, record }],
+        [{ solveId: 'process-solve', assetId: record.package_id }]);
+    } else {
+      content = await fixture(section === 'families'
+        ? '../tests/fixtures/013-family-occurrence.v1.json' : '../tests/fixtures/005-part-contract.v1.json');
+    }
+    const raw = Buffer.from(JSON.stringify({
+      version: 1, savedAt: 123, project: null, parts: [], members: [], bodyParts: [],
+      bodyJoints: [], customMaterials: [], [section]: content,
+    }));
+    await page.goto('/');
+    await openFile(page, 'one-section.szm-project.json', raw);
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    const recovery = () => page.evaluate(() => localStorage.getItem('szm_forge_project_v1'));
+    // Opening a file writes one recovery snapshot immediately. Wait for the
+    // later debounced write, not that restore write, before comparing Cancel.
+    const openedSavedAt = JSON.parse((await recovery()) ?? '{}').savedAt;
+    await expect.poll(async () => {
+      const saved = JSON.parse((await recovery()) ?? '{}');
+      return saved.savedAt > openedSavedAt && Boolean(saved[section])
+        && Array.isArray(saved.customMaterials) && saved.customMaterials.length === 0;
+    }).toBe(true);
+    const before = await recovery();
+    const saved = JSON.parse((await saveFile(page)).toString());
+    expect(saved[section]).toEqual(JSON.parse(before!)[section]);
+    expect(saved.bodyParts).toEqual([]);
+    await page.getByRole('button', { name: 'IMPORT / ADD' }).click();
+    await page.getByRole('button', { name: 'Open example project' }).click();
+    const confirm = page.getByLabel('Open example confirmation');
+    await expect(confirm).toBeVisible();
+    await confirm.getByRole('button', { name: 'Cancel' }).click();
+    await expect(confirm).toHaveCount(0);
+    expect(await recovery()).toBe(before);
+  });
+}
+
+test('an empty Workshop has nothing to export or overwrite', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: 'IMPORT / ADD' }).click();
+  await expect(page.getByRole('button', { name: 'Save project file' })).toBeDisabled();
+  await page.getByRole('button', { name: 'Open example project' }).click();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await expect(page.getByLabel('Open example confirmation')).toHaveCount(0);
+});
+
+test('a material catalogue alone survives reload, export and cancelling the example', async ({ page }) => {
+  const customMaterials = [{
+    id: 'special-alloy', name: 'Test alloy', density: 5900, yieldStrength: 32,
+    category: 'alloy', color: '#444444', restitution: 0.5,
+  }];
+  const normalizedCustomMaterials = [{
+    ...customMaterials[0], provenance: 'unverified', source: LEGACY_MATERIAL_SOURCE,
+  }];
+  const raw = Buffer.from(JSON.stringify({ version: 1, savedAt: 123, customMaterials }));
+  const stored = () => page.evaluate(() => JSON.parse(localStorage.getItem('szm_forge_project_v1') ?? '{}'));
+  await page.goto('/');
+  await openFile(page, 'catalogue.szm-project.json', raw);
+  await expect.poll(stored).toMatchObject({ customMaterials: normalizedCustomMaterials });
+  await page.reload();
+  expect(JSON.parse((await saveFile(page)).toString()).customMaterials).toEqual(normalizedCustomMaterials);
+  await page.getByRole('button', { name: 'IMPORT / ADD' }).click();
+  await page.getByRole('button', { name: 'Open example project' }).click();
+  const confirm = page.getByLabel('Open example confirmation');
+  await expect(confirm).toBeVisible();
+  await confirm.getByRole('button', { name: 'Cancel' }).click();
+  await expect(confirm).toHaveCount(0);
+  await page.reload();
+  expect(await stored()).toMatchObject({ customMaterials: normalizedCustomMaterials, bodyParts: [], project: null });
 });

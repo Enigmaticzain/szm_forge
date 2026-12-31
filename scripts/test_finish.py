@@ -12,6 +12,7 @@ from scripts.test_returns import sample
 HEAD, MAIN, MERGE = "a"*40, "b"*40, "c"*40
 TASK = "11.001"
 LOGIN = returns.REPO.split("/")[0]
+CANDIDATE = finish.candidate
 
 
 def connection(rows):
@@ -52,6 +53,89 @@ class FinishTests(unittest.TestCase):
             mock = patch.object(finish, name, return_value=result)
             setattr(self, name, mock.start())
             self.addCleanup(mock.stop)
+
+    def maintenance(self):
+        task = "ops-example"
+        self.inspect.return_value = self.repo, self.pr, task, LOGIN
+        self.record.update(task=task, reviewer="AI reviewer B")
+        self.data["task"] = task
+        rows = self.head["statusCheckRollup"]["contexts"]["nodes"]
+        for name, workflow in finish.OPS_CHECKS.items():
+            check = run(name)
+            check["checkSuite"]["workflowRun"]["workflow"]["name"] = workflow
+            rows.append(check)
+        return rows
+
+    def test_maintenance_needs_owner_authorization_and_exact_independent_replay(self):
+        self.maintenance()
+        for authorized, review in ((None, self.record), (HEAD, None), (MAIN, self.record),
+                                   (HEAD, dict(self.record, head=MAIN)),
+                                   (HEAD, dict(self.record, reviewer="agent A"))):
+            with self.subTest(authorized=authorized, review=review), self.assertRaises(ValueError):
+                finish.follow(7, HEAD, review, owner_authorized=authorized)
+        self.api.assert_not_called()
+        self.assertEqual(finish.follow(7, replay=self.record, owner_authorized=HEAD)[0], "ELIGIBLE")
+        self.api.assert_not_called()
+        self.assertEqual(finish.follow(7, HEAD, self.record, owner_authorized=HEAD)[0], "VERIFY_MAIN")
+        body = self.api.call_args.args[-1].removeprefix("commit_message=")
+        self.assertEqual(json.loads(body.removeprefix(finish.PREFIX)), self.record)
+        self.pr.update(state="MERGED", mergeCommit=dict(commit(True), messageBody=body))
+        self.assertEqual(finish.follow(7)[0], "DONE")
+
+    def test_owner_authorization_does_not_override_github_or_security_checks(self):
+        rows = self.maintenance()
+
+        def attempt():
+            return finish.follow(7, HEAD, self.record, owner_authorized=HEAD)[0]
+
+        self.pr["reviewDecision"] = "REVIEW_REQUIRED"
+        self.assertEqual(attempt(), "REVIEW")
+        self.pr.update(reviewDecision=None, mergeStateStatus="BLOCKED")
+        self.assertEqual(attempt(), "ROUTE")
+        self.pr.update(mergeStateStatus="CLEAN", reviewThreads=connection([{"isResolved": False}]))
+        self.assertEqual(attempt(), "REPAIR")
+        self.pr.update(reviewThreads=connection([]))
+        for row in rows[-len(finish.OPS_CHECKS):]:
+            row["conclusion"] = "SKIPPED"
+            self.assertEqual(attempt(), "REPAIR")
+            row["conclusion"] = "SUCCESS"
+            row["checkSuite"]["workflowRun"]["event"] = "push"
+            self.assertEqual(attempt(), "WAIT_CI")
+            row["checkSuite"]["workflowRun"]["event"] = "pull_request"
+        self.repo["viewerPermission"] = "WRITE"
+        with self.assertRaises(ValueError):
+            attempt()
+        self.repo["viewerPermission"] = "ADMIN"
+        for key, value in (("headRepository", {"nameWithOwner": "fork/repo"}), ("author", {"login": "other"})):
+            with patch.dict(self.pr, {key: value}), self.assertRaises(ValueError):
+                attempt()
+        self.api.assert_not_called()
+
+    def test_owner_flag_cannot_move_numbered_work_or_skip_second_read(self):
+        with self.assertRaises(ValueError):
+            finish.follow(7, HEAD, self.record, owner_authorized=HEAD)
+        self.maintenance()
+        self.inspect.side_effect = [self.inspect.return_value,
+                                    (self.repo, dict(self.pr, headRefOid=MAIN), "ops-example", LOGIN)]
+        with self.assertRaisesRegex(ValueError, "Head changed"):
+            finish.follow(7, HEAD, self.record, owner_authorized=HEAD)
+        self.api.assert_not_called()
+
+    def test_maintenance_candidate_checks_unique_submission_without_numbered_claim(self):
+        self.maintenance()
+        with patch.object(returns, "git", side_effect=lambda cmd, *_: MAIN if cmd == "rev-parse" else ""), \
+                patch.object(plan, "verify_checkout"), patch.object(returns, "obtain"), \
+                patch.object(returns, "pull_requests") as prs, patch.object(finish, "submitted") as submitted:
+            prs.return_value = {"ops-example": [(7, HEAD, ""), (8, HEAD, "")]}
+            with self.assertRaisesRegex(ValueError, "Conflicting"):
+                CANDIDATE("ops-example", 7, self.pr, MAIN, self.data)
+            prs.return_value["ops-example"].pop()
+            submitted.return_value = {}
+            with self.assertRaisesRegex(ValueError, "return changed"):
+                CANDIDATE("ops-example", 7, self.pr, MAIN, self.data)
+            submitted.return_value = self.data
+            CANDIDATE("ops-example", 7, self.pr, MAIN, self.data)
+            submitted.assert_called_with(MAIN, self.pr)
 
     def test_draft_failure_missing_and_pending_cannot_write(self):
         self.pr["isDraft"] = True

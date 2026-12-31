@@ -154,6 +154,8 @@ export interface ProjectState {
 
 export interface TablePart {
   name: string;
+  /** Present only when the service supplies a stable member identity. */
+  memberId?: string;
   /** Null means the native service has no finite current result. */
   stress_MPa: number | null;
   yield_MPa: number | null;
@@ -226,8 +228,10 @@ function parsePart(value: unknown, label: string): TablePart {
   const tempRatio = optionalNullableFinite(part.tempRatio, `${label}.tempRatio`);
   const material = optionalString(part.material, `${label}.material`);
   const method = optionalString(part.method, `${label}.method`);
+  const memberId = optionalString(part.memberId, `${label}.memberId`);
   return {
     name: requireString(part.name, `${label}.name`),
+    ...(memberId !== undefined ? { memberId } : {}),
     stress_MPa: nullableFinite(part.stress_MPa, `${label}.stress_MPa`),
     yield_MPa: nullableFinite(part.yield_MPa, `${label}.yield_MPa`),
     stressRatio: nullableFinite(part.stressRatio, `${label}.stressRatio`),

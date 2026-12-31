@@ -93,6 +93,23 @@ class CadServiceContractTests(unittest.TestCase):
         override = self.report([items[0]], item_densities=[{'index': 0, 'density_kg_m3': None}])
         self.assertFalse(override['total']['mass_complete'])
 
+    def test_explicit_null_material_override_does_not_fall_back_to_item_identity(self):
+        cube = {'kind': 'box', 'length': 10, 'width': 10, 'height': 10}
+        item = {'label': 'cleared', 'spec': cube, 'material_id': 'ORIGINAL'}
+        cleared = self.report([item], item_densities=[
+            {'index': 0, 'density_kg_m3': None, 'material_id': None},
+        ])
+        self.assertIsNone(cleared['items'][0]['material_id'])
+        self.assertIsNone(cleared['bom'][0]['material_id'])
+        self.assertIsNone(cleared['items'][0]['density_kg_m3'])
+        self.assertIsNone(cleared['items'][0]['mass_kg'])
+
+        # Older callers that omit material_id retain the item's identity.
+        legacy = self.report([item], item_densities=[
+            {'index': 0, 'density_kg_m3': None},
+        ])
+        self.assertEqual(legacy['items'][0]['material_id'], 'ORIGINAL')
+
     def test_bom_thousand_light_washers_keep_precision(self):
         # Independent reference: 64-sided annulus, outer radius 3.5 mm,
         # inner radius 1.6 mm, thickness 0.5 mm, density 1000 kg/m³.

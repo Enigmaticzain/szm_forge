@@ -4,12 +4,31 @@ Mocked subprocess; no actual expensive REA analysis launched.
 Works when REA binary is unavailable.
 No secrets in errors.
 """
-import sys
-import os
+import subprocess
 
-sys.path.insert(0, os.path.dirname(os.path.dirname(__file__)))
+import pytest
 
-from ai_service.evidence.adapter import ReaAdapter, ReaResult, REA_CLI_ENTRY
+from ai_service.evidence.adapter import ReaAdapter
+
+
+@pytest.fixture
+def cli_entry(tmp_path):
+    """Exercise the real readability check without depending on a local npm cache."""
+    entry = tmp_path / "test cli.mjs"
+    entry.write_text('throw new Error("tests must mock the runner")', encoding="utf-8")
+    return str(entry)
+
+
+@pytest.fixture
+def artifact(tmp_path):
+    sample = tmp_path / "sample with spaces.step"
+    sample.write_bytes(b"synthetic test fixture")
+    return str(sample)
+
+
+def unexpected_run(*args, **kwargs):
+    pytest.fail("input and availability errors must precede process launch")
+
 
 # ── Mock helper ────────────────────────────────────────────────────────────────
 
@@ -22,10 +41,13 @@ class MockCompletedProcess:
 
 # ── Availability ──────────────────────────────────────────────────────────────
 
-def test_adapter_unavailable_when_binary_missing(monkeypatch):
+def test_adapter_unavailable_when_binary_missing(monkeypatch, tmp_path, artifact):
     """When binary is missing, result status is unavailable with safe message."""
-    adapter = ReaAdapter(cli_entry="/nonexistent/rea.mjs")
-    result = adapter.inspect_artifact("/tmp/safe_sample.step")
+    monkeypatch.setattr(subprocess, "run", unexpected_run)
+    # Keep the diagnostic independent of words in the temporary parent path.
+    monkeypatch.chdir(tmp_path)
+    adapter = ReaAdapter(cli_entry="missing.mjs")
+    result = adapter.inspect_artifact(artifact)
     assert result.status == "unavailable"
     assert "not found" in result.error_message.lower()
     assert "secret" not in result.error_message.lower()
@@ -48,9 +70,10 @@ def test_adapter_invalid_blank_path(monkeypatch):
     assert result_blank.status == "invalid_input"
 
 
-def test_adapter_invalid_missing_file(monkeypatch):
-    adapter = ReaAdapter()
-    result_missing = adapter.inspect_artifact("/tmp/nonexistent_file.step")
+def test_adapter_invalid_missing_file(monkeypatch, tmp_path, cli_entry):
+    monkeypatch.setattr(subprocess, "run", unexpected_run)
+    adapter = ReaAdapter(cli_entry=cli_entry)
+    result_missing = adapter.inspect_artifact(str(tmp_path / "missing.step"))
     assert result_missing.status == "invalid_input"
     assert result_missing.error_message != ""
     assert "secret" not in result_missing.error_message.lower()
@@ -58,18 +81,14 @@ def test_adapter_invalid_missing_file(monkeypatch):
 
 # ── Successful CLI (mocked subprocess) ─────────────────────────────────────────
 
-def test_adapter_successful_cli(monkeypatch):
-    adapter = ReaAdapter()
-    # Mock subprocess.run to return a successful run with summary output
-    import subprocess
-
-    original_run = subprocess.run
+def test_adapter_successful_cli(monkeypatch, cli_entry, artifact):
+    adapter = ReaAdapter(cli_entry=cli_entry)
 
     def mock_run(cmd, capture_output=False, text=False, timeout=None):
         # Confirm arguments are a list (not shell interpolation)
         assert isinstance(cmd, list), f"Expected list argument; got {type(cmd)}"
-        assert "inspect-artifact" in cmd
-        assert any(str(arg).endswith(".step") for arg in cmd)
+        assert cmd == ["node", cli_entry, "inspect-artifact", artifact]
+        assert capture_output and text and timeout == adapter.timeout_seconds
         return MockCompletedProcess(
             stdout='Artifact inventory: SUMMARY\nformat: step, kind: CAD, sha256: abc',
             stderr="",
@@ -77,29 +96,17 @@ def test_adapter_successful_cli(monkeypatch):
         )
 
     monkeypatch.setattr(subprocess, "run", mock_run)
-    # Create a temporary file so path validation passes
-    import tempfile
-    with tempfile.NamedTemporaryFile(suffix=".step", delete=False) as f:
-        f.write(b"dummy step content")
-        temp_path = f.name
-    result = adapter.inspect_artifact(temp_path)
+    result = adapter.inspect_artifact(artifact)
     assert result.status == "success"
     assert result.returncode == 0
     assert "SUMMARY" in result.stdout
     assert "secret" not in result.stdout.lower()
     assert result.error_message == ""
-    # Clean up
-    import os
-    try:
-        os.unlink(temp_path)
-    except OSError:
-        pass
 
 
 # ── Command failure (mocked nonzero exit) ──────────────────────────────────────
 
-def test_adapter_nonzero_exit(monkeypatch):
-    import subprocess
+def test_adapter_nonzero_exit(monkeypatch, cli_entry, artifact):
 
     def mock_run_fail(cmd, capture_output=False, text=False, timeout=None):
         return MockCompletedProcess(
@@ -108,28 +115,17 @@ def test_adapter_nonzero_exit(monkeypatch):
         )
 
     monkeypatch.setattr(subprocess, "run", mock_run_fail)
-    adapter = ReaAdapter()
-    # Even with missing file, we want to test nonzero — but the adapter checks file first.
-    # So provide a real temporary file for this case.
-    import tempfile
-    with tempfile.NamedTemporaryFile(suffix=".step", delete=False) as f:
-        f.write(b"dummy")
-        temp_path = f.name
-    result = adapter.inspect_artifact(temp_path)
+    adapter = ReaAdapter(cli_entry=cli_entry)
+    result = adapter.inspect_artifact(artifact)
     assert result.status == "command_failure"
     assert result.returncode == 1
     assert result.error_message != ""
     assert "secret" not in result.error_message.lower()
-    try:
-        os.unlink(temp_path)
-    except OSError:
-        pass
 
 
 # ── Timeout (mocked TimeoutExpired) ────────────────────────────────────────────
 
-def test_adapter_timeout(monkeypatch):
-    import subprocess
+def test_adapter_timeout(monkeypatch, cli_entry, artifact):
 
     def mock_run_timeout(cmd, capture_output=False, text=False, timeout=None):
         exc = subprocess.TimeoutExpired(cmd=cmd, timeout=timeout or 30)
@@ -138,19 +134,11 @@ def test_adapter_timeout(monkeypatch):
         raise exc
 
     monkeypatch.setattr(subprocess, "run", mock_run_timeout)
-    adapter = ReaAdapter()
-    import tempfile
-    with tempfile.NamedTemporaryFile(suffix=".step", delete=False) as f:
-        f.write(b"dummy")
-        temp_path = f.name
-    result = adapter.inspect_artifact(temp_path)
+    adapter = ReaAdapter(cli_entry=cli_entry)
+    result = adapter.inspect_artifact(artifact)
     assert result.status == "timeout"
     assert result.returncode == -1
     assert "exceeded" in result.error_message.lower()
-    try:
-        os.unlink(temp_path)
-    except OSError:
-        pass
 
 
 # ── Safety invariant: adapter does not invoke geometry ───────────────────────

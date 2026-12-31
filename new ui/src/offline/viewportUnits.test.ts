@@ -17,6 +17,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import {
   METRES_PER_UNIT,
+  applyJointMotion, prepareSnapPreview, updateHeatmapBounds, sceneOrientation,
   authoredFromMillimetres,
   authoredUnitGeometry,
   buildDisplayGeometry,
@@ -348,5 +349,64 @@ describe('retained assignment 007 imported mesh regression', () => {
     expect(imported.boundingBox!.max.x - imported.boundingBox!.min.x).toBeCloseTo(0.01, 7);
     geometry.dispose();
     imported.dispose();
+  });
+});
+
+describe('authored orientation in Workshop previews', () => {
+  const part = { ...manualCube, size: { x: 100, y: 10, z: 10 },
+    rotation: { axis: { x: 0, y: 0, z: 1 }, angleDeg: 90 } };
+  const pivot = { x: 10, y: 0, z: 0 };
+
+  it.each(['hinge', 'motor'] as const)('composes %s world motion from rest without frame drift', kind => {
+    const mesh = new THREE.Mesh();
+    mesh.quaternion.copy(sceneOrientation(part.rotation));
+    const xAxis = () => new THREE.Vector3(1, 0, 0).applyQuaternion(mesh.quaternion);
+    const step = (time: number) => applyJointMotion(mesh, part, pivot, kind, time);
+    step(0);
+    expect(xAxis().y).toBeCloseTo(1, 12);
+    const t = kind === 'hinge' ? Math.PI / 6 : Math.PI / 4;
+    step(t);
+    step(t);
+    // Local X starts along world Y. A world-Y motor keeps it there.
+    const angle = kind === 'hinge' ? 0.5 : 0;
+    expect(xAxis().x).toBeCloseTo(-Math.sin(angle), 12);
+    expect(xAxis().y).toBeCloseTo(Math.cos(angle), 12);
+    expect(mesh.position.x).toBeCloseTo(0.01 + (kind === 'hinge' ? 0.04 * Math.cos(angle) : 0), 12);
+    expect(mesh.position.z).toBeCloseTo(kind === 'motor' ? -0.04 : 0, 12);
+    step(0);
+    expect(mesh.position.x).toBeCloseTo(0.05, 12);
+    expect(xAxis().y).toBeCloseTo(1, 12);
+  });
+
+  it('retains a motor rest angle around its own axis', () => {
+    const motor = { ...part, rotation: { axis: { x: 0, y: 1, z: 0 }, angleDeg: 60 } };
+    const mesh = new THREE.Mesh();
+    mesh.quaternion.copy(sceneOrientation(motor.rotation));
+    applyJointMotion(mesh, motor, pivot, 'motor', Math.PI / 12);
+    // 60° authored + 30° motor sends +X to -Z.
+    expect(new THREE.Vector3(1, 0, 0).applyQuaternion(mesh.quaternion).z).toBeCloseTo(-1, 12);
+  });
+
+  it('refreshes the snap outline on every drag including an unrotated successor', () => {
+    const ghost = new THREE.Mesh();
+    const mesh = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.01, 0.01));
+    mesh.quaternion.copy(sceneOrientation(part.rotation));
+    mesh.scale.set(2, 1, 1);
+    prepareSnapPreview(ghost, mesh);
+    const height = () => new THREE.Box3().setFromObject(ghost).getSize(new THREE.Vector3()).y;
+    expect(height()).toBeCloseTo(0.2, 7);
+    mesh.quaternion.identity();
+    prepareSnapPreview(ghost, mesh);
+    expect(height()).toBeCloseTo(0.01, 7);
+  });
+
+  it('uses world-space shader heights for a rotated 100 × 10 × 10 mm box', () => {
+    const uniforms = { uBboxMin: { value: 0 }, uBboxMax: { value: 0 } };
+    const mesh = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.01, 0.01), new THREE.ShaderMaterial({ uniforms }));
+    mesh.quaternion.copy(sceneOrientation(part.rotation));
+    mesh.position.y = 0.02;
+    updateHeatmapBounds(mesh);
+    expect(uniforms.uBboxMin.value).toBeCloseTo(-0.03, 7);
+    expect(uniforms.uBboxMax.value).toBeCloseTo(0.07, 7);
   });
 });

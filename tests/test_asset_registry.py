@@ -29,7 +29,7 @@ REPO_ROOT = Path(__file__).resolve().parents[1]
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
-from ai_service.assets.registry import AssetRegistry, validate_exchange  # noqa: E402
+from ai_service.assets.registry import ApprovedProvenance, AssetRegistry, validate_exchange  # noqa: E402
 
 FIXTURES = REPO_ROOT / "tests" / "fixtures"
 USD_DIR = FIXTURES / "usd_scene"
@@ -167,7 +167,15 @@ def test_inspect_usd_preview_reports_revision_bytes_availability_and_restriction
     registry: AssetRegistry,
 ):
     pytest.importorskip("pxr", reason="OpenUSD runtime (usd-core) is optional")
-    preview = registry.inspect(USDA_COMPLETE, rights={"view": "allowed", "redistribute": "unknown"})
+    declaration = {"view": "allowed", "redistribute": "unknown"}
+    unverified = registry.inspect(USDA_COMPLETE, rights=declaration)
+    assert unverified["restrictions"]["effective"]["view"] == "unknown"
+    key = ("usd", unverified["package_id"], _sha(USDA_COMPLETE), _sha(USDA_COMPLETE))
+    approved = AssetRegistry(registry.store.root, approved_roots={
+        key: ApprovedProvenance("Forge tests", "tests/test_asset_registry.py",
+                                "Owned USD fixture", declaration, declaration)
+    })
+    preview = approved.inspect(USDA_COMPLETE, rights=declaration)
 
     assert preview["status"] == "complete"
     # Source revision is the layer content digest and matches the file bytes.
@@ -713,13 +721,13 @@ def test_routes_exercise_query_inspect_and_stage_on_the_service_entry(
     app = FastAPI()
     # The same registration function the shared service entry point calls.
     register_asset_routes(app, registry=registry)
+    registered = tuple(app.routes)
     register_asset_routes(app, registry=registry)  # idempotent
-    asset_routes = [
-        route for route in app.routes
-        if getattr(route, "path", "").startswith("/api/assets")
-    ]
-    # 6 routes from 11.002/11B plus POST /api/assets/qualify from 12.005.
-    assert len(asset_routes) == 7
+    assert tuple(app.routes) == registered
+    asset_routes = [path for path in app.openapi()["paths"] if path.startswith("/api/assets/")]
+    # 6 routes from 11.002/11B, qualification from 12.005, and the
+    # receipt-authoritative project preview from 13.003 integration.
+    assert len(asset_routes) == 8
 
     client = TestClient(app)
 

@@ -9,6 +9,8 @@ import { membersToViewportBoxes } from '../workshop/structuralAssembly';
 import { SceneObject, createBendedGeometry } from './BodyDesign/InteractivePartEditor';
 import {
   buildDisplayGeometry,
+  sceneOrientation,
+  updateHeatmapBounds,
   resolveLengthUnit,
   toDisplayVec,
   toDisplayPart,
@@ -191,8 +193,8 @@ export const ViewportThree: React.FC<Props> = ({
     mode: ViewportRenderMode,
     color: number | string,
     ratio: number | null,
-    bMin: number,
-    bMax: number
+    bMin = -0.1,
+    bMax = 0.1
   ): THREE.Material => {
     if (mode === 'wireframe') {
       return new THREE.MeshBasicMaterial({ color, wireframe: true });
@@ -249,9 +251,11 @@ export const ViewportThree: React.FC<Props> = ({
           : [];
 
         if (!boxes.length && furnitureType && (!bodyParts || bodyParts.length === 0)) {
-          if (furnitureType === 'table') boxes = boxesForTable(partStress);
-          else if (furnitureType === 'chair') boxes = boxesForChair(partStress);
-          else boxes = boxesForLadder(partStress);
+          // Legacy furniture boxes have no stable member IDs. Keep their
+          // geometry, but never guess a stress value from a display name.
+          if (furnitureType === 'table') boxes = boxesForTable({});
+          else if (furnitureType === 'chair') boxes = boxesForChair({});
+          else boxes = boxesForLadder({});
         }
 
         for (const b of boxes) {
@@ -294,24 +298,19 @@ export const ViewportThree: React.FC<Props> = ({
             // Same boundary as the part editor: authored numbers render in the
             // common display frame (metres), whichever unit the part was made in.
             const geo = buildDisplayGeometry(obj, createBendedGeometry);
-            const stressValue = partStress[obj.id];
+            // Body geometry has no structural-solver association in the
+            // current app. Do not borrow a member result by a colliding ID.
+            const stressValue = partStress[`body:${obj.id}`];
             const partRatio = typeof stressValue === 'number' && Number.isFinite(stressValue) ? stressValue : null;
             const display = toDisplayPart(obj);
 
             const color = partRatio === null ? 0x8a969c : stressRatioToHex(partRatio);
-            geo.computeBoundingBox();
-            const bbox = geo.boundingBox;
-            let mat = getMaterialForRenderMode(
-              renderMode,
-              color,
-              partRatio,
-              (bbox?.min.y ?? -0.1) + display.position.y,
-              (bbox?.max.y ?? 0.1) + display.position.y
-            );
+            const mat = getMaterialForRenderMode(renderMode, color, partRatio);
 
             const mesh = new THREE.Mesh(geo, mat);
             mesh.position.set(display.position.x, display.position.y, display.position.z);
-            mesh.scale.set(1, 1, 1);
+            mesh.quaternion.copy(sceneOrientation(obj.rotation));
+            updateHeatmapBounds(mesh);
 
             scene.add(mesh);
             meshesRef.current.push(mesh);

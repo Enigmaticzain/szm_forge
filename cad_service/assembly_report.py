@@ -53,11 +53,19 @@ def build_assembly_report(
         override = by_label.get(item.label) if item.label else None
         if override is None:
             override = by_index.get(index)
+        # Null is an explicit identity override when the client supplied the
+        # field. An omitted field retains the legacy item identity; conflating
+        # the two would silently resurrect a material the client cleared.
+        override_fields = override.model_fields_set if override is not None else set()
         material_id = (
-            override.material_id if override and override.material_id is not None else item.material_id
+            override.material_id
+            if override is not None and "material_id" in override_fields
+            else item.material_id
         )
         material_grade = (
-            override.material_grade if override and override.material_grade is not None else item.material_grade
+            override.material_grade
+            if override is not None and "material_grade" in override_fields
+            else item.material_grade
         )
         if override is not None:
             density = override.density_kg_m3

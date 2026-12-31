@@ -21,9 +21,12 @@ import {
   type PartVector,
 } from '../components/BodyDesign/partEvidence';
 import type { SceneObject } from '../components/BodyDesign/InteractivePartEditor';
+import type { PartMaterialSelection } from '../offline/materials';
 
 /** A scene occurrence plus the authored-unit and revision tags the project may carry. */
 export interface PartAnswerPart extends SceneObject {
+  /** Effective occurrence evidence supplied by ProjectContext/AIChatBot. */
+  materialSelection?: PartMaterialSelection | null;
   unit?: string;
   revision?: number | string;
   occurrenceRevision?: number | string;
@@ -339,7 +342,7 @@ export async function answerPartMass(
     notes.push('Density comes from an unverified material catalogue; the mass is an illustrative estimate requiring review.');
   }
 
-  if (options.measure && !density.assumed) {
+  if (options.measure && !density.assumed && input.cadDensityAuthorized) {
     let evidence: PartEvidence | null = null;
     let failed = false;
     try {
@@ -407,8 +410,10 @@ export async function answerPartMass(
       }
       notes.push('Live measurement unavailable (offline). The cited value is the local analytic solid.');
     }
-  } else if (options.measure && density.assumed) {
-    notes.push('A stated density was used locally; no live measurement was requested.');
+  } else if (options.measure && (density.assumed || !input.cadDensityAuthorized)) {
+    notes.push(density.assumed
+      ? 'A stated density was used locally; no live measurement was requested.'
+      : 'Density provenance requires review; no CAD density was requested. The cited value is the local analytic solid.');
   }
 
   return {

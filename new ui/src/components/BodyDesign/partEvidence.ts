@@ -1,4 +1,5 @@
 import materialsData from '@kb/materials.json';
+import { getPartMaterial, inspectPartMass, type DensityResolution, type PartMaterialSelection } from '../../offline/materials';
 
 /** The scene's authored coordinates are explicit; the CAD service only accepts millimetres. */
 export type PartLengthUnit = 'mm' | 'm';
@@ -14,6 +15,7 @@ export interface PartEvidenceShape {
   position?: PartVector;
   size: PartVector;
   materialId?: string;
+  materialSelection?: PartMaterialSelection | null;
   revision?: number | string;
   occurrenceRevision?: number | string;
   shapeRevision?: number | string;
@@ -28,6 +30,7 @@ export interface PartMaterial {
   name: string;
   density?: number | null;
   densityKgM3?: number | null;
+  governed?: boolean;
   source?: string;
   catalogue?: string;
   /** Bundled records remain review-required unless provenance is supplied. */
@@ -59,9 +62,9 @@ export function buildMaterialOptions(projectMaterials: readonly PartMaterial[] =
     options.set(material.id, {
       ...material,
       density: material.density ?? material.densityKgM3 ?? null,
-      source: material.source || 'Project material catalogue (source not recorded)',
+      source: material.source?.trim() || 'Project material catalogue (source not recorded)',
       catalogue: material.catalogue || 'project',
-      provenance: material.provenance ?? 'unverified',
+      provenance: material.provenance === 'authored' && Boolean(material.source?.trim()) ? 'authored' : 'unverified',
     });
   }
   for (const material of bundledMaterials) {
@@ -72,7 +75,8 @@ export function buildMaterialOptions(projectMaterials: readonly PartMaterial[] =
       density: material.density_kg_m3 ?? null,
       source: material.source || 'Bundled material catalogue (data/knowledge/materials.json)',
       catalogue: 'bundled',
-      provenance: material.provenance ?? 'unverified',
+      governed: true,
+      provenance: 'unverified',
     });
   }
   return [...options.values()];
@@ -94,9 +98,10 @@ export interface DensityEvidence {
   materialId: string | null;
   materialName: string | null;
   source: string | null;
+  resolution?: DensityResolution;
   status: 'known' | 'missing' | 'not-found' | 'invalid';
   value: number | null;
-  /** Undefined for missing/invalid values; unverified bundled data stays visible. */
+  /** Authored only for an explicit source; legacy values remain unverified. */
   provenance?: 'authored' | 'unverified';
   unit: 'kg/m³';
 }
@@ -110,6 +115,8 @@ export interface PartEvidenceInput {
   dimensionsMm: PartVector | null;
   spec: CadMassSpec | null;
   density: DensityEvidence;
+  /** Whether this exact input may send the density to the CAD mass route. */
+  cadDensityAuthorized: boolean;
   issue: { code: PartEvidenceIssue; message: string } | null;
 }
 
@@ -237,13 +244,26 @@ function densityFor(part: PartEvidenceShape, materials: readonly PartMaterial[])
   if (!materialId) return { materialId: null, materialName: null, source: null, status: 'missing', value: null, unit: 'kg/m³' };
   const material = materials.find(entry => entry.id === materialId);
   if (!material) return { materialId, materialName: null, source: null, status: 'not-found', value: null, unit: 'kg/m³' };
+  if (material.governed) {
+    // A bundled ID is only a legacy reference. The governed property path
+    // requires explicit temperature/source-revision evidence before it can
+    // authorize a density; the visible catalogue estimate does not qualify.
+    const selection = { materialId, temperatureC: null };
+    const { density } = inspectPartMass(null, selection);
+    return { materialId, materialName: material.name, source: density.property?.source ?? material.source ?? null,
+      status: 'invalid', value: null, unit: 'kg/m³', resolution: density, provenance: 'unverified' };
+  }
   const value = material.density ?? material.densityKgM3 ?? null;
+  const source = material.source?.trim() || null;
+  const provenance = material.provenance === 'authored' && source ? 'authored' : 'unverified';
+  // Custom engineering values remain their own values. A positive legacy
+  // value can be shown as a labelled local estimate, but only explicit authored
+  // provenance is eligible for a CAD density request (see the input flag).
+  const valid = positive(value);
   return {
-    materialId, materialName: material.name,
-    source: material.source || 'Project material catalogue (source not recorded)',
-    status: positive(value) ? 'known' : 'invalid', value: positive(value) ? value : null,
-    provenance: material.provenance ?? 'unverified',
-    unit: 'kg/m³',
+    materialId, materialName: material.name, source,
+    status: valid ? 'known' : 'invalid', value: valid ? value : null,
+    provenance, unit: 'kg/m³',
   };
 }
 
@@ -267,17 +287,41 @@ export function buildPartEvidenceInput(part: PartEvidenceShape | null | undefine
   if (!part?.id) return null;
   const unit = authoredUnit(part);
   const dimensions = unit ? vectorToMm(part.size, unit) : null;
-  const density = densityFor(part, materials);
+  const selection = part.materialSelection;
+  const resolved = selection !== undefined ? inspectPartMass(null, selection) : null;
+  const selectedMaterial = resolved?.materialId
+    ? materials.find(entry => entry.id === resolved.materialId) : undefined;
+  const density: DensityEvidence = resolved ? {
+    materialId: resolved.materialId,
+    // Project rows own their names even when they reuse a bundled ID. The
+    // register is only a fallback for a selection made without a project row.
+    materialName: resolved.materialId
+      ? selectedMaterial?.name ?? getPartMaterial(resolved.materialId)?.name ?? resolved.materialId
+      : null,
+    source: resolved.density.property?.source ?? null,
+    status: resolved.density.status === 'available' ? 'known' : resolved.materialId ? 'invalid' : 'missing',
+    value: resolved.density.kgM3, unit: 'kg/m³', resolution: resolved.density,
+    // A source-revisioned occurrence override is authored evidence, not an
+    // unverified bundled catalogue lookup. Keep that distinction for inspectors
+    // and assistant answers instead of silently downgrading its provenance.
+    provenance: resolved.density.property?.evidence === 'supplier-measurement'
+      || resolved.density.property?.evidence === 'synthetic-estimate' ? 'authored' : 'unverified',
+  } : densityFor(part, materials);
+  const cadDensityAuthorized = resolved
+    ? resolved.density.status === 'available'
+    : density.status === 'known' && density.provenance === 'authored' && density.value !== null;
   const issue = issueFor(part, unit, dimensions);
   const explicitRevision = [part.revision, part.occurrenceRevision].find(revisionValue);
   const material = materials.find(entry => entry.id === density.materialId);
   const fingerprint = hash(JSON.stringify({
     id: part.id, type: part.type, unit, authoredUnit: part.lengthUnit ?? part.unit ?? null,
     size: part.size, position: part.position ?? null, bendAngle: part.bendAngle ?? 0, bendAxis: part.bendAxis ?? null,
+    materialSelection: selection, densityResolution: density.resolution, densityEvidence: density.resolution?.property?.evidence ?? null,
     geometry: geometrySignature(part.customGeometry), revision: explicitRevision ?? null,
     shapeRevision: part.shapeRevision ?? null, materialRevision: part.materialRevision ?? material?.revision ?? null,
     materialId: density.materialId, materialName: density.materialName, density: density.value,
     densitySource: density.source, densityProvenance: density.provenance ?? null,
+    cadDensityAuthorized,
   }));
   let spec: CadMassSpec | null = null;
   if (!issue && dimensions) {
@@ -287,14 +331,14 @@ export function buildPartEvidenceInput(part: PartEvidenceShape | null | undefine
   return {
     occurrenceId: part.id, revision: explicitRevision ?? fingerprint,
     revisionSource: explicitRevision === undefined ? 'input-fingerprint' : 'occurrence',
-    fingerprint, lengthUnit: unit, dimensionsMm: dimensions, spec, density, issue,
+    fingerprint, lengthUnit: unit, dimensionsMm: dimensions, spec, density, cadDensityAuthorized, issue,
   };
 }
 
 /** The request is intentionally read-only: no occurrence ID or derived cache is sent to the model. */
 export function buildPartEvidenceRequest(input: PartEvidenceInput): MassPropertiesRequest | null {
   if (input.issue || !input.spec) return null;
-  return input.density.status === 'known' && input.density.value !== null
+  return input.cadDensityAuthorized && input.density.status === 'known' && input.density.value !== null
     ? { spec: { ...input.spec }, density_kg_m3: input.density.value }
     : { spec: { ...input.spec } };
 }
@@ -304,8 +348,14 @@ function noConfidence(): PartEvidenceConfidence {
 }
 
 function densityMessage(density: DensityEvidence): string {
-  if (density.status === 'known') return 'Measuring solid properties.';
+  if (density.status === 'known') return 'Calculating mass from closed-solid volume.';
+  if (density.resolution?.status === 'unknown-validity') return 'Density has no documented validity or source revision.';
+  if (density.resolution?.status === 'outside-validity') return 'Temperature is outside the density validity range.';
+  if (density.resolution?.status === 'temperature-required') return 'Enter a temperature to use the selected density.';
   if (density.status === 'not-found') return 'Material ID is not in the catalogue; select a material to calculate mass.';
+  if (density.status === 'invalid' && density.provenance === 'unverified' && density.source) {
+    return 'Density provenance requires review; no CAD density was sent.';
+  }
   if (density.status === 'invalid') return 'The selected material has no finite positive density; select another material.';
   return 'No material selected; select a material to calculate mass.';
 }
@@ -342,9 +392,24 @@ function methodFor(raw: Record<string, unknown>): string | null {
   return method === 'OpenCascade_GProp' || method === 'mesh_integration' ? method : null;
 }
 
-function confidenceFor(method: string, provenance?: 'authored' | 'unverified'): PartEvidenceConfidence {
+function confidenceFor(method: string, density: DensityEvidence): PartEvidenceConfidence {
   const geometry = method === 'OpenCascade_GProp' ? 'exact B-Rep geometry' : 'triangulated solid geometry';
-  if (provenance !== 'authored') {
+  const evidence = density.resolution?.property?.evidence;
+  if (evidence === 'supplier-measurement') {
+    return {
+      level: method === 'OpenCascade_GProp' ? 'high' : 'medium',
+      label: `Geometry measured — ${geometry}; supplier-documented density`,
+      basis: 'CAD measured the solid geometry. Density comes from the recorded supplier evidence and still requires engineering review.',
+    };
+  }
+  if (evidence === 'synthetic-estimate') {
+    return {
+      level: 'medium',
+      label: `Geometry measured — ${geometry}; synthetic density estimate`,
+      basis: 'CAD measured the solid geometry. The density is an explicitly labelled synthetic estimate, not a measurement.',
+    };
+  }
+  if (density.provenance !== 'authored') {
     return {
       level: 'medium',
       label: `Geometry measured — ${geometry}; density unverified`,
@@ -400,7 +465,8 @@ export function parsePartEvidenceResponse(input: PartEvidenceInput, payload: unk
   if (density === undefined || serviceMass === undefined) {
     return invalid(input, 'CAD service returned malformed density or mass data; no mass is guessed.', httpStatus);
   }
-  if (input.density.status !== 'known') {
+  const expectsDensity = input.cadDensityAuthorized && input.density.status === 'known' && input.density.value !== null;
+  if (!expectsDensity) {
     // Never accept an unsolicited numeric multiplier from the service.
     if (density !== null || serviceMass !== null) {
       return invalid(input, 'CAD service returned density or mass although none was requested; no mass is displayed.', httpStatus);
@@ -420,11 +486,17 @@ export function parsePartEvidenceResponse(input: PartEvidenceInput, payload: unk
   };
   const base = {
     ...initialPartEvidence(input), method, geometryRepresentation: representation ?? (method === 'OpenCascade_GProp' ? 'exact_brep' : 'triangulated_solid'),
-    confidence: confidenceFor(method, input.density.provenance), volume: { value: volume, unit: 'mm³' as const }, volumeMm3: volume, raw,
+    confidence: confidenceFor(method, input.density), volume: { value: volume, unit: 'mm³' as const }, volumeMm3: volume, raw,
     measurementOrigin: 'live-cad' as const, httpStatus,
   };
-  if (input.density.status !== 'known') {
-    return { ...base, status: 'missing-material', message: densityMessage(input.density) };
+  if (!expectsDensity) {
+    return {
+      ...base,
+      status: 'missing-material',
+      message: input.density.status === 'known'
+        ? 'Density provenance requires review; no CAD density was sent.'
+        : densityMessage(input.density),
+    };
   }
   if (serviceMass === null) {
     return { ...base, status: 'invalid-response', message: 'CAD service did not return a positive mass for the selected density.' };
@@ -440,12 +512,16 @@ export function parsePartEvidenceResponse(input: PartEvidenceInput, payload: unk
   }
   raw.massKg = serviceMass;
   const mass = serviceMass * 1000;
+  const evidence = input.density.resolution?.property?.evidence;
+  const message = evidence === 'supplier-measurement'
+    ? 'Measured solid geometry using supplier-documented density; review the evidence before engineering use.'
+    : evidence === 'synthetic-estimate'
+      ? 'Measured solid geometry using a synthetic density estimate; review the assumption before engineering use.'
+      : input.density.provenance === 'authored'
+        ? 'Measured solid geometry using user-authored density; review the material assumption before engineering use.'
+        : 'Measured solid geometry with missing or unverified density provenance; review required before engineering use.';
   return {
-    ...base,
-    status: 'ready',
-    message: input.density.provenance === 'authored'
-      ? 'Measured solid geometry using user-authored density; review the material assumption before engineering use.'
-      : 'Measured solid geometry with missing or unverified density provenance; review required before engineering use.',
+    ...base, status: 'ready', message,
     mass: { value: mass, unit: 'g' }, massG: mass, value: mass,
   };
 }

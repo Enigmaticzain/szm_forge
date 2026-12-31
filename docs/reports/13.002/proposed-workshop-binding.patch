@@ -1,0 +1,510 @@
+diff --git a/new ui/src/components/AIChatBot.part.test.tsx b/new ui/src/components/AIChatBot.part.test.tsx
+index 38bd606a7..1b8bd6517 100644
+--- a/new ui/src/components/AIChatBot.part.test.tsx
++++ b/new ui/src/components/AIChatBot.part.test.tsx
+@@ -115,23 +115,30 @@ function readyEvidence(part: PartAnswerPart, volumeMm3: number, density = 7870):
+ }
+
+ describe('10.004 · AIChatBot cites the live part measurement', () => {
+-  it('uses the default inspector adapter and bundled material catalogue for the live answer', async () => {
++  it('uses the default inspector adapter and explicitly selected project density for the live answer', async () => {
+     vi.mocked(globalThis.fetch).mockResolvedValueOnce(new Response(JSON.stringify({
+-      volume_mm3: 1000, mass_kg: 0.00785, density_kg_m3: 7850,
++      volume_mm3: 1000, mass_kg: 0.00787, density_kg_m3: 7870,
+       measurement_method: 'OpenCascade_GProp',
+       geometry_representation: 'exact_brep',
+       units: { length: 'mm', volume: 'mm^3', mass: 'kg', density: 'kg/m^3' },
+     }), { status: 200 }));
+-    render(<Harness initial={[{ ...metreCube, materialId: 'MAT-STEEL-STRUCT' }]} />);
++    render(<Harness initial={[metreCube]} />);
+     await ask();
+-    expect(await screen.findByText(/“Cube” weighs 7.85 g/)).toBeInTheDocument();
++    expect(await screen.findByText(/“Cube” weighs 7.87 g/)).toBeInTheDocument();
+     expect(globalThis.fetch).toHaveBeenCalledExactlyOnceWith('/api/cad/mass-properties', expect.objectContaining({
+       method: 'POST',
+-      body: JSON.stringify({ spec: { kind: 'box', length: 10, width: 10, height: 10 }, density_kg_m3: 7850 }),
++      body: JSON.stringify({ spec: { kind: 'box', length: 10, width: 10, height: 10 }, density_kg_m3: 7870 }),
+     }));
+     expect(evidenceCard()).toHaveTextContent('OpenCascade GProp B-Rep measurement');
+   });
+
++  it('does not quote mass from a temperature-unqualified bundled reference', async () => {
++    render(<Harness initial={[{ ...metreCube, materialId: 'MAT-STEEL-STRUCT' }]} />);
++    await ask();
++    expect(await screen.findByText(/has no stored density/)).toBeInTheDocument();
++    expect(globalThis.fetch).not.toHaveBeenCalled();
++  });
++
+   it('answers a metre-authored cube from the project store and cites units, method, density source and revision', async () => {
+     renderChat([metreCube]);
+     await ask();
+diff --git a/new ui/src/components/AIChatBot.tsx b/new ui/src/components/AIChatBot.tsx
+index da3fcc71c..53c4a71e6 100644
+--- a/new ui/src/components/AIChatBot.tsx
++++ b/new ui/src/components/AIChatBot.tsx
+@@ -1,3 +1,4 @@
++import { materialSelectionForOccurrence } from '../offline/partContract';
+ import React, { useState, useRef, useEffect, useMemo } from 'react';
+ import { Bot, User, Sparkles, Command, ArrowRight, Loader, Database, BookOpen } from 'lucide-react';
+ import { useProject } from '../store/ProjectContext';
+@@ -92,7 +93,10 @@ import { getApiBaseUrl } from '../services/forgeApi';
+ export const AIChatBot: React.FC<AIChatBotProps> = ({ measurement }) => {
+   // Keep request ownership local so the inspector and chat cannot cancel each other's requests.
+   const resolver = useMemo(() => createPartEvidenceResolver(), []);
+-  const { bodyParts, customMaterials } = useProject();
++  const { bodyParts: sceneParts, customMaterials, partContract } = useProject();
++  const bodyParts = useMemo(() => sceneParts.map(part => ({ ...part,
++    materialSelection: materialSelectionForOccurrence(partContract, `occ-${part.id}`),
++  })), [sceneParts, partContract]);
+   const materialOptions = useMemo(() => buildMaterialOptions(customMaterials), [customMaterials]);
+   const { setWorkspace } = useForgeStore();
+
+diff --git a/new ui/src/components/BodyDesign/ComponentDesignView.tsx b/new ui/src/components/BodyDesign/ComponentDesignView.tsx
+index 307dcf8fb..786ba74ae 100644
+--- a/new ui/src/components/BodyDesign/ComponentDesignView.tsx
++++ b/new ui/src/components/BodyDesign/ComponentDesignView.tsx
+@@ -10,6 +10,8 @@ import {
+   resolveLengthUnit,
+   mixedUnitBooleanGate,
+ } from '../../offline/viewportUnits';
++import { materialSelectionForOccurrence } from '../../offline/partContract';
++import { inspectPartMass, isPartMaterialSelection } from '../../offline/materials';
+ import { DEFAULT_MATERIALS, useProject } from '../../store/ProjectContext';
+ import {
+   buildMaterialOptions, buildPartEvidenceInput, createPartEvidenceResolver, formatPartEvidenceNumber,
+@@ -28,11 +30,11 @@ interface Props {
+ // The editor is also embedded standalone (and tested that way). The project hook
+ // currently throws without its provider; keep that existing contract while using
+ // its catalogue whenever the normal app provides it.
+-function useOptionalProjectMaterials(): readonly PartMaterial[] {
++function useOptionalProject(): ReturnType<typeof useProject> | null {
+   try {
+-    return useProject().customMaterials;
++    return useProject();
+   } catch (error) {
+-    if (error instanceof Error && error.message === 'useProject must be used within ProjectProvider') return DEFAULT_MATERIALS;
++    if (error instanceof Error && error.message === 'useProject must be used within ProjectProvider') return null;
+     throw error;
+   }
+ }
+@@ -46,9 +48,11 @@ export const ComponentDesignView: React.FC<Props> = ({ parts: objects, setParts:
+   const [isSnappingEnabled, setIsSnappingEnabled] = useState(false);
+   const [deformBrushSize, setDeformBrushSize] = useState(120);
+   const [booleanMessage, setBooleanMessage] = useState<string | null>(null);
+-  const projectMaterials = useOptionalProjectMaterials();
++  const project = useOptionalProject();
++  const projectMaterials = project?.customMaterials ?? DEFAULT_MATERIALS;
+   const materialOptions = useMemo(() => buildMaterialOptions(materials ?? projectMaterials), [materials, projectMaterials]);
+   const evidenceResolver = useMemo(() => createPartEvidenceResolver({ fetcher: evidenceFetcher, endpoint: evidenceEndpoint }), [evidenceFetcher, evidenceEndpoint]);
++  const [materialInputError, setMaterialInputError] = useState<string | null>(null);
+   const [evidenceState, setEvidenceState] = useState<PartEvidence | null>(null);
+   const currentEvidenceRef = useRef<PartEvidence | null>(null);
+
+@@ -346,7 +350,41 @@ export const ComponentDesignView: React.FC<Props> = ({ parts: objects, setParts:
+     setDeformSelectionMode(prev => prev === mode ? 'object' : mode);
+   };
+
+-  const evidenceInput = buildPartEvidenceInput(selectedObject, materialOptions);
++  const instanceId = selectedId ? `occ-${selectedId}` : null;
++  const occurrence = project?.partContract?.occurrences.find(row => row.instanceId === instanceId);
++  const selectedOverride = occurrence?.materialOverride;
++  const materialSelection = instanceId ? materialSelectionForOccurrence(project?.partContract ?? null, instanceId) : undefined;
++  const measuredMass = materialSelection === undefined ? null : inspectPartMass(null, materialSelection).mass;
++  const measured = measuredMass?.kind === 'measured' ? measuredMass : null;
++  const evidenceShape = selectedObject ? { ...selectedObject, materialSelection } : null;
++  const evidenceInput = buildPartEvidenceInput(evidenceShape, materialOptions);
++
++  function applyDensityOverride(event: React.FormEvent<HTMLFormElement>) {
++    event.preventDefault();
++    if (!instanceId || !project || !selectedObject?.materialId) return;
++    const form = new FormData(event.currentTarget);
++    const readNumber = (field: string) => {
++      const value = String(form.get(field) ?? '').trim();
++      return value ? Number(value) : NaN;
++    };
++    const selection: unknown = {
++      materialId: selectedObject.materialId, temperatureC: readNumber('temperature'),
++      densityOverride: {
++        value: readNumber('density'), unit: form.get('unit'), source: form.get('source'),
++        sourceRevision: form.get('revision'), registerRevision: null, evidence: form.get('evidence'),
++        temperatureRangeC: [readNumber('min'), readNumber('max')],
++      },
++      ...(selectedOverride?.supplierMass && selectedOverride.materialId === selectedObject.materialId
++        ? { supplierMass: selectedOverride.supplierMass } : {}),
++    };
++    if (!isPartMaterialSelection(selection)) {
++      setMaterialInputError('Enter a positive density, source, revision and a valid temperature interval. Existing inputs were retained.');
++      return;
++    }
++    setMaterialInputError(null);
++    project.setOccurrenceMaterialOverride(instanceId, selection);
++  }
++
+   const evidenceFingerprint = evidenceInput?.fingerprint ?? null;
+   const evidenceRevision = evidenceInput?.revision ?? null;
+   const visibleEvidence = evidenceInput && evidenceState?.occurrenceId === evidenceInput.occurrenceId
+@@ -363,7 +401,7 @@ export const ComponentDesignView: React.FC<Props> = ({ parts: objects, setParts:
+     const controller = new AbortController();
+     setEvidenceState(initialPartEvidence(evidenceInput));
+     if (!evidenceInput.issue) {
+-      void evidenceResolver.resolve(selectedId, selectedObject, materialOptions, controller.signal).then(result => {
++      void evidenceResolver.resolve(selectedId, evidenceShape, materialOptions, controller.signal).then(result => {
+         if (!controller.signal.aborted && result && result.occurrenceId === selectedId && result.fingerprint === evidenceInput.fingerprint
+           && currentEvidenceRef.current?.occurrenceId === result.occurrenceId && currentEvidenceRef.current.fingerprint === result.fingerprint) {
+           setEvidenceState(result);
+@@ -782,6 +820,24 @@ export const ComponentDesignView: React.FC<Props> = ({ parts: objects, setParts:
+                     </optgroup>
+                   </select>
+                 </label>
++                {project && instanceId && selectedObject.materialId && (
++                  <details key={instanceId} className="mb-2">
++                    <summary>Occurrence density override</summary>
++                    <form key={JSON.stringify(selectedOverride)} onSubmit={applyDensityOverride} className="grid gap-1">
++                      <label>Density <input name="density" type="number" step="any" defaultValue={selectedOverride?.densityOverride?.value} required /></label>
++                      <label>Unit <select name="unit" defaultValue={selectedOverride?.densityOverride?.unit}><option>kg/m³</option><option>g/cm³</option></select></label>
++                      <label>Density evidence <select name="evidence" defaultValue={selectedOverride?.densityOverride?.evidence}><option value="synthetic-estimate">Synthetic estimate</option><option value="supplier-measurement">Supplier measurement</option></select></label>
++                      <label>Source <input name="source" defaultValue={selectedOverride?.densityOverride?.source} required /></label>
++                      <label>Source revision <input name="revision" defaultValue={selectedOverride?.densityOverride?.sourceRevision ?? undefined} required /></label>
++                      <label>Temperature °C <input name="temperature" type="number" step="any" defaultValue={selectedOverride?.temperatureC ?? undefined} required /></label>
++                      <label>Minimum °C <input name="min" type="number" step="any" defaultValue={selectedOverride?.densityOverride?.temperatureRangeC?.[0]} required /></label>
++                      <label>Maximum °C <input name="max" type="number" step="any" defaultValue={selectedOverride?.densityOverride?.temperatureRangeC?.[1]} required /></label>
++                      <button type="submit">Apply override to this occurrence</button>
++                      <button type="button" onClick={() => { setMaterialInputError(null); project.setOccurrenceMaterialOverride(instanceId, undefined); }}>Inherit recipe material</button>
++                      {materialInputError && <p role="alert">{materialInputError}</p>}
++                    </form>
++                  </details>
++                )}
+                 {!selectedUnit?.known && (
+                   <label className="flex flex-col gap-1 mb-2">
+                     <span>Authored length unit</span>
+@@ -801,9 +857,15 @@ export const ComponentDesignView: React.FC<Props> = ({ parts: objects, setParts:
+                 <div role="status" aria-live="polite" aria-atomic="true" className="space-y-1">
+                   <div className={visibleEvidence.status === 'ready' ? 'text-forge-green' : 'text-forge-yellow'}>{visibleEvidence.message}</div>
+                   <div className="flex justify-between gap-2"><span>Volume</span><span className="text-forge-text">{visibleEvidence.volume ? `${formatPartEvidenceNumber(visibleEvidence.volume.value)} mm³` : '—'}</span></div>
+-                  <div className="flex justify-between gap-2"><span>Mass</span><span className="text-forge-text" title={visibleEvidence.raw?.massKg != null ? `CAD API: ${visibleEvidence.raw.massKg} kg` : undefined}>{visibleEvidence.mass ? `${formatPartEvidenceNumber(visibleEvidence.mass.value)} g` : '—'}</span></div>
++                  {measured && <div>Measured supplier mass: {formatPartEvidenceNumber(measured.kg)} kg ({measured.property.source}, {measured.property.sourceRevision})</div>}
++                  {selectedOverride !== undefined && <div>Active occurrence override: {selectedOverride?.materialId ?? 'No material'}</div>}
++                  <div className="flex justify-between gap-2"><span>{visibleEvidence.mass ? 'Calculated mass' : 'Calculated mass unavailable'}</span><span className="text-forge-text" title={visibleEvidence.raw?.massKg != null ? `CAD API: ${visibleEvidence.raw.massKg} kg` : undefined}>{visibleEvidence.mass ? `${formatPartEvidenceNumber(visibleEvidence.mass.value)} g` : '—'}</span></div>
+                   <div>Density: <span className="text-forge-text">{visibleEvidence.density.value === null ? 'Unavailable' : `${formatPartEvidenceNumber(visibleEvidence.density.value)} kg/m³`}</span></div>
+                   <div>Density source: <span className="text-forge-text">{visibleEvidence.densitySource ?? 'Not available'}</span></div>
++                  {visibleEvidence.density.resolution?.property && (() => {
++                    const property = visibleEvidence.density.resolution.property;
++                    return <div>Density evidence: {property.evidence} · {property.value} {property.unit} · source revision {property.sourceRevision ?? 'not documented'} · register {property.registerRevision ?? 'not applicable'} · validity {property.temperatureRangeC?.join(' to ') ?? 'not documented'}{property.temperatureRangeC && ' °C'}</div>;
++                  })()}
+                   <div>Method: <span className="text-forge-text">{visibleEvidence.method ?? 'Not measured'}</span></div>
+                   <div>Confidence: <span className="text-forge-text">{visibleEvidence.confidence.label}</span></div>
+                   <div title={visibleEvidence.fingerprint}>Revision: <span className="text-forge-text">{visibleEvidence.revisionSource === 'occurrence' ? visibleEvidence.revision : `input ${visibleEvidence.fingerprint.slice(0, 8)}`}</span></div>
+diff --git a/new ui/src/components/BodyDesign/partEvidence.ts b/new ui/src/components/BodyDesign/partEvidence.ts
+index b4ff1ec5e..6c07035b2 100644
+--- a/new ui/src/components/BodyDesign/partEvidence.ts
++++ b/new ui/src/components/BodyDesign/partEvidence.ts
+@@ -1,4 +1,5 @@
+ import materialsData from '@kb/materials.json';
++import { getPartMaterial, inspectPartMass, type DensityResolution, type PartMaterialSelection } from '../../offline/materials';
+
+ /** The scene's authored coordinates are explicit; the CAD service only accepts millimetres. */
+ export type PartLengthUnit = 'mm' | 'm';
+@@ -14,6 +15,7 @@ export interface PartEvidenceShape {
+   position?: PartVector;
+   size: PartVector;
+   materialId?: string;
++  materialSelection?: PartMaterialSelection | null;
+   revision?: number | string;
+   occurrenceRevision?: number | string;
+   shapeRevision?: number | string;
+@@ -28,6 +30,7 @@ export interface PartMaterial {
+   name: string;
+   density?: number | null;
+   densityKgM3?: number | null;
++  governed?: boolean;
+   source?: string;
+   catalogue?: string;
+   revision?: number | string;
+@@ -67,7 +70,7 @@ export function buildMaterialOptions(projectMaterials: readonly PartMaterial[] =
+       name: material.name,
+       density: material.density_kg_m3 ?? null,
+       source: material.source || 'Bundled material catalogue (data/knowledge/materials.json)',
+-      catalogue: 'bundled',
++      catalogue: 'bundled', governed: true,
+     });
+   }
+   return [...options.values()];
+@@ -89,6 +92,7 @@ export interface DensityEvidence {
+   materialId: string | null;
+   materialName: string | null;
+   source: string | null;
++  resolution?: DensityResolution;
+   status: 'known' | 'missing' | 'not-found' | 'invalid';
+   value: number | null;
+   unit: 'kg/m³';
+@@ -226,6 +230,12 @@ function densityFor(part: PartEvidenceShape, materials: readonly PartMaterial[])
+   if (!materialId) return { materialId: null, materialName: null, source: null, status: 'missing', value: null, unit: 'kg/m³' };
+   const material = materials.find(entry => entry.id === materialId);
+   if (!material) return { materialId, materialName: null, source: null, status: 'not-found', value: null, unit: 'kg/m³' };
++  if (material.governed) {
++    const selection = { materialId, temperatureC: null };
++    const { density } = inspectPartMass(null, selection);
++    return { materialId, materialName: material.name, source: density.property?.source ?? null,
++      status: 'invalid', value: null, unit: 'kg/m³', resolution: density };
++  }
+   const value = material.density ?? material.densityKgM3 ?? null;
+   return {
+     materialId, materialName: material.name, source: material.source || 'Project material catalogue',
+@@ -253,13 +263,21 @@ export function buildPartEvidenceInput(part: PartEvidenceShape | null | undefine
+   if (!part?.id) return null;
+   const unit = authoredUnit(part);
+   const dimensions = unit ? vectorToMm(part.size, unit) : null;
+-  const density = densityFor(part, materials);
++  const selection = part.materialSelection;
++  const resolved = selection !== undefined ? inspectPartMass(null, selection) : null;
++  const density: DensityEvidence = resolved ? {
++    materialId: resolved.materialId, materialName: resolved.materialId ? getPartMaterial(resolved.materialId)?.name ?? resolved.materialId : null,
++    source: resolved.density.property?.source ?? null,
++    status: resolved.density.status === 'available' ? 'known' : resolved.materialId ? 'invalid' : 'missing',
++    value: resolved.density.kgM3, unit: 'kg/m³', resolution: resolved.density,
++  } : densityFor(part, materials);
+   const issue = issueFor(part, unit, dimensions);
+   const explicitRevision = [part.revision, part.occurrenceRevision].find(revisionValue);
+   const material = materials.find(entry => entry.id === density.materialId);
+   const fingerprint = hash(JSON.stringify({
+     id: part.id, type: part.type, unit, authoredUnit: part.lengthUnit ?? part.unit ?? null,
+     size: part.size, position: part.position ?? null, bendAngle: part.bendAngle ?? 0, bendAxis: part.bendAxis ?? null,
++    materialSelection: selection, densityResolution: density.resolution,
+     geometry: geometrySignature(part.customGeometry), revision: explicitRevision ?? null,
+     shapeRevision: part.shapeRevision ?? null, materialRevision: part.materialRevision ?? material?.revision ?? null,
+     materialId: density.materialId, materialName: density.materialName, density: density.value, densitySource: density.source,
+@@ -289,7 +307,10 @@ function noConfidence(): PartEvidenceConfidence {
+ }
+
+ function densityMessage(density: DensityEvidence): string {
+-  if (density.status === 'known') return 'Measuring solid properties.';
++  if (density.status === 'known') return 'Calculating mass from closed-solid volume.';
++  if (density.resolution?.status === 'unknown-validity') return 'Density has no documented validity or source revision.';
++  if (density.resolution?.status === 'outside-validity') return 'Temperature is outside the density validity range.';
++  if (density.resolution?.status === 'temperature-required') return 'Enter a temperature to use the selected density.';
+   if (density.status === 'not-found') return 'Material ID is not in the catalogue; select a material to calculate mass.';
+   if (density.status === 'invalid') return 'The selected material has no finite positive density; select another material.';
+   return 'No material selected; select a material to calculate mass.';
+@@ -397,7 +418,7 @@ export function parsePartEvidenceResponse(input: PartEvidenceInput, payload: unk
+   }
+   raw.massKg = payload.mass_kg;
+   const mass = payload.mass_kg * 1000;
+-  return { ...base, status: 'ready', message: 'Measured solid properties.', mass: { value: mass, unit: 'g' }, massG: mass, value: mass };
++  return { ...base, status: 'ready', message: 'Calculated mass from solid volume and selected density.', mass: { value: mass, unit: 'g' }, massG: mass, value: mass };
+ }
+
+ function errorText(payload: unknown): string | null {
+diff --git a/new ui/src/offline/materialBinding.test.ts b/new ui/src/offline/materialBinding.test.ts
+new file mode 100644
+index 000000000..8818c8468
+--- /dev/null
++++ b/new ui/src/offline/materialBinding.test.ts
+@@ -0,0 +1,63 @@
++import { describe, expect, it } from 'vitest';
++import fixture from '../../../tests/fixtures/005-part-contract.v1.json';
++import { decodePartContract, updateOccurrenceMaterial } from './partContract';
++import { decodeProjectFile, encodeProjectFile } from './projectPersistence';
++import { inspectPartMass, type PartMaterialSelection } from './materials';
++import { buildMaterialOptions, buildPartEvidenceInput, buildPartEvidenceRequest, parsePartEvidenceResponse } from '../components/BodyDesign/partEvidence';
++
++const selection: PartMaterialSelection = {
++  materialId: 'MAT-STEEL-STRUCT', temperatureC: 20, densityOverride: {
++    value: 7.85, unit: 'g/cm³', source: 'Synthetic fixture', sourceRevision: '1', registerRevision: null,
++    temperatureRangeC: [15, 25], evidence: 'synthetic-estimate',
++  },
++};
++
++const solid = { closed: true, volumeMm3: 1000 };
++const emptyProject = { project: null, members: [], bodyParts: [], bodyJoints: [], parts: [], customMaterials: [] };
++
++describe('provenance-aware occurrence bindings', () => {
++  it('reopens sibling overrides with one shared recipe, retaining source and placement', () => {
++    const base = decodePartContract(fixture);
++    base.definitions[0].material = { materialId: selection.materialId, revision: 2, selection };
++    const [first, second] = base.occurrences;
++    const changed = updateOccurrenceMaterial(base, first.instanceId, {
++      ...selection, densityOverride: { ...selection.densityOverride!, unit: 'kg/m³', value: 2700 },
++    });
++    const updated = updateOccurrenceMaterial(changed, second.instanceId, { ...selection, densityOverride: null });
++    const reopened = decodeProjectFile(encodeProjectFile({ ...emptyProject, partContract: updated })).partContract!;
++    expect(reopened).toEqual(updated);
++    expect(reopened.definitions[0].shapeRevision).toBe(base.definitions[0].shapeRevision);
++    expect(reopened.definitions[0].material.selection).toEqual(selection);
++    const masses = reopened.occurrences.map(row => inspectPartMass(solid, selection, row.materialOverride));
++    expect(masses[0].mass.kg).toBeCloseTo(0.0027, 12);
++    expect(masses[0].density.property?.source).toBe('Synthetic fixture');
++    expect(masses[1].mass.kg).toBeNull();
++    expect(masses.map(mass => mass.volumeMm3)).toEqual([1000, 1000]);
++    expect(reopened.occurrences[0].placement).toEqual(first.placement);
++    expect(reopened.occurrences[1].placement).toEqual(second.placement);
++    expect(() => updateOccurrenceMaterial(reopened, first.instanceId, {
++      ...selection, densityOverride: { ...selection.densityOverride!, value: -1 },
++    })).toThrow(first.instanceId);
++    expect(reopened).toEqual(updated);
++  });
++
++  it('supplies normalized density only when covered, changes the evidence key, and retains volume', () => {
++    const part = { id: 'cube', type: 'box', lengthUnit: 'mm', size: { x: 10, y: 10, z: 10 }, materialId: selection.materialId };
++    const valid = buildPartEvidenceInput({ ...part, materialSelection: selection })!;
++    const outside = buildPartEvidenceInput({ ...part, materialSelection: { ...selection, temperatureC: 26 } })!;
++    const legacy = buildPartEvidenceInput(part, buildMaterialOptions())!;
++    expect(buildPartEvidenceRequest(legacy)).not.toHaveProperty('density_kg_m3');
++    expect(buildPartEvidenceRequest(valid)?.density_kg_m3).toBe(7850);
++    expect(buildPartEvidenceRequest(outside)).not.toHaveProperty('density_kg_m3');
++    expect(outside.fingerprint).not.toBe(valid.fingerprint);
++    expect(outside.spec).toEqual(valid.spec);
++    const mesh = { geometry_representation: 'triangulated_solid', measurement_method: 'mesh_integration', watertight: true, volume_mm3: 1000 };
++    const result = parsePartEvidenceResponse(valid, { ...mesh, mass_kg: 0.00785, density_kg_m3: 7850 });
++    expect(result.raw?.massKg).toBe(0.00785);
++    expect(result.density.resolution?.property?.sourceRevision).toBe('1');
++    const omitted = parsePartEvidenceResponse(outside, mesh);
++    expect(omitted.mass).toBeNull();
++    expect(omitted.volumeMm3).toBe(1000);
++    expect(omitted.message).toMatch(/outside/);
++  });
++});
+diff --git a/new ui/src/offline/partContract.ts b/new ui/src/offline/partContract.ts
+index f78f635a7..0b334985b 100644
+--- a/new ui/src/offline/partContract.ts
++++ b/new ui/src/offline/partContract.ts
+@@ -25,6 +25,8 @@
+  * all import these pure functions (same pattern as workshop/virtualWorkshop).
+  */
+
++import { isPartMaterialSelection, type PartMaterialSelection } from './materials';
++
+ export const PART_CONTRACT_VERSION = 1;
+
+ /** Length units the contract can carry. Matches assignment 003's tags. */
+@@ -55,6 +57,7 @@ export interface MaterialReference {
+   /** Bumped whenever the material assignment changes; keys result staleness. */
+   revision: number;
+   densityKgM3?: number;
++  selection?: PartMaterialSelection;
+ }
+
+ /** Authored definition — identity, revisions, units. Never a transform. */
+@@ -88,6 +91,8 @@ export interface PartOccurrence {
+   /** Bumped by every placement change of *this* occurrence only. */
+   revision: number;
+   placement: Placement;
++  /** Absent = inherit the definition; null = explicitly unassigned. */
++  materialOverride?: PartMaterialSelection | null;
+ }
+
+ /** The exact shape/material revision a result was computed from. */
+@@ -221,6 +226,12 @@ function validateDefinition(value: unknown, index: number): PartDefinition {
+   if (isFiniteNumber(value.material.densityKgM3)) {
+     material.densityKgM3 = value.material.densityKgM3;
+   }
++  if (value.material.selection !== undefined) {
++    if (!isPartMaterialSelection(value.material.selection) || value.material.selection.materialId !== materialId) {
++      fail(`${field}.material.selection must be valid and match materialId.`);
++    }
++    material.selection = structuredClone(value.material.selection);
++  }
+   if (value.spec !== undefined && !isRecord(value.spec)) {
+     fail(`${field}.spec must be an object when present.`);
+   }
+@@ -250,7 +261,12 @@ function validateOccurrence(
+   if (!definitions.some(definition => definition.definitionId === definitionId)) {
+     fail(`${field}.definitionId "${definitionId}" does not match any definition.`);
+   }
++  const override = value.materialOverride;
++  if (override !== undefined && override !== null && !isPartMaterialSelection(override)) {
++    fail(`${field} (${instanceId}) has an invalid material override.`);
++  }
+   return {
++    ...(override === undefined ? {} : { materialOverride: structuredClone(override) }),
+     instanceId,
+     definitionId,
+     name: requireNonEmptyString(value.name, `${field}.name`),
+@@ -381,6 +397,29 @@ export function updateOccurrencePlacement(
+   return { ...contract, occurrences };
+ }
+
++export function materialSelectionForOccurrence(contract: PartContract | null, instanceId: string) {
++  const occurrence = contract?.occurrences.find(row => row.instanceId === instanceId);
++  return occurrence?.materialOverride !== undefined ? occurrence.materialOverride
++    : contract?.definitions.find(row => row.definitionId === occurrence?.definitionId)?.material.selection;
++}
++
++/** Update only the occurrence's material evidence; placement and recipe stay unchanged. */
++export function updateOccurrenceMaterial(
++  contract: PartContract, instanceId: string, override: PartMaterialSelection | null | undefined,
++): PartContract {
++  if (override !== undefined && override !== null && !isPartMaterialSelection(override)) {
++    fail(`occurrence ${instanceId} has an invalid material override.`);
++  }
++  const occurrence = contract.occurrences.find(row => row.instanceId === instanceId);
++  if (!occurrence) fail(`unknown part occurrence ${instanceId}.`);
++  const { materialOverride: previous, ...original } = occurrence;
++  if (JSON.stringify(previous) === JSON.stringify(override)) return contract;
++  const next = { ...original, revision: original.revision + 1,
++    ...(override === undefined ? {} : { materialOverride: structuredClone(override) }),
++  };
++  return { ...contract, occurrences: contract.occurrences.map(row => row === occurrence ? next : row) };
++}
++
+ /** The key a fresh result for this definition must carry to be current. */
+ export function resultKeyFor(definition: PartDefinition): ResultKey {
+   return {
+@@ -566,7 +605,7 @@ export function reconcileContractWithBodyShapes(
+       unit,
+       shapeRevision: definition.shapeRevision + (geometryChanged ? 1 : 0),
+       material: materialChanged
+-        ? { ...definition.material, materialId, revision: definition.material.revision + 1 }
++        ? { materialId, revision: definition.material.revision + 1 }
+         : definition.material,
+       source: geometryChanged
+         ? { ...definition.source, fingerprint }
+diff --git a/new ui/src/store/ProjectContext.tsx b/new ui/src/store/ProjectContext.tsx
+index 91fcdcb94..ce18dcb25 100644
+--- a/new ui/src/store/ProjectContext.tsx
++++ b/new ui/src/store/ProjectContext.tsx
+@@ -15,6 +15,7 @@ import {
+   isResultCurrent,
+   reconcileContractWithBodyShapes,
+   updateOccurrencePlacement,
++  updateOccurrenceMaterial,
+   type PartContract,
+   type PartResult,
+   type Placement,
+@@ -41,7 +42,7 @@ import {
+   type StructuralMember,
+ } from '../workshop/structuralAssembly';
+ import { solveStructuralBackend } from '../services/structuralApi';
+-import { getMaterialById } from '../offline/materials';
++import { getMaterialById, type PartMaterialSelection } from '../offline/materials';
+ import type { SceneObject } from '../components/BodyDesign/InteractivePartEditor';
+ import type { Joint } from '../components/BodyDesign/BodyDesignLayout';
+
+@@ -835,6 +836,7 @@ interface ProjectContextValue {
+    * revision increments); sibling occurrences, definitions and results keep
+    * their identity. Throws for unknown occurrences or invalid placements.
+    */
++  setOccurrenceMaterialOverride: (instanceId: string, selection: PartMaterialSelection | null | undefined) => void;
+   updateOccurrenceTransform: (instanceId: string, placement: Placement) => void;
+   /** True only when the result's shape/material revision key is still current. */
+   isPartResultCurrent: (result: PartResult) => boolean;
+@@ -1332,6 +1334,12 @@ export const ProjectProvider: React.FC<{ children: React.ReactNode }> = ({ child
+     [partContract],
+   );
+
++  const setOccurrenceMaterialOverride = useCallback((instanceId: string, selection: PartMaterialSelection | null | undefined) => {
++    setPartContract(current => updateOccurrenceMaterial(current
++      ? reconcileContractWithBodyShapes(current, bodyParts)
++      : contractFromSceneShapes(bodyParts), instanceId, selection));
++  }, [bodyParts]);
++
+   const isPartResultCurrent = useCallback(
+     (result: PartResult) => partContract !== null && isResultCurrent(result, partContract.definitions),
+     [partContract],
+@@ -1750,6 +1758,7 @@ export const ProjectProvider: React.FC<{ children: React.ReactNode }> = ({ child
+         updateGearboxStudy,
+         partContract,
+         updateOccurrenceTransform,
++        setOccurrenceMaterialOverride,
+         isPartResultCurrent,
+         exportProjectFile,
+         openProjectFile,

@@ -11,7 +11,9 @@ point (``ai_service.main``):
 * ``POST /api/assets/stage``     — immutable import receipt after hashing and
                                    deduplicating every required byte;
 * ``GET  /api/assets/receipts``  — persisted receipts (reopenable);
-* ``GET  /api/assets/store``     — blob/receipt counters for the local store.
+* ``GET  /api/assets/store``     — blob/receipt counters for the local store;
+* ``POST /api/assets/transfer-preview`` — receipt-authoritative bundled versus
+                                   referenced project metadata (never payload bytes).
 
 Registration (the shared ``ai_service/main.py`` is outside this assignment's
 scope; the exact patch lives in ``docs/reports/11.002/registration.patch``)::
@@ -41,6 +43,7 @@ from pydantic import BaseModel, Field, ValidationError
 
 from ai_service.assets.registry import AssetRegistry, default_registry, validate_exchange
 from ai_service.assets.qualification import audit_package
+from ai_service.assets.transfer import preview_assets, preview_staged_project, receipt_asset_record
 
 router = APIRouter(prefix="/api/assets", tags=["asset-registry"])
 
@@ -90,6 +93,7 @@ class AssetRequest(BaseModel):
     approved_root: Optional[str] = None
     package_id: Optional[str] = None
     expected_package_id: Optional[str] = None
+    reuse_receipt_id: Optional[str] = Field(default=None, pattern=r"^[a-f0-9]{32}$")
     rights: Optional[Dict[str, str]] = None
     permitted_dependencies: List[str] = Field(default_factory=list)
     revision: str = Field(default="local", min_length=1)
@@ -100,10 +104,18 @@ class QualificationRequest(BaseModel):
     approved_root: Optional[str] = None
 
 
+class TransferPreviewRequest(BaseModel):
+    project: Dict[str, Any]
+    action: str = Field(default="redistribute", min_length=1)
+
+
 def _resolve_target(body: AssetRequest, *, must_exist: bool) -> tuple[Path, Optional[Path]]:
-    target = _safe_path(body.path, must_exist=must_exist)
-    assert target is not None
     approved = _safe_path(body.approved_root, must_exist=True)
+    # Catalogue rows are relative to the resolved query root. An absolute
+    # path remains subject to both workspace and approved-root confinement.
+    path = str(approved / body.path) if approved is not None and body.path else body.path
+    target = _safe_path(path, must_exist=must_exist)
+    assert target is not None
     if approved is not None and not approved.is_dir():
         raise HTTPException(status_code=422, detail="approved_root is not a directory")
     if approved is not None and not target.is_relative_to(approved):
@@ -148,7 +160,7 @@ def inspect_asset(body: AssetRequest, request: Request) -> Dict[str, Any]:
             target,
             approved_root=approved,
             package_id=body.package_id,
-            rights=body.rights,
+            rights=None,  # The HTTP caller cannot grant permissions.
             permitted_dependencies=body.permitted_dependencies,
             revision=body.revision,
         )
@@ -165,12 +177,35 @@ def stage_asset(body: AssetRequest, request: Request) -> Dict[str, Any]:
     """
     target, approved = _resolve_target(body, must_exist=True)
     try:
-        receipt = _registry_for(request).stage(
+        registry = _registry_for(request)
+        if body.reuse_receipt_id is not None:
+            # A placement of an existing definition keeps its immutable receipt.
+            # Reinspect the selected source. Never follow a stored source path.
+            prior = registry.receipt(body.reuse_receipt_id)
+            if (not isinstance(prior, dict) or prior.get("receipt_id") != body.reuse_receipt_id
+                    or prior.get("store_root") != str(registry.store.root)):
+                raise ValueError("unavailable or mismatched placement receipt")
+            record = receipt_asset_record(prior)
+            current = registry.inspect(
+                target, approved_root=approved, package_id=body.package_id,
+                permitted_dependencies=body.permitted_dependencies, revision=body.revision,
+            )
+            fields = ("provider", "package_id", "revision", "sha256", "path", "restrictions")
+            if (not current["stageable"] or any(current[k] != prior.get(k) for k in fields)
+                    or body.expected_package_id not in (None, record["package_id"])):
+                raise ValueError("staged source or permissions changed")
+            def identities(files):
+                return sorted((f["path"], f["sha256"], f["role"]) for f in files)
+
+            if identities(current["required_bytes"]["files"]) != identities(prior["required_bytes"]):
+                raise ValueError("staged dependencies changed")
+            return {**prior, "asset_record": record}
+        receipt = registry.stage(
             target,
             approved_root=approved,
             package_id=body.package_id,
             expected_package_id=body.expected_package_id,
-            rights=body.rights,
+            rights=None,  # The HTTP caller cannot grant permissions.
             permitted_dependencies=body.permitted_dependencies,
             revision=body.revision,
         )
@@ -186,7 +221,60 @@ def stage_asset(body: AssetRequest, request: Request) -> Dict[str, Any]:
                 "stage_reason": receipt.stage_reason,
             },
         )
-    return receipt.to_dict()
+    result = receipt.to_dict()
+    if receipt.status == "complete":
+        try:
+            # The normalized record is derived by the service, not supplied by
+            # the browser.  Staging has already succeeded; a conversion problem
+            # is reported without turning it into a false rejected write.
+            result["asset_record"] = receipt_asset_record(result)
+        except (TypeError, ValueError) as exc:
+            result["asset_record_error"] = str(exc)
+    return result
+
+
+@router.post("/transfer-preview")
+def transfer_preview(body: TransferPreviewRequest, request: Request) -> Dict[str, Any]:
+    """Preview a project using only persisted receipt rights and staged blobs.
+
+    The request may contain the whole exported project for convenience.  Only
+    its ``assetRefs`` section is used.  Receipt IDs select server-side records;
+    browser-provided rights, dependency bytes and filesystem paths never become
+    authorization or resolver input.
+    """
+    try:
+        refs = body.project.get("assetRefs")
+        if not isinstance(refs, dict):
+            raise ValueError("project.assetRefs must be an object")
+        raw_assets = preview_assets(refs)
+        registry = _registry_for(request)
+        receipts: Dict[str, Dict[str, Any]] = {}
+        for asset in raw_assets:
+            if not isinstance(asset, dict):
+                continue
+            receipt_id = asset.get("receiptId", asset.get("receipt_id"))
+            if not isinstance(receipt_id, str) or receipt_id in receipts:
+                continue
+            receipt = registry.receipt(receipt_id)
+            if receipt is None:
+                continue
+            # A receipt is authoritative only in the store that persisted
+            # it.  Never follow its store_root or any other supplied path.
+            try:
+                same_store = Path(receipt.get("store_root", "")).resolve() == registry.store.root.resolve()
+            except (OSError, TypeError, ValueError):
+                same_store = False
+            if not same_store:
+                raise ValueError("receipt store identity conflict")
+            receipts[receipt_id] = receipt
+        return preview_staged_project(
+            refs,
+            receipts=receipts,
+            read_blob=registry.read_blob,
+            action=body.action,
+        )
+    except (TypeError, ValueError, ValidationError) as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
 
 
 @router.post("/qualify")
@@ -241,12 +329,10 @@ def register_asset_routes(app: Any, *, registry: Optional[AssetRegistry] = None)
     """
     if registry is not None:
         app.state.asset_registry = registry
-    already = any(
-        getattr(route, "path", "").startswith("/api/assets")
-        for route in app.routes
-    )
-    if not already:
+    # FastAPI may retain an included router as a single deferred route.
+    if not getattr(app.state, "asset_routes_registered", False):
         app.include_router(router)
+        app.state.asset_routes_registered = True
     return router
 
 

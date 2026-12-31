@@ -30,6 +30,7 @@
  */
 
 import * as THREE from 'three';
+import type { AssetRefsProject } from './assetRefs';
 import type { SceneObject } from '../components/BodyDesign/InteractivePartEditor';
 
 import { lengthUnitToMetres, LEGACY_PERSISTED_UNIT, type LengthUnit } from './partContract';
@@ -313,6 +314,7 @@ export function buildDisplayMeshes(
     );
     const position = toDisplayVec(obj.position, resolveLengthUnit(obj).unit);
     mesh.position.set(position.x, position.y, position.z);
+    mesh.quaternion.copy(sceneOrientation(obj.rotation));
     mesh.name = obj.name;
     mesh.userData.partId = obj.id;
     mesh.updateMatrixWorld(true);
@@ -477,4 +479,70 @@ export function measureProjectedWidths(
     });
   }
   return results;
+}
+
+/** The part contract uses an axis and degrees. Three and asset records use xyzw. */
+export function sceneOrientation(rotation: SceneObject['rotation']): THREE.Quaternion {
+  if (!rotation) return new THREE.Quaternion();
+  const { axis: { x, y, z }, angleDeg } = rotation;
+  const length = Math.hypot(x, y, z);
+  if (!length || !Number.isFinite(length) || !Number.isFinite(angleDeg)) throw new Error('Invalid scene rotation.');
+  return new THREE.Quaternion().setFromAxisAngle(
+    new THREE.Vector3(x / length, y / length, z / length), THREE.MathUtils.degToRad(angleDeg));
+}
+
+/** Match only placed proxies. Refs-only assets have their own authored poses. */
+export function synchronizeAssetPoses(refs: AssetRefsProject | null, rows: readonly SceneObject[]) {
+  if (!refs) return null;
+  const parts = new Map(rows.map(row => [row.id, row]));
+  let changed = false;
+  const assets = refs.assets.map(asset => {
+    if (!asset.receiptId) return asset;
+    let moved = false;
+    const occurrences = asset.occurrences.map(item => {
+      const row = parts.get(item.id);
+      if (!row) return item;
+      const { x, y, z } = toDisplayVec(row.position, resolveLengthUnit(row).unit);
+      const translation_m: [number, number, number] = [x, y, z];
+      const rotation_xyzw = sceneOrientation(row.rotation).toArray();
+      if (!translation_m.every(Number.isFinite)) throw new Error('Invalid scene position.');
+      if (translation_m.every((v, i) => v === item.translation_m[i])
+        && rotation_xyzw.every((v, i) => v === item.rotation_xyzw[i])) return item;
+      moved = changed = true;
+      return { ...item, translation_m, rotation_xyzw };
+    });
+    return moved ? { ...asset, occurrences } : asset;
+  });
+  return changed ? { ...refs, assets } : refs;
+}
+
+export function prepareSnapPreview(ghost: THREE.Mesh, mesh: THREE.Mesh) {
+  ghost.geometry = mesh.geometry;
+  ghost.scale.copy(mesh.scale);
+  ghost.quaternion.copy(mesh.quaternion);
+  ghost.visible = false;
+}
+
+export function updateHeatmapBounds(mesh: THREE.Mesh) {
+  if (!(mesh.material instanceof THREE.ShaderMaterial)) return;
+  // The shader samples world Y. Transform the actual vertices, since a
+  // rotated local bounding box can overstate the height of a sparse mesh.
+  const bounds = new THREE.Box3().setFromObject(mesh, true);
+  if (bounds.isEmpty()) return;
+  mesh.material.uniforms.uBboxMin.value = bounds.min.y;
+  mesh.material.uniforms.uBboxMax.value = bounds.max.y;
+}
+
+export function applyJointMotion(mesh: THREE.Object3D, part: SceneObject, pivotMm: Vec3,
+  kind: 'motor' | 'hinge', elapsed: number) {
+  const rest = toDisplayVec(part.position, resolveLengthUnit(part).unit);
+  const center = toDisplayVec(pivotMm, 'mm');
+  const pivot = new THREE.Vector3(center.x, center.y, center.z);
+  const axis = kind === 'motor' ? new THREE.Vector3(0, 1, 0) : new THREE.Vector3(0, 0, 1);
+  const angle = kind === 'motor' ? elapsed * 2 : Math.sin(elapsed * 3) * 0.5;
+  // Orbit and orientation use the same world-space delta. Rebuild from
+  // the authored pose each frame so pausing or replaying cannot add drift.
+  const delta = new THREE.Quaternion().setFromAxisAngle(axis, angle);
+  mesh.position.set(rest.x, rest.y, rest.z).sub(pivot).applyQuaternion(delta).add(pivot);
+  mesh.quaternion.copy(sceneOrientation(part.rotation)).premultiply(delta);
 }

@@ -22,6 +22,7 @@ vi.mock('../../store/ProjectContext', () => ({
     bodyParts: mocks.bodyParts,
     setBodyParts: mocks.setBodyParts,
     customMaterials: mocks.customMaterials,
+    occurrences: [],
   }),
 }));
 

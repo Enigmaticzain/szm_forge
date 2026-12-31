@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { Layers, Droplet, Filter } from 'lucide-react';
+import { catalogueMaterial } from '../../offline/materials';
 import { useProject } from '../../store/ProjectContext';
 import { getMaterialById } from '../../offline/materials';
 import { buildMaterialOptions } from './partEvidence';
@@ -8,7 +9,8 @@ import { ViewportThree } from '../ViewportThree';
 export const MaterialSelectionView: React.FC = () => {
   const [activeCat, setActiveCat] = useState('all');
   const [selectedPartId, setSelectedPartId] = useState<string | null>(null);
-  const { bodyParts, setBodyParts, customMaterials } = useProject();
+  const { bodyParts, setBodyParts, customMaterials, occurrences } = useProject();
+  const effective = new Map(occurrences.map(row => [row.occurrenceId, row.materialId]));
 
   // The project catalogue is empty until the user authors a material. The
   // bundled KB entries are separate, explicitly unverified catalogue data;
@@ -113,7 +115,9 @@ export const MaterialSelectionView: React.FC = () => {
           </div>
           <div className="p-3 overflow-y-auto space-y-2 flex-1">
             {bodyParts.map(part => {
-              const assignedMat = library.find(m => m.id === part.materialId);
+              const id = effective.get(`body:${part.id}`);
+              const assigned = id && id !== 'unassigned'
+                ? catalogueMaterial(id, customMaterials)?.name ?? id : null;
               return (
                 <div 
                   key={part.id} 
@@ -125,8 +129,8 @@ export const MaterialSelectionView: React.FC = () => {
                   }`}
                 >
                   <span>{part.name}</span>
-                  <span className={assignedMat ? "text-forge-purple" : "text-forge-text-muted italic"}>
-                    {assignedMat ? assignedMat.name : 'Unassigned'}
+                  <span className={assigned ? "text-forge-purple" : "text-forge-text-muted italic"}>
+                    {assigned ?? 'Unassigned'}
                   </span>
                 </div>
               );

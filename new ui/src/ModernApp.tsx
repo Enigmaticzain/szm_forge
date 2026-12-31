@@ -1,4 +1,4 @@
-import React, { useState, useCallback, useEffect, useRef } from 'react';
+import React, { useState, useCallback, useEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
 import { STLLoader } from 'three/examples/jsm/loaders/STLLoader.js';
 import { useForgeStore } from './store/ForgeStoreContext';
@@ -54,6 +54,9 @@ import { KnowledgeWorkspace } from './components/KnowledgeWorkspace';
 import { RoboticsWorkspace } from './components/RoboticsWorkspace';
 import { VirtualWorkshop } from './components/VirtualWorkshop';
 import { LibraryShelf, type LibraryInsertRequest } from './components/assets/LibraryShelf';
+import { ProjectTransferPreview } from './components/assets/ProjectTransferPreview';
+import type { AssetOccurrence } from './offline/assetRefs';
+import { memberStressRatios } from './workshop/structuralAssembly';
 
 const ModernApp: React.FC = () => {
   const [loading, setLoading] = useState(true);
@@ -73,8 +76,12 @@ const ModernApp: React.FC = () => {
     measureLimits,
     solveAssembly,
     gearboxStudy,
+    hasActiveDocument,
     exportProjectFile,
     openProjectFile,
+    assetRefs, partContract, customMaterials, sketch,
+    registerAssetOccurrence,
+    removeAssetOccurrence,
     bodyParts,
     bodyJoints,
     setBodyParts,
@@ -155,9 +162,6 @@ const ModernApp: React.FC = () => {
       setProjectFileError(error instanceof Error ? error.message : 'Could not save project.');
     }
   };
-
-  const hasActiveDocument =
-    project !== null || members.length > 0 || bodyParts.length > 0 || gearboxStudy !== undefined;
 
   /**
    * Build the whole mixed-unit example first; only a complete, validated
@@ -414,10 +418,40 @@ const ModernApp: React.FC = () => {
   // each occurrence came from. Undo removes exactly that occurrence.
   const handleLibraryInsert = useCallback(
     (request: LibraryInsertRequest) => {
+      const hasRecord = Boolean(request.assetRecord);
+      const hasReceipt = Boolean(request.receiptId);
+      if (hasRecord !== hasReceipt || (request.receipt.status === 'complete' && (!hasRecord || !hasReceipt))) {
+        const error = new Error('The staged asset is missing its receipt-bound normalized record.');
+        store.showToast(`Asset insertion refused: ${error.message}`);
+        addEvent('import', `Library insert refused: ${error.message}`, 'critical');
+        throw error;
+      }
+      if (request.assetRecord && request.receiptId) {
+        const occurrence: AssetOccurrence = {
+          id: request.occurrenceId,
+          path: `/${request.occurrenceId}`,
+          prototype: request.preview.package_id,
+          parent: null,
+          translation_m: [request.position.x, request.position.y, request.position.z],
+          rotation_xyzw: [0, 0, 0, 1],
+          scale: [1, 1, 1],
+        };
+        try {
+          // Register first: a malformed or conflicting receipt must not leave a
+          // scene occurrence that cannot be represented in the project file.
+          registerAssetOccurrence(request.assetRecord, request.receiptId, occurrence);
+        } catch (error) {
+          const reason = error instanceof Error ? error.message : String(error);
+          store.showToast(`Asset insertion refused: ${reason}`);
+          addEvent('import', `Library insert refused: ${reason}`, 'critical');
+          throw error;
+        }
+      }
       setBodyParts(prev => [
         ...prev,
         {
           id: request.occurrenceId,
+          assetReceiptId: request.receiptId,
           name: `${request.preview.package_id} (${request.occurrenceId})`,
           type: 'box' as const,
           lengthUnit: 'm' as const,
@@ -434,22 +468,41 @@ const ModernApp: React.FC = () => {
         'success',
       );
     },
-    [addEvent, setBodyParts, store],
+    [addEvent, registerAssetOccurrence, setBodyParts, store],
   );
 
   const handleLibraryUndo = useCallback(
     (occurrenceId: string) => {
-      setBodyParts(prev => prev.filter(part => part.id !== occurrenceId));
+      removeAssetOccurrence(occurrenceId);
       setLibraryInsertions(prev => prev.filter(id => id !== occurrenceId));
     },
-    [setBodyParts],
+    [removeAssetOccurrence],
   );
 
-  const partStress = Object.fromEntries(parts.flatMap(part =>
-    typeof part.stressRatio === 'number' && Number.isFinite(part.stressRatio)
-      ? [[part.name, part.stressRatio] as const]
-      : [],
-  ));
+  const projectRevision = useMemo(() => ({
+    project, members, bodyParts, bodyJoints, partContract, customMaterials, sketch, gearboxStudy, assetRefs,
+  }), [project, members, bodyParts, bodyJoints, partContract, customMaterials, sketch, gearboxStudy, assetRefs]);
+
+  const knownOccurrenceIds = useMemo(() => Array.from(new Set([
+    ...bodyParts.map(part => part.id),
+    ...(assetRefs?.assets.flatMap(asset => asset.occurrences.map(item => item.id)) ?? []),
+  ].filter((id): id is string => typeof id === 'string'))), [assetRefs, bodyParts]);
+
+  useEffect(() => {
+    // A reopened project is the source of truth for receipt-bound occurrence
+    // counts and undo availability, including after a page reload.
+    if (assetRefs === null) {
+      setLibraryInsertions(prev => prev.length === 0 ? prev : []);
+      return;
+    }
+    const restored = assetRefs.assets.flatMap(asset => asset.occurrences.map(item => item.id))
+      .filter((id): id is string => typeof id === 'string');
+    setLibraryInsertions(prev => (
+      prev.length === restored.length && prev.every((id, index) => id === restored[index]) ? prev : restored
+    ));
+  }, [assetRefs]);
+
+  const partStress = memberStressRatios(members, parts);
   const hasModel = (project?.hasFurniture && parts.length > 0) || members.length > 0 || bodyParts.length > 0;
 
   const viewport = (
@@ -781,11 +834,19 @@ const ModernApp: React.FC = () => {
         libraryCount={libraryInsertions.length}
       />
 
+
+      <div className="flex items-center gap-2 px-3 py-1 border-b border-white/10">
+        <ProjectTransferPreview project={assetRefs} />
+      </div>
       {showLibraryShelf ? (
         <LibraryShelf
+          key={projectViewVersion}
+          projectRevision={projectRevision}
           onInsert={handleLibraryInsert}
           onUndoInsert={handleLibraryUndo}
           canUndo={libraryInsertions.length > 0}
+          existingOccurrenceIds={knownOccurrenceIds}
+          existingAssets={assetRefs?.assets}
         />
       ) : null}
 
@@ -888,7 +949,7 @@ const ModernApp: React.FC = () => {
                 <div className="flex flex-wrap gap-2">
                   <button
                     className="px-3 py-2 border border-forge-border rounded text-xs text-forge-text"
-                    disabled={readingProjectFile || (!project && !gearboxStudy && !members.length && !bodyParts.length)}
+                    disabled={readingProjectFile || !hasActiveDocument}
                     onClick={saveProject}
                   >Save project file</button>
                   <button
@@ -1169,7 +1230,7 @@ const AssemblyInspector: React.FC = () => {
               value={`${fmtMm(report.local.size.x)} × ${fmtMm(report.local.size.y)} × ${fmtMm(report.local.size.z)}`}
             />
             <Row label="Volume" value={`${report.local.volumeM3.toExponential(3)} m³`} />
-            <Row label="Mass" value={fmtKg(report.local.massKg)} highlight />
+            <Row label="Mass" value={report.local.massKg === null ? 'Unavailable' : fmtKg(report.local.massKg)} highlight />
           </Section>
 
           <Section icon={<Ruler size={9} className="text-forge-cyan" />} title="WORLD (TRANSFORMED) · ESTIMATE">
@@ -1184,7 +1245,7 @@ const AssemblyInspector: React.FC = () => {
 
           <Section icon={<Palette size={9} className="text-forge-purple" />} title="MATERIAL · ESTIMATE">
             <Row label="Name" value={report.materialName} />
-            <Row label="Density" value={report.densityKgM3 === null ? 'Unavailable' : `${report.densityKgM3.toLocaleString()} kg/m³`} />
+            <Row label="Density" value={report.densityKgM3 === null ? 'Unknown' : `${report.densityKgM3.toLocaleString()} kg/m³`} />
           </Section>
 
           <Section icon={<Link2 size={9} className="text-forge-teal" />} title="LIVE (SERVICE) · REVISION-MATCHED">

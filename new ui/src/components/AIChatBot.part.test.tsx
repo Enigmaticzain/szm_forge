@@ -6,6 +6,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AIChatBot } from './AIChatBot';
 import { ForgeStoreProvider } from '../store/ForgeStoreContext';
 import { ProjectProvider, useProject } from '../store/ProjectContext';
+import { encodeProjectFile } from '../offline/projectPersistence';
+import type { CustomMaterial } from '../offline/materials';
 import { useForgeStore } from '../store/ForgeStoreContext';
 import type { PartAnswerPart, PartMeasurement } from '../ai/partAnswer';
 import {
@@ -17,13 +19,13 @@ import {
 
 /**
  * The same occurrence authored in metres and in millimetres. Both are the
- * 10 × 10 × 10 mm solid; the bundled structural-steel material stores
- * 7850 kg/m³, so each must weigh 7.85 g.
+ * 10 × 10 × 10 mm solid; the explicitly authored project fixture stores
+ * 7870 kg/m³, so each must weigh 7.87 g.
  */
 const metreCube: PartAnswerPart = {
   id: 'cube-m', name: 'Cube', type: 'box',
   position: { x: 0, y: 0, z: 0 }, size: { x: 0.01, y: 0.01, z: 0.01 },
-  lengthUnit: 'm', materialId: 'MAT-STEEL-STRUCT',
+  lengthUnit: 'm', materialId: 'm1',
 };
 
 const millimetreCube: PartAnswerPart = {
@@ -36,6 +38,12 @@ const millimetreCube: PartAnswerPart = {
 function SeedParts({ parts }: { parts: PartAnswerPart[] }) {
   return <SeedPartsEffect parts={parts} />;
 }
+
+const projectMaterials: CustomMaterial[] = [{
+  id: 'm1', name: 'Fixture project steel', density: 7870, yieldStrength: 295,
+  restitution: 0.1, color: '#4444ff', category: 'steel',
+  provenance: 'authored', source: 'Independent chat fixture',
+}];
 
 function SeedPartsEffect({ parts }: { parts: PartAnswerPart[] }) {
   const { setBodyParts } = useProject();
@@ -82,6 +90,13 @@ function renderChat(initial: PartAnswerPart[], measurement: PartMeasurement | nu
 
 beforeEach(() => {
   localStorage.clear();
+  // Hydrate an explicitly authored project material through the real codec.
+  // Scene rows are then installed by the harness, including custom-mesh cases
+  // that the portable project codec deliberately does not accept.
+  localStorage.setItem('szm_forge_project_v1', encodeProjectFile({
+    project: null, bodyParts: [], members: [], bodyJoints: [], parts: [],
+    customMaterials: projectMaterials,
+  }));
   Element.prototype.scrollIntoView = function scrollIntoView() {};
   vi.spyOn(globalThis, 'fetch').mockResolvedValue({ ok: false } as Response);
 });
@@ -100,8 +115,8 @@ const ask = async (text = 'What does this part weigh?') => {
 const evidenceCard = () => screen.getByTestId('part-answer-evidence');
 
 /** The service's published exact reply for this occurrence. */
-function readyEvidence(part: PartAnswerPart, volumeMm3: number, density = 7850): PartEvidence {
-  const input = buildPartEvidenceInput(part, buildMaterialOptions([]));
+function readyEvidence(part: PartAnswerPart, volumeMm3: number, density = 7870): PartEvidence {
+  const input = buildPartEvidenceInput(part, buildMaterialOptions(projectMaterials));
   if (!input) throw new Error('fixture input missing');
   const evidence = parsePartEvidenceResponse(input, {
     volume_mm3: volumeMm3,
@@ -116,36 +131,43 @@ function readyEvidence(part: PartAnswerPart, volumeMm3: number, density = 7850):
 }
 
 describe('10.004 · AIChatBot cites the live part measurement', () => {
-  it('uses the default inspector adapter and bundled material catalogue for the live answer', async () => {
+  it('uses the default inspector adapter and explicitly selected project density for the live answer', async () => {
     vi.mocked(globalThis.fetch).mockResolvedValueOnce(new Response(JSON.stringify({
-      volume_mm3: 1000, mass_kg: 0.00785, density_kg_m3: 7850,
+      volume_mm3: 1000, mass_kg: 0.00787, density_kg_m3: 7870,
       measurement_method: 'OpenCascade_GProp',
       geometry_representation: 'exact_brep',
       units: { length: 'mm', volume: 'mm^3', mass: 'kg', density: 'kg/m^3' },
     }), { status: 200 }));
-    render(<Harness initial={[{ ...metreCube, materialId: 'MAT-STEEL-STRUCT' }]} />);
+    render(<Harness initial={[metreCube]} />);
     await ask();
-    expect(await screen.findByText(/“Cube” has an estimated mass of 7.85 g/)).toBeInTheDocument();
+    expect(await screen.findByText(/“Cube” has an estimated mass of 7.87 g/)).toBeInTheDocument();
     expect(globalThis.fetch).toHaveBeenCalledExactlyOnceWith('/api/cad/mass-properties', expect.objectContaining({
       method: 'POST',
-      body: JSON.stringify({ spec: { kind: 'box', length: 10, width: 10, height: 10 }, density_kg_m3: 7850 }),
+      body: JSON.stringify({ spec: { kind: 'box', length: 10, width: 10, height: 10 }, density_kg_m3: 7870 }),
     }));
     expect(evidenceCard()).toHaveTextContent('OpenCascade GProp B-Rep measurement');
+  });
+
+  it('does not quote mass from a temperature-unqualified bundled reference', async () => {
+    render(<Harness initial={[{ ...metreCube, materialId: 'MAT-STEEL-STRUCT' }]} />);
+    await ask();
+    expect(await screen.findByText(/has no stored density/)).toBeInTheDocument();
+    expect(globalThis.fetch).not.toHaveBeenCalled();
   });
 
   it('answers a metre-authored cube from the project store and cites units, method, density source and revision', async () => {
     renderChat([metreCube]);
     await ask();
 
-    expect(await screen.findByText('“Cube” has an estimated mass of 7.85 g (unverified catalogue density; review required). Volume: 1000 mm³. Density: 7850 kg/m³.')).toBeInTheDocument();
+    expect(await screen.findByText('“Cube” has an estimated mass of 7.87 g (user-authored project density; review required). Volume: 1000 mm³. Density: 7870 kg/m³.')).toBeInTheDocument();
     const card = evidenceCard();
     expect(within(card).getByText('LOCAL CALCULATION')).toBeInTheDocument();
     expect(within(card).getByText('CURRENT')).toBeInTheDocument();
     expect(within(card).getByText(/Dimensions: 10 × 10 × 10 mm \(authored m\)/)).toBeInTheDocument();
     expect(within(card).getByText('Occurrence: cube-m')).toBeInTheDocument();
-    expect(within(card).getByText(/Method: Local analytic box volume × unverified catalogue density/)).toBeInTheDocument();
-    expect(within(card).getByText(/Machine Creation KB Part 1/)).toBeInTheDocument();
-    expect(within(card).getByText('UNVERIFIED CATALOGUE — REVIEW REQUIRED')).toBeInTheDocument();
+    expect(within(card).getByText(/Method: Local analytic box volume × stored density/)).toBeInTheDocument();
+    expect(within(card).getByText(/Independent chat fixture/)).toBeInTheDocument();
+    expect(within(card).getByText('AUTHORED PROJECT MATERIAL — ASSUMPTION')).toBeInTheDocument();
     expect(within(card).getByText(/Evidence revision: part-[\da-f]{8}/)).toBeInTheDocument();
     expect(within(card).getByText(/part revision: [\da-f]{8}/)).toBeInTheDocument();
     expect(globalThis.fetch).not.toHaveBeenCalled();
@@ -163,7 +185,7 @@ describe('10.004 · AIChatBot cites the live part measurement', () => {
     expect(screen.getByRole('option', { name: 'Cube — cube-mm' })).toBeInTheDocument();
 
     await ask();
-    expect(await screen.findByText('“Cube” has an estimated mass of 7.85 g (unverified catalogue density; review required). Volume: 1000 mm³. Density: 7850 kg/m³.')).toBeInTheDocument();
+    expect(await screen.findByText('“Cube” has an estimated mass of 7.87 g (user-authored project density; review required). Volume: 1000 mm³. Density: 7870 kg/m³.')).toBeInTheDocument();
     expect(within(evidenceCard()).getByText(/Evidence revision: part-[\da-f]{8}/).textContent)
       .toMatch(/part-[\da-f]{8}/);
     const metreRevision = within(evidenceCard()).getByText(/Evidence revision:/).textContent;
@@ -195,7 +217,7 @@ describe('10.004 · AIChatBot cites the live part measurement', () => {
 
     fireEvent.click(within(evidenceCard()).getByText('Recalculate with current inputs'));
 
-    expect(await screen.findByText('“Cube” has an estimated mass of 15.7 g (unverified catalogue density; review required). Volume: 2000 mm³. Density: 7850 kg/m³.')).toBeInTheDocument();
+    expect(await screen.findByText('“Cube” has an estimated mass of 15.74 g (user-authored project density; review required). Volume: 2000 mm³. Density: 7870 kg/m³.')).toBeInTheDocument();
     const latest = screen.getAllByTestId('part-answer-evidence').at(-1) as HTMLElement;
     expect(within(latest).getByText('CURRENT')).toBeInTheDocument();
     expect(latest).toHaveTextContent('Dimensions: 20 × 10 × 10 mm');
@@ -278,7 +300,7 @@ describe('10.004 · AIChatBot cites the live part measurement', () => {
     await act(async () => {
       pending.get('cube-mm')?.(readyEvidence(millimetreCube, 1000));
     });
-    expect(await screen.findByText('“Cube” has an estimated mass of 7.85 g (unverified catalogue density; review required). Volume: 1000 mm³. Density: 7850 kg/m³.')).toBeInTheDocument();
+    expect(await screen.findByText('“Cube” has an estimated mass of 7.87 g (live CAD geometry + user-authored density; review required). Volume: 1000 mm³. Density: 7870 kg/m³.')).toBeInTheDocument();
     const firstCard = evidenceCard();
     expect(firstCard).toHaveTextContent('Occurrence: cube-mm');
     expect(within(firstCard).getByText(/Method: OpenCascade GProp B-Rep measurement/)).toBeInTheDocument();

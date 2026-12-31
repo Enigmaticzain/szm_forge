@@ -695,6 +695,34 @@ describe('network-enabled sketch routes', () => {
     expect(adapter.mock.calls[0][0].url).toBe('http://127.0.0.1:8010/cad/sketch/extrude');
   });
 
+  test('forwards the asset transfer preview through the AI service proxy', async () => {
+    const upstreamBody = { contractVersion: 1, items: [], placeholders: [], bundleable: false };
+    const adapter = jest.fn().mockImplementation(async (config) => ({
+      status: 200,
+      data: upstreamBody,
+      headers: { 'content-type': 'application/json' },
+      config,
+      request: {},
+    }));
+    axios.defaults.adapter = adapter;
+    const handler = getRouteHandler('post', '/api/assets/*');
+    const response = createResponse();
+    const body = { project: { assetRefs: { contractVersion: 1, assets: [], solves: [] } } };
+
+    await handler({
+      originalUrl: '/api/assets/transfer-preview',
+      method: 'POST',
+      body,
+      headers: { 'content-type': 'application/json' },
+    }, response);
+
+    expect(response.statusCode).toBe(200);
+    expect(response.body).toEqual(upstreamBody);
+    expect(adapter).toHaveBeenCalledTimes(1);
+    expect(adapter.mock.calls[0][0].url).toBe('http://127.0.0.1:8001/api/assets/transfer-preview');
+    expect(JSON.parse(adapter.mock.calls[0][0].data)).toEqual(body);
+  });
+
   test('serves the dashboard and workshop from separate build trees', async () => {
     const dashboard = await request(app).get('/');
     const workshop = await request(app).get('/workshop3d/');
@@ -707,5 +735,51 @@ describe('network-enabled sketch routes', () => {
     expect(hash(dashboard.text)).toBe(hash(fs.readFileSync(dashboardFile, 'utf8')));
     expect(hash(workshop.text)).toBe(hash(fs.readFileSync(workshopFile, 'utf8')));
     expect(hash(dashboard.text)).not.toBe(hash(workshop.text));
+  });
+});
+
+describe('local browser origin policy', () => {
+  test.each(['https://unlisted.example', 'http://localhost:5173.invalid', 'null'])('rejects %s before forwarding', async origin => {
+    const adapter = axios.defaults.adapter;
+    const forward = jest.fn().mockRejectedValue(new Error('unexpected upstream request'));
+    axios.defaults.adapter = forward;
+    try {
+      for (const method of ['get', 'post', 'options']) {
+        const res = await request(app)[method]('/api/assets/receipts').set('Origin', origin);
+        expect(res.headers['access-control-allow-origin']).toBeUndefined();
+        expect(res.status).toBe(403);
+      }
+      expect(forward).not.toHaveBeenCalled();
+    } finally {
+      axios.defaults.adapter = adapter;
+    }
+  });
+
+  test.each(['http://localhost:5173', 'http://127.0.0.1:8000'])('allows UI preflight for %s', async origin => {
+    const res = await request(app).options('/api/assets/transfer-preview')
+      .set('Origin', origin).set('Access-Control-Request-Method', 'POST');
+    expect(res.status).toBe(204);
+    expect(res.headers['access-control-allow-origin']).toBe(origin);
+  });
+
+  test.each([
+    ['', 'http://127.0.0.1:18331', 204],
+    ['https://forge.example, https://host.example', 'https://host.example', 204],
+    ['https://forge.example', 'http://localhost:3000', 403],
+    ['*, https://forge.example', 'https://unlisted.example', 403],
+    ['*', 'https://unlisted.example', 204],
+  ])('configured origins %s with %s', async (config, origin, status) => {
+    const old = process.env;
+    try {
+      process.env = { ...old, PORT: '18331', SZM_AI_CORS_ORIGINS: config, PERSIST_STATE: '0' };
+      let configured;
+      jest.isolateModules(() => { configured = require('./server').app; });
+      const res = await request(configured).options('/api/assets/transfer-preview')
+        .set('Origin', origin).set('Access-Control-Request-Method', 'POST');
+      expect(res.status).toBe(status);
+      expect(res.headers['access-control-allow-origin']).toBe(status === 204 ? origin : undefined);
+    } finally {
+      process.env = old;
+    }
   });
 });

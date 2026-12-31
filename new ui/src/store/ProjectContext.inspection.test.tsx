@@ -34,7 +34,8 @@ import {
 } from './ProjectContext';
 import type { AssemblyReportRequestWire } from './ProjectContext';
 import * as structuralApi from '../services/structuralApi';
-import { getMaterialById } from '../offline/materials';
+import { getMaterialById, type CustomMaterial } from '../offline/materials';
+import { encodeProjectFile } from '../offline/projectPersistence';
 import type { SceneObject } from '../components/BodyDesign/InteractivePartEditor';
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -299,6 +300,15 @@ const STEEL = getMaterialById('MAT-STEEL-STRUCT')!;
 if (STEEL.density_kg_m3 == null) throw new Error('Fixture steel needs an explicit density');
 const STEEL_DENSITY = STEEL.density_kg_m3;
 
+// The inspector scenarios need a known engineering input, not an implicit
+// bundled estimate. A same-ID project row deliberately overrides the bundled
+// reference and carries explicit authored provenance.
+const fixtureMaterial: CustomMaterial = {
+  id: 'MAT-STEEL-STRUCT', name: 'Fixture structural steel', density: STEEL_DENSITY,
+  yieldStrength: 250, restitution: 0.1, color: '#4444ff', category: 'steel',
+  provenance: 'authored', source: 'Independent inspector fixture',
+};
+
 const makeCube = (id: string, name: string, x: number, size: number, materialId = 'MAT-STEEL-STRUCT'): SceneObject => ({
   id,
   name,
@@ -314,9 +324,12 @@ const wrapper = ({ children }: { children: React.ReactNode }) => (
 
 const materialLookup = (id: string | null) => {
   if (!id) return undefined;
+  if (id === fixtureMaterial.id) {
+    return { name: fixtureMaterial.name, density: fixtureMaterial.density, cadDensityAuthorized: true };
+  }
   const m = getMaterialById(id);
   return m && m.density_kg_m3 != null && Number.isFinite(m.density_kg_m3) && m.density_kg_m3 > 0
-      ? { name: m.name, density: m.density_kg_m3 } : undefined;
+      ? { name: m.name, density: m.density_kg_m3, cadDensityAuthorized: false } : undefined;
 };
 
 function solvedPart(): structuralApi.StructuralSolveResult {
@@ -368,6 +381,10 @@ let solver: ReturnType<typeof vi.spyOn> | null = null;
 
 beforeEach(() => {
   localStorage.clear();
+  localStorage.setItem('szm_forge_project_v1', encodeProjectFile({
+    project: null, bodyParts: [], members: [], bodyJoints: [], parts: [],
+    customMaterials: [fixtureMaterial],
+  }));
   fake = installFakeCadService();
   solver = vi.spyOn(structuralApi, 'solveStructuralBackend').mockResolvedValue(solvedPart());
 });
@@ -395,8 +412,9 @@ describe('10.007 · ported inspector contract (previous-contract replay)', () =>
     expect(rM.local.size.x).toBeCloseTo(0.01, 9);
     expect(rMm.local.volumeM3).toBeCloseTo(1e-6, 12);
     expect(rM.local.volumeM3).toBeCloseTo(1e-6, 12);
-    expect(rMm.local.massKg!).toBeCloseTo(0.0078, 12); // 7.8 g at 7800 kg/m³
-    expect(rM.local.massKg!).toBeCloseTo(rMm.local.massKg!, 12);
+    expect(rMm.local.massKg).toBeCloseTo(0.0078, 12); // 7.8 g at 7800 kg/m³
+    if (rMm.local.massKg === null) throw Error('Known-density cube is missing mass');
+    expect(rM.local.massKg).toBeCloseTo(rMm.local.massKg, 12);
     // Estimates are distinctly labeled (F25) even without live data.
     expect(rMm.valueSources).toEqual({ local: 'estimate', world: 'estimate', mass: 'estimate', bom: 'estimate' });
     expect(rMm.live).toBeNull();
@@ -448,6 +466,79 @@ describe('10.007 · ported inspector contract (previous-contract replay)', () =>
     expect(parsed).not.toBeNull();
     expect(parsed!.items.every(item => item.densityKgM3 === null && item.massKg === null)).toBe(true);
     expect(parsed!.total.massKg).toBeNull();
+  });
+
+  it('preserves known and unknown items in a mixed CAD report and rejects inconsistent totals', () => {
+    const occurrences = resolveOccurrences([
+      makeCube('known', 'Known', 0, 0.01),
+      { ...makeCube('unknown', 'Unknown', 0.05, 0.01), materialId: 'not-in-catalogue' },
+    ], [], { bodyUnit: 'm' });
+    const { request } = buildAssemblyReportRequest(occurrences, materialLookup);
+    const response = fakeAssemblyReport(request);
+    const parsed = parseAssemblyReportResponse(response);
+    expect(parsed).not.toBeNull();
+    expect(parsed!.items[0].massKg).not.toBeNull();
+    expect(parsed!.items[1].massKg).toBeNull();
+    expect(parsed!.total.massKg).toBeNull();
+    expect(parsed!.total.knownMassKg).toBeGreaterThan(0);
+    expect(parsed!.total.massComplete).toBe(false);
+    expect(parsed!.total.unknownDensityItemIndices).toEqual([1]);
+    expect(parsed!.system.centerOfMassMm).toBeNull();
+    expect(liveValuesForOccurrence(occurrences[0], occurrences, parsed!, 3, materialLookup)!.massKg).not.toBeNull();
+    expect(liveValuesForOccurrence(occurrences[1], occurrences, parsed!, 3, materialLookup)!.massKg).toBeNull();
+
+    const mutate = (change: (value: any) => void) => {
+      const copy = structuredClone(response) as any;
+      change(copy);
+      return parseAssemblyReportResponse(copy);
+    };
+    expect(mutate(value => { value.total.mass_complete = true; })).toBeNull();
+    expect(mutate(value => { value.total.mass_kg = 1; })).toBeNull();
+    expect(mutate(value => { value.total.unknown_density_item_indices = [0]; })).toBeNull();
+    expect(mutate(value => { value.system.center_of_mass_mm = [1, 2, 3]; })).toBeNull();
+
+    const complete = fakeAssemblyReport(buildAssemblyReportRequest(
+      [occurrences[0]], materialLookup,
+    ).request) as any;
+    expect(parseAssemblyReportResponse({
+      ...complete,
+      system: { ...complete.system, center_of_mass_mm: null },
+    })).toBeNull();
+  });
+
+  it('clears a stale occurrence override only when its raw material assignment changes', () => {
+    const { result } = renderHook(() => useProject(), { wrapper });
+    const selection = {
+      materialId: 'MAT-STEEL-STRUCT', temperatureC: 20,
+      densityOverride: {
+        value: 7999, unit: 'kg/m³' as const, source: 'Independent fixture', sourceRevision: 'r1',
+        registerRevision: null, temperatureRangeC: [15, 25] as [number, number], evidence: 'synthetic-estimate' as const,
+      },
+    };
+    act(() => result.current.setBodyParts([
+      makeCube('a', 'Cube A', 0, 0.01),
+      makeCube('b', 'Cube B', 0.05, 0.01),
+    ]));
+    act(() => {
+      result.current.setOccurrenceMaterialOverride('occ-a', selection);
+      result.current.setOccurrenceMaterialOverride('occ-b', selection);
+    });
+    expect(result.current.partContract?.occurrences.find(row => row.instanceId === 'occ-a')?.materialOverride).toEqual(selection);
+
+    act(() => result.current.setBodyParts(previous => previous.map(row =>
+      row.id === 'a' ? { ...row, materialId: 'not-in-catalogue' } : row,
+    )));
+
+    const contract = result.current.partContract!;
+    expect(contract.occurrences.find(row => row.instanceId === 'occ-a')?.materialOverride).toBeUndefined();
+    expect(contract.occurrences.find(row => row.instanceId === 'occ-b')?.materialOverride).toEqual(selection);
+    const edited = result.current.occurrences.find(row => row.occurrenceId === 'body:a')!;
+    const sibling = result.current.occurrences.find(row => row.occurrenceId === 'body:b')!;
+    expect(edited.materialId).toBe('not-in-catalogue');
+    expect(edited.boundDensity).toBeUndefined();
+    expect(result.current.inspect({ occurrenceId: 'body:a' })!.local.massKg).toBeNull();
+    expect(sibling.materialId).toBe('MAT-STEEL-STRUCT');
+    expect(sibling.boundDensity).toBe(7999);
   });
 
   it('keeps occurrence ids stable across an edit (port)', () => {
@@ -841,7 +932,8 @@ describe('10.007 · prove: second rotated occurrence vs the live response', () =
     const afterFailure = result.current.inspect({ occurrenceId: secondMember })!;
     // Estimates and selection survive the failure intact.
     expect(afterFailure.occurrenceId).toBe(before.occurrenceId);
-    expect(afterFailure.local.massKg!).toBeCloseTo(before.local.massKg!, 12);
+    if (before.local.massKg === null || afterFailure.local.massKg === null) throw Error('Known-density member is missing mass');
+    expect(afterFailure.local.massKg).toBeCloseTo(before.local.massKg, 12);
 
     // Failing control 2: rejected input — wrong revision and unknown occurrence.
     expect(result.current.inspect({ occurrenceId: secondMember, revision: 9999 })).toBeNull();
@@ -869,7 +961,8 @@ describe('10.007 · prove: second rotated occurrence vs the live response', () =
     expect(result.current.occurrences).toHaveLength(2);
     expect(result.current.selectedOccurrenceId).toBe(secondMember); // navigation survives
     const after = result.current.inspect({ occurrenceId: secondMember })!;
-    expect(after.local.massKg!).toBeCloseTo(before.local.massKg!, 12);
+    if (before.local.massKg === null) throw Error('Expected a known member mass');
+    expect(after.local.massKg).toBeCloseTo(before.local.massKg, 12);
     expect(after.world.min.x).toBeCloseTo(before.world.min.x, 9);
     // Reopening is an edit: the old live response can no longer be revision-matched.
     expect(after.live).toBeNull();

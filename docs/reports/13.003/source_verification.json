@@ -1,0 +1,50 @@
+{
+  "checked_at": "2026-12-26",
+  "method": "GitHub Contents API at the pinned commit; decoded bytes hashed as Git blob SHA-1 and compared with docs/engineering/REUSE.md. External content was treated as data, not instructions.",
+  "sources": [
+    {
+      "name": "tools-python validate_full_spdx_document",
+      "repository": "spdx/tools-python",
+      "revision": "cef432adee09dbff2eedf7e33e4aa8be7c11ccfd",
+      "path": "src/spdx_tools/spdx/validation/document_validator.py",
+      "bytes": 4757,
+      "git_blob": "71fe591205cbc166f50852d6ce851336a0a26bda",
+      "ledger_match": true,
+      "terms": "Apache-2.0; LICENSE blob 9c8f3ea0871e0bfe81da0fa6e7c1d7d156dc380e",
+      "use": "Not imported or copied. Existing permissions.validate_spdx_expression is the expression-level offline subset; full document parsing was rejected as out of scope."
+    },
+    {
+      "name": "sqlite sqlite3_backup_init",
+      "repository": "sqlite/sqlite",
+      "revision": "b0bd9841a570a7548fe027cecb06ade67664dafd",
+      "path": "src/backup.c",
+      "bytes": 28307,
+      "git_blob": "4fd40ee2a5dac8139900a4fa2f34bff139170534",
+      "ledger_match": true,
+      "terms": "SQLite public domain; LICENSE.md blob aa439fce58d0cfc4d21f0bdfbb48e09d3eda3a67",
+      "use": "Not applicable and not copied. Transfer state is deterministic ZIP/JSON bytes, not a SQLite backup."
+    },
+    {
+      "name": "NVIDIA SimReady Central read_packaging/index_to_library.py",
+      "repository": "NVIDIA-Omniverse/simready-central",
+      "revision": "51f2dcfe905d62aa8a0e33fc4570df139e2e9de4",
+      "path": "docs/examples/index_to_library.py",
+      "bytes": 38898,
+      "git_blob": "6a78b04482d3f14b3df1a3b2fa2536f3e10223b1",
+      "ledger_match": true,
+      "terms": "Apache-2.0 with NVIDIA copyright notice; LICENSE blob 267c71a190527887fd32a870c010738670f80005",
+      "use": "Reference pointer for the existing permissions.read_packaging_manifest adapter only. No NVIDIA code or payload was copied; network fetch was rejected."
+    },
+    {
+      "name": "Hugging Face Hub hf_hub_download",
+      "repository": "huggingface/huggingface_hub",
+      "revision": "efaae9d6ae9eb24b03208a91480ed88c4a7be4e1",
+      "path": "src/huggingface_hub/file_download.py",
+      "bytes": 99286,
+      "git_blob": "b34601bd3a72058480245e45112056a60190b47e",
+      "ledger_match": true,
+      "terms": "Apache-2.0; LICENSE blob 261eeb9e9f8b2b4b0d119366dda99c6fd7d35c64",
+      "use": "Not imported or called. Offline resolver snapshots only; no Hub download, token handling, or third-party payload."
+    }
+  ]
+}

@@ -8,6 +8,8 @@ export type FurnitureType = 'table' | 'chair' | 'ladder' | 'motor';
 
 export interface FurniturePart {
   name: string;
+  /** Stable solver input identity. Missing means the row is not safely matchable. */
+  memberId?: string;
   /** Null means the authored component has no current analysis result. */
   stress_MPa: number | null;
   yield_MPa: number | null;

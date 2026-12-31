@@ -55,29 +55,39 @@ export const PropertyInspector: React.FC<Props> = ({ selectedNode }) => {
     ? selectedNode
     : selectedOccurrenceId;
   const occurrence = occurrenceId ? occurrences.find(item => item.occurrenceId === occurrenceId) ?? null : null;
-  const report = occurrence ? inspect({ occurrenceId: occurrence.occurrenceId }) : null;
-  const bodyPart = bodyParts.find(part => part.id === selectedNode || `body:${part.id}` === occurrenceId) ?? null;
-  const member = members.find(item => item.id === selectedNode || `member:${item.id}` === occurrenceId) ?? null;
-  const result = parts.find(part => part.name === (bodyPart?.name ?? member?.name ?? occurrence?.label));
-
-  const materialId = bodyPart
-    ? bodyPart.materialId ?? null
+  const directBodyPart = bodyParts.find(part => part.id === selectedNode || `body:${part.id}` === selectedNode) ?? null;
+  const directMember = members.find(item => item.id === selectedNode || `member:${item.id}` === selectedNode) ?? null;
+  const bodyPart = directBodyPart ?? (occurrence?.kind === 'body'
+    ? bodyParts.find(part => `body:${part.id}` === occurrence.occurrenceId) ?? null : null);
+  const member = directMember ?? (occurrence?.kind === 'member'
+    ? members.find(item => `member:${item.id}` === occurrence.occurrenceId) ?? null : null);
+  const effectiveOccurrence = bodyPart
+    ? occurrences.find(item => item.occurrenceId === `body:${bodyPart.id}`) ?? occurrence
     : member
-      ? member.materialId
-      : occurrence
-        ? occurrence.materialId
-        : project?.materialId || null;
+      ? occurrences.find(item => item.occurrenceId === `member:${member.id}`) ?? occurrence
+      : occurrence;
+  const report = effectiveOccurrence ? inspect({ occurrenceId: effectiveOccurrence.occurrenceId }) : null;
+  // A solver row is evidence for exactly one authored member. Names are labels,
+  // not identity; duplicate rows for one ID are ambiguous, not a reason to
+  // choose whichever result happens to appear first. Body rows have no result.
+  const memberResults = member ? parts.filter(part => part.memberId === member.id) : [];
+  const result = memberResults.length === 1 ? memberResults[0] : null;
+
+  const materialId = effectiveOccurrence?.materialId
+    ?? (bodyPart ? bodyPart.materialId ?? null : member ? member.materialId : project?.materialId || null);
   const customMaterial = customMaterials.find(material => material.id === materialId);
   // A project record takes precedence even when its density is unavailable;
   // never borrow mechanical properties from a same-ID bundled record.
   const bundledMaterial = !customMaterial && materialId ? getMaterialById(materialId) : undefined;
-  const materialName = customMaterial?.name ?? bundledMaterial?.name ?? report?.materialName ??
+  const materialName = report?.materialName ?? customMaterial?.name ?? bundledMaterial?.name ??
     (materialId ? project?.material ?? materialId : null);
   const validDensity = (value: unknown): number | null =>
     typeof value === 'number' && Number.isFinite(value) && value > 0 ? value : null;
-  const density = customMaterial
-    ? validDensity(customMaterial.density)
-    : validDensity(bundledMaterial?.density_kg_m3) ?? validDensity(report?.live?.densityKgM3);
+  const density = effectiveOccurrence && report
+    ? validDensity(report.densityKgM3)
+    : customMaterial
+      ? validDensity(customMaterial.density)
+      : validDensity(bundledMaterial?.density_kg_m3);
   const triangles = bodyPart?.customGeometry
     ? Math.round((bodyPart.customGeometry.index?.count ?? bodyPart.customGeometry.attributes.position?.count ?? 0) / 3)
     : null;

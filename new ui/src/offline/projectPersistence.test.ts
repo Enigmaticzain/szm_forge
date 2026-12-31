@@ -11,11 +11,14 @@ import {
   restoreProjectFile,
 } from './projectPersistence';
 import { contractFromSceneShapes, decodePartContract } from './partContract';
+import { catalogueMaterial, type CustomMaterial } from './materials';
 import { migrateLegacyProjectDocument } from './familyOccurrence';
+import { createAssetRefsProject, decodeAssetRecord } from './assetRefs';
 import type { SceneObject } from '../components/BodyDesign/InteractivePartEditor';
 import contractFixture from '../../../tests/fixtures/005-part-contract.v1.json';
 import familyFixtureJson from '../../../tests/fixtures/013-family-occurrence.v1.json';
 import legacyProjectJson from '../../../tests/fixtures/013-legacy-project.v1.json';
+import ownedAssetFixture from '../../../docs/reports/13.003/owned_fixture.json';
 
 const baseObject: SceneObject = {
   id: 'obj-1',
@@ -338,6 +341,24 @@ describe('PROJ-01 portable project round trip', () => {
     expect(recovered.customMaterials[0].source).toContain('provenance not recorded');
   });
 
+  it('normalizes legacy material provenance inside an existing contract before saving', () => {
+    const legacy = {
+      id: 'legacy-material', name: 'Legacy alloy', density: 7800,
+      yieldStrength: 250, restitution: 0.2, color: '#888888', category: 'custom',
+    } as unknown as CustomMaterial;
+    const rows = [{ ...baseObject, materialId: legacy.id }];
+    const partContract = contractFromSceneShapes(rows, { materials: [legacy] });
+    const raw = encodeProjectFile({
+      ...emptyInput, bodyParts: rows, customMaterials: [legacy], partContract,
+    });
+    const saved = JSON.parse(raw);
+    const normalized = catalogueMaterial(legacy.id, saved.customMaterials);
+
+    expect(saved.customMaterials[0]).toMatchObject({ provenance: 'unverified' });
+    expect(saved.partContract.definitions[0].material.catalogueKey).toBe(normalized?.key);
+    expect(decodeProjectFile(raw).partContract).toEqual(saved.partContract);
+  });
+
   it('preserves complete authored provenance and rejects partial or invalid records', () => {
     const authored = {
       id: 'authored-material', name: 'Authored alloy', density: 2700,
@@ -554,5 +575,28 @@ describe('family definitions and occurrences (assignment 13.001)', () => {
     expect(opened.families!.occurrences[1].unitProvenance)
       .toEqual({ unit: 'mm', source: 'explicit-scene-length-unit' });
     expect(opened.families!.diagnostics?.length).toBe(2);
+  });
+});
+
+describe('combined family and asset persistence (assignments 13.001 and 13.003)', () => {
+  it('round-trips both optional sections and rejects an invalid asset section without replacing the snapshot', () => {
+    const families = JSON.parse(JSON.stringify(familyFixtureJson));
+    const record = decodeAssetRecord(ownedAssetFixture);
+    const assetRefs = createAssetRefsProject([{ id: record.package_id, record }]);
+    const input = { ...emptyInput, families, assetRefs };
+    const raw = encodeProjectFile(input);
+    const reopened = decodeProjectFile(raw);
+    expect(reopened.families).toEqual(families);
+    expect(reopened.assetRefs).toEqual(assetRefs);
+
+    restoreProjectFile(raw);
+    expect(loadPersistedProject().data?.families).toEqual(families);
+    expect(loadPersistedProject().data?.assetRefs).toEqual(assetRefs);
+
+    const invalid = JSON.parse(raw);
+    invalid.assetRefs.contractVersion += 1;
+    expect(() => restoreProjectFile(JSON.stringify(invalid))).toThrow(/unsupported/i);
+    expect(loadPersistedProject().data?.assetRefs).toEqual(assetRefs);
+    expect(loadPersistedProject().data?.families).toEqual(families);
   });
 });

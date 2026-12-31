@@ -139,6 +139,7 @@ export function solveStructural(
 
     parts.push({
       name: m.name,
+      memberId: m.id,
       stress_MPa: sigma,
       yield_MPa: yieldMPa,
       stressRatio: ratio,
