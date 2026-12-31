@@ -14,7 +14,7 @@ jobs:
     name: Build C++ Engine
     runs-on: ubuntu-22.04
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # actions/checkout v4 (SHA-pinned)
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # actions/checkout v4 (SHA-pinned)
         with:
           persist-credentials: false  # least privilege: CI never pushes
       - name: Install Dependencies
@@ -32,7 +32,7 @@ jobs:
       PYTHONPATH: ${{ github.workspace }}:${{ github.workspace }}/ai_service
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # actions/checkout v4 (SHA-pinned)
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # actions/checkout v4 (SHA-pinned)
         with:
           persist-credentials: false  # least privilege: CI never pushes
       - name: Set up Python 3.12
@@ -60,7 +60,7 @@ jobs:
     name: Build React Frontend
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # actions/checkout v4 (SHA-pinned)
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # actions/checkout v4 (SHA-pinned)
         with:
           persist-credentials: false  # least privilege: CI never pushes
       - name: Set up Node.js
