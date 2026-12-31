@@ -25,14 +25,14 @@
     "recharts": "^3.8.1",
     "tailwind-merge": "3.4.0",
     "three": "^0.185.1",
-    "three-bvh-csg": "^0.0.18",
+    "three-bvh-csg": "^0.0.19",
     "three-mesh-bvh": "^0.9.10"
   },
   "devDependencies": {
     "@playwright/test": "^1.52.0",
     "@tailwindcss/vite": "4.1.17",
     "@testing-library/jest-dom": "^7.0.0",
-    "@testing-library/react": "^16.3.2",
+    "@testing-library/react": "^16.3.3",
     "@types/node": "22.19.17",
     "@types/react": "19.2.7",
     "@types/react-dom": "19.2.3",
@@ -43,7 +43,7 @@
     "tailwindcss": "4.1.17",
     "typescript": "5.9.3",
     "vite": "7.3.2",
-    "vite-plugin-singlefile": "2.3.0",
+    "vite-plugin-singlefile": "2.3.4",
     "vitest": "^4.1.10"
   }
 }
