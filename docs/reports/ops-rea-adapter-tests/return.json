@@ -2,13 +2,13 @@
   "task": "ops-rea-adapter-tests",
   "status": "ready",
   "base": "cf8a1d226f05fd8b1ece2b9062aca399a28afc72",
-  "tested": "1ebf60d036a77ff6cfb439935718fe540e6765f9",
+  "tested": "c0287e669fa413f6fe2d1c6c42c75f9a7ef3b5ec",
   "owner": "Codex Integration",
   "summary": "Make the optional REA adapter tests portable for the planning review in #156. Supply a temporary readable entry and local synthetic artifact to the existing mocked runner tests. Keep unavailable and missing-input paths separate.",
   "skills": "Applied repository debugging and review guidance. Compared the inherited adapter and tests on main with the planning draft. Traced the early availability check before the path and subprocess assertions. Reused pytest fixtures and the existing CLI injection point.",
   "sources_and_rights": "Existing repository tests and pytest fixtures only. No vendor program, external asset, geometry or credential is required. Test payloads are synthetic.",
   "decisions": "Preserve the production adapter, planning data, receiving controls and all nine test cases. Use pytest temporary paths including spaces, verify exact argv and timeout, and fail if a missing entry or absent artifact launches a process. The previous machine-specific CLI default still returns unavailable on hosts without that installation.",
-  "defects": "On cf8a1d22 with no local CLI, five tests passed and four returned unavailable instead of reaching missing-file, success, command failure and timeout checks. Reproduced on the planning branch as well. No test was skipped or removed.",
+  "defects": "On cf8a1d22 with no local CLI, five tests passed and four returned unavailable instead of reaching missing-file, success, command failure and timeout checks. Reproduced on the planning branch as well. No test was skipped or removed. The independent reviewer reproduced one failure and eight passes on 31a22cdca1e980cb229c9089c5d6523ba9668c4e under a temporary parent named pytest-of-mickey. The path contained the word key. Retained all message safety assertions and isolated the missing CLI lookup in the test working directory.",
   "remaining": "Await a distinct exact-head replay and all hosted checks. This scope verifies optional dependency behavior. Real CLI discovery and support for artifact formats are outside this test-only repair.",
   "next_owner": "Independent maintenance reviewer, then authorized integrator. Recheck #156 against the verified receiving revision.",
   "resume": "Run python3 -B -m pytest -q -p no:cacheprovider ai_service/evidence/tests from the checkout root. Verify the PR with scripts/finish.py from clean current main.",
@@ -17,19 +17,25 @@
     {
       "command": "python3 -B -m pytest -q -p no:cacheprovider ai_service/evidence/tests/test_adapter.py",
       "expected": "All nine cases run independently of local npm caches, including unavailable, missing input, nonzero and timeout paths.",
-      "observed": "9 passed in 0.07 s on CPython 3.12.14. No external program launched. A missing CLI and a missing artifact produced their distinct expected statuses.",
+      "observed": "9 passed in 0.05 s on CPython 3.12.14. No external program launched. A missing CLI and a missing artifact produced their distinct expected statuses.",
       "result": "pass"
     },
     {
       "command": "python3 -B -m pytest -q -p no:cacheprovider ai_service/evidence/tests",
       "expected": "All adjacent evidence tests pass without an installed CLI.",
-      "observed": "67 passed in 0.40 s with 43 warnings.",
+      "observed": "67 passed in 0.42 s with 43 warnings.",
       "result": "pass"
     },
     {
       "command": "git diff --check origin/main...HEAD and run the repository guard and scripts/security/security_check.py scan --fail-on error on the sparse checkout.",
       "expected": "No scope or hygiene findings. No security errors.",
-      "observed": "Guard checked one file with zero findings. Sparse scan returned zero errors, zero warnings and 13 informational findings. Runtime adapter unchanged.",
+      "observed": "Guard checked two changed paths with zero findings. Sparse scan returned zero errors, zero warnings and 13 informational findings. Runtime adapter unchanged.",
+      "result": "pass"
+    },
+    {
+      "command": "python3 -B -m pytest -q -p no:cacheprovider --basetemp \"$(mktemp -d)/pytest-of-mickey-token-secret\" ai_service/evidence/tests",
+      "expected": "All evidence cases pass even when the parent path contains the words key, token and secret.",
+      "observed": "67 passed in 0.46 s with 43 warnings. Missing CLI and artifact paths retained their separate assertions.",
       "result": "pass"
     }
   ]
