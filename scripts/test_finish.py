@@ -134,7 +134,10 @@ class FinishTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "return changed"):
                 CANDIDATE("ops-example", 7, self.pr, MAIN, self.data)
             submitted.return_value = self.data
-            CANDIDATE("ops-example", 7, self.pr, MAIN, self.data)
+            with patch.object(returns, "contains", return_value=False), self.assertRaisesRegex(ValueError, "retest"):
+                CANDIDATE("ops-example", 7, self.pr, MAIN, self.data)
+            with patch.object(returns, "contains", return_value=True):
+                CANDIDATE("ops-example", 7, self.pr, MAIN, self.data)
             submitted.assert_called_with(MAIN, self.pr)
 
     def test_draft_failure_missing_and_pending_cannot_write(self):
@@ -382,6 +385,19 @@ class CoverageTests(unittest.TestCase):
 class DeliveryRehearsal(unittest.TestCase):
     """Synthetic GitHub only. Real local Git objects, leases, receipts and CLI policies."""
 
+    def test_preserve_changed_protected_and_dependent_branches(self):
+        from scripts import closeout
+        remote = {'main': MAIN, 'topic': HEAD}
+        for delta, opened, active, protected in [
+                ({'topic': MERGE}, {}, {}, False),
+                ({}, {1: ('child', 'topic')}, {}, False),
+                ({}, {1: ('topic', 'main')}, {}, False),
+                ({}, {}, {'other': {'branch': 'topic'}}, False),
+                ({}, {}, {}, True)]:
+            with self.subTest(delta=delta, opened=opened, active=active), self.assertRaises(ValueError):
+                closeout.safe_ref(lambda _: dict(protected=protected, commit=dict(sha=HEAD)),
+                                  'topic', HEAD, opened, active, remote | delta)
+
     def test_batch_to_verified_successor(self):
         from contextlib import chdir, ExitStack
         import shutil
@@ -560,6 +576,7 @@ class DeliveryRehearsal(unittest.TestCase):
             source[14] = tested
             with self.assertRaises(ValueError):
                 plan.next_stage(jobs, source, live=True, claims={})
+            git('worktree', 'add', '-q', '../clean', 'fixture1')
             git('switch', '-qc', 'dependent', 'fixture2')
             Path('work').write_text('dependent')
             save('unrelated work')
@@ -568,6 +585,7 @@ class DeliveryRehearsal(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, 'dependent'):
                 closeout.reconcile(finish, num, head, tested, workers, write=True)
             self.assertNotIn('fixture1', closeout.heads())
+            self.assertFalse((root.parent / 'clean').exists())
             self.assertIn('fixture2', closeout.heads())
             with self.assertRaises(ValueError):
                 plan.next_stage(jobs, source, live=True, claims={})
