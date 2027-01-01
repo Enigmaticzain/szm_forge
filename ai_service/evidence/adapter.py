@@ -174,12 +174,18 @@ class ReaAdapter:
             artifact, before = checked_artifact(path)
             if artifact.samefile(self.cli_entry):
                 return ReaResult("invalid_input")
-            result = self._run(artifact)
-            if _identity(before) != _identity(_regular(artifact, MAX_BYTES)):
-                return ReaResult("invalid_input", reason="artifact changed")
-            return result
         except (OSError, ValueError, RuntimeError):
             return ReaResult("invalid_input")
+
+        result = self._run(artifact)
+        try:
+            unchanged = _identity(before) == _identity(_regular(artifact, MAX_BYTES))
+        except (OSError, ValueError, RuntimeError):
+            unchanged = False
+        if not unchanged:
+            # Discard the observation, but preserve evidence of the launch.
+            return ReaResult("invalid_input", returncode=result.returncode, reason="artifact changed")
+        return result
 
 
 def rea_version() -> str:

@@ -96,7 +96,8 @@ def test_injected_timeout_discards_private_streams(monkeypatch, tmp_path, owned)
     assert "private-marker" not in repr(result) + result.error_message
 
 
-def test_configured_isolation_and_change_detection(monkeypatch, tmp_path, owned):
+@pytest.mark.parametrize("remove", [False, True])
+def test_configured_isolation_and_change_detection(monkeypatch, tmp_path, owned, remove):
     monkeypatch.setenv("REA_ENTRY", str(tmp_path / "scripts" / "rea.mjs"))
     monkeypatch.setenv("NODE_OPTIONS", "--require=untrusted")
     monkeypatch.setattr(adapter, "trusted_node", lambda: sys.executable)
@@ -110,12 +111,21 @@ def test_configured_isolation_and_change_detection(monkeypatch, tmp_path, owned)
         assert "--permission" in cmd and options["stdin"] == subprocess.DEVNULL
         assert set(options["env"]) == {"HOME", "USERPROFILE"}
         assert options["cwd"] == options["env"]["HOME"]
-        owned.write_bytes(b"changed")
+        if remove:
+            owned.unlink()
+        else:
+            owned.write_bytes(b"changed")
         return subprocess.CompletedProcess(cmd, 0, str(owned), "")
 
     monkeypatch.setattr(subprocess, "run", runner)
     result = adapter.ReaAdapter().inspect_artifact(str(owned))
-    assert result.status == "invalid_input" and not result.stdout
+    assert result.status == "invalid_input" and not result.stdout and not result.stderr
+    assert result.returncode == 0
+    monkeypatch.setattr(adapter, "rea_version", lambda: adapter.REA_VERSION)
+    monkeypatch.setattr(adapter.ReaAdapter, "inspect_artifact", lambda *args: result)
+    report = runpy.run_path(str(SCRIPT))["cli"](str(owned))
+    assert report["inventory_invoked"] and report["exit"] == 0
+    assert report["status"] == "invalid_input" and "sha256" not in report
 
 
 @pytest.mark.parametrize("output,code,status", [
