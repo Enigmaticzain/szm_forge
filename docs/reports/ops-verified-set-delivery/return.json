@@ -1,0 +1,24 @@
+{
+  "task": "ops-verified-set-delivery",
+  "status": "working",
+  "base": "71da76675ea926429ab34105c7ba4279c8820445",
+  "tested": "68505c99a4bf0a732ec6ad4ce4b1791c0cc2ffc0",
+  "owner": "Codex maintenance integrator",
+  "summary": "Repair the desktop package smoke and verified batch delivery. Numbered work remains paused.",
+  "skills": "Forge reconstruction and debugging tracked the first stopped probe in job 164102048118 to b28ce1578. Used git history and scoped searches in place of an unavailable graph.",
+  "sources_and_rights": "Existing repository code and samples only. Preserve upstream references and supplier terms.",
+  "decisions": "Read samples explicitly using the installed parser. Leave startup learning disabled. Use the current ledger and one integration PR.",
+  "defects": "The smoke searched for removed learning logs. Annual inventory refused the closed PR #231. Merged #217 needs a new replay on the issued product.",
+  "remaining": "Complete delivery controls, isolated rehearsal, Linux package and independent replay.",
+  "next_owner": "Codex maintenance integrator, then separate AI reviewer",
+  "resume": "python3 -B scripts/plan.py --annual operate --live",
+  "rollback": "Revert the maintenance merge with git revert -m 1 via a reviewed PR. Preserve receipts, tips and archived evidence.",
+  "checks": [
+    {
+      "command": "python3 -B -m pytest -q tests/test_package_runtime_manifest.py",
+      "expected": "Only the three sample specifications are packaged with notices.",
+      "observed": "1 passed. No training inputs.",
+      "result": "pass"
+    }
+  ]
+}
