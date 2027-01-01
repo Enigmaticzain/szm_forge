@@ -2,13 +2,13 @@
   "task": "ops-portable-rea",
   "status": "ready",
   "base": "71da76675ea926429ab34105c7ba4279c8820445",
-  "tested": "b4e184f41a728bec2f1815ba4c95fa4251dfeb69",
+  "tested": "e3cdbab00de79f778a56aa92dd8a19dc3df8b006",
   "owner": "Codex AI 2",
   "summary": "2027-01-01 · Codex AI 2 · #255 fix/portable-rea-inventory → main. Maintenance successor to closed #151 following merged test repair #251. Updated only .agents/skills/szm-feature-reconstruction/, ai_service/evidence/adapter.py, its additional focused test file and this report. No numbered work, plan regeneration, delivery #254 or research #256 changes.",
   "skills": "szm-feature-reconstruction traced the optional call from ai_service/evidence/spec_builder.py through ReaAdapter.inspect_artifact. The caller uses status and length, not raw content as fact. Ran forge-static 1.0.0 and real rea-agents 7.1.0 independently against an owned build. Used CadQuery 2.7.0 for STEP geometry. Applied szm-secure-development to the tarball, launch boundary and redaction. A source-only job records REA inapplicable.",
   "sources_and_rights": "Verified refs/tags/archive/2026-12-31/chore/local-analysis-skill at 85d92f2ff9bba51968e223270d379fa0a6aeb3d9. Adapted the Forge-authored inspector and tests for build headers. See references/provenance.md in the skill for blob IDs, scope and the separate morluto/rea MIT notice. No vendored tooling. The CLI is a separately verified external tarball with its own third-party terms. This proof uses only an original local C build and synthetic fixtures.",
   "decisions": "No default install, cache search or project CLI discovery. REA_ENTRY explicitly enables the reviewed release. Verify the tarball before extraction and keep it trusted. The original trusted cli_entry injection stays positional and carries no version assurance. The report command distinguishes a version check, a real inventory and a named fallback. Stop on disagreement. Existing returns.validate accepts these fields and cannot attest invocation. Independent replay remains necessary.",
-  "defects": "Medium portability defect on base. ReaAdapter().cli_entry pointed inside a developer npm cache even when unset. Baseline 66/67 until isolated installation of CI pins trimesh 5.2.2 and shapely 2.2.0 restored 67/67. An intermediate launch guard blocked three mocked calls with system NODE_PATH or no Node. Retested the unchanged nine in both environments after repair. Prompt checks refused the task checkout as different from origin/main, so all prompt samples came from clean current main. 14.004 does not exist, --set 14 lists 15.001 instead. Retired B aliases excluded from proposal after checking their contents.",
+  "defects": "Medium portability defect on base. ReaAdapter().cli_entry pointed inside a developer npm cache even when unset. Baseline 66/67 until isolated installation of CI pins trimesh 5.2.2 and shapely 2.2.0 restored 67/67. An intermediate launch guard blocked three mocked calls with system NODE_PATH or no Node. Retested the unchanged nine in both environments after repair. Prompt checks refused the task checkout as different from origin/main, so all prompt samples came from clean current main. 14.004 does not exist, --set 14 lists 15.001 instead. Retired B aliases excluded from proposal after checking their contents. Independent replay on b6e5f085 found the adapter dropped the CLI exit code on post-run change or deletion. Reproduced both failures, fixed on e3cdbab0 and repeated with the live pinned CLI.",
   "remaining": "Independent AI review of the submitted head, current CI, authorized merge and verification on main belong to #255. Only Linux, Python 3.12.14 and Node 24.22.3 exercised here. 64 MiB maximum, header observations only, no dependency or package certification. File permissions do not provide network isolation. Use an offline trusted host. No claims about other builds, product parity, releases or annual execution.",
   "next_owner": "Independent Codex AI reviewer then authorized Codex integration agent on #255. AI 2 owns repairs.",
   "resume": "python3 -B scripts/finish.py 255",
@@ -57,6 +57,12 @@
       "result": "pass"
     },
     {
+      "command": "Run test_portable_adapter.py -k change_detection. Then wrap subprocess.run to call the real configured CLI, modifying or deleting an owned test copy immediately after inspect-artifact returns and before the final file check. Inspect inventory.py cli() for each.",
+      "expected": "Late identity changes invalidate the observation while preserving the actual launch and exit.",
+      "observed": "Both regression cases failed before repair and passed after it. With real rea-agents 7.1.0 both late changes produced status invalid_input, inventory_invoked=true and exit 0, with no digest or output streams in the report.",
+      "result": "pass"
+    },
+    {
       "command": "node --test .agents/skills/szm-feature-reconstruction/scripts/inspect-artifact.test.mjs",
       "expected": "Exercise static headers, bounds, unsafe paths, hash and redaction.",
       "observed": "Exit 0, 5/5 including the real static process. No REA CLI credited.",
@@ -65,7 +71,7 @@
     {
       "command": "python3 -B -m pytest -q -p no:cacheprovider ai_service/evidence/tests",
       "expected": "All original nine adapter cases and adjacent evidence tests plus new isolation, projection and comparison controls.",
-      "observed": "Exit 0, 79 passed including unchanged #251 tests and 12 new cases. Original 9/9 also passed with Node absent from PATH. Mocked runner results and synthetic JSON exercise handling only. The live CLI evidence is separate above.",
+      "observed": "Exit 0, 80 passed including unchanged #251 tests and 13 new cases. Original 9/9 also passed with Node absent from PATH. Mocked runner results and synthetic JSON exercise handling only. The live CLI evidence is separate above.",
       "result": "pass"
     },
     {
