@@ -68,7 +68,7 @@ def inputs():
 
 def verify(fetch=False):
     if git("rev-parse", "--is-shallow-repository").strip() == b"true":
-        raise ValueError("Historical checks need full ancestry. Run git fetch --no-tags --unshallow origin main first.")
+        raise ValueError("Historical checks need full ancestry. Run git fetch --no-tags --unshallow origin main:refs/remotes/origin/main first.")
     if fetch:
         setup()
     refs = git("for-each-ref", "--format=%(objectname) %(refname)", *TAGS).decode()
