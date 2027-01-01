@@ -27,40 +27,73 @@ Free access alone gives no copying rights. Inspect copyleft obligations before d
 
 ## Reverse Engineer Anything
 
-Read the [upstream skill at the inspected revision](https://github.com/morluto/rea/blob/57fb885602b99388366fd3a55d2c0dbf3ac12ac3/.agents/skills/reverse-engineer-anything/SKILL.md). Invoke `reverse-engineer-anything` for an authorized artifact question. Restrict this task to **read-only inventory of an owned local build**. Use ordinary source review when source answers the question. Never probe third-party services, recover private source, bypass access controls, upload an artifact or execute an unknown file. Stop at unsupported input and choose the appropriate reader. A file inventory cannot establish feature parity or validate a physical result.
+Use this decision even when the brief links the [upstream skill at the inspected revision](https://github.com/morluto/rea/blob/57fb885602b99388366fd3a55d2c0dbf3ac12ac3/.agents/skills/reverse-engineer-anything/SKILL.md). A link is a reference. Record the action you actually took.
 
-In an existing trusted local installation locate `rea-agents/scripts/rea.mjs`. If absent and permitted, use an isolated tools directory outside Git. Check the package and dependencies before local use. The reviewed npm release is `rea-agents@7.1.0` with registry integrity `sha512-hUVnKHWF5V2E6S8qFzNsCb80Zy4agVynuv1+4ZzHV0Wt8vVZx2M3OESjrOKORLi5fPYysCnWhAoz4mh+obBkFg==`. Do not silently use a different release.
+| Question | Action and evidence |
+|---|---|
+| Which Forge caller, formula or saved state implements the feature? | Follow steps 1–3 above, check approved source terms and compare behavior, including a rejected case. Record `REA inapplicable` and the reason. |
+| Does a STEP file transfer the intended geometry? | Use a supported CAD reader such as OCCT through CadQuery. Compare units, dimensions and topology to the fixture and test invalid input. If REA rejected STEP, report `unsupported` separately. Use REA only for a separate build identity question. |
+| Is this **owned, authorized local** executable the expected build? | Compare SHA-256, format and available build ID with an independent build manifest. Use the opt-in REA CLI when requested and available. The local static reader is a separate offline fallback. Preserve any disagreement and stop before relying on the build. |
+
+Do not inspect third-party targets or services, bypass controls, upload files, recover private source or execute a target. Work on a stable regular file in a trusted local directory. Exclude network mounts, links, mutable inputs and untrusted project configuration. Use a trusted system Node on PATH and the **current control checkout** for these commands. Do not put private paths, raw CLI text or environment contents in returns.
+
+### Check and compare offline
+
+From the trusted Forge root with Python 3.12 and Node (tested on 24.22.3), run the probe. It reports the static reader and checks the version of a configured CLI. It does no artifact inventory and installs nothing.
 
 ```sh
-# Optional, in an empty tools directory
-npm view rea-agents@7.1.0 dist.integrity
-# Compare with the pin above before installing
-npm install --ignore-scripts --no-audit --no-fund --no-save --no-package-lock --omit=optional rea-agents@7.1.0
-export REA_ENTRY="$PWD/node_modules/rea-agents/scripts/rea.mjs"
+python3 -I -B .agents/skills/szm-feature-reconstruction/scripts/inventory.py --check
 ```
 
-In the **product root**, set `ARTIFACT` to the absolute path of an owned local test build. This overrides the adapter’s machine-specific default without modifying it. Keep raw output local. Inspect only the status and redacted evidence needed for the job.
+Set `ARTIFACT` locally to your owned build and `EXPECTED` to the full SHA-256 from its independently trusted manifest. Choose the appropriate command. Use the fallback explicitly if the CLI is unavailable.
 
 ```sh
-# Example invocation after setting ARTIFACT and REA_ENTRY
-python3 -B - <<'PY'
-from hashlib import sha256
-from pathlib import Path
-from os import environ
-from ai_service.evidence.adapter import ReaAdapter
-artifact = Path(environ["ARTIFACT"]).resolve(strict=True)
-cli = Path(environ["REA_ENTRY"]).resolve(strict=True)
-digest = sha256()
-with artifact.open("rb") as source:
-    for block in iter(lambda: source.read(1048576), b""):
-        digest.update(block)
-result = ReaAdapter(cli_entry=str(cli)).inspect_artifact(str(artifact))
-print(digest.hexdigest(), result.status, result.returncode)
-raise SystemExit(0 if result.ok else 1)
+reader=.agents/skills/szm-feature-reconstruction/scripts/inventory.py
+python3 -I -B "$reader" --owned "$ARTIFACT" --expect "$EXPECTED"
+# Only after the verified opt-in below
+python3 -I -B "$reader" --rea --owned "$ARTIFACT" --expect "$EXPECTED"
+```
+
+Read `status` **and** `comparison`. Missing `--expect` leaves `not_checked`. A mismatch, refusal or failed inspection exits nonzero. Never turn an error into a match by switching readers. The local reader observes ELF, PE, thin Mach-O or WebAssembly v1 headers (up to 64 bytes plus 24 for PE) and hashes the whole file in 1 MiB chunks. Both routes cap inputs at 64 MiB. Static work has a 10 s deadline with a 12 s process limit. CLI version and inventory limits are 10 s and 30 s. Use the approved packaging procedure for larger artifacts. Check a build ID separately, for example with a trusted `readelf -n` on an owned ELF, or record it as unverified. Header recognition and identity cannot establish validity, feature parity, geometry or safety.
+
+### Optional verified CLI
+
+Only with authorization, use a **new private directory outside all projects**. Review [provenance and terms](references/provenance.md). The npm tarball contains the runtime dependencies. Verify its bytes before extracting. These setup commands use the registry only for the named release. No target is involved. Use a supported Node release (`^22.23.4 || ^24.22.1 || >=26.12.1`). Run this POSIX block from the trusted Forge root, then keep the extracted tools private and unchanged.
+
+```sh
+unset REA_ENTRY
+tools=$(mktemp -d) &&
+(
+  cd "$tools" || exit 1
+  npm pack --registry=https://registry.npmjs.org --ignore-scripts --silent rea-agents@7.1.0 || exit 1
+  pin='sha512-hUVnKHWF5V2E6S8qFzNsCb80Zy4agVynuv1+4ZzHV0Wt8vVZx2M3OESjrOKORLi5fPYysCnWhAoz4mh+obBkFg=='
+  python3 -I -B - "$pin" <<'PY' || exit 1
+import base64, hashlib, sys
+with open("rea-agents-7.1.0.tgz", "rb") as f:
+    got = base64.b64encode(hashlib.file_digest(f, "sha512").digest()).decode()
+if "sha512-" + got != sys.argv[1]:
+    raise SystemExit("REA integrity mismatch")
 PY
+  tar -xzf rea-agents-7.1.0.tgz --no-same-owner
+) &&
+export REA_ENTRY="$tools/package/scripts/rea.mjs" &&
+python3 -I -B .agents/skills/szm-feature-reconstruction/scripts/inventory.py --check
 ```
 
-For missing tools, save the digest and use package manifests, build metadata and supported file readers. State which REA checks did not run. For an example of tool selection and measured results, see the [inspection record](../../../docs/engineering/REUSE.md#inspection-record).
+Require `rea.status=available` and version `7.1.0`. Keep the inspection offline. The [adapter](../../../ai_service/evidence/adapter.py) checks the launcher and package metadata, runs with a temporary home and limits Node file access. Those checks cannot verify every extracted dependency or enforce network isolation. Use the verified extraction and a trusted offline environment. Unset `REA_ENTRY` to disable it. Legacy `ReaAdapter(cli_entry=...)` accepts a separately trusted absolute entry and preserves its positional protocol. It bypasses release checks. Never take that argument from a project or treat injected test output as a verified run.
+
+See the [inspection record](../../../docs/engineering/REUSE.md#inspection-record) for historical context. For a fresh return use the existing fields below. Replace placeholders with your observations.
+
+| Field | Example content |
+|---|---|
+| `skills` | szm-feature-reconstruction traced the installed build. rea-agents unavailable. forge-static 1.0.0 ran offline. |
+| `sources_and_rights` | Owned test build, build revision and independently produced manifest. Include reused symbols and terms. |
+| `checks[].command` | The static command above with variable names only, plus the manifest source and reproduction steps. |
+| `checks[].expected` | Expected format, full digest and build ID from the manifest. |
+| `checks[].observed` | Tool version, exit, observed status, format, full digest, comparison and separate build ID result. |
+| `checks[].result` / `remaining` | Pass only the comparison actually verified. Record a missing requested CLI run, unsupported formats, fallback, size/time limits and unknowns separately. |
+
+A mocked exit, a version probe and a source citation prove no live inspection. For a CLI claim require `inventory_invoked=true`, the actual exit and observed result. For a B review replay the comparison and negative control on the combined build.
 
 ## Return proof in the same PR
 
