@@ -111,4 +111,4 @@ python3 -Bm docs.engineering.research.knowledge.scale
 python3 -B docs/engineering/research/library.py check --workers
 ~~~
 
-For the live planning comparison fetch the reviewed [planner commit](https://github.com/Enigmaticzain/szm_forge/commit/3d7129215ed6e8af57c7f523fdf0838138e2771f) and historical d396f27d5. Run the check-plan subcommand. For full product playback use the [continuation procedure](https://github.com/Enigmaticzain/szm_forge/blob/801bf36b86515243906c2b69841bfa2b20013f2d/docs/reports/ops-engineering-intelligence/CONTINUE.md).
+Use the [current historical setup](../README.md#optional-historical-checks) for check-plan and product replay. Archived branch instructions have expired.

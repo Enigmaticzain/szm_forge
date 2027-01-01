@@ -2,6 +2,16 @@
 
 [One execution plan](../../agent_plans/README.md) · [Reuse workflow](../../.agents/skills/szm-feature-reconstruction/SKILL.md) · [Licensing and compute](SOURCES.md)
 
+**Look up your assignment before implementation.** From the current control checkout run the following with your ID. No network or package install is required.
+
+```sh
+python3.12 -B docs/engineering/research/lookup.py 14.001
+```
+
+[Read the result](research/README.md) · [Technology trials](research/TECHNOLOGIES.md) · [Replay skill](../../.agents/skills/szm-research-replay/SKILL.md)
+
+Try `14B.001` for the combined review or `78.002` and `W02-02` for the same annual case. Recheck callers on the issued product. Keep comparison sources separate from approved dependencies. Hold unknown rights and require observed results, negative controls and independent replay before credit.
+
 Links below identify the implementation file and starting line at an immutable revision. The Git blob identifies the exact bytes checked, including line endings. Compare `git hash-object FILE` before adapting code. The first column names the original project, including when the link points to a copy already in the approved Forge tree. Check the actual installed API version as well.
 
 The terms column is a starting point. Confirm the file header, dependencies and rights for the intended distribution. Tables, measured data, weights, example assets and project code can have different grants. Pending rights mean reference only. Record the final decision in the job PR.

@@ -1,0 +1,69 @@
+# Assignment lookup and research recovery
+
+[PR #256](https://github.com/Enigmaticzain/szm_forge/pull/256) · [Continuity](return.json) · [Offline guide](../../engineering/research/README.md) · [Source guide](../../engineering/REUSE.md)
+
+AI 1 owns this successor to [#158](https://github.com/Enigmaticzain/szm_forge/pull/158) and [#120](https://github.com/Enigmaticzain/szm_forge/pull/120). Both closed unmerged. The starting control commit is `71da76675ea926429ab34105c7ba4279c8820445`. Neither a numbered job nor annual execution was opened. Dispatch, generated plans, workflows, reconstruction and product files stay with their owners. Review and delivery status belong to the current PR and the return.
+
+## Provenance and decisions
+
+| Input | Integration decision |
+|---|---|
+| [#158 final report](https://github.com/Enigmaticzain/szm_forge/blob/801bf36b86515243906c2b69841bfa2b20013f2d/docs/reports/ops-engineering-intelligence/FINAL_REPORT.md), [inventory](https://github.com/Enigmaticzain/szm_forge/blob/801bf36b86515243906c2b69841bfa2b20013f2d/docs/reports/ops-engineering-intelligence/INVENTORY.json), [continuation](https://github.com/Enigmaticzain/szm_forge/blob/801bf36b86515243906c2b69841bfa2b20013f2d/docs/reports/ops-engineering-intelligence/CONTINUE.md) | Verified archive tag `archive/2026-12-31/research/engineering-intelligence` at `801bf36b86515243906c2b69841bfa2b20013f2d`. Recovered all 220 library paths and the replay skill. Leave the five old reports in the archive. Preserve frozen manifests, receipts, input selectors and the queue. No archived operating instruction supersedes current governance. |
+| [#120 register](https://github.com/Enigmaticzain/szm_forge/blob/1b3172c70232afc8b42d8c09eb96dd4f125a2ad9/docs/engineering/research/REGISTER.md) | Verified `archive/2026-12-31/docs/technology-research` at `1b3172c70232afc8b42d8c09eb96dd4f125a2ad9`. Retain six unique guides in [research](../../engineering/research/TECHNOLOGIES.md), with internal links relocated, and the byte-identical four-control probe. Replace stale navigation hunks with current guide links. Keep its historical return in the archive. |
+| [Annual comparison](../ops-planning-2027/reconstruction/README.md) | Checked 107 file, notice and symbol pins against REUSE and 75 #120 references by register line, project, version, terms and later decision. The 67 repositories and eight model cards overlap existing evidence. 29 file and notice matches at 8b9b891d0, 57 later screens, four original commercial holds, eight card failures. Keep both ccache notices and the U070 SciPy 4b9e8594 and SRC-0202 8c75ae75 decisions separate. Preserve the later CAD-Recode v1.5 incompatibility and both JEPA restrictions. No supplier, weight or private payload retrieval. |
+| [Historical intake](../ops-planning-2027/reconstruction/REGISTER.md) | `694cb7d66c16deac635892aa600bacf23070368e` retains 307 records and 3,070 action decisions (3,067 holds, three incompatible). Six later advisories in #158 do not supersede the planner. Keep EXP-0251 for W37-11, the computed-view requirement on EXP-0273 and all ten withdrawn comparisons. |
+| [#234](https://github.com/Enigmaticzain/szm_forge/pull/234) | Historical candidate `20c50ff7546f9a5c2827d0c0a9fadb0d7f0a2d98`. The owner check compares 112 source blobs, 83 inputs and 100 observations. No repair port, adoption or execution of the archived candidate. |
+| [New main receipt](../../engineering/research/trials/products/v4/71da76675ea926429ab34105c7ba4279c8820445.json) | Relative to ff73ca645, review of explicit material clearing in assembly_report.py, density validation in family_records.py, CAD requirements, removed demo data in ManufacturingDashboard.tsx and plate history checks found 17 stale experiment inputs. Replay all 108 with zero carried. Outcomes agree excluding elapsed time and top-level traced allocation. EXP-0231 still measures interference and EXP-0232 reproduces the historical duplicate case. No credit for #234 fixes. |
+
+Pre-execution review covered the 65 archived research Python files and the #120 probe. Isolated replay now reads only reviewed regular files for one explicit product. It refuses implicit bulk execution. During rehearsal a partial clone lacked architecture docs and historical blobs. Adding the relevant paths and using the verified fetch repaired this. A local partial mirror could not serve all objects. The canonical origin supplied them. The single-branch rehearsal also needed the explicit origin/main ref for the existing planner. The first isolated run attempted to prefetch unrelated files via git archive. The scoped Git reader now avoids that failure. Never run an unreviewed archive, generated command or provider script.
+
+## Assignment evidence
+
+`scripts/plan.py --context` on main gives `f6b546021c9867f46e2c7caabcc4b21e1a46ddd8` for all four workers. Compared Git blobs of the [callers and example tests](../../engineering/research/batch14.json) on both revisions. All matched. The two shared files are cad_service/standard_parts.py and webui/src/components/CadWorkbench.tsx. The three planned supplier paths are absent on both revisions. Only the fixture calls replay_local_package. It has one occurrence. No physical scene, paired instances, fitted bearing class, full thread, device build or numbered implementation is claimed.
+
+On both revisions, C++20 returned 145 checks with zero failures. The Python suite returned 94 passes on each. The control version of Python was 3.12.14 on Linux x86-64. Use the [pinned replay setup](../../engineering/research/README.md#reproduce-the-comparisons). The research environment intentionally differs from current FastAPI and trimesh product requirements. Exact CadQuery product qualification remains separate. Starlette and Shapely emitted deprecation warnings.
+
+```sh
+out=$(mktemp -d)
+g++ -std=c++20 -Wall -Wextra -I src tests/test_assembly_bearing_seat_fit.cpp -o "$out/fit" && "$out/fit"
+python3.12 -B -m pytest -q -p no:cacheprovider tests/test_cad_catalog_contract.py tests/test_family_occurrence.py tests/test_simready_manifest.py tests/test_thread_section.py tests/test_cad_thread_contract.py
+```
+
+## Proposal for the #254 planner maintainer
+
+All four worker prompts already point to REUSE.md. The 14B prompt lacks that pointer. Tested this additional sentence in memory on current main for each of the five prompts, substituting the actual ID. The returned ID and product matched the brief, and 14B enumerated the four workers in execution order. The owner can add this to the common worker and integration prompt path after the control checkout is identified. Keep the existing contexts and authority unchanged.
+
+> From the control root run `python3.12 -B docs/engineering/research/lookup.py 14B.001` before implementation or combined review. Replay the relevant example and rejection on the issued product. Report the exact source, terms, measured result, limitations and fallback. Treat comparison sources as unapproved.
+
+Limit the B version to batch 14 until further combined walkthroughs exist. Annual workers can use the same lookup with the existing case or worker ID. No prompt files or planner scripts changed here.
+
+## Repeat the checks
+
+Follow the [offline guide](../../engineering/research/README.md#optional-historical-checks). The tags provide historical evidence only. For the ordinary rehearsal use a clean depth-one clone with no tags and no alternate object store. Omit only unrelated paths such as vendor snapshots. Confirm both historical tips are absent, refuse historical checks with a setup message, then compare the JSON before setup with the offline result after setup. Use `GIT_ALLOW_PROTOCOL=none` when repeating checks offline.
+
+```sh
+R=docs/engineering/research
+X=docs/reports/ops-planning-2027/reconstruction
+python3.12 -B "$R/lookup.py" --check
+python3.12 -B "$R/lookup.py" --queue > ../pending.json
+python3.12 -B "$R/probe.py"
+python3.12 -B "$R/library.py" check --annual --workers
+python3.12 -B -m unittest docs.engineering.research.{lookup_checks,library_checks,lab.checks,stage_checks,profile_checks,trials.early.checks,knowledge.checks,trials.lineage.checks,trials.assets.checks,trials.assets.dependency_checks,trials.thermal.checks}
+python3.12 -B -m docs.engineering.research.knowledge.controls
+python3.12 -B "$R/lab/run.py" --check
+python3.12 -B -m docs.engineering.research.trials.revalidate --check
+python3.12 -B -m docs.engineering.research.trials.discovery.compare
+python3.12 -B -m docs.engineering.research.trials.run --check
+python3.12 -B -m docs.engineering.research.pilots
+python3.12 -B -m docs.engineering.research.guides.material_check
+python3.12 -B -m pytest -q -p no:cacheprovider "$R/checks.py" tests/test_traceable_materials.py
+PYTHONPATH=ai_service python3.12 -B -m pytest -q -p no:cacheprovider ai_service/tests/test_plan04_solvers.py
+python3.12 -B "$R/guides/model_checks.py"
+python3.12 -B "$R/guides/viewport.py"
+python3.12 -B "$X/index.py" --check
+for tool in index register resolve; do python3.12 -B "$X/test_$tool.py" || exit 1; done
+python3.12 -B scripts/plan.py --check
+python3.12 -B scripts/plan.py --annual verify
+```
+
+[Research coverage](../../engineering/research/planning-interface/coverage.json) remains incomplete. Every unresolved case is accessible by ID or in the computed queue. The first two priorities test stable selection and extension rollback before supplier equivalence and specimen strength. Require source-specific licenses, a prediction, independent measurement, rejection and target-device evidence. No annual activation or qualification follows.

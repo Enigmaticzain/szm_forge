@@ -2,9 +2,64 @@
 
 [Searchable index](INDEX.md) · [Planning interface](planning-interface/README.md) · [Machine lab](lab/README.md) · [Checkpoint](https://github.com/Enigmaticzain/szm_forge/blob/801bf36b86515243906c2b69841bfa2b20013f2d/docs/reports/ops-engineering-intelligence/FINAL_REPORT.md)
 
+## Before implementation
+
+Run from the control checkout with Python 3.12. Lookup reads local files only. A depth-one checkout with no tags works. No server, package install, Git object cache or supplier access is needed.
+
+```sh
+python3.12 -B docs/engineering/research/lookup.py 14.001
+```
+
+Use a worker ID, `14B.001`, or a core annual case such as `W02-02` (worker `78.002`). The command returns JSON. Start with the callers and the failure case. Read the linked brief on current main and check its issued product SHA before using an example. The four batch 14 examples use the [existing fixtures](batch14.json). For Python tests activate the [research environment](#reproduce-the-comparisons) first. For the fit test use a C++20 compiler. Review commands before running them.
+
+| Input | What to check first |
+|---|---|
+| 14.001 | Follow `standard_part_build` to the bolt and washer builders. Compare U021 and U020. Check the M8 and imperial control, reject 1/4-19 and preserve the family key. |
+| 14.002 | Follow `EvaluateSeatPair` to `ClassifySeatFit`. Hand subtraction gives 10–50 µm clearance. Reversing limits must block snap. Size suggestions and bearing envelope data cannot establish fit. |
+| 14.003 | The owned test calls `replay_local_package` with one occurrence. It verifies a 0.1 m translation. Deny a dependency and check no payload is read. The real supplier scene remains unverified. |
+| 15.001 | Check M8 × 1.25 at two angles and reverse hand. A simplified helical section cannot establish tolerance or preload. |
+| 14B.001 | Check all four together. Reconcile both shared paths once. Invalidate derived geometry after pitch edits. Preserve supplier holds independently of geometry success. |
+
+Other worker briefs return the plan's scope, reuse and proof instructions where available. Set 1 keeps its historical review links. Scope may include planned paths. Only batch 14 has the curated caller and test walkthroughs above. For annual cases the current reconstruction index selects the comparator. `adjacent_test` is a regression pointer. An empty source list means use the independent procedure. A scoped comparison may coexist with an earlier rejection. Read the reason before choosing a method.
+
+**No automatic credit.** A source or data ID is a comparison lead. Treat unknown rights as a hold for that action. Confirm code, data, assets, nested dependencies, weights and notices separately. To check already authorized local bytes use `python3.12 -B docs/engineering/research/lookup.py --verify U021 a57bb7a24762d367d66369f280a24c38a64e73dd PATH`. Matching the revision, length, Git blob and SHA-256 grants no permission. A result needs input hashes, installed versions, units, tolerances, expectation, observation, error, rejection and independent replay on the candidate. The recorded environment excludes product qualification.
+
+- Use [technology trials](TECHNOLOGIES.md) for the original #120 selection rationale, licenses, model cards, synthetic controls and alternatives. The [register](REGISTER.md) retains the original line references. Search the consolidated library by name or inspect individual IDs below.
+- Run `python3.12 -B docs/engineering/research/lookup.py --queue` for the 645 unresolved decisions with reasons and individual tests. Start with W01-12 and W01-18 for persistent identity and atomic edits, then W03-02 and W03-08 for supplier equivalence and specimen limits. The [historical matrix](planning-interface/coverage.csv) counts 413 partial studies. The current plan keeps 395 partial choices, 12 candidates, 10 holds and 623 gaps. Six gaps have later [advisory comparisons](knowledge/rehearsal/README.md), leaving 617 investigations. None of the 1,040 cases gains implementation, hardware, permission or approval credit here.
+- Run `python3.12 -B docs/engineering/research/lookup.py --check` to compare every case and worker with the existing registry. Run `python3.12 -B -m unittest docs.engineering.research.lookup_checks` for negative controls. Research metadata follows the [review procedure](trials/products/README.md) if product inputs change.
+
+## Optional historical checks
+
+Use a trusted Forge remote named `origin` and Git with `--no-lazy-fetch` support. A full-history checkout can omit the first command. A partial clone with full ancestry is also supported. The setup reads tags, verifies their exact IDs before fetching, checks the two older #158 commits and caches data for the existing tools. A conflicting tag must be investigated. Keep the archive unchanged.
+
+```sh
+git fetch --no-tags --unshallow origin main:refs/remotes/origin/main   # shallow clones only
+python3.12 -B docs/engineering/research/history.py --fetch
+```
+
+Repeat offline from the same checkout. A missing pin or blob must stop the historical check. Inspect the indicated input and rerun the setup while connected. Do not substitute HEAD.
+
+```sh
+export GIT_NO_LAZY_FETCH=1 GIT_NO_REPLACE_OBJECTS=1 GIT_ALLOW_PROTOCOL=none
+R=docs/engineering/research
+X=docs/reports/ops-planning-2027/reconstruction
+python3.12 -B "$R/history.py"
+python3.12 -B "$R/library.py" check --annual --workers
+python3.12 -B "$R/catalog.py" --architecture
+python3.12 -B -m docs.engineering.research.knowledge check-plan
+python3.12 -B -m docs.engineering.research.trials.products.owner
+python3.12 -B "$X/index.py" --history --check
+python3.12 -B "$X/register.py" --check
+python3.12 -B "$X/resolve.py" --check
+```
+
+Use a new shell for connected work. These checks inspect data only. #158 contains both the 8b9b891d0 comparison and the 694cb7d66 intake. #234 at 20c50ff75 is a **closed historical candidate**. Its gear fix and duplicate-constraint report are absent from the reviewed main input at 71da76675. EXP-0231 and EXP-0232 pass on that input by reproducing the original counterexamples. See the [recovery report](../../reports/ops-research-lookup/README.md) for changed paths and evidence.
+
+For a fresh numerical replay of the current checkout use `trials.revalidate --check` below. Historical product execution is separate. Review all product code and its dependencies independently first. In a full, clean checkout with all blobs present, the isolated runner requires an explicit `--reviewed-product FULL_SHA` for one inspected [receipt](trials/products/index.json). Run `"$P" -B -m docs.engineering.research.knowledge.reproduce --reviewed-product FULL_SHA` only after that review. It verifies recorded input bytes before extracting and executing that product. The synthetic conflict tree also requires [reconstruction](trials/products/combined.md) on the reviewed inputs. The old continuation guide records history. Its branch instructions have expired.
+
 **Find a case or capability** in the [annual case matrix](planning-interface/coverage.csv) or the [expanded manifest](planning-interface/EXPANDED_RESEARCH_MANIFEST.json). The matrix covers 1,040 case groups and all 10,400 worker IDs. The expanded view has 25 capabilities and 69 direct assignment suggestions. A case with a gap still resolves to the planning pins, owner boundary and a proposed check. Choose an existing engineering comparison, inspect the stated limits and reproduce its negative control. Production model, solver contracts and assignment issuance stay with their owners.
 
-## Current review
+## Archived research and controls
 
 - [Dispatch research](knowledge/README.md) to independent cloud workers. The [two rehearsals](knowledge/rehearsal/README.md) produced six new advisory comparisons. [Tool screens and provider limits](knowledge/tools.md) explain how to repeat acquisition.
 
@@ -92,7 +147,7 @@ git fetch --no-tags origin 0b025df5bba1f5231579585f610ba5debab4b39b
 python3 -B docs/engineering/research/catalog.py --architecture
 ```
 
-Before adoption, compare the latest architecture head with the reviewed revision. A changed manifest or request needs a new comparison. Run the owner's geometry suite on its branch before integration. This research branch does not include that prototype.
+Before adoption, compare the latest architecture head with the reviewed revision. A changed manifest or request needs a new comparison. Run the owner's geometry suite on its branch before integration. Compare the current main prototype separately.
 
 - **Material request · EIL-MAT-001.** Cantera links graphite to the NASA thermodynamic database. Its NASA7 heat-capacity fit covers 200–5000 K with a polynomial change at 1000 K. The experiment fixes pressure at 101325 Pa. Its constant-volume density of 2.16 g/cm³ converts to 2160 kg/m³. No measured density range, stiffness or Poisson ratio is supplied. Leave the beam inputs unresolved.
 - **STEP request · EIL-STEP-001.** The [MIT terms](https://github.com/mozman/steputils/blob/d1e158121b0f75b6bd5023481f420c696ea3abd7/LICENSE.txt) allow redistribution with copyright and permission notices. Preserve the pyparsing MIT notice and [ANTLR runtime terms](https://github.com/antlr/antlr4/blob/4.13.2/LICENSE.txt), including its disclaimer and endorsement restriction. Review the actual bundle separately. The reader inspects assigned units and geometric entities independently of the writer. It cannot prove solid topology or volume. Keep the sidecar for identity.
@@ -100,11 +155,16 @@ Before adoption, compare the latest architecture head with the reviewed revision
 
 ## Reproduce the comparisons
 
-Use a disposable environment outside the checkout. Installation needs binary wheels and a compatible OpenGL runtime for the CAD bindings. The checks run offline. No application server, GPU or dataset download is required.
+For exact package replay use CPython 3.12.14 on Linux x86-64 in a disposable environment outside the checkout. Installation needs binary wheels and a compatible OpenGL runtime for the CAD bindings. The checks run offline. No application server, GPU or dataset download is required.
 
 ```sh
 python3.12 -m venv ../szm-replay
-../szm-replay/bin/python -m pip install --only-binary=:all: -r docs/engineering/research/requirements.txt
+P=../szm-replay/bin/python
+"$P" -c 'import json; print("\n".join(k+"=="+v["version"] for k,v in json.load(open("docs/engineering/research/trials/environment.json"))["packages"].items()))' > ../szm-replay/pins.txt
+"$P" -m pip install --only-binary=:all: -r ../szm-replay/pins.txt
+"$P" -IB docs/engineering/research/trials/environment.py --check
+export SZM_CAD_DOCUMENT_DIR="$(mktemp -d)" OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1
+. ../szm-replay/bin/activate
 ../szm-replay/bin/python -B -m docs.engineering.research.replay
 ../szm-replay/bin/python -B -m pytest -q -p no:cacheprovider docs/engineering/research/checks.py tests/test_simready_manifest.py
 ```
