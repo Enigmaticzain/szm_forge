@@ -142,6 +142,41 @@ class Operator(unittest.TestCase):
             rt.authorize(self.gate,88,'d'*40,self.base)
             replay.assert_called_once()
 
+    def test_protected_closeout_never_issues_the_next_group(self):
+        from contextlib import ExitStack
+        from scripts import closeout
+        with ExitStack() as stack:
+            def mock(obj, name, result):
+                return stack.enter_context(patch.object(obj, name, return_value=result))
+            main = 'f'*40
+            bridge = 'a'*40
+            mock(rt, 'protection', main)
+            mock(plan, 'load', ({}, {}))
+            mock(rt.annual, 'generate', [self.group])
+            mock(rt.transition, 'read', {'bridge':bridge})
+            mock(rt.transition, 'published', ({57:bridge}, {57:bridge}))
+            mock(rt, 'verify_policy', None)
+            mock(plan, 'current', (58,bridge))
+            mock(rt, 'activation', main)
+            mock(plan.ownership, 'open_manager', Mock(store=Mock(inactive=False),
+                 receipts=Mock(return_value={}), active_claims=Mock(return_value={})))
+            mock(rt.returns, 'pull_requests', {})
+            history = mock(rt, 'indexed_history', (None, {'batches':1}))
+            ready = mock(closeout, 'confirm', None)
+            mock(rt, 'load_at', {'tested':main})
+            self.assertEqual(rt.resolve(closing=self.gate), self.keys)
+            ready.assert_not_called()
+            with self.assertRaisesRegex(ValueError,'latest verified'):
+                rt.resolve(closing='69B.001')
+            self.assertIsNone(rt.resolve())
+            ready.assert_called_once()
+            history.return_value = self.group, {'batches':0}
+            mock(plan.cycle, 'execution_batches', {57:['67.001']})
+            check = mock(plan, 'confirm_previous', None)
+            check.side_effect = ValueError('Unfinished 57B')
+            with self.assertRaisesRegex(ValueError, 'Unfinished 57B'):
+                rt.resolve()
+
     def test_every_gate_from_68_to_599_and_no_successor(self):
         groups = list(annual.generate())
         self.assertEqual([g[-1]['id'] for g in groups], [f'{n}B.001' for n in range(68,600)])

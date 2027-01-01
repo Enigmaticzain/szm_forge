@@ -428,6 +428,33 @@ class OwnerCheckpointTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, 'changed main policy'):
                 transition.profile(transition.PLANNING)
 
+    def test_receipt_retirement_requires_the_actual_archive_and_inventory(self):
+        # Synthetic history only. Keep the audited source immutable.
+        from hashlib import sha256
+        rows = {str(i): dict(branch=f'fixture/{i}', head=f'{i:040x}', merged_at='fixture')
+                for i in range(5, 254)}
+        rows['231'].update(merged_at=None, task='24.001')
+        snapshot = {'pulls': {k:v for k,v in rows.items() if k != '231'}}
+        main = 'a'*40
+        new = dict(branch='fixture/maintenance', head='b'*40, state='open', target='main',
+                   task='ops-fixture', merged_at=None)
+        fresh = dict(pulls=rows | {'254':new}, heads={'main':main, new['branch']:new['head']}, main=main)
+        digest = sha256(json.dumps(rows, sort_keys=True).encode()).hexdigest()
+        tag = b'\trefs/tags/archive/2026-12-31/fixture/231\n'
+        with patch.object(transition,'JAN_PULLS',digest), patch.object(plan,'git_ok',return_value=True), \
+                patch.object(transition,'control_git',return_value=rows['231']['head'].encode()+tag) as git:
+            transition.continued_inventory(snapshot, fresh)
+            for wrong in ('231', '232'):
+                changed = copy.deepcopy(fresh)
+                changed['pulls'][wrong]['head'] = 'c'*40
+                with self.assertRaisesRegex(ValueError,'historical'):
+                    transition.continued_inventory(snapshot, changed)
+            with self.assertRaisesRegex(ValueError,'branch tips'):
+                transition.continued_inventory(snapshot, fresh | {'heads':{'main':main}})
+            git.return_value = b'd'*40 + tag
+            with self.assertRaisesRegex(ValueError,'archived tip #231'):
+                transition.continued_inventory(snapshot, fresh)
+
     def test_unassigned_refresh_is_only_an_inventory_entry(self):
         pr = dict(head='b28ce1578163cd89cdf601f87626339147411d80', branch='arena/5da39437-szm-forge',
                   target='main', draft=False, state='open', task=None, closed_at=None, merged_at=None)
