@@ -409,6 +409,24 @@ def claim_terms(key, jobs=None):
             (f"{batch}B.001",) if batch >= cycle.FIRST else ())
 
 
+class PendingCleanup(ValueError):
+    """A merged B is still waiting for its verification or cleanup."""
+
+
+def confirm_previous(products, batches):
+    """No persistent local success bit. Re-read the last receiving PR even after a restart."""
+    last = max(products)
+    if last >= 14:
+        if __package__:
+            from . import closeout, finish
+        else:
+            import closeout, finish
+        try:
+            closeout.confirm(finish, last, products[last], batches[last])
+        except (ValueError, OSError, subprocess.SubprocessError) as exc:
+            raise PendingCleanup(f"Set {last}B still held. {exc}") from exc
+
+
 def next_stage(jobs, products, *, live=False, claims=None, receipts=None):
     # Ownership is read before the PR states. A worker publishes and then releases, so an ID
     # that is already free here also shows its finished PR in the later read.
@@ -416,6 +434,9 @@ def next_stage(jobs, products, *, live=False, claims=None, receipts=None):
         manager, claims = active_claims()
         receipts = manager.receipts
     batches = cycle.execution_batches(jobs)
+    if max(products) >= 14:
+        require(live, "Refresh verified cleanup with --next --live before advancing")
+        confirm_previous(products, batches)
     final = max(batches)
     signed = False
     if final in products:
@@ -501,6 +522,42 @@ def reserve_text(key):
             "and responsible integrator on the same PR.")
 
 
+def delivery_instructions(key, n):
+    if n < 14:
+        return ""
+    recovery = {
+        "14.001": "Recover #218 generator and tests. Reconcile proposed shared catalogue and UI hunks.",
+        "14.002": "Linked follow-up to #217. Reuse the existing implementation on the issued product. "
+                  "Preserve the old report as pr-217.json before restamping and replay the inspector proposal.",
+        "14.003": "Laptop and licensed real supplier package required. Verify dependencies, collider and inertia "
+                  "independently. Record the NVIDIA gap even when a fallback passes.",
+        "15.001": "Batch 14. Recover #219 and the four proposed patches. Keep shared changes proposal-only.",
+        "14B.001": "Reuse #220 as a checkpoint only. Reconcile #217, #218 and #219 with the supplier result.",
+        "15.003": "Recover #222 on the verified 14B product.",
+        "16.001": "Recover blocked #226 on the verified 14B product.",
+        "17.001": "Replay the existing #224 implementation on the verified 14B product.",
+        "21.001": "Replay #223. Preserve the original byte-for-byte as docs/reports/21.001/pr-223.json.",
+        "15B.001": "Recover #228 evidence only. Do not promote the old product.",
+    }
+    note = recovery.get(key, "")
+    if n == 14:
+        note += " Read docs/reports/ops-verified-set-delivery/RECOVERY.md on CONTROL."
+    if key.endswith("B.001"):
+        return note + (
+            " One B integrator owns repairs, conflicts, verification and cleanup. Read every worker PR, "
+            "return and review thread. For stopped jobs release the B lease, recover and restamp the same "
+            "worker under its claim, release it and resume B. Merge fresh main and the exact worker heads "
+            "into one candidate. Replay all rows and negative controls, then stamp and commit only the return. "
+            "Obtain distinct independent replay on that final head, covering worker/criterion tags, combined "
+            "and negative. Retest and renew review on any change. Use finish.py NUMBER --integrate HEAD "
+            "--watch once with the documented reviewer record. After main CI and delivery refresh clean "
+            "CONTROL, run finish.py NUMBER --closeout HEAD and plan.py --next --live. Report the verified "
+            "base and prompts. Never launch the next set or grant qualification.\n")
+    return note + (
+        " Use one PR and the issued base. Repair failures there and transfer the released head to "
+        "the B integrator. Only the combined B is merged. Never independently merge a worker.\n")
+
+
 def prompt(key, jobs, record, base=None, *, products=None):
     packet = context_packet(key, jobs, record, base, products=products)
     product = packet["product_sha"]
@@ -512,7 +569,7 @@ def prompt(key, jobs, record, base=None, *, products=None):
         return (f"Work only on SZM Forge {key} for execution batch {n}B. {line}\n"
                 f"Read {URL}/blob/main/AGENTS.md and {URL}/blob/main/{packet['brief']}. "
                 + reserve_text(key) + "\n\n"
-                + cycle.card(n, jobs, batches))
+                + delivery_instructions(key, n) + cycle.card(n, jobs, batches))
     job = jobs[key]
     batch = task_stage(job, batches)
     dispatch = ""
@@ -546,7 +603,7 @@ def prompt(key, jobs, record, base=None, *, products=None):
             "Do not start a later batch concurrently.\n"
             f"{packet['note']}\n"
             f"Read {URL}/blob/main/agent_plans/README.md and {URL}/blob/main/AGENTS.md first.\n"
-            f"{dispatch}Your brief is {URL}/blob/main/agent_plans/{job.path}\n"
+            f"{delivery_instructions(key, batch)}{dispatch}Your brief is {URL}/blob/main/agent_plans/{job.path}\n"
             f"{work}"
             "Keep the current main checkout for plan commands. "
             "Ignore retired assignment instructions present on historical product branches. "
@@ -606,7 +663,9 @@ def launch(args, jobs, record, products, manager, claimed):
     mine = key in claimed and manager.held_here(key)
     if key in claimed and not mine:
         raise ownership.ClaimConflict(flow.owner_text(key, {"claim": claimed[key]}) + ". Not launched.")
-    require(mine or key in requested,
+    stage = str(context_packet(key, jobs, record, products=products)["set"])
+    repairing = label == stage + "B" and rows.get(key, {}).get("state") == "blocked"
+    require((mine and stage == label) or key in requested or repairing,
             f"{key} is not issued now. The active stage is {label}. "
             + (f"Its state is {rows[key]['state']}." if key in rows else "Run --next --live."))
     packet = context_packet(key, jobs, record, products=products)
@@ -617,6 +676,20 @@ def launch(args, jobs, record, products, manager, claimed):
     if row is None:
         row = flow.snapshot(ROOT, packet["set"], [key], packet["product_sha"], live=True,
                             receipts=manager.receipts, repo=CHECKOUT)[key]
+    if int(stage.rstrip("B")) >= 14:
+        require(int(stage.rstrip("B")) == max(products) + 1, "Already delivered. Do not launch again.")
+        require(returns.git("rev-parse", "HEAD") == returns.git("rev-parse", "origin/main")
+                and not returns.git("status", "--porcelain"), "Use clean current main for dispatch.")
+        prior = manager.get(key)
+        require(not prior or prior["branch"] == args.branch, "Recover the previous claim branch or transfer it.")
+        refs = returns.git("ls-remote", "--heads", "origin").splitlines()
+        require([line.split()[0] for line in refs if line.endswith("refs/heads/main")] ==
+                [returns.git("rev-parse", "HEAD")], "Main advanced. Fetch and refresh the control checkout.")
+        names = {line.split()[1].removeprefix("refs/heads/") for line in refs}
+        linked = {name for name in names if re.search(r"(?<![\w.])" + re.escape(key) + r"(?![\d.])", name)}
+        require(linked <= {args.branch}, f"Resume the existing branch for {key}: {sorted(linked)}")
+        require(args.branch not in names or prior or row["prs"] or row.get("submission") or linked,
+                "Reconcile this existing branch with the integration lead")
     check_launch_branch(key, args.branch, row, claimed.get(key))
     held = manager.claim(key, session_id=mine or args.session_id, holder=args.holder, branch=args.branch,
                          base_sha=packet["product_sha"],
@@ -641,7 +714,7 @@ def verify_checkout():
     require(git_ok("rev-parse", "--verify", "origin/main"), "Fetch origin/main in the control checkout")
     require(git_ok("diff", "--quiet", "origin/main", "--", "agent_plans", "scripts/plan.py",
                    "scripts/set_cycle.py", "scripts/returns.py", "scripts/dispatch.py", "scripts/finish.py", "scripts/resume.sh",
-                   "scripts/claims.py",
+                   "scripts/claims.py", "scripts/closeout.py",
                    ":(glob)docs/reports/*/return.json", "AGENTS.md", ":(glob)docs/reports/*B.001/handoff.json",
                    REFERENCES, ".agents/skills", ".claude/skills"),
             "Plan differs from origin/main. Fetch and use the current control checkout.")
@@ -742,7 +815,8 @@ def main():
         parser.add_argument("--" + name)
     args = parser.parse_args()
     require(not args.bundle or args.next, "--bundle requires --next")
-    require(not args.live or args.next or args.resume, "--live requires --next or --resume")
+    require(not args.live or args.next or args.resume or args.set, "--live requires --next, --set or --resume")
+    require(not args.live or not args.base, "Live prompts always use the issued product")
     require(args.base is None or args.prompt is not None or args.context is not None
             or args.set is not None or args.all, "--base applies only to dispatch")
     require(args.launch or not (args.holder or args.branch or args.session_id),
@@ -785,6 +859,8 @@ def main():
     if args.next or args.resume or args.launch or args.context or args.prompt or args.all or args.set:
         verify_checkout()
         products = working_products(jobs)
+        if max(products) >= 14 and not (args.next or args.launch or (args.set and args.live)):
+            confirm_previous(products, batches)
         if args.context:
             packet = context_packet(args.context, jobs, record, args.base, products=products)
             print(json.dumps(packet, indent=2, ensure_ascii=False))
@@ -795,9 +871,25 @@ def main():
             return
         rows = {}
         warning = ownership.notice(manager.store) if manager.store.inactive else ""
-        if args.next:
-            label, requested, rows = next_stage(jobs, products, live=args.live, claims=claimed,
-                                                receipts=manager.receipts)
+        if args.next or (args.set and args.live):
+            try:
+                label, requested, rows = next_stage(jobs, products, live=args.live, claims=claimed,
+                                                    receipts=manager.receipts)
+            except PendingCleanup as exc:
+                if not args.bundle:
+                    raise
+                # The dispatch workflow is itself a check on the receiving push.
+                # Publish only a hold notice while CI or cleanup is incomplete.
+                print(flow.plain(exc))
+                flow.export(args.bundle, f"{max(products)}B", [], {}, None, [], flow.plain(exc))
+                return
+            if args.set:
+                require(args.set == label, f"Set {args.set} withheld. Active stage is {label}. Resume it only.")
+            if label == "57B" and 57 in products:
+                print("57B integrated. Stop for outstanding qualification and owner decisions before 68.")
+                if args.bundle:
+                    flow.export(args.bundle, "57B", [], {}, products[57], [], "Owner signoff required")
+                return
             if label is None:
                 print(f"End of plan at Set {max(batches)}B. Refer to the release owner's decision.")
                 if args.bundle:
@@ -837,7 +929,8 @@ def main():
                 prompts.append(f"{text}. Not issued.")
                 continue
             path = ROOT / returns.path(key)
-            if path.is_file() and returns.validate(returns.parse(path.read_bytes()), key)["status"] == "ready":
+            if (path.is_file() and returns.validate(returns.parse(path.read_bytes()), key)["status"] == "ready"
+                    and not (key == "21.001" and returns.git("hash-object", str(path)) == returns.CATALOGUE)):
                 prompts.append(f"{key} · Published return on main. Verify the original merge with finish.py NUMBER. "
                                "Do not repeat implementation or create a new worker PR. Use a linked ops PR for a "
                                "regression or remaining release evidence.")
@@ -848,7 +941,7 @@ def main():
             header = flow.recovery(key, rows[key]) if key in rows else ""
             if mine:
                 header = f"This machine holds {key} as session {mine}. Keep it alive with claims.py heartbeat.\n" + header
-            if key.endswith("B.001") and args.next:
+            if key.endswith("B.001") and (args.next or args.live):
                 header += "Reconcile the following submissions before integration. Recheck every claim.\n"
                 header += "".join(flow.recovery(k, row) for k, row in rows.items() if k != key)
             if warning:

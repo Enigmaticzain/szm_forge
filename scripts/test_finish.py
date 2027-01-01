@@ -378,5 +378,209 @@ class CoverageTests(unittest.TestCase):
             self.assertEqual(dispatch.remote_status((TASK, HEAD, dispatch.SOURCE)), "refresh-evidence")
 
 
+
+class DeliveryRehearsal(unittest.TestCase):
+    """Synthetic GitHub only. Real local Git objects, leases, receipts and CLI policies."""
+
+    def test_batch_to_verified_successor(self):
+        from contextlib import chdir, ExitStack
+        import shutil
+        from types import SimpleNamespace
+        from scripts import claims, closeout
+        jobs, record = plan.load()
+        batches = plan.cycle.execution_batches(jobs)
+        workers, gate = list(batches[14]), '14B.001'
+        keys = workers + [gate]
+        repo = Path(__file__).resolve().parents[1]
+        with tempfile.TemporaryDirectory() as tmp, ExitStack() as stack:
+            root = Path(tmp) / 'control'
+            root.mkdir()
+            stack.enter_context(chdir(root))
+            git = returns.git
+            git('init', '-q', '-b', 'main')
+            git('config', 'user.email', 'test@example.invalid')
+            git('config', 'user.name', 'Fixture')
+            git('init', '--bare', '-q', '../remote')
+            git('remote', 'add', 'origin', '../remote')
+
+            def save(message):
+                git('add', '--', '.')
+                git('commit', '-qm', message)
+                return git('rev-parse', 'HEAD')
+
+            for key in keys:
+                brief = Path('agent_plans/sets') / key.split('.')[0] / (key + '.md')
+                brief.parent.mkdir(exist_ok=True, parents=True)
+                shutil.copy(repo / brief, brief)
+            base = save('synthetic issued product')
+            git('push', '-q', 'origin', 'main')
+            manager = claims.ClaimManager(claims.MemoryStore(), keyring=claims.MemoryKeyring())
+            comments, prs = {}, {}
+            calls = []
+            repository = dict(ref={'target': {'oid': base}}, viewerPermission='ADMIN')
+            source = {13: base}
+
+            def respond(path, expression):
+                if path.startswith('pulls?'):
+                    return [[num, pr['title'], pr['state'].lower(), returns.REPO, pr['headRefName'],
+                             pr['headRefOid'], 'main', pr['state'] == 'MERGED'] for num, pr in prs.items()]
+                if path.startswith('issues?'):
+                    return []
+                if path.startswith('issues/'):
+                    return comments.get(path, [])
+                if path.startswith('commits/'):
+                    return [[path.split('/')[1], 'delivery', 'github-actions', 'success']]
+                raise AssertionError(path)
+
+            def api(*args):
+                if args[0].endswith('ref/heads/main'):
+                    return dict(object={'sha': git('rev-parse', 'origin/main')})
+                if '/branches/' in args[0]:
+                    return dict(protected=False, commit=dict(sha=git('rev-parse', args[0].split('/')[-1])))
+                verb, path = args[1], args[2].split(returns.REPO + '/')[1]
+                num = int(path.split('/')[1])
+                if verb == 'POST':
+                    comments.setdefault(path + '?per_page=100', []).append([LOGIN, args[-1][5:]])
+                    return {}
+                if verb == 'PATCH':
+                    prs[num]['state'] = 'CLOSED'
+                    return {}
+                self.assertEqual(verb, 'PUT')
+                calls.append(num)
+                self.assertEqual(args[4], 'sha=' + head)
+                git('merge', '--no-ff', '-qm', 'fixture merge', head)
+                git('push', '-q', 'origin', 'main')
+                sha = git('rev-parse', 'HEAD')
+                repository['ref']['target']['oid'] = sha
+                prs[num].update(state='MERGED', mergeCommit=checks(sha, True) |
+                                dict(messageBody=args[-1].removeprefix('commit_message=')))
+                return dict(merged=True, sha=sha)
+
+            def checks(sha, main=False):
+                result = commit(main)
+                result['oid'] = sha
+                for name, workflow in finish.OPS_CHECKS.items():
+                    if main and not name.startswith(('Repository', 'Security')):
+                        continue
+                    item = run(name, main=main)
+                    item['checkSuite']['workflowRun']['workflow']['name'] = workflow
+                    result['statusCheckRollup']['contexts']['nodes'].append(item)
+                return result
+
+            def inspect(num):
+                return repository, prs[num], keys[num-1], LOGIN
+
+            def report(key, sha, submission=None):
+                if submission:
+                    return finish.submitted(base, submission)
+                return returns.parse(git('show', f'{sha}:{returns.path(key)}'))
+
+            def pulls():
+                return {keys[n-1]: [returns.PullRequest(n, pr['headRefOid'], 'fixture', pr['headRefName'],
+                        returns.REPO, 'main', False, pr['title'])] for n, pr in prs.items() if pr['state']=='OPEN'}
+
+            def status(item, receipts, pr, cwd):
+                row = finish.submitted(base, prs[pr.number])
+                return 'ready' if row['base'] == item[2] else 'wrong-base'
+
+            for mod, name, fn in [(claims, 'open_manager', lambda *a: manager),
+                                  (returns, 'pull_requests', pulls), (returns, 'ownership', lambda: claims),
+                                  (dispatch, 'remote_status', status), (closeout, 'pages', respond),
+                                  (finish, 'inspect', inspect), (finish, 'api', api),
+                                  (finish, 'report', report), (finish, 'on_main', returns.contains),
+                                  (plan, 'working_products', lambda jobs: source),
+                                  (plan, 'load', lambda: (jobs, record))]:
+                stack.enter_context(patch.object(mod, name, fn))
+            stack.enter_context(patch.object(plan, 'ROOT', root))
+            stack.enter_context(patch.object(plan, 'CHECKOUT', root))
+            self.assertEqual(dispatch.next_work(root, batches, source, live=True)[:2], ('14', workers))
+            for num, key in enumerate(keys, 1):
+                branch = 'fixture' + str(num)
+                holder = 'writer' + str(num)
+                args = SimpleNamespace(launch=key, holder=holder, branch=branch, session_id=None)
+                if key == gate:
+                    self.assertEqual(dispatch.next_work(root, batches, source, live=True)[:2], ('14B', [gate]))
+                plan.launch(args, jobs, record, source, manager, {})
+                session = manager.held_here(key)
+                plan.launch(args, jobs, record, source, manager, manager.active_claims())
+                self.assertEqual(session, manager.held_here(key))
+                git('switch', '-qc', branch, base)
+                if key == gate:
+                    for worker in range(1, num):
+                        git('merge', '-q', '--no-ff', '-m', 'combine worker', 'fixture'+str(worker))
+                Path(key).write_text('synthetic change')
+                tested = save('synthetic tested revision')
+                row = sample(key, base, tested)
+                row.update(owner=holder, checks=[dict(c, command='synthetic check', observed='fixture',
+                           result='pass') for c in returns.rows_for(returns.checklist(key))])
+                with self.assertRaises(claims.ClaimConflict):
+                    returns.submit(row | dict(base='f'*40), manager, session)
+                returns.submit(row, manager, session)
+                file = returns.path(key)
+                file.parent.mkdir(exist_ok=True, parents=True)
+                file.write_text(json.dumps(row))
+                head = save('return only')
+                git('push', '-q', 'origin', branch)
+                prs[num] = dict(title=f'[{key}] fixture', headRefOid=head, isDraft=False,
+                    headRefName=branch, baseRefName='main', headRepository=dict(nameWithOwner=returns.REPO),
+                    author=dict(login=LOGIN), mergedBy=dict(login=LOGIN), reviewDecision=None,
+                    reviewThreads=connection([]), latestOpinionatedReviews=connection([]),
+                    mergeable='MERGEABLE', mergeStateStatus='CLEAN', state='OPEN',
+                    commits=dict(nodes=[dict(commit=checks(head))]))
+                git('switch', '-q', 'main')
+                manager.release(key, session_id=session)
+
+            replay = dict(task=gate, reviewer='synthetic reviewer', head=head, verdict='pass',
+                          negative='fixture rejected wrong input', scope='synthetic test only',
+                          criteria=[dict(tag=t, procedure='synthetic fixture replay', expected='fixture expected',
+                                         observed='fixture measured', verdict='pass') for t in returns.review_tags(row)])
+            self.assertEqual(finish.follow(num)[0], 'REVIEW')
+            with self.assertRaises(ValueError):
+                finish.follow(num, head, replay | dict(reviewer=holder))
+            with self.assertRaises(ValueError):
+                finish.follow(num, head, replay | dict(criteria=replay['criteria'][:-1]))
+            with self.assertRaises(ValueError):
+                finish.follow(num, 'f'*40, replay)
+            prs[num]['mergeable'] = 'CONFLICTING'
+            self.assertEqual(finish.follow(num, head, replay)[0], 'REPAIR')
+            prs[num]['mergeable'] = 'MERGEABLE'
+            failing = prs[num]['commits']['nodes'][0]['commit']['statusCheckRollup']['contexts']['nodes'][0]
+            failing['conclusion'] = 'FAILURE'
+            self.assertEqual(finish.follow(num, head, replay)[0], 'REPAIR')
+            failing['conclusion'] = 'SUCCESS'
+            original = prs[1]['headRefOid']
+            prs[1]['headRefOid'] = 'b'*40
+            with self.assertRaises(ValueError):
+                finish.follow(num, head, replay)
+            prs[1]['headRefOid'] = original
+            self.assertFalse(calls)
+            self.assertEqual(finish.follow(num, head, replay)[0], 'VERIFY_MAIN')
+            self.assertEqual(finish.follow(num, head, replay)[0], 'DONE')
+            self.assertEqual(calls, [num])
+            source[14] = tested
+            with self.assertRaises(ValueError):
+                plan.next_stage(jobs, source, live=True, claims={})
+            git('switch', '-qc', 'dependent', 'fixture2')
+            Path('work').write_text('dependent')
+            save('unrelated work')
+            git('push', '-q', 'origin', 'dependent')
+            git('switch', '-q', 'main')
+            with self.assertRaisesRegex(ValueError, 'dependent'):
+                closeout.reconcile(finish, num, head, tested, workers, write=True)
+            self.assertNotIn('fixture1', closeout.heads())
+            self.assertIn('fixture2', closeout.heads())
+            with self.assertRaises(ValueError):
+                plan.next_stage(jobs, source, live=True, claims={})
+            git('push', '-q', 'origin', ':dependent')  # test owner removes the synthetic dependency
+            closeout.reconcile(finish, num, head, tested, workers, write=True)
+            closeout.reconcile(finish, num, head, tested, workers, write=True)
+            self.assertEqual(set(closeout.heads()), {'main'})
+            stage, issued, _ = plan.next_stage(jobs, source, live=True, claims={})
+            self.assertEqual((stage, issued), ('15', list(batches[15])))
+            self.assertTrue(all(tested in plan.prompt(k, jobs, record, products=source) for k in issued))
+            self.assertFalse(manager.active_claims())
+            self.assertEqual(calls, [num])
+
+
 if __name__ == "__main__":
     unittest.main()

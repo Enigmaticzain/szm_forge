@@ -127,6 +127,10 @@ def milestones(groups, count):
 
 def legacy(snapshot, task=None, *, live=False):
     products = {int(k):v for k,v in snapshot['working_products'].items()}
+    if max(products) == 57:
+        return dict(mode='disabled', eligible=[], current='57B', product_sha=products[57],
+                    handoffs=len(snapshot['handoffs']), control=snapshot['main'],
+                    next='Stop for verified 57B qualification, protected reviews and separate owner migration to 68.')
     n = max(products)+1
     current = snapshot['current']
     require(current in (str(n), f'{n}B'), 'Reconcile the published sequence')
@@ -156,6 +160,8 @@ def legacy(snapshot, task=None, *, live=False):
                   retained=sorted(rows), package_source=snapshot['package_source'],
                   next=f'{n+1} only after reconciliation and a verified {n}B return. All 48 signed handoffs and separate activation precede 68.',
                   history='docs/reports/ops-planning-2027/legacy/transition.csv')
+    if n == 57:
+        result['next'] = '57B completes development. Await qualification, protected reviews and owner migration to 68.'
     result.update(accepted=progress([],0),receiving=snapshot.get('receiving'))
     if snapshot['pulls']['216']['head']==transition.FAILED_13B:
         result.update(failed_review=transition.REVIEW_13B,
@@ -297,6 +303,12 @@ def state(group, base, pulls, active, receipts, review):
 
 def reserve(manager, group, key, base, pulls, stages, holder, branch):
     row = next(r for r in group if r['id']==key)
+    if stages[key] == 'writing':
+        session = manager.held_here(key)
+        held = manager.get(key)
+        require(session and held['branch'] == branch and held['base_sha'] == base
+                and held['holder'] == holder, 'Resume or transfer the same annual assignment')
+        return {field: held[field] for field in ('holder','branch','session_id','files','base_sha')}
     require(stages[key] in ('repair','ready'), 'Only a free current assignment can start')
     prs = pulls.get(key, [])
     require(not prs or len(prs)==1 and prs[0].branch == branch, 'Continue the same PR branch')
@@ -539,6 +551,15 @@ def resolve(*,rebuild=False,report=None):
     if report is not None:
         report.update(history=stats,accepted=progress(groups,stats['batches']),verified_main=main,
                       milestones=milestones(groups,stats['batches']))
+    if stats['batches']:
+        if __package__:
+            from . import closeout
+        else:
+            import closeout
+        previous = groups[stats['batches']-1]
+        lead = previous[-1]['id']
+        closeout.confirm(finish, previous[-1]['set'], load_at(main, returns.path(lead))['tested'],
+                         [row['id'] for row in previous[:-1]])
     if group is None:
         require(protection(finish)==main and all(k.startswith('ops-') for k in active),'Reconcile final claims')
         return None
@@ -606,7 +627,7 @@ def board(context, args):
         if args.task==gate and stages[gate]!='hold' and pulls.get(gate):
             result.update(bundle=bundle(group,base,pulls),bundle_path=str(bundle_path(gate)))
         if args.launch:
-            require(args.task in queue['write'], 'Wait for a free lane and reconcile existing work')
+            require(args.task in queue['write'] or stages[args.task] == 'writing', 'Wait for a free lane and reconcile existing work')
             result.update(reservation=reserve(manager,group,args.task,base,pulls,stages,args.holder,args.branch))
     return result
 

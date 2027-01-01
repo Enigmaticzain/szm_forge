@@ -163,6 +163,18 @@ def ci(commit, merged, *, maintenance=False):
     return None
 
 
+def require_security(commit):
+    required = {"Security regression tests", "Repository security policy"}
+    for row in nodes(commit["statusCheckRollup"]["contexts"]):
+        suite = row.get("checkSuite") or {}
+        run = suite.get("workflowRun") or {}
+        if (run.get("event") == "push" and (suite.get("branch") or {}).get("name") == "main"
+                and (run.get("workflow") or {}).get("name") == "Security gate"
+                and row.get("status") == "COMPLETED" and row.get("conclusion") == "SUCCESS"):
+            required.discard(row["name"])
+    returns.require(not required, "Await main security checks: " + ", ".join(sorted(required)))
+
+
 def report(task, sha, submission=None):
     """The checked return at *sha*. An open *submission* must also pass the PR check that dispatch uses."""
     raw = subprocess.check_output(["gh", "api", f"repos/{REPO}/contents/{returns.path(task)}?ref={sha}",
@@ -202,7 +214,7 @@ def _review_body_evidence(review, task, sha, owner, required_tags):
     return True
 
 
-def approval(pr, sha, attested=False, *, task=None, owner=None, review_tags=()):
+def feedback(pr):
     reviews = nodes(pr["latestOpinionatedReviews"])
     if pr["reviewDecision"] == "CHANGES_REQUESTED" or any(r["state"] == "CHANGES_REQUESTED" for r in reviews):
         return "REPAIR", "Address review findings on this PR, retest and request re-review."
@@ -210,6 +222,14 @@ def approval(pr, sha, attested=False, *, task=None, owner=None, review_tags=()):
         return "REPAIR", "Resolve review threads with evidence on this PR."
     if pr["reviewDecision"] not in (None, "APPROVED"):
         return "REVIEW", "Obtain the required GitHub review."
+    return None
+
+
+def approval(pr, sha, attested=False, *, task=None, owner=None, review_tags=(), permissions=None):
+    hold = feedback(pr)
+    if hold:
+        return hold
+    reviews = nodes(pr["latestOpinionatedReviews"])
     if attested:
         return None
     author = (pr.get("author") or {}).get("login")
@@ -227,7 +247,8 @@ def approval(pr, sha, attested=False, *, task=None, owner=None, review_tags=()):
                 continue
             if not _review_body_evidence(r, task, sha, owner, review_tags):
                 continue
-        rights = api(f"repos/{REPO}/collaborators/{login}/permission")
+        rights = (api(f"repos/{REPO}/collaborators/{login}/permission") if permissions is None
+                  else {"permission": permissions[login]})
         if rights["permission"].upper() in WRITE:
             return None
     return "REVIEW", "Request independent replay on this head. Use GitHub approval or the shared-login procedure in docs/reports/README.md."
@@ -248,11 +269,18 @@ def candidate(task, number, pr, main, data):
     prs = returns.pull_requests().get(task, [])
     returns.require([(num, head) for num, head, _ in prs] == [(number, pr["headRefOid"])],
                     "Conflicting or stale submissions. Reconcile on one PR.")
+    if not task.startswith("ops-") and int(task.split(".")[0].rstrip("B")) >= 68:
+        if __package__:
+            from . import annual_runtime
+        else:
+            import annual_runtime
+        return annual_runtime.authorize(task, number, pr["headRefOid"], main)
     if task.startswith("ops-"):
         # Maintenance has no numbered batch or worker claim. Revalidate the
         # committed submission with current policy before any write.
         returns.obtain(pr["headRefOid"])
         returns.require(submitted(main, pr) == data, "Maintenance return changed.")
+        returns.require(returns.contains(main, data["tested"]), "Refresh maintenance against main and retest.")
         return
     jobs, record = plan.load()
     trail = plan.working_products(jobs)
@@ -260,7 +288,13 @@ def candidate(task, number, pr, main, data):
     n = int(str(packet["set"]).rstrip("B"))
     returns.require(n == max(trail) + 1 and packet["product_sha"] == data["base"],
                     "Outside the active batch or wrong working base. Reconcile with the integration lead.")
-    ownership_clear(task, plan.cycle.execution_batches(jobs)[n] if task.endswith("B.001") else ())
+    batches = plan.cycle.execution_batches(jobs)
+    if n >= 14:
+        returns.require(task == f"{n}B.001", "Keep worker PRs for the single combined B merge.")
+        plan.confirm_previous(trail, batches)
+        returns.require(returns.contains(main, data["tested"]), "Combine fresh main and retest before merging.")
+        require_submissions(batches[n], data)
+    ownership_clear(task, batches[n] if task.endswith("B.001") else ())
     returns.obtain(pr["headRefOid"])
     submitted(main, pr)
     if task.endswith("B.001"):
@@ -269,6 +303,26 @@ def candidate(task, number, pr, main, data):
                                    key, ready=True)
             returns.coverage(row, returns.checklist(key))
             returns.carried(data, row)
+
+
+def require_submissions(workers, gate):
+    """Do not merge over a moved worker head or unaddressed feedback."""
+    pulls = returns.pull_requests()
+    for key in workers:
+        rows = pulls.get(key, [])
+        returns.require(len(rows) == 1, f"Reconcile the worker PR for {key}")
+        submission = rows[0]
+        _, pr, task, _ = inspect(submission.number)
+        head = pr["headRefOid"]
+        returns.require(task == key and pr["state"] == "OPEN" and not pr["isDraft"]
+                        and head == submission.head and returns.contains(head, gate["tested"])
+                        and submitted("origin/main", pr) == returns.parse(
+                            returns.git("show", f"{gate['tested']}:{returns.path(key)}")),
+                        f"Repair and replay {key} on its current PR")
+        commit = pr["commits"]["nodes"][0]["commit"]
+        returns.require(commit["oid"] == head and ci(commit, False) is None
+                        and feedback(pr) is None,
+                        f"Resolve checks and review feedback for #{submission.number}")
 
 
 def ownership_clear(task, workers=()):
@@ -286,7 +340,7 @@ def settle(number):
     """Close the claim of an assignment that was just verified on main. Never changes the verdict."""
     try:
         task = returns.TITLE.match(inspect(number)[1]["title"])[1]
-        if task.startswith("ops-"):
+        if task.startswith("ops-") or int(task.split(".")[0].rstrip("B")) >= 14:
             return ""
         manager = claims.open_manager(plan.CHECKOUT)
         if manager.store.get(task) is None:
@@ -311,6 +365,8 @@ def follow(number, integrate=None, replay=None, *, expected=None, owner_authoriz
         if not commit or not on_main(commit["oid"], main):
             return "VERIFY_MAIN", "Confirm merge ancestry on main. Never repeat the merge."
         result = ci(commit, True)
+        if returns.batch_gate(task) and not result:
+            require_security(commit)
         if result:
             return result[0], f"Merge {commit['oid']}. {result[1]}. Keep the same owner for any linked fix."
         try:
@@ -327,7 +383,7 @@ def follow(number, integrate=None, replay=None, *, expected=None, owner_authoriz
                               "Do not edit the merged PR. Complete it with a linked follow-up PR "
                               "(allowed while the published return is not ready) or, for a published "
                               "ready return, a linked ops PR carrying the remaining evidence.")
-        if not maintenance or commit["messageBody"].startswith(PREFIX):
+        if not maintenance or commit["messageBody"].startswith(PREFIX) or number >= 254:
             head = pr["commits"]["nodes"][0]["commit"]
             returns.require(head["oid"] == sha, "Unexpected PR revision after merge.")
             review = None
@@ -376,7 +432,7 @@ def follow(number, integrate=None, replay=None, *, expected=None, owner_authoriz
         return "REPAIR", "Resolve conflicts on this PR and retest."
     commit = pr["commits"]["nodes"][0]["commit"]
     returns.require(commit["oid"] == sha, "Stale check data. Inspect the current PR head.")
-    result = ci(commit, False, maintenance=maintenance)
+    result = ci(commit, False, maintenance=maintenance or returns.batch_gate(task))
     if result:
         return result
     try:
@@ -400,6 +456,8 @@ def follow(number, integrate=None, replay=None, *, expected=None, owner_authoriz
         return "ROUTE", "Inspect merge restrictions and base changes. Preserve repository protection."
     if (maintenance and owner_authorized != sha) or repo["viewerPermission"] not in WRITE:
         return "ROUTE", "A maintainer must integrate this PR. Continue tracking the same number."
+    if not maintenance and not task.endswith("B.001") and 14 <= int(task.split(".")[0]) < 68:
+        return "ROUTE", "Worker reviewed. Preserve its head for the one combined B merge."
     if not integrate:
         if maintenance:
             return "ELIGIBLE", f"Keep the trusted replay and owner authorization. Add --integrate {sha} --watch."
@@ -408,6 +466,8 @@ def follow(number, integrate=None, replay=None, *, expected=None, owner_authoriz
     # Re-read everything immediately before the write. GitHub enforces head CAS and branch rules.
     state, _ = follow(number, replay=replay, expected=sha, owner_authorized=owner_authorized)
     returns.require(state == "ELIGIBLE", f"State changed to {state}. Inspect before retrying.")
+    if returns.batch_gate(task):
+        candidate(task, number, pr, main, data)
     returns.require(api(f"repos/{REPO}/git/ref/heads/main")["object"]["sha"] == main,
                     "Main advanced. Refresh CONTROL and recheck the proposed merge.")
     result = api("--method", "PUT", f"repos/{REPO}/pulls/{number}/merge", "-f", f"sha={sha}",
@@ -423,6 +483,8 @@ def main():
     parser.add_argument("--replay", type=Path, help="Shared login only. Independent reviewer JSON from a trusted channel outside the PR")
     parser.add_argument("--owner-authorized", metavar="REVIEWED_HEAD",
                         help="Attest the owner's explicit authorization for this maintenance head. Requires --replay")
+    parser.add_argument("--closeout", metavar="MERGED_HEAD",
+                        help="After delivery, verify and clean up the same merged PR from refreshed main")
     parser.add_argument("--watch", action="store_true", help="Poll CI and review for up to one hour")
     parser.add_argument("--attempts", type=int, default=91, help="Maximum polls, including the initial inspection")
     args = parser.parse_args()
@@ -433,6 +495,42 @@ def main():
     # PR whose merge commit cannot carry the record retroactively.
     replay = returns.parse(args.replay.read_bytes()) if args.replay else None
     os.chdir(Path(__file__).resolve().parents[1])
+    if args.closeout:
+        for flags in ((), ("--push",)):
+            urls = returns.git("remote", "get-url", *flags, "--all", "origin").splitlines()
+            returns.require(len(urls) == 1 and claims.repository_of(urls[0]) == REPO.lower(),
+                            "Verify the Forge origin before cleanup")
+        plan.verify_checkout()
+        returns.require(not (args.integrate or args.replay or args.owner_authorized),
+                        "Run cleanup separately from reviewed integration")
+        if __package__:
+            from . import closeout
+        else:
+            import closeout
+        _, pr, task, _ = inspect(args.number)
+        returns.require(pr["state"] == "MERGED" and pr["headRefOid"] == args.closeout,
+                        "Use the exact merged head. Never repeat integration.")
+        workers = []
+        if returns.batch_gate(task):
+            jobs, _ = plan.load()
+            workers = plan.cycle.execution_batches(jobs)[int(task.split("B")[0])]
+        elif re.fullmatch(r"(?:6[89]|[7-9]\d|[1-5]\d\d)B\.001", task):
+            if __package__:
+                from . import annual, annual_runtime
+            else:
+                import annual, annual_runtime
+            annual_runtime.protection(sys.modules[__name__])
+            group = next(g for g in annual.generate() if g[-1]["id"] == task)
+            workers = [r["id"] for r in group[:-1]]
+        else:
+            returns.require(task.startswith("ops-"), "Close workers through their B integrator")
+        tested = report(task, pr["mergeCommit"]["oid"])["tested"]
+        print(closeout.reconcile(sys.modules[__name__], args.number, args.closeout, tested, workers, write=True))
+        if workers and not returns.batch_gate(task):
+            print("Recheck python3 -B scripts/plan.py --annual operate --live. Stop at 599B.")
+        elif workers:
+            print("Refresh the next prompts with python3 -B scripts/plan.py --next --live. Await user selection.")
+        return 0
     for attempt in range(args.attempts):
         state, message = follow(args.number, args.integrate, replay, owner_authorized=args.owner_authorized)
         print(f"{state} · {message}", flush=True)

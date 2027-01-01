@@ -142,6 +142,28 @@ class Operator(unittest.TestCase):
             rt.authorize(self.gate,88,'d'*40,self.base)
             replay.assert_called_once()
 
+    def test_every_gate_from_68_to_599_and_no_successor(self):
+        groups = list(annual.generate())
+        self.assertEqual([g[-1]['id'] for g in groups], [f'{n}B.001' for n in range(68,600)])
+        self.assertTrue(all(r['inputs'] == ['57B.001'] for r in groups[0][:-1]))
+        chain = [f'{n:040x}' for n in range(68,600)]
+        verified = []
+        def replay(group, base, sha):
+            self.assertEqual(base, verified[-1] if verified else self.base)
+            self.assertEqual(sha, chain[len(verified)])
+            verified.append(sha)
+            return sha
+        with patch.object(rt, 'git', return_value=''):
+            self.assertIs(rt.history(groups, self.base, self.base, replay), groups[0])
+        with patch.object(rt, 'git', return_value='\n'.join(chain)):
+            self.assertIsNone(rt.history(groups, self.base, chain[-1], replay))
+        self.assertEqual(verified, chain)
+        self.assertEqual(rt.board(None, Namespace(launch=False))['eligible'], [])
+        with self.assertRaises(ValueError):
+            rt.board(None, Namespace(launch=True))
+        with patch.object(rt, 'git', return_value='\n'.join(chain + ['f'*40])), self.assertRaises(ValueError):
+            rt.history(groups, self.base, 'f'*40, replay)
+
     def test_progress_counts_only_received_batches(self):
         groups = list(annual.generate())
         self.assertEqual(rt.progress(groups,0)['core'],0)

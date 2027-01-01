@@ -30,6 +30,12 @@ Suppose a designer edits the bolt in the [M8 thread test](tests/test_thread_sect
 3. **Publish once.** Only a distinct authorized change without an existing home needs a new remote branch and one PR. Check for a prior merge first. Skip empty, duplicate and no-change PRs. Keep updates, evidence, blockers and the next command on the same PR.
 4. **Account for the branch.** After verified integration the authorized integrator records the final tip, merge or successor, and cleanup outcome on the PR. If it must stay open, identify the dependency, next owner and exact resumption condition. Resolve safe leftovers from your previous work before taking another assignment.
 
+## When the user says “Set N” or “Set NB”
+
+From Set 14 onward treat the message as selection of that single stage. From clean, full-history current main run `python3 -B scripts/plan.py --set N --live` or `python3 -B scripts/plan.py --set NB --live`. Follow [verified delivery](docs/reports/README.md#verified-batch-delivery) and [Set 14 recovery](docs/reports/ops-verified-set-delivery/RECOVERY.md). Resume active owners and the same PR on retries. For workers, coordinate the issued assignments in isolated worktrees and return their reports. Wait for the user to select B. Only the B integrator merges the combined submission. On a repeated B request after merge, resume verification and cleanup on that PR. Once complete, print the next prompts and stop. Never select or launch the next stage for the user.
+
+At 57B stop for qualification, the owner's decisions and separate migration. For 68 through 599B consult `python3 -B scripts/plan.py --annual operate --live` and use only an explicitly activated, protected matching stage. Annual previews never authorize work. Stop at 599B.
+
 ## Start in this order
 
 **Resuming an existing tab or PR?** Preserve the local worktree. Replace `11.001` with your ID and run `git fetch --no-tags origin main && git show FETCH_HEAD:scripts/resume.sh | bash -s -- 11.001`. This uses current main in a separate control checkout if needed. Use the printed `CONTROL` path for tools. Execute the returned brief once. Continue the same branch and update its report, even if the last agent stopped before opening a PR.

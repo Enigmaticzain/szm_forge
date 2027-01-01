@@ -42,6 +42,8 @@ def base_accepted(issued, base, repo=None, *, task=None):
     """
     # The known 12B publication has a narrower receiving policy than the
     # general discovery rule. Apply it to both local and remote worker rows.
+    if task and int(task.split(".")[0].rstrip("B")) >= 14:
+        return issued == base
     if issued == returns.SET13_INPUT or base == returns.SET13_PUBLICATION:
         return returns.worker_input({"base": base, "task": task}, issued, repo)
     if issued == base:
@@ -157,6 +159,8 @@ def snapshot(root, n, keys, base, *, live=False, receipts=None, repo=None):
         try:
             found = returns.pull_requests()
         except (OSError, ValueError, subprocess.SubprocessError):
+            if int(str(n).rstrip("B")) >= 14:
+                raise ValueError("GitHub unavailable. Restore access before issuing work.")
             print("GitHub unavailable. Local preview only. Verify live PRs before claiming or publishing.", file=sys.stderr)
     if repo is None and (Path(root) / ".git").exists():
         repo = root

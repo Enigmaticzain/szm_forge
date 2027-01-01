@@ -1,0 +1,223 @@
+"""Close an integrated batch from clean CONTROL. A retry re-reads GitHub, never merges."""
+from datetime import datetime, timezone
+import hashlib
+import json
+from pathlib import Path
+import re
+import subprocess
+
+if __package__:
+    from . import claims, returns
+else:
+    import claims
+    import returns
+
+require = returns.require
+git = returns.git
+REPO = returns.REPO
+OWNER = REPO.split('/')[0]
+
+
+def pages(path, expression):
+    raw = subprocess.check_output(['gh', 'api', '--paginate', f'repos/{REPO}/{path}',
+                                   '--jq', '.[] | ' + expression + ' | @json'], text=True, timeout=120)
+    return [json.loads(line) for line in raw.splitlines()]
+
+
+def inventory(keys):
+    """Include drafts, both ends of stacks, closed PRs, old titles and claim issues."""
+    pulls = pages('pulls?state=all&per_page=100',
+                  '[.number,.title,.state,.head.repo.full_name,.head.ref,.head.sha,.base.ref,.merged_at]')
+    require(pulls and len({p[0] for p in pulls}) == len(pulls), 'Incomplete PR inventory')
+    related, opened = {}, {}
+    for num, title, state, source, branch, head, target, merged in pulls:
+        if state == 'open':
+            opened[num] = (branch, target)
+        match = returns.TITLE.match(title) or re.search(r'(?<![\w.])(\d+B?\.\d{3})(?![\d.])', title)
+        if match and match[1] in keys:
+            require(source == REPO and target == 'main' and branch != 'main' and returns.SHA.fullmatch(head),
+                    f'Reconcile source, branch or target of #{num}')
+            related[num] = (match[1], branch, head, bool(merged))
+    issues = pages('issues?state=open&per_page=100', 'select(.pull_request == null) | [.number,.title]')
+    outstanding = [n for n, title in issues if any(re.search(r'(?<![\w.])' + re.escape(k) + r'(?![\d.])', title)
+                                                   for k in keys)]
+    require(not outstanding, f'Reconcile unresolved issues with implementation evidence: {outstanding}')
+    return related, opened
+
+
+def heads():
+    return {ref.removeprefix('refs/heads/'): sha for sha, ref in
+            (line.split() for line in git('ls-remote', '--heads', 'origin').splitlines())}
+
+
+def archive(branch, head, write):
+    prefix = 'refs/tags/archive/'
+    def lookup():
+        return [(sha, ref) for sha, ref in (line.split() for line in
+                git('ls-remote', '--tags', 'origin', prefix + '*').splitlines())
+                if ref.split('/', 4)[-1] == branch and sha == head]
+    found = lookup()
+    if not found and write:
+        ref = prefix + datetime.now(timezone.utc).date().isoformat() + '/' + branch
+        git('push', 'origin', f'{head}:{ref}')
+        found = lookup()
+    require(found, f'Preserve and verify archive for {branch} at {head}')
+    return found[0][1]
+
+
+def comment(api, number, body, write):
+    messages = pages(f'issues/{number}/comments?per_page=100', '[.user.login,.body]')
+    if [OWNER, body] not in messages:
+        require(write, f'Missing cleanup record on #{number}. Resume finish.py --closeout.')
+        api('--method', 'POST', f'repos/{REPO}/issues/{number}/comments', '-f', 'body=' + body)
+
+
+def local_cleanup(branch, sha, write):
+    ref = 'refs/heads/' + branch
+    if ref not in git('for-each-ref', '--format=%(refname)', ref).splitlines():
+        return
+    require(git('rev-parse', ref) == sha, f'Preserve changed local branch {branch}')
+    for entry in git('worktree', 'list', '--porcelain', '-z').split('\0\0'):
+        fields = entry.split('\0')
+        if 'branch ' + ref not in fields:
+            continue
+        path = Path(fields[0].removeprefix('worktree '))
+        require(write and path.resolve() != Path.cwd().resolve() and 'HEAD ' + sha in fields
+                and not any(f.startswith(('locked', 'prunable')) for f in fields)
+                and not git('status', '--porcelain', '--ignored', cwd=path),
+                f'Preserve and inspect worktree {path}')
+        git('worktree', 'remove', '--', str(path))
+    require(write, f'Reconcile local branch {branch}')
+    git('update-ref', '-d', ref, sha)
+
+
+def safe_ref(api, branch, sha, opened, active, remote):
+    require(remote.get(branch) == sha and branch != 'main', f'Preserve changed tip {branch}')
+    require(not any(branch in refs for refs in opened.values()), f'Open PR depends on {branch}')
+    require(not any(c['branch'] == branch for c in active.values()), f'Claim depends on {branch}')
+    from urllib.parse import quote
+    info = api(f'repos/{REPO}/branches/' + quote(branch, safe=''))
+    require(info['protected'] is False and info['commit']['sha'] == sha, f'Protected or moved {branch}')
+    for name, tip in remote.items():
+        if name in (branch, 'main') or returns.contains(tip, remote['main']):
+            continue
+        returns.obtain(tip)
+        require(not returns.contains(sha, tip), f'Preserve {branch}, dependent branch {name}')
+    pins = git('ls-remote', '--tags', 'origin').splitlines()
+    require(not any(line.startswith(sha + '\t') and 'refs/tags/archive/' not in line for line in pins),
+            f'Preserve pinned {branch}')
+
+
+def verify_delivery(merge):
+    checks = pages(f'commits/{merge}/check-runs?per_page=100', '[.head_sha,.name,.app.slug,.conclusion]')
+    require([result for sha, name, app, result in checks if sha == merge and name == 'delivery'
+             and app == 'github-actions'] == ['success'], f'Await successful delivery on {merge}')
+
+
+def reconcile(finish, number, head, tested, workers, *, write=False):
+    """Only a verified combined result can retire contributing heads. No force or resets."""
+    repo, pr, gate, viewer = finish.inspect(number)
+    main = repo['ref']['target']['oid']
+    require(not write or (viewer == OWNER and repo['viewerPermission'] == 'ADMIN'),
+            'Use the authorized owner session for cleanup')
+    require(pr['state'] == 'MERGED' and pr['headRefOid'] == head and
+            git('rev-parse', 'HEAD') == git('rev-parse', 'origin/main') == main
+            and not git('status', '--porcelain') and git('rev-parse', '--is-shallow-repository') == 'false',
+            'Refresh clean full-history CONTROL on main before cleanup')
+    merge = pr['mergeCommit']['oid']
+    require(git('rev-parse', merge + '^2') == head and git('rev-parse', merge + '^{tree}') ==
+            git('rev-parse', head + '^{tree}'), 'Receiving tree or parent changed. Repair before cleanup.')
+    state, detail = finish.follow(number, expected=head)
+    require(state == 'DONE', detail)
+    verify_delivery(merge)
+    keys = {gate, *workers}
+    manager = claims.open_manager()
+    evidence = {}
+    for key in keys:
+        row = returns.validate(returns.parse(git('show', f'{merge}:{returns.path(key)}')), key, ready=True)
+        require(row == returns.parse(git('show', f'{main}:{returns.path(key)}')), f'Changed published {key}')
+        returns.coverage(row, returns.checklist(key))
+        evidence[key] = row
+    require(evidence[gate]['tested'] == tested, 'Unexpected tested product')
+    returns.verify_git(evidence[gate], head)
+    related, opened = inventory(keys)
+    require(related.get(number) == (gate, pr['headRefName'], head, True), 'Missing receiving PR')
+    if workers:
+        require(not manager.store.inactive, 'Shared ownership unavailable')
+        receipts = manager.receipts()
+        for key, row in evidence.items():
+            returns.check_ownership(row, receipts=receipts)
+            if key != gate:
+                returns.carried(evidence[gate], row)
+                require(any(k == key and branch == row['ownership']['branch'] and returns.contains(tip, tested)
+                            and git('rev-parse', f'{tip}:{returns.path(key)}') ==
+                            git('rev-parse', f'{tested}:{returns.path(key)}')
+                            for k, branch, tip, _ in related.values()), f'No tested submission for {key}')
+    # The claim ledger is independent of GitHub PR state. Never release another live writer.
+    if write and workers:
+        manager.retire(evidence)
+    require(not keys.intersection(manager.public()), 'Unresolved set claims. Resume verified cleanup.')
+    record = f'Forge batch {gate} via #{number} at {merge}. Tested {tested}.'
+    for num, (key, branch, sha, merged) in related.items():
+        remote = heads()
+        require(remote.get('main') == main, 'Main advanced during cleanup')
+        carried = returns.contains(sha, head if num == number else tested)
+        if num in opened or branch in remote:
+            require(carried, f'Preserve unintegrated or changed #{num} at {sha}')
+        if not merged:
+            archive(branch, sha, write and carried)
+        if num in opened:
+            require(write and key in workers and evidence[key]['ownership']['branch'] == branch,
+                    f'Reconcile open #{num}')
+            _, worker, identity, _ = finish.inspect(num)
+            require(identity == key and worker['headRefOid'] == sha and worker['state'] == 'OPEN'
+                    and not any(not t['isResolved'] for t in finish.nodes(worker['reviewThreads']))
+                    and not any(r['state'] == 'CHANGES_REQUESTED' for r in finish.nodes(worker['latestOpinionatedReviews'])),
+                    f'Address changed submission or review on #{num}')
+            require(heads().get(branch) == sha, f'Preserve changed head #{num}')
+            comment(finish.api, num, f'{record} Supersedes #{num} at {sha}.', True)
+            current, _ = inventory(keys)
+            require(current == related, 'PR changed before closure')
+            finish.api('--method', 'PATCH', f'repos/{REPO}/pulls/{num}', '-f', 'state=closed')
+        if branch in remote:
+            require(write, f'Resolve branch {branch} before dispatch')
+            latest, open_now = inventory(keys)
+            require(latest == related and num not in open_now, 'Submissions changed during cleanup')
+            safe_ref(finish.api, branch, sha, open_now, manager.public(), remote)
+            comment(finish.api, num, f'{record} Retiring {branch} at {sha}.', True)
+            current, dependencies = inventory(keys)
+            require(current == related and not any(branch in ends for ends in dependencies.values())
+                    and not any(c['branch'] == branch for c in manager.public().values())
+                    and heads() == remote, 'PR, claim or remote changed during cleanup')
+            ref = 'refs/heads/' + branch
+            git('push', f'--force-with-lease={ref}:{sha}', 'origin', ':' + ref)
+            require(branch not in heads(), f'Check deletion of {branch}')
+            comment(finish.api, num, f'{record} Deleted {branch} at {sha}.', True)
+        if carried:
+            local_cleanup(branch, sha, write)
+        else:
+            require(not git('for-each-ref', '--format=%(refname)', 'refs/heads/' + branch),
+                    f'Preserve unmerged local {branch}')
+        comment(finish.api, num, f'{record} Verified absent {branch} at {sha}.', write)
+    latest, open_now = inventory(keys)
+    remote = heads()
+    require(latest == related and not set(latest).intersection(open_now) and remote.get('main') == main
+            and not keys.intersection(manager.public()), 'Refresh PRs, claims and main after cleanup')
+    recorded = {branch for _, branch, _, _ in latest.values()}
+    require(not any(branch in recorded or any(re.search(r'(?<![\w.])' + re.escape(k) + r'(?![\d.])', branch)
+                    for k in keys) for branch in remote), 'Unresolved set branch')
+    digest = hashlib.sha256(json.dumps(related, sort_keys=True).encode()).hexdigest()
+    comment(finish.api, number, f'{record} Cleanup verified {digest}', write)
+    return record
+
+
+def confirm(finish, n, tested, workers):
+    gate = f'{n}B.001'
+    related, _ = inventory({gate})
+    merged = [(num, sha) for num, (_, _, sha, done) in related.items() if done]
+    require(len(merged) == 1, f'Find the unique merged {gate} submission before advancing')
+    number, head = merged[0]
+    try:
+        return reconcile(finish, number, head, tested, workers)
+    except ValueError as exc:
+        raise ValueError(f'{exc} Resume python3 -B scripts/finish.py {number} --closeout {head}') from exc

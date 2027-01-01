@@ -132,6 +132,10 @@ class TransitionTests(unittest.TestCase):
                     receipt['jobs'][key].update(source=tested, evidence=link, passed=True, observed='5 mm')
                     if n > 10:
                         write(returns.path(key), sample(key, previous, tested))
+                if n >= 14:
+                    git('add', 'docs/reports')
+                    tested = git('commit-tree', git('write-tree'), '-p', tested, '-m', f'{n}B combined')
+                    receipt['product'] = tested
                 if n == 13:
                     # Model the actual two steps. Worker results precede a
                     # combined tested commit carrying their exact report bytes.
