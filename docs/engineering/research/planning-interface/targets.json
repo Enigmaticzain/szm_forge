@@ -1,0 +1,119 @@
+{
+  "annual": "d396f27d51d3c5d6165ee61451f1bbeca435b36c",
+  "queue": "planning-interface/remaining.csv",
+  "actions": {
+    "independent review": 18,
+    "investigate": 617,
+    "replace rejected comparison": 10
+  },
+  "queue_size": 645,
+  "studies": {
+    "SRC-1221": "FreeCAD",
+    "SRC-1222": "SolveSpace"
+  },
+  "screened_source_queue": [
+    "SRC-1098",
+    "SRC-1041",
+    "SRC-1101",
+    "SRC-1100",
+    "SRC-1059",
+    "SRC-1099",
+    "SRC-1054",
+    "SRC-1093",
+    "SRC-1081",
+    "SRC-1060",
+    "SRC-1061",
+    "SRC-1010",
+    "SRC-1005",
+    "SRC-1006",
+    "SRC-1012",
+    "SRC-1028",
+    "SRC-1066",
+    "SRC-1036",
+    "SRC-1037",
+    "SRC-1013",
+    "SRC-1018",
+    "SRC-1021",
+    "SRC-1022",
+    "SRC-1024",
+    "SRC-1025",
+    "SRC-1026",
+    "SRC-1067",
+    "SRC-1048",
+    "SRC-1011",
+    "SRC-1023",
+    "SRC-1029",
+    "SRC-1030",
+    "SRC-1031",
+    "SRC-1049",
+    "SRC-1056",
+    "SRC-1064",
+    "SRC-1065",
+    "SRC-1014",
+    "SRC-1015",
+    "SRC-1062",
+    "SRC-1070",
+    "SRC-1063",
+    "SRC-1032",
+    "SRC-1027",
+    "SRC-1042",
+    "SRC-1044",
+    "SRC-1039",
+    "SRC-1102",
+    "SRC-1096",
+    "SRC-1107",
+    "SRC-1004",
+    "SRC-1007",
+    "SRC-1008",
+    "SRC-1094",
+    "SRC-1001",
+    "SRC-1002",
+    "SRC-1003",
+    "SRC-1068",
+    "SRC-1069",
+    "SRC-1091"
+  ],
+  "targets": {
+    "SRC": {
+      "target": 1000,
+      "recorded": 70,
+      "remaining": 930
+    },
+    "APP": {
+      "target": 100,
+      "recorded": 2,
+      "remaining": 98
+    },
+    "DAT": {
+      "target": 300,
+      "recorded": 22,
+      "remaining": 278
+    },
+    "MOD": {
+      "target": 200,
+      "recorded": 10,
+      "remaining": 190
+    },
+    "ALG": {
+      "target": 500,
+      "recorded": 91,
+      "remaining": 409
+    },
+    "SKL": {
+      "target": 100,
+      "recorded": 23,
+      "remaining": 77
+    },
+    "EXP": {
+      "target": 100,
+      "recorded": 108,
+      "remaining": 0
+    },
+    "PRT": {
+      "target": 50,
+      "recorded": 50,
+      "remaining": 0
+    }
+  },
+  "limits": "Counts use distinct R2+ repositories, named applications, dataset records and model identities. Review family overlap, terms and execution separately. No physical or commercial acceptance."
+}

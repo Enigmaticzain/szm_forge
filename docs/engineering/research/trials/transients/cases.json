@@ -1,0 +1,795 @@
+[
+  {
+    "id": "EXP-0281",
+    "name": "Runge Kutta event restart",
+    "fixture": "restart",
+    "annual_case": "W24-01",
+    "domain": "D",
+    "architecture": "ARC-SOLVER-001 at 0b025df5. Read-only checks before accepting derived quantities.",
+    "forge": [
+      "ai_service/solvers/dynamics.py"
+    ],
+    "links": [
+      "ALG-0281",
+      "SKL-0018"
+    ],
+    "command": "python -B -m docs.engineering.research.trials.revalidate EXP-0281",
+    "inputs": {
+      "fixture": "Reuse W14-07 for y′=−y, y(0)=1. At 0.5 s halve the state, restart with step 0.1 s and run to 1 s"
+    },
+    "expected": {
+      "final": 0.18393972058572117,
+      "jumps": 1
+    },
+    "units": {
+      "final": "1",
+      "jumps": "1"
+    },
+    "formula": "Split y′=−y at half time. Apply the jump once. Exact y(1)=exp(−1)/2.",
+    "tolerance": 2e-07,
+    "reference": "Final y within 2e−7 of exp(−1)/2 and exactly one discontinuity in saved trace",
+    "negative": "Reject duplicate event application on resume",
+    "limits": "Scheduled scalar reset only.",
+    "prototype": "PRT-0281"
+  },
+  {
+    "id": "EXP-0282",
+    "name": "Embedded step acceptance",
+    "fixture": "embedded",
+    "annual_case": "W24-02",
+    "domain": "D",
+    "architecture": "ARC-SOLVER-001 at 0b025df5. Read-only checks before accepting derived quantities.",
+    "forge": [
+      "ai_service/solvers/dynamics.py"
+    ],
+    "links": [
+      "ALG-0282",
+      "SKL-0018"
+    ],
+    "command": "python -B -m docs.engineering.research.trials.revalidate EXP-0282",
+    "inputs": {
+      "fixture": "Use Euler and Heun pair on y′=−y from one over step 0.2 with absolute tolerance 0.01"
+    },
+    "expected": {
+      "rejected_error": 0.02,
+      "accepted_error": 0.005,
+      "time": 0.1
+    },
+    "units": {
+      "rejected_error": "1",
+      "accepted_error": "1",
+      "time": "s"
+    },
+    "formula": "e=|yEuler−yHeun|=|y|h²/2. Only accepted steps advance time.",
+    "tolerance": 1e-10,
+    "reference": "Error estimate 0.02 rejects step and retry at 0.1 accepts 0.005",
+    "negative": "Advance clock on rejection",
+    "limits": "Local indicator for this pair only. Original analytical control. Forge path is a proposed integration point."
+  },
+  {
+    "id": "EXP-0283",
+    "name": "Stiff decay fallback",
+    "fixture": "stiff",
+    "annual_case": "W24-03",
+    "domain": "D",
+    "architecture": "ARC-SOLVER-001 at 0b025df5. Read-only checks before accepting derived quantities.",
+    "forge": [
+      "ai_service/solvers/linalg.py"
+    ],
+    "links": [
+      "ALG-0283",
+      "SKL-0018"
+    ],
+    "command": "python -B -m docs.engineering.research.trials.revalidate EXP-0283",
+    "inputs": {
+      "fixture": "Integrate y′=−1000y from one with backward Euler at 10 ms"
+    },
+    "expected": {
+      "first": 0.09090909090909091,
+      "explicit": -9
+    },
+    "units": {
+      "first": "1",
+      "explicit": "1"
+    },
+    "formula": "For −λy, solve (1+hλ)y[n+1]=y[n]. Compare 1−hλ.",
+    "tolerance": 1e-10,
+    "reference": "First value 1/11 within 1e−8 and monotonic decay",
+    "negative": "Claim explicit Euler stable at same step",
+    "limits": "Scalar linear mode, no stiffness detection.",
+    "prototype": "PRT-0283"
+  },
+  {
+    "id": "EXP-0284",
+    "name": "Trapezoidal oscillation warning",
+    "fixture": "ringing",
+    "annual_case": "W24-04",
+    "domain": "D",
+    "architecture": "ARC-SOLVER-001 at 0b025df5. Read-only checks before accepting derived quantities.",
+    "forge": [
+      "ai_service/solvers/linalg.py"
+    ],
+    "links": [
+      "ALG-0284",
+      "SKL-0018"
+    ],
+    "command": "python -B -m docs.engineering.research.trials.revalidate EXP-0284",
+    "inputs": {
+      "fixture": "Analyze amplification for real mode −500/s at step 10 ms under implicit trapezoid"
+    },
+    "expected": {
+      "ratio": -0.42857142857142855,
+      "monotone": 0
+    },
+    "units": {
+      "ratio": "1",
+      "monotone": "1"
+    },
+    "formula": "Signed amplification (1−λh/2)/(1+λh/2) distinguishes decay from alternating sign.",
+    "tolerance": 1e-10,
+    "reference": "Signed ratio −3/7 within 1e−6 with nonphysical sign warning",
+    "negative": "Interpret bounded ringing as monotonic damping",
+    "limits": "Real linear mode only.",
+    "prototype": "PRT-0284"
+  },
+  {
+    "id": "EXP-0285",
+    "name": "BDF history management",
+    "fixture": "bdf",
+    "annual_case": "W24-05",
+    "domain": "D",
+    "architecture": "ARC-SOLVER-001 at 0b025df5. Read-only checks before accepting derived quantities.",
+    "forge": [
+      "ai_service/solvers/dynamics.py"
+    ],
+    "links": [
+      "ALG-0285",
+      "SKL-0018"
+    ],
+    "command": "python -B -m docs.engineering.research.trials.revalidate EXP-0285",
+    "inputs": {
+      "fixture": "Apply constant-step BDF2 to y′=2t with y(0)=0 and y(0.1)=0.01"
+    },
+    "expected": {
+      "state": 0.04
+    },
+    "units": {
+      "state": "1"
+    },
+    "formula": "3y₂=4y₁−y₀+2h f₂. A quadratic is reproduced exactly at constant h.",
+    "tolerance": 1e-10,
+    "reference": "Recover y(0.2)=0.04 within 1e−10",
+    "negative": "Reuse constant-step weights after timestep change",
+    "limits": "No adaptive BDF weights or startup. Original analytical control. Forge path is a proposed integration point."
+  },
+  {
+    "id": "EXP-0286",
+    "name": "Symplectic oscillator",
+    "fixture": "verlet",
+    "annual_case": "W24-06",
+    "domain": "D",
+    "architecture": "ARC-SOLVER-001 at 0b025df5. Read-only checks before accepting derived quantities.",
+    "forge": [
+      "ai_service/solvers/dynamics.py"
+    ],
+    "links": [
+      "ALG-0286",
+      "SKL-0018"
+    ],
+    "command": "python -B -m docs.engineering.research.trials.revalidate EXP-0286",
+    "inputs": {
+      "fixture": "Apply velocity Verlet to unit oscillator from displacement one and rest for 12567 steps at h=0.05 (just over 100 periods)"
+    },
+    "expected": {
+      "peak": 0.00031250000000000006
+    },
+    "units": {
+      "peak": "J"
+    },
+    "formula": "Kick by −hx/2, drift by hv, then kick at updated x. Peak energy defect bounded by h²/8 for this initial condition.",
+    "tolerance": 1e-08,
+    "reference": "Maximum absolute energy error below 0.0004",
+    "negative": "Use step above stability limit 2",
+    "limits": "Unit mass and undamped unit frequency. Original analytical control. Forge path is a proposed integration point."
+  },
+  {
+    "id": "EXP-0287",
+    "name": "Newmark structural response",
+    "fixture": "newmark",
+    "annual_case": "W24-07",
+    "domain": "D",
+    "architecture": "ARC-SOLVER-001 at 0b025df5. Read-only checks before accepting derived quantities.",
+    "forge": [
+      "ai_service/solvers/linalg.py"
+    ],
+    "links": [
+      "ALG-0287",
+      "SKL-0018"
+    ],
+    "command": "python -B -m docs.engineering.research.trials.revalidate EXP-0287",
+    "inputs": {
+      "fixture": "Use average acceleration on undamped unit mass and stiffness 4 N/m from 1 m and rest at h=0.1 s"
+    },
+    "expected": {
+      "displacement": 0.9801980198019802,
+      "energy": 2
+    },
+    "units": {
+      "displacement": "m",
+      "energy": "J"
+    },
+    "formula": "Solve (1+kh²/4)x₁=x₀+h²a₀/4 for zero initial velocity and unit mass. Check kinetic plus potential energy.",
+    "tolerance": 1e-10,
+    "reference": "First displacement 0.980198±1e−6 m with conserved energy",
+    "negative": "Initialize acceleration inconsistent with restoring force",
+    "limits": "Average acceleration, undamped linear oscillator only.",
+    "prototype": "PRT-0287"
+  },
+  {
+    "id": "EXP-0288",
+    "name": "Event localization",
+    "fixture": "impact",
+    "annual_case": "W24-08",
+    "domain": "D",
+    "architecture": "ARC-SOLVER-001 at 0b025df5. Read-only checks before accepting derived quantities.",
+    "forge": [
+      "ai_service/solvers/dynamics.py"
+    ],
+    "links": [
+      "ALG-0288",
+      "SKL-0018"
+    ],
+    "command": "python -B -m docs.engineering.research.trials.revalidate EXP-0288",
+    "inputs": {
+      "fixture": "Bracket impact from 4.905 m at rest with g=9.81 m/s² across 0.3 s steps and quadratic dense output"
+    },
+    "expected": {
+      "time": 1,
+      "speed": 9.81
+    },
+    "units": {
+      "time": "s",
+      "speed": "m/s"
+    },
+    "formula": "With downward acceleration g, within the step Δt=2y/(√(v²+2gy)−v). Check against √(2H/g).",
+    "tolerance": 1e-10,
+    "reference": "Impact 1±1e−6 s with speed 9.81±0.001 m/s",
+    "negative": "Trigger upward crossing on downward-only guard",
+    "limits": "Constant gravity and a downward-only guard.",
+    "prototype": "PRT-0288"
+  },
+  {
+    "id": "EXP-0289",
+    "name": "Restitution restart",
+    "fixture": "restitution",
+    "annual_case": "W24-09",
+    "domain": "D",
+    "architecture": "ARC-SOLVER-001 at 0b025df5. Read-only checks before accepting derived quantities.",
+    "forge": [
+      "ai_service/solvers/dynamics.py"
+    ],
+    "links": [
+      "ALG-0289",
+      "SKL-0018"
+    ],
+    "command": "python -B -m docs.engineering.research.trials.revalidate EXP-0289",
+    "inputs": {
+      "fixture": "Reset velocity on impact from −4 m/s at restitution 0.75 for 2 kg mass"
+    },
+    "expected": {
+      "speed": 3,
+      "loss": 7
+    },
+    "units": {
+      "speed": "m/s",
+      "loss": "J"
+    },
+    "formula": "v⁺=−ev⁻. Dissipation=m(1−e²)(v⁻)²/2.",
+    "tolerance": 1e-10,
+    "reference": "Rebound 3 m/s and dissipated 7±0.001 J",
+    "negative": "Repeated event at same timestamp",
+    "limits": "Single normal impact against fixed ground. Original analytical control. Forge path is a proposed integration point."
+  },
+  {
+    "id": "EXP-0290",
+    "name": "Dense output reconstruction",
+    "fixture": "dense",
+    "annual_case": "W24-10",
+    "domain": "D",
+    "architecture": "ARC-SOLVER-001 at 0b025df5. Read-only checks before accepting derived quantities.",
+    "forge": [
+      "ai_service/solvers/dynamics.py"
+    ],
+    "links": [
+      "ALG-0290",
+      "SKL-0018",
+      "SRC-1224"
+    ],
+    "command": "python -B -m docs.engineering.research.trials.revalidate EXP-0290",
+    "inputs": {
+      "fixture": "Use endpoint values and slopes of t³ on [0,2] to reconstruct sensor samples by cubic Hermite"
+    },
+    "expected": {
+      "sample": 0.125
+    },
+    "units": {
+      "sample": "1"
+    },
+    "formula": "u=t/2. H=8(3u²−2u³)+24(u³−u²). Compare to t³ within a continuous interval.",
+    "tolerance": 1e-10,
+    "reference": "At 0.5 recover 0.125 within 1e−10",
+    "negative": "Interpolate across discrete reset",
+    "limits": "No interpolation over resets. Original analytical control. Forge path is a proposed integration point."
+  },
+  {
+    "id": "EXP-0291",
+    "name": "Discontinuous excitation splitting",
+    "fixture": "pulse",
+    "annual_case": "W24-11",
+    "domain": "D",
+    "architecture": "ARC-SOLVER-001 at 0b025df5. Read-only checks before accepting derived quantities.",
+    "forge": [
+      "ai_service/solvers/dynamics.py"
+    ],
+    "links": [
+      "ALG-0291",
+      "SKL-0018"
+    ],
+    "command": "python -B -m docs.engineering.research.trials.revalidate EXP-0291",
+    "inputs": {
+      "fixture": "Integrate rectangular 100 N pulse active from 12 to 17 ms on 1 kg mass with nominal 10 ms steps"
+    },
+    "expected": {
+      "increment": 0.5
+    },
+    "units": {
+      "increment": "m/s"
+    },
+    "formula": "Insert both switch times into the integration grid. Compare Δv=FΔt/m against the endpoint-only miss.",
+    "tolerance": 1e-10,
+    "reference": "Velocity increment 0.5±0.0001 m/s",
+    "negative": "Skip pulse between sample endpoints",
+    "limits": "Piecewise constant acceleration.",
+    "prototype": "PRT-0291"
+  },
+  {
+    "id": "EXP-0292",
+    "name": "Constraint drift correction",
+    "fixture": "project",
+    "annual_case": "W24-12",
+    "domain": "D",
+    "architecture": "ARC-SOLVER-001 at 0b025df5. Read-only checks before accepting derived quantities.",
+    "forge": [
+      "ai_service/solvers/linalg.py"
+    ],
+    "links": [
+      "ALG-0292",
+      "SKL-0018"
+    ],
+    "command": "python -B -m docs.engineering.research.trials.revalidate EXP-0292",
+    "inputs": {
+      "fixture": "Project free prediction (3,4) m onto fixed-length 2 m link and remove radial velocity from (1,0) m/s"
+    },
+    "expected": {
+      "x": 1.2,
+      "y": 1.6,
+      "vx": 0.64,
+      "vy": -0.48,
+      "tangency": 0
+    },
+    "units": {
+      "x": "m",
+      "y": "m",
+      "vx": "m/s",
+      "vy": "m/s",
+      "tangency": "m^2/s"
+    },
+    "formula": "u=r/|r|. Map r to Lu, v to v−(v·u)u. Test dot product.",
+    "tolerance": 1e-10,
+    "reference": "Position (1.2,1.6) m with velocity (0.64,−0.48) m/s and tangency residual below 1e−8 m²/s",
+    "negative": "Reject a zero prediction. Check the projected velocity is unchanged on reapplication and the unprojected vector violates tangency.",
+    "limits": "One link, fixed origin, Euclidean metric. Detached tangent projection using Forge matvec, no multibody constraints.",
+    "prototype": "PRT-0292"
+  },
+  {
+    "id": "EXP-0293",
+    "name": "Implicit Newton convergence",
+    "fixture": "newton",
+    "annual_case": "W24-13",
+    "domain": "D",
+    "architecture": "ARC-SOLVER-001 at 0b025df5. Read-only checks before accepting derived quantities.",
+    "forge": [
+      "ai_service/solvers/linalg.py"
+    ],
+    "links": [
+      "ALG-0293",
+      "SKL-0018"
+    ],
+    "command": "python -B -m docs.engineering.research.trials.revalidate EXP-0293",
+    "inputs": {
+      "fixture": "Solve backward Euler for y′=−y² starting at 2 with h=1 and positive state domain"
+    },
+    "expected": {
+      "state": 1,
+      "residual": 0
+    },
+    "units": {
+      "state": "1",
+      "residual": "1"
+    },
+    "formula": "Newton correction −(x²+x−2)/(2x+1) checked against roots 1 and −2.",
+    "tolerance": 1e-10,
+    "reference": "First value 1 and nonlinear residual below 1e−10",
+    "negative": "Accept negative algebraic branch",
+    "limits": "Positive solution enforced, 20 iterations maximum.",
+    "prototype": "PRT-0293"
+  },
+  {
+    "id": "EXP-0294",
+    "name": "Jacobian consistency monitor",
+    "fixture": "jacobian",
+    "annual_case": "W24-14",
+    "domain": "D",
+    "architecture": "ARC-SOLVER-001 at 0b025df5. Read-only checks before accepting derived quantities.",
+    "forge": [
+      "ai_service/solvers/dynamics.py"
+    ],
+    "links": [
+      "ALG-0294",
+      "SKL-0018"
+    ],
+    "command": "python -B -m docs.engineering.research.trials.revalidate EXP-0294",
+    "inputs": {
+      "fixture": "Compare analytic derivatives of (xy,x²+y) at (2,3) against centered steps 1e−5"
+    },
+    "expected": {
+      "xx": 3,
+      "xy": 2,
+      "yx": 4,
+      "yy": 1
+    },
+    "units": {
+      "xx": "1",
+      "xy": "1",
+      "yx": "1",
+      "yy": "1"
+    },
+    "formula": "Form derivative columns [f(x+heᵢ)−f(x−heᵢ)]/(2h). Compare analytic rows, including asymmetric off-diagonal entries.",
+    "tolerance": 1e-10,
+    "reference": "Rows (3,2),(4,1) within 1e−7",
+    "negative": "Transpose off-diagonal terms",
+    "limits": "Smooth polynomial with dimensionless coordinates. Original analytical control. Forge path is a proposed integration point."
+  },
+  {
+    "id": "EXP-0295",
+    "name": "Spatial diffusion stability",
+    "fixture": "diffusion",
+    "annual_case": "W24-15",
+    "domain": "D",
+    "architecture": "ARC-SOLVER-001 at 0b025df5. Read-only checks before accepting derived quantities.",
+    "forge": [
+      "ai_service/solvers/dynamics.py"
+    ],
+    "links": [
+      "ALG-0295",
+      "SKL-0018"
+    ],
+    "command": "python -B -m docs.engineering.research.trials.revalidate EXP-0295",
+    "inputs": {
+      "fixture": "Bound explicit 1D central scheme at diffusivity 1e−5 m²/s and uniform spacing 1 mm"
+    },
+    "expected": {
+      "bound": 0.05,
+      "bad": -1.4
+    },
+    "units": {
+      "bound": "s",
+      "bad": "1"
+    },
+    "formula": "Worst Fourier mode amplification 1−4αh/Δx². Require magnitude at most one.",
+    "tolerance": 1e-10,
+    "reference": "Maximum stable step 0.05±1e−6 s",
+    "negative": "Proceed unflagged at 0.06 s",
+    "limits": "Uniform 1D explicit diffusion with constant diffusivity. Original analytical control. Forge path is a proposed integration point."
+  },
+  {
+    "id": "EXP-0296",
+    "name": "Time refinement estimator",
+    "fixture": "refinement",
+    "annual_case": "W24-16",
+    "domain": "D",
+    "architecture": "ARC-SOLVER-001 at 0b025df5. Read-only checks before accepting derived quantities.",
+    "forge": [
+      "ai_service/solvers/dynamics.py"
+    ],
+    "links": [
+      "ALG-0296",
+      "SKL-0018"
+    ],
+    "command": "python -B -m docs.engineering.research.trials.revalidate EXP-0296",
+    "inputs": {
+      "fixture": "Estimate order and fine error from equal end-time values 1.04,1.01,1.0025 at halved steps"
+    },
+    "expected": {
+      "order": 2,
+      "error": 0.0025
+    },
+    "units": {
+      "order": "1",
+      "error": "1"
+    },
+    "formula": "p=log₂((a−b)/(b−c)). Error |b−c|/(2ᵖ−1).",
+    "tolerance": 1e-10,
+    "reference": "Order 2 and fine error 0.0025 within 1e−6",
+    "negative": "Compare different end times",
+    "limits": "Asymptotic monotone sequence at identical end time only. Original analytical control. Forge path is a proposed integration point."
+  },
+  {
+    "id": "EXP-0297",
+    "name": "Scaled residual acceptance",
+    "fixture": "scaled",
+    "annual_case": "W24-17",
+    "domain": "D",
+    "architecture": "ARC-SOLVER-001 at 0b025df5. Read-only checks before accepting derived quantities.",
+    "forge": [
+      "ai_service/solvers/dynamics.py"
+    ],
+    "links": [
+      "ALG-0297",
+      "SKL-0018"
+    ],
+    "command": "python -B -m docs.engineering.research.trials.revalidate EXP-0297",
+    "inputs": {
+      "fixture": "Evaluate maximum component error against allowed absolute errors 1 K and 0.01 m for errors 0.2 K and 0.02 m"
+    },
+    "expected": {
+      "worst": 2,
+      "failed": 2
+    },
+    "units": {
+      "worst": "1",
+      "failed": "1"
+    },
+    "formula": "Use maxᵢ |errorᵢ|/toleranceᵢ, report the failing component with one-based indexing.",
+    "tolerance": 1e-10,
+    "reference": "Normalized maximum 2 identifies failed distance",
+    "negative": "Average away one failing component",
+    "limits": "Positive component budgets in their matching units. Original analytical control. Forge path is a proposed integration point."
+  },
+  {
+    "id": "EXP-0298",
+    "name": "Cycle steady-state detection",
+    "fixture": "cycles",
+    "annual_case": "W24-18",
+    "domain": "D",
+    "architecture": "ARC-SOLVER-001 at 0b025df5. Read-only checks before accepting derived quantities.",
+    "forge": [
+      "ai_service/solvers/dynamics.py"
+    ],
+    "links": [
+      "ALG-0298",
+      "SKL-0018"
+    ],
+    "command": "python -B -m docs.engineering.research.trials.revalidate EXP-0298",
+    "inputs": {
+      "fixture": "Compare consecutive periods of sine response plus DC offsets 0.2,0.05,0.01,0.009 with threshold 0.005"
+    },
+    "expected": {
+      "last": 0.001,
+      "previous": 0.04
+    },
+    "units": {
+      "last": "1",
+      "previous": "1"
+    },
+    "formula": "Compute max phase-aligned absolute difference of adjacent periods. Check against the analytical offset difference.",
+    "tolerance": 1e-10,
+    "reference": "Only final adjacent pair passes maximum difference criterion",
+    "negative": "Compare unmatched phases",
+    "limits": "Fixed period, 64 matching phases per cycle. Original analytical control. Forge path is a proposed integration point."
+  },
+  {
+    "id": "EXP-0299",
+    "name": "Adaptive checkpoint replay",
+    "fixture": "checkpoint",
+    "annual_case": "W24-19",
+    "domain": "D",
+    "architecture": "ARC-SOLVER-001 at 0b025df5. Read-only checks before accepting derived quantities.",
+    "forge": [
+      "ai_service/solvers/dynamics.py"
+    ],
+    "links": [
+      "ALG-0299",
+      "SKL-0018"
+    ],
+    "command": "python -B -m docs.engineering.research.trials.revalidate EXP-0299",
+    "inputs": {
+      "fixture": "Serialize accepted state, controller memory and pending event at 0.4 s in 1 s decay run"
+    },
+    "expected": {
+      "delta": 0,
+      "terminal": 0.18393972058572117
+    },
+    "units": {
+      "delta": "1",
+      "terminal": "1"
+    },
+    "formula": "Compare one RK4 step with two half steps. Store accepted state, step controller, coefficients and pending event. Compare resumed sequence against an uninterrupted solve.",
+    "tolerance": 2e-08,
+    "reference": "Resume reproduces step sequence and terminal value within 1e−10",
+    "negative": "Load history under different solver coefficients",
+    "limits": "Scalar dyadic step controller in integer centiseconds. JSON round-trip only.",
+    "prototype": "PRT-0299"
+  },
+  {
+    "id": "EXP-0300",
+    "name": "Transient extrema capture",
+    "fixture": "maximum",
+    "annual_case": "W24-20",
+    "domain": "D",
+    "architecture": "ARC-SOLVER-001 at 0b025df5. Read-only checks before accepting derived quantities.",
+    "forge": [
+      "ai_service/solvers/dynamics.py"
+    ],
+    "links": [
+      "ALG-0300",
+      "SKL-0018"
+    ],
+    "command": "python -B -m docs.engineering.research.trials.revalidate EXP-0300",
+    "inputs": {
+      "fixture": "Locate derivative roots of dense response 2−(t−0.35)² on [0,1]"
+    },
+    "expected": {
+      "time": 0.35,
+      "peak": 2
+    },
+    "units": {
+      "time": "s",
+      "peak": "1"
+    },
+    "formula": "Fit the parabola through endpoint and midpoint values, evaluate −b/(2a) and both endpoints.",
+    "tolerance": 1e-10,
+    "reference": "Report maximum 2 at 0.35 s within 1e−6",
+    "negative": "Return only endpoint maximum",
+    "limits": "One isolated concave quadratic maximum. Original analytical control. Forge path is a proposed integration point."
+  },
+  {
+    "id": "EXP-0301",
+    "name": "Runge–Kutta stepping",
+    "fixture": "rk4",
+    "annual_case": "W14-07",
+    "domain": "D",
+    "architecture": "ARC-SOLVER-001 at 0b025df5. Read-only checks before accepting derived quantities.",
+    "forge": [
+      "ai_service/solvers/dynamics.py"
+    ],
+    "links": [
+      "ALG-0301",
+      "SKL-0018"
+    ],
+    "command": "python -B -m docs.engineering.research.trials.revalidate EXP-0301",
+    "inputs": {
+      "fixture": "Integrate y′=−2y from y(0)=1 to 1 s with RK4 and Δt=0.025 s"
+    },
+    "expected": {
+      "final": 0.1353352832366127
+    },
+    "units": {
+      "final": "1"
+    },
+    "formula": "Compare 40 Forge RK4 steps with exp(−2). Evaluate the coarse amplification at −4.",
+    "tolerance": 1e-07,
+    "reference": "Final y within 1e−7 of exp(−2)",
+    "negative": "Flag unstable coarse step Δt=2 s",
+    "limits": "Linear smooth decay only.",
+    "prototype": "PRT-0301"
+  },
+  {
+    "id": "EXP-0302",
+    "name": "Distributed beam loading",
+    "fixture": "reactions",
+    "annual_case": "W15-05",
+    "domain": "D",
+    "architecture": "ARC-SOLVER-001 at 0b025df5. Read-only checks before accepting derived quantities.",
+    "forge": [
+      "ai_service/solvers/linalg.py"
+    ],
+    "links": [
+      "ALG-0302",
+      "SKL-0013",
+      "SRC-1226"
+    ],
+    "command": "python -B -m docs.engineering.research.trials.revalidate EXP-0302",
+    "inputs": {
+      "fixture": "Load simply supported 2 m span with 600 N/m uniform downward load"
+    },
+    "expected": {
+      "left": 600,
+      "right": 600,
+      "moment": 300
+    },
+    "units": {
+      "left": "N",
+      "right": "N",
+      "moment": "N*m"
+    },
+    "formula": "Solve RA+RB=qL, RB L=qL²/2. Verify zero shear and Mmax=qL²/8.",
+    "tolerance": 1e-10,
+    "reference": "Each reaction 600±0.01 N and peak bending moment 300±0.01 N·m",
+    "negative": "Flag line load entered as point force",
+    "limits": "Simply supported with uniform load, distinct from EXP-0241 cantilever.",
+    "prototype": "PRT-0302"
+  },
+  {
+    "id": "EXP-0303",
+    "name": "Bending stress distribution",
+    "fixture": "section",
+    "annual_case": "W15-06",
+    "domain": "D",
+    "architecture": "ARC-SOLVER-001 at 0b025df5. Read-only checks before accepting derived quantities.",
+    "forge": [
+      "ai_service/solvers/beam.py"
+    ],
+    "links": [
+      "ALG-0303",
+      "SKL-0013"
+    ],
+    "command": "python -B -m docs.engineering.research.trials.revalidate EXP-0303",
+    "inputs": {
+      "fixture": "Resolve 200 N·m pure moment on 20 mm wide by 40 mm deep rectangular section"
+    },
+    "expected": {
+      "bottom": -37.5,
+      "neutral": 0,
+      "top": 37.5
+    },
+    "units": {
+      "bottom": "MPa",
+      "neutral": "MPa",
+      "top": "MPa"
+    },
+    "formula": "σ=My/I with I=bh³/12. Check top, bottom and neutral fibers and swapped axes.",
+    "tolerance": 1e-10,
+    "reference": "Extreme stresses ±37.5±0.01 MPa and zero neutral stress",
+    "negative": "Reject swapped section axes without inertia update",
+    "limits": "Linear bending, constant rectangle, no shear or stress concentration.",
+    "prototype": "PRT-0303"
+  },
+  {
+    "id": "EXP-0304",
+    "name": "Rough tube resistance",
+    "fixture": "pipe",
+    "annual_case": "W18-04",
+    "domain": "D",
+    "architecture": "ARC-SOLVER-001 at 0b025df5. Read-only checks before accepting derived quantities.",
+    "forge": [
+      "ai_service/solvers/fluids.py",
+      "ai_service/solvers/contracts.py"
+    ],
+    "links": [
+      "ALG-0304",
+      "SKL-0014",
+      "SRC-0204"
+    ],
+    "command": "python -B -m docs.engineering.research.trials.revalidate EXP-0304",
+    "inputs": {
+      "fixture": "Iterate Colebrook for Re=100000 and relative roughness 0.001"
+    },
+    "expected": {
+      "factor": 0.022174535944515,
+      "residual": 0,
+      "laminar": 0.08
+    },
+    "units": {
+      "factor": "1",
+      "residual": "1",
+      "laminar": "1"
+    },
+    "formula": "Bisect 1/√f+2log10(0.001/3.7+2.51/(100000√f)) and compare to Forge. At Re=800 select 64/Re.",
+    "tolerance": 1e-10,
+    "reference": "Darcy factor 0.02217±0.00002 with residual below 1e-7",
+    "negative": "Request turbulent law at Re=800",
+    "limits": "Darcy factor only. Straight circular tube.",
+    "prototype": "PRT-0304"
+  }
+]

@@ -1,0 +1,64 @@
+{
+  "case": "W21-03",
+  "version": "4703a0ad3b5e891b73015223712b7abc653769b0fb9749663919f877e606be20",
+  "worker": "axes",
+  "attempt": 1,
+  "reviewer": "sigma",
+  "report": {
+    "case": "W21-03",
+    "comparison": "For equal rates, the mean stays at 330 K and the outlet gap is 60 exp(−2) K. Each stream transfers 25939.941503 W, giving effectiveness 0.432332358381694. Difference from the worker was 6.810E-11.",
+    "decision": "accept",
+    "independent_replay": true,
+    "limits": "Steady ideal single-phase fixture with constant properties. No upstream execution, fan duty or physical qualification.",
+    "negative": "The balanced counterflow formula gives 0.5. The coflow acceptance test rejected it outside 0.43233 ± 0.0001.",
+    "negative_passed": true,
+    "observed": 0.432332358313594,
+    "provenance": "Verified the five cached Git blobs of SRC-1242. ht/hx.py lines 325–331 distinguish default counterflow from explicit parallel flow.",
+    "rights": "Preserve the 2016 Caleb Bell MIT notice and review fluids, NumPy, SciPy and native dependencies before reuse.",
+    "unit": "1",
+    "version": "4703a0ad3b5e891b73015223712b7abc653769b0fb9749663919f877e606be20"
+  },
+  "submission": {
+    "evidence": {
+      "assignment": "302bff111b4c01e7bfa1fc80b95e222343d9e262327da5840e5ea9bf2e856ecb",
+      "benchmark": {
+        "control": "Rejected counterflow as incompatible with same-end inlets. The upstream default counterflow at NTU = 1 and equal rates gives 0.5, outside the ±0.0001 band.",
+        "method": "Integrated paired energy balances by independent fourth-order Runge–Kutta over 128 equal lengths with inlets 360 and 300 K and both capacity rates and UA equal to 1000 W/K. Hot and cold duties were 25939.941499 and 25939.941499 W. Agreement with (1 − exp(−2))/2 was within 1e-9. Checked five blobs of CalebBell/ht at 85e0ee686ec91b35919925fd31d73d140a9de135. Pass explicit parallel to effectiveness_from_NTU. test_effectiveness_NTU checks both inverse mappings. Retain MIT notices and review fluids, NumPy, SciPy and build tools separately. Source review only. Steady single phase, constant rates, no heat loss or wall storage. No measured fan duty or validation near saturation.",
+        "observed": 0.432332358313594,
+        "unit": "1"
+      },
+      "case": "W21-03",
+      "cost": {
+        "bytes": 0,
+        "failures": 0,
+        "requests": 0
+      },
+      "source": "SRC-1242"
+    },
+    "points": {
+      "analytical_replay": 0,
+      "bound_case": 15,
+      "five_roles": 0,
+      "observed_control": 10,
+      "traceable_reference": 15
+    },
+    "quality": 40,
+    "result": {
+      "automatic_agreement": false,
+      "mode": "manual"
+    },
+    "rules": {
+      "benchmarks.py": "cf1af78267bdf90380bebfb9d4c5314a39c32274ce5f1d32381ee80960e448ad",
+      "ledger.py": "1c31698c93b0a603a6c785d03eae60302bbc1e494a92b2ee0eb533b22d75003a",
+      "review.py": "e634114a462e2dbf6ad2b88902383bb56b76980ed67d167575fcaaeba0f5a5ea",
+      "sources.py": "a21ba1aabc53fb66b45c8de09e77ad37b344b0b1ee906784e7136e586f5404d0"
+    },
+    "verification": {
+      "evidence_level": "R2",
+      "fingerprint": "65747df14b6b63d069dd8c9a0698a5d1551400854550b5977e039db638a3e7cc",
+      "id": "SRC-1242"
+    }
+  },
+  "quality": 60,
+  "scope": "advisory research only"
+}

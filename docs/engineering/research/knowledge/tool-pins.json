@@ -1,0 +1,131 @@
+[
+  {
+    "project": "aboutcode-org/scancode-toolkit",
+    "revision": "3c4fddd0e14f9a21a0400683bfa8ae2a9b96da03",
+    "identity": 38373338,
+    "files": [
+      {
+        "path": "README.rst",
+        "bytes": 11303,
+        "sha256": "26372ff5193fa0bd96806fd3cfd03b9510279fd0559b4b8a0abd2e33e92b4612"
+      },
+      {
+        "path": "NOTICE",
+        "bytes": 2333,
+        "sha256": "9049f9f2fca9ff13140af12a552d015fda6d4db09ae38e5a0323d73f69874691"
+      },
+      {
+        "path": "apache-2.0.LICENSE",
+        "bytes": 11357,
+        "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4"
+      },
+      {
+        "path": "cc-by-4.0.LICENSE",
+        "bytes": 18651,
+        "sha256": "2a82ac9bbc3e3ee066908381e8d373896db5a6025d083fbd59692fe9ccfb9111"
+      }
+    ]
+  },
+  {
+    "project": "fsfe/reuse-tool",
+    "revision": "3dc7613625d82c67505bb846316808f84a84703e",
+    "identity": 180988699,
+    "files": [
+      {
+        "path": "README.md",
+        "bytes": 11820,
+        "sha256": "1ac10f5c7821e2b1191644714a42eccf7ddaa8c93bb4193edb5ea42ae0f6f443"
+      },
+      {
+        "path": "LICENSES/GPL-3.0-or-later.txt",
+        "bytes": 35149,
+        "sha256": "3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986"
+      }
+    ]
+  },
+  {
+    "project": "ossf/scorecard",
+    "revision": "c8e32a17617919167120268f1f362f735c521cb3",
+    "identity": 302670797,
+    "files": [
+      {
+        "path": "README.md",
+        "bytes": 44895,
+        "sha256": "3f2595f101ec6730f62572a29d2f013bb5eead554444c65c2c200bddeda739b1"
+      },
+      {
+        "path": "LICENSE",
+        "bytes": 11355,
+        "sha256": "61324beb8841ff62645c758ff5b121164592ec163056dda34d76a0526a0b3b5e"
+      }
+    ]
+  },
+  {
+    "project": "pypa/packaging",
+    "revision": "219904a1428b96bf7031d11738dc45b42c241b2b",
+    "identity": 19837758,
+    "files": [
+      {
+        "path": "README.rst",
+        "bytes": 2257,
+        "sha256": "38beaf5882e4b06a9a1bbed6db717f8c532eeabbb11983e9eb697d7eabe35673"
+      },
+      {
+        "path": "LICENSE",
+        "bytes": 197,
+        "sha256": "cad1ef5bd340d73e074ba614d26f7deaca5c7940c3d8c34852e65c4909686c48"
+      }
+    ]
+  },
+  {
+    "project": "duckdb/duckdb",
+    "revision": "0a7e8df597f639b8e9d582962b9ae329a76e38e9",
+    "identity": 138754790,
+    "files": [
+      {
+        "path": "README.md",
+        "bytes": 5808,
+        "sha256": "d9c2afdbd78821e5cd28731bdefa22760374c7670ef2100cd4c44e2d8ced8a8a"
+      },
+      {
+        "path": "LICENSE",
+        "bytes": 1072,
+        "sha256": "075c33400ffcb0c586dd106a029d3e733e9da3693f8fcb9cebfc651c8a2f14e3"
+      }
+    ]
+  },
+  {
+    "project": "facebookresearch/faiss",
+    "revision": "b5f564c3caf134ca3a48bf52fd4d3200031829b1",
+    "identity": 81227005,
+    "files": [
+      {
+        "path": "README.md",
+        "bytes": 6642,
+        "sha256": "a5aeefa3c01b0d977a95442cb09b56ab23c6deacf6aad2ac779906ebed06731e"
+      },
+      {
+        "path": "LICENSE",
+        "bytes": 1086,
+        "sha256": "52412d7bc7ce4157ea628bbaacb8829e0a9cb3c58f57f99176126bc8cf2bfc85"
+      }
+    ]
+  },
+  {
+    "project": "spdx/tools-python",
+    "revision": "cef432adee09dbff2eedf7e33e4aa8be7c11ccfd",
+    "identity": 32761058,
+    "files": [
+      {
+        "path": "README.md",
+        "bytes": 12742,
+        "sha256": "2ae294cc315edd010a4591c2229e82da415b78fe1a62db6468cebfbf3fc6993a"
+      },
+      {
+        "path": "LICENSE",
+        "bytes": 11356,
+        "sha256": "c5accbbd8546e94c34aed24afe689a617627d18eed5a6c48277e48db57c23851"
+      }
+    ]
+  }
+]

@@ -1,0 +1,170 @@
+{
+  "case": "W03-01",
+  "version": "cab9d3fdb5c2160a022ee94361700697094c0686a56c298564dbaaf157d7464d",
+  "worker": "catalogue",
+  "attempt": 1,
+  "reviewer": "sigma",
+  "report": {
+    "case": "W03-01",
+    "comparison": "I counted matching predicates across both closed family contracts. Both the 0.020 m bearing and 24 V motor passed, with or without the optional 0.014 m width or 50 W rating. Four valid records cover exactly two families.",
+    "decision": "accept",
+    "limits": "R2 advisory only. My independent Python fixture does not execute jsonschema. No measured component ratings, catalog persistence, production adoption, or permission for catalogue data reuse follow.",
+    "negative": "Rejected ten invalid records including voltage as bore, an untagged number, mismatched kind and unit, missing identity and invalid width. Duplicating a matching branch separately failed the exactly-one condition.",
+    "observed": 2,
+    "provenance": "All five Git blobs matched the independently acquired files at cb35553e8e5b702b1043a90aa049e65a4573d737. Verified oneOf at _keywords.py line 382, zero and multiple match tests at test_validators.py lines 694 and 701, and the required-key test at line 683.",
+    "rights": "COPYING retains Julian Berman’s 2013 MIT notice. The manifest confirms Python >=3.12, four direct requirements and three build requirements. Keep notices and review native rpds-py, transitive dependencies and supplier rights separately.",
+    "unit": "families",
+    "version": "cab9d3fdb5c2160a022ee94361700697094c0686a56c298564dbaaf157d7464d"
+  },
+  "submission": {
+    "evidence": {
+      "assignment": "171659387a0d2451a7053170519c1c54a8cd914b342e776d155632cbcd7eb6e6",
+      "benchmark": {
+        "control": "wrong dimension rejected",
+        "method": "Independently dispatch by family, require publisher, part and revision, close the allowed fields and check positive finite tagged SI values. Load a bearing with 0.020 m bore and optional 0.014 m width and a motor with 24 V rating and optional 50 W power. Both pass with or without optional fields. All eleven mutations fail, including voltage in bore, a bare number, a missing required field and a Boolean.",
+        "observed": 2,
+        "unit": "families"
+      },
+      "case": "W03-01",
+      "cost": {
+        "bytes": 325674,
+        "failures": 0,
+        "requests": 7
+      },
+      "source": {
+        "alternatives": "Use a closed dispatch table and explicit quantity checks for a fixed family set. Keep supplier package metadata separate from rating evidence.",
+        "benefit": "Reject swapped voltage and bore before a catalogue selection propagates to geometry.",
+        "blob": "09e5fda5fa24401e1f13c206f052e8fff1300c4f",
+        "capabilities": [
+          "Select exactly one family contract for a revisioned catalogue item and require family-specific typed properties."
+        ],
+        "check": "test_oneOf_matches_none rejects zero matching alternatives. test_oneOf_matches_too_many rejects two. test_required checks a missing key. Source inspection only. The independent typed-record fixture rejected a 24 V bore and an untagged 0.02.",
+        "commercial": "review",
+        "dependencies": "Python >=3.12, attrs >=22.2.0, jsonschema-specifications >=2023.03.6, referencing >=0.28.4 and rpds-py >=0.25.0. Build requirements are hatchling, hatch-vcs and hatch-fancy-pypi-readme. No format extras needed. Pin and audit transitive dependencies and native wheels before reuse.",
+        "dependency_manifest": "https://github.com/python-jsonschema/jsonschema/blob/cb35553e8e5b702b1043a90aa049e65a4573d737/pyproject.toml",
+        "dependency_manifest_blob": "9bc584113548cb9cc6b2caa6e5460dc51c3d0a32",
+        "docs": "https://github.com/python-jsonschema/jsonschema/blob/cb35553e8e5b702b1043a90aa049e65a4573d737/README.rst",
+        "docs_blob": "87f51680e7e00db0ef0477e6b16d2562ad423f82",
+        "domain": "E",
+        "forge": [
+          "cad_service/material_trace.py",
+          "ai_service/assets/supplier_index.py"
+        ],
+        "github_repository_id": 3072629,
+        "hardware": "CPU source review. Local Python 3.12 fixture peaked at 7048 traced allocation bytes across two families and eleven refusals. No upstream runtime, native memory or target-device measurement.",
+        "install": "No upstream code installed or run. If approved, evaluate the pinned validator API offline using trusted local schemas, a fixed dialect and no remote references.",
+        "integration": "W03-01 under ARC-MATERIAL-001. The catalogue owner should bind the supplier key to a separate typed property record before any material projection. Retain source, rights, grade, treatment and direction as unresolved when absent. The present material_snapshot records density only.",
+        "license": "MIT",
+        "limits": "Covers an independent fixture with two tagged SI families. Input is a structured record. The current port unit vocabulary lacks V. No rated-load accuracy, persistence, supplier equivalence or physical qualification.",
+        "maintenance": "2026-12-26T03:34:38Z",
+        "maturity": "R2",
+        "method": "Require an object and identity fields, then exactly one valid family branch. The keyword searches for the first success, collects branch errors on no match and checks remaining branches for another success. Use closed fields and explicit quantity-kind and unit constants per branch. A properties clause alone ignores missing keys.",
+        "name": "jsonschema catalogue family exclusivity",
+        "next": "Compare a reviewed validator with the fixture, including ambiguous branches, absent optional fields, invalid width and a same-key revision conflict at storage.",
+        "obligations": "Retain the 2013 Julian Berman copyright, MIT permission notice and disclaimer in copies or substantial portions. Review transitive licenses and rights to catalogue data independently.",
+        "outputs": {
+          "decision": {
+            "type": "single-family validation verdict with field errors",
+            "unit": null
+          }
+        },
+        "provider_license": "MIT",
+        "required_inputs": {
+          "item": {
+            "type": "catalogue record with publisher, part, revision, family and typed positive SI properties including m for bore or V for rated voltage",
+            "unit": null
+          }
+        },
+        "risks": "A permissive branch can accept missing fields. Untrusted references or deeply nested alternatives can consume resources. Bound inputs and reject nonfinite values before validation.",
+        "source": "https://github.com/python-jsonschema/jsonschema/blob/cb35553e8e5b702b1043a90aa049e65a4573d737/jsonschema/_keywords.py#L382",
+        "symbol": "oneOf",
+        "terms": "https://github.com/python-jsonschema/jsonschema/blob/cb35553e8e5b702b1043a90aa049e65a4573d737/COPYING",
+        "terms_blob": "af9cfbdb134f42e5205ecbad597421d778826481",
+        "test_blob": "9a3e197a00237c2070781e940a74a0081ec6f066",
+        "tests": "https://github.com/python-jsonschema/jsonschema/blob/cb35553e8e5b702b1043a90aa049e65a4573d737/jsonschema/tests/test_validators.py#L694",
+        "tree": "2c5585cd8d0590f49a3acf8ec6b81735373ee84e",
+        "verified": "2026-12-28",
+        "version": "cb35553e8e5b702b1043a90aa049e65a4573d737",
+        "week": 3
+      }
+    },
+    "points": {
+      "analytical_replay": 20,
+      "bound_case": 15,
+      "five_roles": 20,
+      "observed_control": 10,
+      "traceable_reference": 15
+    },
+    "quality": 80,
+    "result": {
+      "automatic_agreement": true,
+      "control": "wrong dimension rejected",
+      "mode": "analytical",
+      "observed": 2,
+      "reference": 2,
+      "tolerance": 0,
+      "unit": "families"
+    },
+    "rules": {
+      "benchmarks.py": "cf1af78267bdf90380bebfb9d4c5314a39c32274ce5f1d32381ee80960e448ad",
+      "ledger.py": "d104f88e5675630b4b13b0c8b420b86ca445b217de9cc93ca25ede06966d5b2e",
+      "review.py": "efdd942ac7209ec9c14c4c5d163eecba4e476562ea12623b664b99667506a5a3",
+      "sources.py": "88c85b4bd4034b86582ce015c160eabb36b2083d1abe58773cd256ca4d8d3844"
+    },
+    "verification": {
+      "declaration_scope": "direct only, no installation or transitive approval",
+      "files": {
+        "dependency_manifest": {
+          "bytes": 6886,
+          "declared": {
+            "build": [
+              "hatchling",
+              "hatch-vcs",
+              "hatch-fancy-pypi-readme"
+            ],
+            "dynamic": [
+              "version",
+              "readme"
+            ],
+            "license": "MIT",
+            "optional": [
+              "format",
+              "format-nongpl"
+            ],
+            "runtime": [
+              "attrs>=22.2.0",
+              "jsonschema-specifications>=2023.03.6",
+              "referencing>=0.28.4",
+              "rpds-py>=0.25.0"
+            ]
+          },
+          "path": "pyproject.toml",
+          "sha256": "675fcdec0f060af5cd95875c54e70440faec56b3d64f3bb5c4d10775b6103b2b"
+        },
+        "docs": {
+          "bytes": 6077,
+          "path": "README.rst",
+          "sha256": "4e2626a6f0f8bd81615b106dcf62cdcabb2e1a34936af6be3e1b7399cb89261b"
+        },
+        "source": {
+          "bytes": 16551,
+          "path": "jsonschema/_keywords.py",
+          "sha256": "3edf855c5b26f3f2e0f932ac3951e409db55d1ebd91a5aa554e7c987c18d24c0"
+        },
+        "terms": {
+          "bytes": 1057,
+          "path": "COPYING",
+          "sha256": "4f92a015a13c4d1a040bef018aa13430b4f1bc73b41b16bb846c346766de7439"
+        },
+        "tests": {
+          "bytes": 96505,
+          "path": "jsonschema/tests/test_validators.py",
+          "sha256": "fc8648c9748e96f1d30d1ac3fac0fd1d27e9e35bb0193530f2a1bd76730466d1"
+        }
+      },
+      "license_action": "check attribution, notices and transitive terms"
+    }
+  },
+  "quality": 100,
+  "scope": "advisory research only"
+}

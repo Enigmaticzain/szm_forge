@@ -1,0 +1,533 @@
+[
+  {
+    "id": "SRC-1221",
+    "name": "FreeCAD",
+    "domain": "H",
+    "week": 1,
+    "verified": "2026-12-24",
+    "maintenance": "2026-12-24T15:43:47Z",
+    "tree": "ef916a16704ca455ea1cc52fc3e1ebdcb80c8c76",
+    "github_repository_id": 5736080,
+    "version": "11c2760696b3a373d3335c01e2dfa7c45fe1f876",
+    "maturity": "R2",
+    "commercial": "review",
+    "license": "LGPL-2.1-or-later",
+    "obligations": "Document.cpp grants LGPL-2.1-or-later. Preserve notices, license and modified source obligations. Review library replacement or relinking and bundled module terms before distribution.",
+    "symbol": "App::Document::_commitTransaction and _abortTransaction",
+    "check": "testAbortTransaction opens a transaction, adds a feature, aborts and saves. It lacks a comparison of reopened revision contents.",
+    "capabilities": [
+      "Group a hole resize and fastener replacement in one undoable edit"
+    ],
+    "method": "Commit guards re-entry, transfers the active transaction into bounded undo history and clears the active slot. Abort applies inverse edits and removes the transaction. Opening a new edit clears the redo stack.",
+    "required_inputs": {
+      "revision": {
+        "type": "expected immutable revision ID",
+        "unit": null
+      },
+      "diameter": {
+        "type": "positive length",
+        "unit": "mm"
+      },
+      "family": {
+        "type": "fastener family key",
+        "unit": null
+      }
+    },
+    "outputs": {
+      "revision": {
+        "type": "visible revision ID",
+        "unit": null
+      },
+      "committed": {
+        "type": "boolean",
+        "unit": null
+      }
+    },
+    "dependencies": "Selected Pixi environment includes OCCT 8.0.x, Python 3.13, Qt 6.12, PySide6, TBB and Xerces. Check App library targets, Python bindings and platform lock before any build.",
+    "hardware": "Source inspection only. Device, timing and memory unmeasured.",
+    "install": "No executable acquired. Resolve transitive versions and review build scripts, native artifacts and licenses before an isolated run.",
+    "forge": [
+      "cad_service/documents.py",
+      "cad_service/result_validity.py"
+    ],
+    "integration": "Stage both commands against a detached document, validate family resolution and the parent revision, then publish one revision and invalidate dependent results together.",
+    "benefit": "Prevents a failed family lookup from exposing a resized hole with the old fastener.",
+    "limits": "Linear undo cannot preserve alternate descendants for W01-11. Crash recovery and concurrent publication require independent evidence.",
+    "risks": "Rollback of document edits alone may leave caches and external references stale.",
+    "alternatives": "Build a new immutable document snapshot and atomically compare the expected parent before publication.",
+    "next": "Reopen the plate after success and injected family lookup failure. Compare both values, parent and current revision, and dependent result validity.",
+    "source": "https://github.com/FreeCAD/FreeCAD/blob/11c2760696b3a373d3335c01e2dfa7c45fe1f876/src/App/Document.cpp#L592",
+    "blob": "45bb76ae0ee9674a054626f8180f4cf25472de9d",
+    "tests": "https://github.com/FreeCAD/FreeCAD/blob/11c2760696b3a373d3335c01e2dfa7c45fe1f876/src/Mod/Test/TestDocument.py#L166",
+    "test_blob": "94eccad5046abc7ffc45f0c1df0d22e0d161729b",
+    "docs": "https://github.com/FreeCAD/FreeCAD/blob/11c2760696b3a373d3335c01e2dfa7c45fe1f876/README.md",
+    "docs_blob": "243cb03cb769c40080537fa4ca316283f1293849",
+    "terms": "https://github.com/FreeCAD/FreeCAD/blob/11c2760696b3a373d3335c01e2dfa7c45fe1f876/LICENSE",
+    "terms_blob": "bc0390e98c98f2ad3ab7decdb82b4d57d7f850d4",
+    "dependency_manifest": "https://github.com/FreeCAD/FreeCAD/blob/11c2760696b3a373d3335c01e2dfa7c45fe1f876/pixi.toml",
+    "dependency_manifest_blob": "8b7ef9765e0af1b7ab00e3530d43c01c14c62c02",
+    "app_build": "https://github.com/FreeCAD/FreeCAD/blob/11c2760696b3a373d3335c01e2dfa7c45fe1f876/src/App/CMakeLists.txt",
+    "app_build_blob": "c757cad09feeca4b65159329afd4dd2245c392be",
+    "transaction": "https://github.com/FreeCAD/FreeCAD/blob/11c2760696b3a373d3335c01e2dfa7c45fe1f876/src/App/Transactions.cpp",
+    "transaction_blob": "45ca14ab2d0b2d76b67ede795d4fc77dd2d02954"
+  },
+  {
+    "id": "SRC-1222",
+    "name": "SolveSpace",
+    "domain": "A",
+    "week": 5,
+    "verified": "2026-12-24",
+    "maintenance": "2026-12-23T23:16:59Z",
+    "tree": "bf5bd259231661677f7c9a90bf173b40c94e7d99",
+    "github_repository_id": 32905910,
+    "version": "1afc496f30933c004e023fff542ec4d10f5d3d48",
+    "maturity": "R2",
+    "commercial": "review",
+    "license": "GPL-3.0-or-later",
+    "obligations": "README grants GPL v3 or later. Behavioral reference only. Review combined-work licensing, corresponding source, notices, changes and third-party components before distributing any implementation using this code.",
+    "symbol": "SolveSpace::ConstraintBase::GenerateEquations",
+    "check": "The coincidence fixtures load sketches, render, save and exercise legacy formats and free 3D geometry. These regressions do not measure planar Jacobian rank. Separate constraint fixtures are linked.",
+    "capabilities": [
+      "Form planar coincidence, horizontal, vertical and midpoint residuals",
+      "Constrain parallel and perpendicular directions, equal radii, arc endpoint tangency and line symmetry"
+    ],
+    "method": "Workplane coincidence uses two coordinate differences. A projected cross product tests parallelism and a normalized dot product tests orthogonality. Mirror symmetry pairs equal opposite signed distances with a connector normal to the axis. Arc-line tangency tests endpoint radius direction.",
+    "required_inputs": {
+      "points": {
+        "type": "workplane coordinates",
+        "unit": "mm"
+      },
+      "radii": {
+        "type": "positive circle radii",
+        "unit": "mm"
+      },
+      "constraints": {
+        "type": "typed relations and entity IDs",
+        "unit": null
+      }
+    },
+    "outputs": {
+      "distance_residuals": {
+        "type": "length differences",
+        "unit": "mm"
+      },
+      "direction_residuals": {
+        "type": "normalized direction checks",
+        "unit": "1"
+      }
+    },
+    "dependencies": "C++ core with Eigen3. Full builds also select zlib, PNG, FreeType and Cairo by configuration. Resolve submodules and platform GUI dependencies separately.",
+    "hardware": "Source inspection only. Device, timing and memory unmeasured.",
+    "install": "No executable acquired. Resolve transitive versions and review build scripts, native artifacts and licenses before an isolated run.",
+    "forge": [
+      "cad_kernel/constraints.py",
+      "cad_kernel/sketch.py"
+    ],
+    "integration": "Independently evaluate residuals on a detached sketch. Report rank, inconsistent locks and per-relation errors in the active workplane before accepting an edit.",
+    "benefit": "Separates a visually aligned sketch from one satisfying dimension and rank requirements.",
+    "limits": "Parallelism lacks signed spacing. Tangency needs endpoint incidence and quadrant selection. Cosine alone cannot prove direction continuity through a half turn.",
+    "risks": "Collapsed segments make normalized residuals undefined. A small residual can hide redundant constraints or the wrong branch.",
+    "alternatives": "Use analytic projection for individual relations and a reviewed rank-revealing solver for coupled systems.",
+    "next": "Drag a free coincident pair, then lock its points apart. Compare rank and gap with the conflicting lock diagnostic. Test translated mirror axes separately.",
+    "source": "https://github.com/solvespace/solvespace/blob/1afc496f30933c004e023fff542ec4d10f5d3d48/src/constrainteq.cpp#L322",
+    "blob": "67acb8568f8b9f61c89a6d15d73f03501e8e2949",
+    "tests": "https://github.com/solvespace/solvespace/blob/1afc496f30933c004e023fff542ec4d10f5d3d48/test/constraint/points_coincident/test.cpp#L3",
+    "test_blob": "4dcc334d676dd29f503ecb81b845ca2d45830693",
+    "docs": "https://github.com/solvespace/solvespace/blob/1afc496f30933c004e023fff542ec4d10f5d3d48/README.md",
+    "docs_blob": "9671545c5f2d224fa32ed536b099dbaed8d27707",
+    "terms": "https://github.com/solvespace/solvespace/blob/1afc496f30933c004e023fff542ec4d10f5d3d48/COPYING.txt",
+    "terms_blob": "a737dcfed5db21fb99a8fcb812e995937d38401b",
+    "dependency_manifest": "https://github.com/solvespace/solvespace/blob/1afc496f30933c004e023fff542ec4d10f5d3d48/CMakeLists.txt",
+    "dependency_manifest_blob": "b3f80221b88624619d60537c3be5c4e90575731c",
+    "third_parties": "https://github.com/solvespace/solvespace/blob/1afc496f30933c004e023fff542ec4d10f5d3d48/THIRD_PARTIES.txt",
+    "third_parties_blob": "ad04bf66003ea19f5a2b0ad27d643c25f9c4483d",
+    "equal_radius_test": "https://github.com/solvespace/solvespace/blob/1afc496f30933c004e023fff542ec4d10f5d3d48/test/constraint/equal_radius/test.cpp",
+    "equal_radius_test_blob": "5e9db1b1e69d6239b264d1da8143bdc2646e3dfc",
+    "perpendicular_test": "https://github.com/solvespace/solvespace/blob/1afc496f30933c004e023fff542ec4d10f5d3d48/test/constraint/perpendicular/test.cpp",
+    "perpendicular_test_blob": "5e9db1b1e69d6239b264d1da8143bdc2646e3dfc",
+    "at_midpoint_test": "https://github.com/solvespace/solvespace/blob/1afc496f30933c004e023fff542ec4d10f5d3d48/test/constraint/at_midpoint/test.cpp",
+    "at_midpoint_test_blob": "3525df92d02c517947ebe81cfbe4b3990ccd5a8b",
+    "arc_line_tangent_test": "https://github.com/solvespace/solvespace/blob/1afc496f30933c004e023fff542ec4d10f5d3d48/test/constraint/arc_line_tangent/test.cpp",
+    "arc_line_tangent_test_blob": "5e9db1b1e69d6239b264d1da8143bdc2646e3dfc",
+    "symmetric_line_test": "https://github.com/solvespace/solvespace/blob/1afc496f30933c004e023fff542ec4d10f5d3d48/test/constraint/symmetric_line/test.cpp",
+    "symmetric_line_test_blob": "5e9db1b1e69d6239b264d1da8143bdc2646e3dfc",
+    "horizontal_test": "https://github.com/solvespace/solvespace/blob/1afc496f30933c004e023fff542ec4d10f5d3d48/test/constraint/horizontal/test.cpp",
+    "horizontal_test_blob": "c08b5e184c1e30ea940a8c70a88892fb05921566",
+    "parallel_test": "https://github.com/solvespace/solvespace/blob/1afc496f30933c004e023fff542ec4d10f5d3d48/test/constraint/parallel/test.cpp",
+    "parallel_test_blob": "4dcc334d676dd29f503ecb81b845ca2d45830693"
+  },
+  {
+    "id": "SRC-1223",
+    "name": "NURBS-Python (geomdl)",
+    "domain": "A",
+    "week": 7,
+    "verified": "2026-12-24",
+    "maintenance": "2026-11-15T08:16:45Z",
+    "tree": "67e3015156f201621ce9b89dfcad7c99f0b6317a",
+    "github_repository_id": 58094079,
+    "version": "2d19713a5e097ae99fda38b02b9b35d58c2aeb13",
+    "maturity": "R2",
+    "commercial": "review",
+    "license": "MIT",
+    "obligations": "Retain the copyright and permission notice with copies or substantial portions. Review dependencies and example data separately.",
+    "symbol": "geomdl.operations.insert_knot",
+    "check": "test_bspline_curve2d_insert_knot checks evaluated coordinates and knot multiplicity at 0.3 and 0.6 for one or two insertions. The B-spline fixture alone leaves rational weight handling unverified.",
+    "capabilities": [
+      "Insert a knot into a rational cubic without changing its shape"
+    ],
+    "method": "Check requested multiplicity against degree minus existing multiplicity. Find the span, insert the knot and blend the local control polygon using ratios of knot differences. Rational curves use weighted control points. The operation mutates the input.",
+    "required_inputs": {
+      "degree": {
+        "type": "positive integer",
+        "unit": "1"
+      },
+      "knots": {
+        "type": "nondecreasing parameters",
+        "unit": "1"
+      },
+      "points": {
+        "type": "Euclidean control points",
+        "unit": "mm"
+      },
+      "weights": {
+        "type": "positive control weights",
+        "unit": "1"
+      },
+      "knot": {
+        "type": "interior parameter",
+        "unit": "1"
+      }
+    },
+    "outputs": {
+      "points": {
+        "type": "refined Euclidean controls",
+        "unit": "mm"
+      },
+      "weights": {
+        "type": "refined control weights",
+        "unit": "1"
+      },
+      "knots": {
+        "type": "refined knot vector",
+        "unit": "1"
+      }
+    },
+    "dependencies": "Python >=3.11. Build declarations include setuptools >=64, setuptools-scm >8 and Cython >=3.1.0. Review pytest for tests and optional NumPy and visualization dependencies separately.",
+    "hardware": "Source inspection only. Device, timing and memory unmeasured.",
+    "install": "No executable acquired. Resolve transitive versions and review build scripts, native artifacts and licenses before an isolated run.",
+    "forge": [
+      "cad_kernel/sketch.py",
+      "cad_service/main.py"
+    ],
+    "integration": "Convert a detached rational sketch to homogeneous coordinates. Compare independent evaluations at identical parameters on both sides of the insertion before offering the refined copy.",
+    "benefit": "Supports local refinement without an unintended profile edit.",
+    "limits": "A single knot in one curve provides no surface, trim or topological identity guarantee.",
+    "risks": "Blending Euclidean coordinates directly can pass all unit-weight tests and distort a rational span.",
+    "alternatives": "Use de Casteljau subdivision of the original rational Bézier span as an independent evaluator.",
+    "next": "Insert 0.4 into a 100 mm clamped cubic with unequal weights. Require five controls and less than 0.000001 mm drift. Refuse a fourth occurrence without changing the original.",
+    "source": "https://github.com/orbingol/NURBS-Python/blob/2d19713a5e097ae99fda38b02b9b35d58c2aeb13/geomdl/operations.py#L20",
+    "blob": "ce7da1108a7e09230a01e92b33d47d42f176748b",
+    "tests": "https://github.com/orbingol/NURBS-Python/blob/2d19713a5e097ae99fda38b02b9b35d58c2aeb13/tests/test_curve.py#L83",
+    "test_blob": "3e39d6dca7b7755ca68ef4464204894692bcb860",
+    "docs": "https://github.com/orbingol/NURBS-Python/blob/2d19713a5e097ae99fda38b02b9b35d58c2aeb13/README.rst",
+    "docs_blob": "f392e2ee39a0ec70f0770b3ab6fb828ea4033628",
+    "terms": "https://github.com/orbingol/NURBS-Python/blob/2d19713a5e097ae99fda38b02b9b35d58c2aeb13/LICENSE",
+    "terms_blob": "1d82953a4b02902ebcd09a4b866cb2af4b5562c7",
+    "dependency_manifest": "https://github.com/orbingol/NURBS-Python/blob/2d19713a5e097ae99fda38b02b9b35d58c2aeb13/pyproject.toml",
+    "dependency_manifest_blob": "26831a9c95dddd1f45ce88e8892351358e07ac00",
+    "helper": "https://github.com/orbingol/NURBS-Python/blob/2d19713a5e097ae99fda38b02b9b35d58c2aeb13/geomdl/helpers.py#L500",
+    "helper_blob": "b482cea3b1c1a7f36e95c74d99e7d1ab120ee551",
+    "rational": "https://github.com/orbingol/NURBS-Python/blob/2d19713a5e097ae99fda38b02b9b35d58c2aeb13/geomdl/NURBS.py",
+    "rational_blob": "66827f47072dcd9426e92d35a0d8b688e270ffc1"
+  },
+  {
+    "id": "SRC-1224",
+    "name": "Drake",
+    "domain": "C",
+    "week": 12,
+    "verified": "2026-12-24",
+    "maintenance": "2026-12-24T00:20:45Z",
+    "tree": "ea3315856cf89c49d8d824a788a306aa6b45f0dc",
+    "github_repository_id": 16256144,
+    "version": "8d3a221289471a25517c13e9de381c128fc69e13",
+    "maturity": "R2",
+    "commercial": "review",
+    "license": "BSD-3-Clause",
+    "obligations": "Retain copyright, conditions and disclaimer in source and binary distribution materials. No endorsement using project or contributor names. Check exceptions and dependencies separately.",
+    "symbol": "drake::trajectories::PiecewisePolynomial<T>::CubicHermite",
+    "check": "Random matrix samples and slopes exercise C1 continuity and knot values to 1e-8, then compare incremental construction. Unit-spaced knots merit a separate unequal-duration check.",
+    "capabilities": [
+      "Interpolate joint positions and velocities",
+      "Reconstruct smooth sensor samples inside one continuous time interval"
+    ],
+    "method": "Validate knot and sample arrays and match each derivative matrix to its value matrix. Construct a cubic per component per interval from elapsed seconds, two endpoint values and two physical rates.",
+    "required_inputs": {
+      "time": {
+        "type": "strictly increasing timestamps",
+        "unit": "s"
+      },
+      "joint": {
+        "type": "angle samples",
+        "unit": "rad"
+      },
+      "rate": {
+        "type": "joint rate samples",
+        "unit": "rad/s"
+      }
+    },
+    "outputs": {
+      "angle": {
+        "type": "interpolated joint angle",
+        "unit": "rad"
+      },
+      "velocity": {
+        "type": "time derivative",
+        "unit": "rad/s"
+      }
+    },
+    "dependencies": "Bazel target for C++ trajectories uses Drake polynomial and matrix utilities, binomial coefficients, fmt and Eigen. Resolve the Bazel toolchain, external repositories and testing targets before build.",
+    "hardware": "Source inspection only. Device, timing and memory unmeasured.",
+    "install": "No executable acquired. Resolve transitive versions and review build scripts, native artifacts and licenses before an isolated run.",
+    "forge": [
+      "src/Assembly/KinematicSolver.cpp",
+      "ai_service/solvers/dynamics.py"
+    ],
+    "integration": "Sample a detached trajectory by revision and interval. Compare endpoints and all stationary points of velocity with a supplied limit. For W24-10 bind the sensor unit and its time derivative separately.",
+    "benefit": "An interpolated position can meet its endpoints while a speed limit fails between them.",
+    "limits": "C1 interpolation supplies no dynamics, actuator sizing, monotonicity or continuity across events.",
+    "risks": "Omitting duration scaling for endpoint slopes changes the curve. Reject samples spanning a reset or outside the recorded interval.",
+    "alternatives": "Solve a four-equation polynomial system directly and compare analytic derivatives.",
+    "next": "Move from 0 to π/2 rad in 2 s at zero endpoint speed. Expect π/4 rad and 3π/8 rad/s at 1 s. Reject a π/3 rad/s limit.",
+    "source": "https://github.com/RobotLocomotion/drake/blob/8d3a221289471a25517c13e9de381c128fc69e13/common/trajectories/piecewise_polynomial.cc#L942",
+    "blob": "c946278ec7ef1a7218a8f08f1a9d7f4d224854f1",
+    "tests": "https://github.com/RobotLocomotion/drake/blob/8d3a221289471a25517c13e9de381c128fc69e13/common/trajectories/test/piecewise_polynomial_generation_test.cc#L469",
+    "test_blob": "42748645dbe5dc2d0e0cca70567a859bfd8cbefa",
+    "docs": "https://github.com/RobotLocomotion/drake/blob/8d3a221289471a25517c13e9de381c128fc69e13/README.md",
+    "docs_blob": "9cd9775896a6a803ced53100488ff7e1854b5d26",
+    "terms": "https://github.com/RobotLocomotion/drake/blob/8d3a221289471a25517c13e9de381c128fc69e13/LICENSE.TXT",
+    "terms_blob": "9b7cff6cb9080ab477377f6b643323aab4f654a9",
+    "dependency_manifest": "https://github.com/RobotLocomotion/drake/blob/8d3a221289471a25517c13e9de381c128fc69e13/common/trajectories/BUILD.bazel",
+    "dependency_manifest_blob": "0f0894b70c79fdadd2d3cc383165beac6a3cc844"
+  },
+  {
+    "id": "SRC-1225",
+    "name": "Robotics Toolbox for Python",
+    "domain": "B",
+    "week": 12,
+    "verified": "2026-12-24",
+    "maintenance": "2026-12-23T19:24:11Z",
+    "tree": "914cb72a44c14c469b6925ff7f1c2d913a20521d",
+    "github_repository_id": 33467565,
+    "version": "8599344deb0681b90bd8b2e3b890b913aa901934",
+    "maturity": "R2",
+    "commercial": "review",
+    "license": "MIT",
+    "obligations": "Retain the copyright and permission notice with copies or substantial portions. Review dependencies and example data separately. Verify robot descriptions and mesh grants individually.",
+    "symbol": "DHRobot.fkine and DHRobot.jacob0",
+    "check": "test_jacob0 compares a mixed prismatic and revolute chain with a reference matrix. test_fkine separately checks transforms. Frame identity and tool expiry are Forge checks.",
+    "capabilities": [
+      "Compose DH link frames and a tool transform",
+      "Form a base-frame geometric Jacobian for planar velocity and wrench checks"
+    ],
+    "method": "Multiply link transforms in chain order with a base transform on the left and tool transform on the right. jacob0 maps the end-frame Jacobian into the base frame. Retain the first two translation rows for a planar arm.",
+    "required_inputs": {
+      "lengths": {
+        "type": "planar link lengths",
+        "unit": "m"
+      },
+      "angles": {
+        "type": "joint angles",
+        "unit": "rad"
+      },
+      "rates": {
+        "type": "joint velocities",
+        "unit": "rad/s"
+      },
+      "tool": {
+        "type": "flange offset in flange frame",
+        "unit": "m"
+      }
+    },
+    "outputs": {
+      "tip": {
+        "type": "base-frame tool coordinates",
+        "unit": "m"
+      },
+      "velocity": {
+        "type": "planar tool velocity",
+        "unit": "m/s"
+      }
+    },
+    "dependencies": "Python >=3.11, NumPy, spatialmath-python >=1.1.19, spatialgeometry >=1.4, pgraph-python, SciPy, matplotlib, ansitable, rtb-data >=2.0.1, progress, typing_extensions, colored, xacrodoc and robot_descriptions >=2,<3. Keep remote model loading disabled.",
+    "hardware": "Source inspection only. Device, timing and memory unmeasured.",
+    "install": "No executable acquired. Resolve transitive versions and review build scripts, native artifacts and licenses before an isolated run.",
+    "forge": [
+      "src/Assembly/KinematicSolver.cpp",
+      "ai_service/robotics_engine.py"
+    ],
+    "integration": "Build a detached planar revolute chain from a revisioned pose and verified frame order. Compute the base-frame tip and multiply its translational Jacobian by rates. Export no controller commands.",
+    "benefit": "Differentiates a flange-local shift from a translation in base axes.",
+    "limits": "Singular value thresholding, holding torque sign, rated capacity and stale calibration checks require separate evidence.",
+    "risks": "Confusing angular and translational rows or expressing a wrench in a different frame silently changes predicted loads.",
+    "alternatives": "Compare with planar trigonometry and centered differences of the tool coordinates.",
+    "next": "Use 0.3 m and 0.2 m links at (0, π/2) rad with (1, 0) rad/s. Expect (−0.2, 0.3) m/s and reject rates without a time basis.",
+    "source": "https://github.com/petercorke/robotics-toolbox-python/blob/8599344deb0681b90bd8b2e3b890b913aa901934/src/roboticstoolbox/robot/DHRobot.py#L1009",
+    "blob": "31d235f2184ac9c0823f68d66fad7277823f0bd3",
+    "tests": "https://github.com/petercorke/robotics-toolbox-python/blob/8599344deb0681b90bd8b2e3b890b913aa901934/tests/test_DHRobot.py#L648",
+    "test_blob": "48b6339b18a06804e0611302f5ce2970259f5426",
+    "docs": "https://github.com/petercorke/robotics-toolbox-python/blob/8599344deb0681b90bd8b2e3b890b913aa901934/README.md",
+    "docs_blob": "439138ff7be107ea13f16c824bb8a0820c9764ea",
+    "terms": "https://github.com/petercorke/robotics-toolbox-python/blob/8599344deb0681b90bd8b2e3b890b913aa901934/LICENSE",
+    "terms_blob": "3a7f69f9debd1037faac46436f72b14a52e37626",
+    "dependency_manifest": "https://github.com/petercorke/robotics-toolbox-python/blob/8599344deb0681b90bd8b2e3b890b913aa901934/pyproject.toml",
+    "dependency_manifest_blob": "acf1ca13e1f739e4a977140c5a8dc352aa6ebfab",
+    "example": "https://github.com/petercorke/robotics-toolbox-python/blob/8599344deb0681b90bd8b2e3b890b913aa901934/src/roboticstoolbox/models/DH/Planar2.py",
+    "example_blob": "a365491497b34a226a855822a690ce58c38325ce",
+    "jacobian": "https://github.com/petercorke/robotics-toolbox-python/blob/8599344deb0681b90bd8b2e3b890b913aa901934/src/roboticstoolbox/robot/DHRobot.py#L1480",
+    "jacobian_blob": "31d235f2184ac9c0823f68d66fad7277823f0bd3"
+  },
+  {
+    "id": "SRC-1226",
+    "name": "SymPy",
+    "domain": "D",
+    "week": 15,
+    "verified": "2026-12-24",
+    "maintenance": "2026-12-24T08:12:18Z",
+    "tree": "e7d777f8eb115ecd43dbd7afd1a31f726411bade",
+    "github_repository_id": 640534,
+    "version": "1526a2d25169f3f3813728f0fefc67fb3c6c8667",
+    "maturity": "R2",
+    "commercial": "review",
+    "license": "BSD-3-Clause AND MIT",
+    "obligations": "Retain copyright, conditions and disclaimer in source and binary distribution materials. No endorsement using project or contributor names. Check exceptions and dependencies separately. The package also declares MIT. Retain bundled attribution and permission notices including those for latex2sympy.",
+    "symbol": "Beam.solve_for_reaction_loads",
+    "check": "test_beam_units checks an 8 m span with 5 kN at 2 m and 10 kN/m over the last 4 m. With downward loads positive the reactions are −13750 N and −31250 N.",
+    "capabilities": [
+      "Find reactions and bending moments for a simply supported uniformly loaded beam"
+    ],
+    "method": "Represent concentrated reactions and distributed loads at different singularity orders. Assemble shear and moment equilibrium and boundary conditions, solve the linear system, then substitute solved reactions into the load.",
+    "required_inputs": {
+      "span": {
+        "type": "positive support separation",
+        "unit": "m"
+      },
+      "line_load": {
+        "type": "downward uniform intensity",
+        "unit": "N/m"
+      },
+      "supports": {
+        "type": "left pin and right roller",
+        "unit": null
+      }
+    },
+    "outputs": {
+      "reactions": {
+        "type": "upward reaction magnitudes",
+        "unit": "N"
+      },
+      "peak_moment": {
+        "type": "sagging moment magnitude",
+        "unit": "N*m"
+      }
+    },
+    "dependencies": "Python >=3.10 and mpmath >=1.1,<1.5. Symbolic mechanics depends on internal algebra, limits, integration and linear equation solving. The dev extra declares pytest and Hypothesis.",
+    "hardware": "Source inspection only. Device, timing and memory unmeasured.",
+    "install": "No executable acquired. Resolve transitive versions and review build scripts, native artifacts and licenses before an isolated run.",
+    "forge": [
+      "ai_service/solvers/beam.py"
+    ],
+    "integration": "Build a fixed symbolic template with numeric quantities from a typed case. Compare equilibrium and the zero-shear section against a separate simply supported reference. Keep cantilever results separate.",
+    "benefit": "An exact reference distinguishes line loads from concentrated forces even when total load agrees.",
+    "limits": "Ideal supports and static small-deflection theory only. Excludes stress concentration, buckling and material allowables.",
+    "risks": "A support mismatch or a sign convention change can produce plausible magnitudes. Accept no executable expression supplied by a case.",
+    "alternatives": "Integrate the load diagram directly and take moments about each support.",
+    "next": "For 2 m at 600 N/m expect 600 N per support and 300 N·m at midspan. Reject 600 N supplied as a line load.",
+    "source": "https://github.com/sympy/sympy/blob/1526a2d25169f3f3813728f0fefc67fb3c6c8667/sympy/physics/continuum_mechanics/beam.py#L946",
+    "blob": "33d462e553883b7e891914bf0d50ba59dc281914",
+    "tests": "https://github.com/sympy/sympy/blob/1526a2d25169f3f3813728f0fefc67fb3c6c8667/sympy/physics/continuum_mechanics/tests/test_beam.py#L312",
+    "test_blob": "00adba5d88ff728906268316f4395f0d8ebdb3d1",
+    "docs": "https://github.com/sympy/sympy/blob/1526a2d25169f3f3813728f0fefc67fb3c6c8667/README.md",
+    "docs_blob": "a4afb47f389ba3438aad6317c04728b2d99db87c",
+    "terms": "https://github.com/sympy/sympy/blob/1526a2d25169f3f3813728f0fefc67fb3c6c8667/LICENSE",
+    "terms_blob": "68911b22b5d974019fd781220a87a9e2e13c210f",
+    "dependency_manifest": "https://github.com/sympy/sympy/blob/1526a2d25169f3f3813728f0fefc67fb3c6c8667/pyproject.toml",
+    "dependency_manifest_blob": "6265536db74db664faba0be39641442feeb67f0e",
+    "bundled_terms": "https://github.com/sympy/sympy/blob/1526a2d25169f3f3813728f0fefc67fb3c6c8667/LICENSES_BUNDLED.txt",
+    "bundled_terms_blob": "738d28af3e4441c7870bf14282f5e2bb7d47cf29"
+  },
+  {
+    "id": "SRC-1227",
+    "name": "FiPy",
+    "domain": "D",
+    "week": 20,
+    "verified": "2026-12-24",
+    "maintenance": "2026-11-13T15:45:27Z",
+    "tree": "39414c4cca0ba0ea829b70ed99a51bbc85900e12",
+    "github_repository_id": 23316495,
+    "version": "5a5ac4b187c06173235ab15ead3c9440d6f20ee2",
+    "maturity": "R2",
+    "commercial": "review",
+    "license": "NIST terms of use",
+    "obligations": "Retain the NIST notice and warranty disclaimer in all copies. US government employee works may be protected abroad. Check outside contributions and numerical backends independently.",
+    "symbol": "ExplicitUpwindConvectionTerm._getOldAdjacentValues and _getWeight",
+    "check": "The neighboring upwind _testPecletSign checks coefficient sign. The explicit example uses a pulse in cells 50 through 89 of 400, constrained end values and Courant 0.1. Neither establishes periodic transport at Courant 0.5.",
+    "capabilities": [
+      "Check boundedness and mass conservation for constant-speed explicit upwind advection"
+    ],
+    "method": "Require a time step and retrieve both neighboring old cell values. The sign of the face Péclet number selects the donor. Transfer the convection weights from the implicit to the explicit contribution.",
+    "required_inputs": {
+      "cells": {
+        "type": "periodic scalar cell averages",
+        "unit": "1"
+      },
+      "speed": {
+        "type": "signed uniform advection velocity",
+        "unit": "m/s"
+      },
+      "spacing": {
+        "type": "positive cell width",
+        "unit": "m"
+      },
+      "step": {
+        "type": "positive time increment",
+        "unit": "s"
+      }
+    },
+    "outputs": {
+      "cells": {
+        "type": "updated scalar cell averages",
+        "unit": "1"
+      },
+      "integral": {
+        "type": "sum of scalar times cell width",
+        "unit": "m"
+      }
+    },
+    "dependencies": "Python >=3.7, NumPy, SciPy, matplotlib, typer and typing_extensions. Resolve a specific linear solver backend and disable optional inline compilation for the first comparison.",
+    "hardware": "Source inspection only. Device, timing and memory unmeasured.",
+    "install": "No executable acquired. Resolve transitive versions and review build scripts, native artifacts and licenses before an isolated run.",
+    "forge": [
+      "ai_service/solvers/fluids.py"
+    ],
+    "integration": "Use an isolated periodic finite-volume comparison beside the pipe-flow service. Measure integral drift and extrema from every saved step. Check the direction of displacement independently.",
+    "benefit": "A translated top-hat exposes both numerical diffusion and a reversed face sign even when mass is conserved.",
+    "limits": "One-dimensional passive advection only. No junction mixing, pressure coupling or validation of a physical fluid.",
+    "risks": "Clipping can conceal unstable oscillations. Periodic wrap and constrained ends have different conservation properties.",
+    "alternatives": "Compare with circular convolution of the initial pulse and the exact binomial weights of the discrete scheme.",
+    "next": "At Courant 0.5 compare step 20 with binomial(20,k)/2^20 weights. Require drift below 1e-9 and values in [0,1]. Courant 1.5 must overshoot at a sharp front.",
+    "source": "https://github.com/usnistgov/fipy/blob/5a5ac4b187c06173235ab15ead3c9440d6f20ee2/fipy/terms/explicitUpwindConvectionTerm.py#L9",
+    "blob": "eadd772194f8d6d3e9e9bd580c6abe0ea5a3c9cd",
+    "tests": "https://github.com/usnistgov/fipy/blob/5a5ac4b187c06173235ab15ead3c9440d6f20ee2/fipy/terms/upwindConvectionTerm.py#L29",
+    "test_blob": "ebed5d2c8b87ce28dbba70812206f4d36a5b2cda",
+    "docs": "https://github.com/usnistgov/fipy/blob/5a5ac4b187c06173235ab15ead3c9440d6f20ee2/README.rst",
+    "docs_blob": "6c786fce13fc2175a4c9faa3cd83bdda2be4c204",
+    "terms": "https://github.com/usnistgov/fipy/blob/5a5ac4b187c06173235ab15ead3c9440d6f20ee2/LICENSE.rst",
+    "terms_blob": "6dc2bac497ba76402ff0140388a7e5e789a0ab62",
+    "dependency_manifest": "https://github.com/usnistgov/fipy/blob/5a5ac4b187c06173235ab15ead3c9440d6f20ee2/pyproject.toml",
+    "dependency_manifest_blob": "a896bfe740488d4435d6f388de60982706455796",
+    "example": "https://github.com/usnistgov/fipy/blob/5a5ac4b187c06173235ab15ead3c9440d6f20ee2/examples/convection/advection/explicitUpwind.py",
+    "example_blob": "e164c5b5625765930a8a7d6aa04a9f9cc2b21228",
+    "donor": "https://github.com/usnistgov/fipy/blob/5a5ac4b187c06173235ab15ead3c9440d6f20ee2/fipy/terms/abstractUpwindConvectionTerm.py#L11",
+    "donor_blob": "473ed756d7f31017e326cebbb23648b2badb28fe"
+  }
+]

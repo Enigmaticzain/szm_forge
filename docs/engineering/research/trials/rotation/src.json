@@ -1,0 +1,144 @@
+[
+  {
+    "id": "SRC-1058",
+    "name": "MuJoCo",
+    "domain": "D",
+    "maturity": "R2",
+    "verified": "2026-12-24",
+    "maintenance": "2026-12-19T18:22:06Z",
+    "docs": "https://github.com/google-deepmind/mujoco/blob/c59c020a2903cf36303d72768120510b13cc0a2b/README.md",
+    "docs_blob": "b7db970abdee94aa60d4f9c171b6f982e100ea48",
+    "dependency_manifest": "https://github.com/google-deepmind/mujoco/blob/c59c020a2903cf36303d72768120510b13cc0a2b/cmake/MujocoDependencies.cmake",
+    "dependency_manifest_blob": "acbe6797de1cf6b29a290182c5119cbf198a8c90",
+    "source": "https://github.com/google-deepmind/mujoco/blob/c59c020a2903cf36303d72768120510b13cc0a2b/src/engine/engine_forward.c#L995",
+    "blob": "43d455461a3d7b8fca325ab11ebb04a33a42492c",
+    "symbol": "mj_fwdAcceleration and fwdAcceleration",
+    "version": "c59c020a2903cf36303d72768120510b13cc0a2b",
+    "tests": "https://github.com/google-deepmind/mujoco/blob/c59c020a2903cf36303d72768120510b13cc0a2b/test/engine/engine_forward_test.cc#L8329",
+    "test_blob": "3746dcac36ca0984eea5046221a447bf3e614850",
+    "terms": "https://github.com/google-deepmind/mujoco/blob/c59c020a2903cf36303d72768120510b13cc0a2b/LICENSE",
+    "terms_blob": "d645695673349e3947e8e5ae42332d0ac3164cd7",
+    "commercial": "review",
+    "capabilities": [
+      "generalized force balance",
+      "unconstrained acceleration",
+      "rotor dynamics"
+    ],
+    "method": "Form passive minus bias plus applied and actuator forces, add mapped Cartesian loads, then solve the factorized mass matrix. In a fixed, uncoupled hinge without damping, gravity moment, effective metric terms or constraints the scalar result is τ/J. Check the public entry at line 1079.",
+    "check": "RungeKuttaQaccIsEffectiveAcceleration uses a slide spring and damper to distinguish RK4 step-averaged acceleration from its last stage. DiscretePassiveDisableFlags at line 4311 checks effective-metric effects. Neither asserts the rotor fixture directly. Read only.",
+    "limits": "A free hinge needs explicit axis, consistent positive spatial inertia, zero axial bias, no contacts, no armature and no joint limits. The effective metric and constraints can change acceleration.",
+    "dependencies": "The pinned CMake project declares 4.2.1, CMake >=3.16 and C/C++. Build recipes fetch MarchingCubeCpp, qhull, tinyxml2, tinyobjloader, libccd and miniz. Inspect patches, optional graphics, Abseil, GoogleTest and benchmarks independently. No native closure verified.",
+    "install": "No download of binaries. Review the build graph before acquiring any binary or running CMake. A minimal single-hinge model in an isolated approved environment would suffice.",
+    "hardware": "CPU candidate. No native runtime measured. A detached two-state Forge comparison runs on CPU.",
+    "license": "Apache-2.0",
+    "obligations": "Include Apache-2.0, keep relevant notices, mark modifications and review patent conditions and each transitive component before combining. Assets require separate grants.",
+    "attribution": "2021 DeepMind Technologies Limited",
+    "integration": "For W37-11 compare one isolated hinge with ai_service.solvers.dynamics.rk4_step. Set generalized torque directly in N·m and use unwrapped radians. Bind the result to a fixed asset revision and separate it from observed telemetry.",
+    "forge": [
+      "ai_service/solvers/dynamics.py",
+      "ai_service/solvers/units.py"
+    ],
+    "benefit": "Distinguish acceleration at a generalized force boundary from actuator torque or a sampled velocity.",
+    "risks": "An Euler step updates position with the new speed and can meet the speed target while missing angle. Active armature or damping changes the model.",
+    "alternatives": "Use the constant torque solution or Modelica.Mechanics.Rotational.Components.Inertia equations for a single free axis.",
+    "next": "Construct a physical hinge with Jzz=0.5 kg·m². Require acceleration 4 rad/s², speed 12 rad/s, travel 18 rad and work 36 J after 3 s. Reject zero inertia before model compilation.",
+    "required_inputs": {
+      "torque": {
+        "type": "finite signed generalized load",
+        "unit": "N*m"
+      },
+      "moment": {
+        "type": "positive axial inertia",
+        "unit": "kg*m^2"
+      }
+    },
+    "outputs": {
+      "acceleration": {
+        "type": "corresponding smooth angular acceleration",
+        "unit": "rad/s^2"
+      }
+    },
+    "cmake": "https://github.com/google-deepmind/mujoco/blob/c59c020a2903cf36303d72768120510b13cc0a2b/CMakeLists.txt#L15",
+    "cmake_blob": "fe31a9474c9b885a50de85f5bd7c79b551b2f13e",
+    "integration_docs": "https://github.com/google-deepmind/mujoco/blob/c59c020a2903cf36303d72768120510b13cc0a2b/doc/computation/index.rst#L549",
+    "integration_docs_blob": "ebe17b9e5c430e0534d066a09b8fa83f59cc8c93"
+  },
+  {
+    "id": "SRC-1201",
+    "name": "FilterPy",
+    "domain": "J",
+    "maturity": "R2",
+    "verified": "2026-12-24",
+    "maintenance": "2026-10-27T00:18:08Z",
+    "docs": "https://github.com/rlabbe/filterpy/blob/5df4e095fac07684a05c495bd72d3424f7c68c9c/README.rst",
+    "docs_blob": "e00592c07374bd90aaa3193fa5f5966b72c60847",
+    "dependency_manifest": "https://github.com/rlabbe/filterpy/blob/5df4e095fac07684a05c495bd72d3424f7c68c9c/setup.py",
+    "dependency_manifest_blob": "961c933446aa02c239b0f8a3306951f79a8df430",
+    "source": "https://github.com/rlabbe/filterpy/blob/5df4e095fac07684a05c495bd72d3424f7c68c9c/filterpy/kalman/kalman_filter.py#L483",
+    "blob": "50f65172a0ed980cebf17418acf54377f78101e8",
+    "symbol": "KalmanFilter.update",
+    "version": "5df4e095fac07684a05c495bd72d3424f7c68c9c",
+    "tests": "https://github.com/rlabbe/filterpy/blob/5df4e095fac07684a05c495bd72d3424f7c68c9c/filterpy/kalman/tests/test_kf.py#L365",
+    "test_blob": "0241200294fff49403a2abbae78426626624c577",
+    "terms": "https://github.com/rlabbe/filterpy/blob/5df4e095fac07684a05c495bd72d3424f7c68c9c/LICENSE",
+    "terms_blob": "558870702fa539764c1efba5028240066b9c960e",
+    "commercial": "review",
+    "capabilities": [
+      "Kalman measurement update",
+      "innovation covariance",
+      "Mahalanobis distance"
+    ],
+    "method": "Compute innovation y=z−Hx and S=HPHᵀ+R on the prior, gain PHᵀS⁻¹ and a Joseph posterior covariance. The stats helper returns the square root of normalized innovation squared. Compare the squared quantity with the decision threshold.",
+    "check": "test_univariate iterates scalar predictions and updates. test_update_log_likelihood_uses_prior at L428 checks prior likelihood. test_mahalanobis compares distance with SciPy. Source inspection only.",
+    "limits": "These routines do not provide a project clock, validity decision or physically calibrated variance. Use a positive-definiteness check before a solve. Distinguish a one-channel threshold from a multidimensional gate.",
+    "dependencies": "setup.py lists NumPy, SciPy and matplotlib without release constraints. KalmanFilter imports stats.logpdf, common.reshape_z and NumPy linalg. Installation graph and device compatibility unresolved.",
+    "install": "Inspect the pinned packaging files and transitive terms before creating an isolated test environment. No external package executed.",
+    "hardware": "CPU candidate. Dense covariance storage scales quadratically and a full innovation solve cubically in channel count. No FilterPy timings.",
+    "license": "MIT",
+    "obligations": "Keep copyright and permission notice with copies or substantial portions. Assess dependencies and data separately.",
+    "attribution": "2015 Roger R. Labbe Jr",
+    "integration": "Use synchronized prior and observation snapshots. Compute the gate before committing an update. Solve a checked positive covariance with ai_service.solvers.linalg.cholesky_solve. Store rejection and uncertainty separately in a detached comparison.",
+    "forge": [
+      "ai_service/solvers/linalg.py",
+      "ai_service/solvers/errors.py"
+    ],
+    "benefit": "A scalar control checks the gain and variance independently of a multichannel estimator.",
+    "risks": "Observations reused to train the prior violate independence. A likelihood calculated on the posterior biases acceptance.",
+    "alternatives": "For independent scalars use precision weighting. Compare normalized innovation to the squared standardized residual.",
+    "next": "Compare x=10, P=3, z=14, R=1 against 13 m/s and variance 0.75 m²/s², then reject zero innovation variance.",
+    "required_inputs": {
+      "prior": {
+        "type": "one-dimensional state",
+        "unit": "m/s"
+      },
+      "reading": {
+        "type": "one-channel observation",
+        "unit": "m/s"
+      },
+      "variances": {
+        "type": "independent positive scalars",
+        "unit": "m^2/s^2"
+      }
+    },
+    "outputs": {
+      "estimate": {
+        "type": "posterior speed",
+        "unit": "m/s"
+      },
+      "variance": {
+        "type": "posterior variance",
+        "unit": "m^2/s^2"
+      }
+    },
+    "distance": {
+      "source": "https://github.com/rlabbe/filterpy/blob/5df4e095fac07684a05c495bd72d3424f7c68c9c/filterpy/stats/stats.py#L64",
+      "blob": "e8274423ee390b4007d9785ccf5966378cfc95f0",
+      "symbol": "mahalanobis",
+      "version": "5df4e095fac07684a05c495bd72d3424f7c68c9c",
+      "tests": "https://github.com/rlabbe/filterpy/blob/5df4e095fac07684a05c495bd72d3424f7c68c9c/filterpy/stats/tests/test_stats.py#L50",
+      "test_blob": "61e9a9398048abc7a3a4acba722add6c3f37980e",
+      "terms": "https://github.com/rlabbe/filterpy/blob/5df4e095fac07684a05c495bd72d3424f7c68c9c/LICENSE",
+      "terms_blob": "558870702fa539764c1efba5028240066b9c960e"
+    }
+  }
+]

@@ -1,0 +1,219 @@
+{
+  "rehearsal_input": "febc50c87879c2da950b908efec2d9b30ccaf668",
+  "plan": "3d7129215ed6e8af57c7f523fdf0838138e2771f",
+  "events": [
+    {
+      "seq": 1,
+      "at": 1798423197,
+      "job": "W03-16",
+      "attempt": 1,
+      "actor": "initial",
+      "action": "assigned",
+      "digest": "6087a7c0eedbb30e3be6862927e32839b6276400330922b7c4af792246a19255"
+    },
+    {
+      "seq": 2,
+      "at": 1798423197,
+      "job": "W03-16",
+      "attempt": 1,
+      "actor": "initial",
+      "action": "reserved",
+      "digest": "e703b3af71a44f5f540069e2257009ac3f6e88700e0121da3d07dccaef778ffe"
+    },
+    {
+      "seq": 3,
+      "at": 1798423197,
+      "job": "W03-16",
+      "attempt": 1,
+      "actor": "coordinator",
+      "action": "released",
+      "digest": "815c275f9c5fcbae4eff91338176d0884b33a36359d86d06204562270f89b70e"
+    },
+    {
+      "seq": 4,
+      "at": 1798423197,
+      "job": "W03-01",
+      "attempt": 1,
+      "actor": "catalogue",
+      "action": "assigned",
+      "digest": "db7aaa8f901f1655b85a7a3ad020c2dd701f78e28963c1154e1476975a64b8ff"
+    },
+    {
+      "seq": 5,
+      "at": 1798423197,
+      "job": "W03-01",
+      "attempt": 1,
+      "actor": "catalogue",
+      "action": "reserved",
+      "digest": "dc5c756591b8c44024262d30b1373b8f473c94e3cccef95a8acb75af216d0260"
+    },
+    {
+      "seq": 6,
+      "at": 1798423197,
+      "job": "W03-10",
+      "attempt": 1,
+      "actor": "axes",
+      "action": "assigned",
+      "digest": "387bc0c12a47a1bc520797ef28770c12d2767058639df106b6c8cdb399c181c0"
+    },
+    {
+      "seq": 7,
+      "at": 1798423197,
+      "job": "W03-10",
+      "attempt": 1,
+      "actor": "axes",
+      "action": "reserved",
+      "digest": "632782ae97d1d9dbd9f461734e2fcf986abe933ddf6015895a5a95cd7af0d0b5"
+    },
+    {
+      "seq": 8,
+      "at": 1798423197,
+      "job": "W03-16",
+      "attempt": 2,
+      "actor": "sigma",
+      "action": "assigned",
+      "digest": "302d7b421e1e2d54bcf4576b6e604205320a3297c3ee5343505eea1184ffba15"
+    },
+    {
+      "seq": 9,
+      "at": 1798423197,
+      "job": "W03-16",
+      "attempt": 2,
+      "actor": "sigma",
+      "action": "reserved",
+      "digest": "e703b3af71a44f5f540069e2257009ac3f6e88700e0121da3d07dccaef778ffe"
+    },
+    {
+      "seq": 10,
+      "at": 1798423440,
+      "job": "W03-16",
+      "attempt": 2,
+      "actor": "sigma",
+      "action": "failed",
+      "digest": "c80664a785659898f6c1cc6845d2f0635627b3281b979e221d3894145fb243c9",
+      "body": {
+        "benchmark": {
+          "control": "unknown correlation rejected",
+          "method": "Convert 100 ± 2 cm³ to 0.000100 ± 0.000002 m³ and 8 ± 0.1 g/cm³ to 8000 ± 100 kg/m³. Project the two first-order contributions onto common and orthogonal axes with hypot(16 + 10r, 10√(1−r²)) g. Check against central differences in original units. Nominal 800 g. At r = −1, 0, +1 obtain 6, 18.8679622641 and 26 g. Refuse missing, nonnumeric, nonfinite and out-of-range coefficients.",
+          "observed": 18.86796226411321,
+          "unit": "g"
+        },
+        "evidence": "30a668d828f6a5eb0aec156979b6c71602731cf46b09354495a87a6d1e7a5843",
+        "reason": "Invalid research metadata at port units"
+      }
+    },
+    {
+      "seq": 11,
+      "at": 1798423477,
+      "job": "W03-10",
+      "attempt": 1,
+      "actor": "axes",
+      "action": "submitted",
+      "digest": "baf9e96be164c746b063f02bfb8264fe393d44ae224710256d6d69e1185d8cae"
+    },
+    {
+      "seq": 12,
+      "at": 1798423477,
+      "job": "W03-01",
+      "attempt": 1,
+      "actor": "catalogue",
+      "action": "submitted",
+      "digest": "cab9d3fdb5c2160a022ee94361700697094c0686a56c298564dbaaf157d7464d"
+    },
+    {
+      "seq": 13,
+      "at": 1798423478,
+      "job": "W03-16",
+      "attempt": 2,
+      "actor": "sigma",
+      "action": "submitted",
+      "digest": "3720b65db8c64d9f942de6ad01589f9248259012816a5028ec003ba08729ed03"
+    },
+    {
+      "seq": 14,
+      "at": 1798423567,
+      "job": "W03-10",
+      "attempt": 1,
+      "actor": "catalogue",
+      "action": "accept",
+      "digest": "78d46529151832bd6923688e8634caac7bef35d67e184a94ded626a9e674d9f4"
+    },
+    {
+      "seq": 15,
+      "at": 1798423567,
+      "job": "W03-01",
+      "attempt": 1,
+      "actor": "sigma",
+      "action": "accept",
+      "digest": "e8be0e21f423b3a8a1574c8d7663ce0fcd249176ffc8da2180c6899b710e4e73"
+    },
+    {
+      "seq": 16,
+      "at": 1798423568,
+      "job": "W03-16",
+      "attempt": 2,
+      "actor": "axes",
+      "action": "accept",
+      "digest": "b207ebef080d8d39fc3ccea8bd4c888ac4982829205f1a9c513ae1c04e6fc55b"
+    },
+    {
+      "seq": 17,
+      "at": 1798423586,
+      "job": "W03-01",
+      "attempt": 1,
+      "actor": "coordinator",
+      "action": "consolidated",
+      "digest": "311eaccc8c5dc6d26ab1f5a657e3bd3a0196528373da06345b63a055d9ef2477"
+    },
+    {
+      "seq": 18,
+      "at": 1798423586,
+      "job": "W03-10",
+      "attempt": 1,
+      "actor": "coordinator",
+      "action": "consolidated",
+      "digest": "ba0e26819c5170c58bad2929322ba19654d90f2ee7e8ae8029cb1c2b394a6fd6"
+    },
+    {
+      "seq": 19,
+      "at": 1798423586,
+      "job": "W03-16",
+      "attempt": 2,
+      "actor": "coordinator",
+      "action": "consolidated",
+      "digest": "73f748736d61494cfe3a4e3d22597c5426f107a4613d9f58b641fc869103984c"
+    }
+  ],
+  "checks": {
+    "W03-01": {
+      "median_ns": 13315286,
+      "version": "cab9d3fdb5c2160a022ee94361700697094c0686a56c298564dbaaf157d7464d",
+      "worker_http": {
+        "bytes": 325674,
+        "failures": 0,
+        "requests": 7
+      }
+    },
+    "W03-10": {
+      "median_ns": 3246901,
+      "version": "baf9e96be164c746b063f02bfb8264fe393d44ae224710256d6d69e1185d8cae",
+      "worker_http": {
+        "bytes": 270589,
+        "failures": 0,
+        "requests": 7
+      }
+    },
+    "W03-16": {
+      "median_ns": 9966675,
+      "version": "3720b65db8c64d9f942de6ad01589f9248259012816a5028ec003ba08729ed03",
+      "worker_http": {
+        "bytes": 125787,
+        "failures": 0,
+        "requests": 7
+      }
+    }
+  },
+  "ledger_bytes": 2813952,
+  "proof_bytes": 464946,
+  "elapsed_to_consolidation_s": 389
+}

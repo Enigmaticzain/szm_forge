@@ -1,0 +1,509 @@
+[
+  {
+    "id": "SRC-1231",
+    "name": "NetworkX ancestry validation",
+    "domain": "A",
+    "week": 1,
+    "verified": "2026-12-27",
+    "maintenance": "2026-12-22T16:17:37Z",
+    "tree": "00665a3812217acfeb7de71a8716af5f0eb52102",
+    "github_repository_id": 890377,
+    "version": "b8ddbea92fd41f6c6086d73197922bceed6d9924",
+    "maturity": "R2",
+    "commercial": "conditional",
+    "license": "BSD-3-Clause",
+    "provider_license": "NOASSERTION",
+    "obligations": "Preserve copyright, three conditions and disclaimer in source and binary materials. Do not imply endorsement. The primary terms and project metadata agree although the API reports NOASSERTION.",
+    "symbol": "networkx.algorithms.dag.topological_generations",
+    "check": "test_topological_sort1 adds 3→2 to 1→2→3 and consumes the iterator to observe NetworkXUnfeasible. Inspected only. The independent fixture does not run this upstream implementation.",
+    "capabilities": [
+      "Prevent circular project ancestry from entering the revision ledger."
+    ],
+    "method": "Start at zero indegree and decrement child counts by edge multiplicity. Remaining positive counts at exhaustion mean a cycle or mutated input. Consume the whole iterator.",
+    "required_inputs": {
+      "parents": {
+        "type": "directed immutable revision pairs",
+        "unit": null
+      }
+    },
+    "outputs": {
+      "generations": {
+        "type": "ordered sets of revision keys",
+        "unit": null
+      }
+    },
+    "dependencies": "Python >=3.12 excluding 3.14.1. No required runtime packages declared. Setuptools >=77.0.3 for builds. Keep optional dispatch backends disabled for comparison.",
+    "hardware": "Source review only. Isolated CPU fixture has no target device evidence.",
+    "install": "No external executable installed. Recheck transitive terms and lock a separate environment before an upstream execution.",
+    "forge": [
+      "cad_service/documents.py"
+    ],
+    "integration": "Before publishing a fork, freeze the parent graph, validate each key against the snapshot archive and traverse all generations. Use the resolved R7 bytes, never the head. Compare with EXP-0311.",
+    "benefit": "Prevent circular project ancestry from entering the revision ledger.",
+    "limits": "Topology cannot establish that a parent exists on disk or that its contents are immutable.",
+    "risks": "Consuming a prefix can hide cycles in disconnected subgraphs.",
+    "alternatives": "Follow a parent map with a visited set for one-parent histories.",
+    "next": "Reject a self edge and a cycle outside the selected parent chain before publication.",
+    "source": "https://github.com/networkx/networkx/blob/b8ddbea92fd41f6c6086d73197922bceed6d9924/networkx/algorithms/dag.py#L229",
+    "blob": "d3d3b9dead69b36dee5a47a5c46a773ede6657c1",
+    "tests": "https://github.com/networkx/networkx/blob/b8ddbea92fd41f6c6086d73197922bceed6d9924/networkx/algorithms/tests/test_dag.py#L142",
+    "test_blob": "04526fbf46c3a7c028f0bbe1ca81d67572740422",
+    "docs": "https://github.com/networkx/networkx/blob/b8ddbea92fd41f6c6086d73197922bceed6d9924/README.rst",
+    "docs_blob": "44048ec5f9780e0cc0672a6b0eb16c408656e32a",
+    "terms": "https://github.com/networkx/networkx/blob/b8ddbea92fd41f6c6086d73197922bceed6d9924/LICENSE.txt",
+    "terms_blob": "02547fc890c22287c5cacfc4ec6bfc384e6ce785",
+    "dependency_manifest": "https://github.com/networkx/networkx/blob/b8ddbea92fd41f6c6086d73197922bceed6d9924/pyproject.toml",
+    "dependency_manifest_blob": "69c42fc799d6a47c111ee527d354e8238b8d4fd3"
+  },
+  {
+    "id": "SRC-1232",
+    "name": "Python JSON Patch identity-preserving reorder",
+    "domain": "A",
+    "week": 1,
+    "verified": "2026-12-27",
+    "maintenance": "2026-12-14T11:35:30Z",
+    "tree": "5a0adcbe6b0aae9128fa81f03225b2d22c1ee1e2",
+    "github_repository_id": 1915437,
+    "version": "5b0b1e1d95a92ed9803e6f5518dc42399bf4e9f0",
+    "maturity": "R2",
+    "commercial": "conditional",
+    "license": "BSD-3-Clause",
+    "provider_license": "BSD-3-Clause",
+    "obligations": "Preserve copyright, three conditions and disclaimer in source and binary materials. Do not imply endorsement. Check jsonpointer independently.",
+    "symbol": "jsonpatch.MoveOperation._apply",
+    "check": "test_move_array_item moves index 1 to index 3 and verifies final order. Inspected only. The independent fixture does not run this upstream implementation.",
+    "capabilities": [
+      "Separate a reorder from a pitch edit when reviewing a revision."
+    ],
+    "method": "Resolve the source pointer, detach the value, then insert at the target in the shortened array. An identical source and destination is a no-op.",
+    "required_inputs": {
+      "order": {
+        "type": "unique feature keys",
+        "unit": null
+      },
+      "pitch": {
+        "type": "map keyed by feature ID",
+        "unit": "mm"
+      }
+    },
+    "outputs": {
+      "reordered": {
+        "type": "feature key array",
+        "unit": null
+      },
+      "delta": {
+        "type": "signed pitch change",
+        "unit": "mm"
+      }
+    },
+    "dependencies": "Setup reads requirements.txt with jsonpointer >=3.8. Requires setuptools to build. No reviewed transitive lock.",
+    "hardware": "Source review only. Isolated CPU fixture has no target device evidence.",
+    "install": "No external executable installed. Recheck transitive terms and lock a separate environment before an upstream execution.",
+    "forge": [
+      "cad_service/documents.py"
+    ],
+    "integration": "Align persistent feature IDs first. On a detached R7 document emit an order move and an independent pitch replacement. Compare the entire resulting map against R8 before a guarded save.",
+    "benefit": "Separate a reorder from a pitch edit when reviewing a revision.",
+    "limits": "The operation applies a specified move. It cannot infer CAD feature identities or resolve an ambiguous swap.",
+    "risks": "Reused indices after a concurrent edit can address the wrong feature.",
+    "alternatives": "Derive a unique cut-and-insert on a small stable key map as in EXP-0312.",
+    "next": "Replay a moved first feature and an unchanged position with altered pitch. Reject missing IDs.",
+    "source": "https://github.com/stefankoegl/python-json-patch/blob/5b0b1e1d95a92ed9803e6f5518dc42399bf4e9f0/jsonpatch.py#L677",
+    "blob": "848e88c748814c8e237987d2f70e50d2d19b9f16",
+    "tests": "https://github.com/stefankoegl/python-json-patch/blob/5b0b1e1d95a92ed9803e6f5518dc42399bf4e9f0/tests.py#L333",
+    "test_blob": "2523b887a66bbdc6e270eee795a44012579c71c5",
+    "docs": "https://github.com/stefankoegl/python-json-patch/blob/5b0b1e1d95a92ed9803e6f5518dc42399bf4e9f0/README.md",
+    "docs_blob": "72d677927ef34da843c15a948f01dd082092c9d7",
+    "terms": "https://github.com/stefankoegl/python-json-patch/blob/5b0b1e1d95a92ed9803e6f5518dc42399bf4e9f0/jsonpatch.py#L1",
+    "terms_blob": "848e88c748814c8e237987d2f70e50d2d19b9f16",
+    "dependency_manifest": "https://github.com/stefankoegl/python-json-patch/blob/5b0b1e1d95a92ed9803e6f5518dc42399bf4e9f0/requirements.txt",
+    "dependency_manifest_blob": "2a7dcf6ce6502b3b2cbdf67b5e3d4df4cfbe8214",
+    "build": "https://github.com/stefankoegl/python-json-patch/blob/5b0b1e1d95a92ed9803e6f5518dc42399bf4e9f0/setup.py#L16",
+    "build_blob": "97647f98c0f900030351cd97cd3c013f04499c12"
+  },
+  {
+    "id": "SRC-1233",
+    "name": "Dulwich conditional branch publication",
+    "domain": "A",
+    "week": 1,
+    "verified": "2026-12-27",
+    "maintenance": "2026-12-27T07:51:58Z",
+    "tree": "6dc557df99d9866f9620a4263cac827faf790895",
+    "github_repository_id": 156187,
+    "version": "be034fb6942c78d2645cd2f48aea9e51f869823b",
+    "maturity": "R2",
+    "commercial": "review",
+    "license": "Apache-2.0 OR GPL-2.0-or-later",
+    "provider_license": "NOASSERTION",
+    "obligations": "Choose one license with review. Under Apache retain notices, provide license and mark modifications. Review bundled components separately. API has no single SPDX classification.",
+    "symbol": "DiskRefsContainer.set_if_equals",
+    "check": "test_set_if_equals checks failure with an old value and success with the expected value. Inspected only. The independent fixture does not run this upstream implementation.",
+    "capabilities": [
+      "Keep the previous history selectable when an edit forks after undo."
+    ],
+    "method": "After resolving the target, acquire the file lock and reread the current loose or packed value under lock. Abort on expected-value mismatch.",
+    "required_inputs": {
+      "parent": {
+        "type": "expected branch tip",
+        "unit": null
+      },
+      "candidate": {
+        "type": "new immutable tip",
+        "unit": null
+      }
+    },
+    "outputs": {
+      "updated": {
+        "type": "boolean",
+        "unit": null
+      }
+    },
+    "dependencies": "Python >=3.11, urllib3 >=2.2.2 and typing_extensions >=4.6.0 below 3.12. Build with setuptools >=77. Verify optional native modules separately.",
+    "hardware": "Source review only. Isolated CPU fixture has no target device evidence.",
+    "install": "No external executable installed. Recheck transitive terms and lock a separate environment before an upstream execution.",
+    "forge": [
+      "cad_service/documents.py"
+    ],
+    "integration": "Use only as a reference for conditional active-branch publication after saving immutable descendants. Require an explicit expected parent and retain the prior branch. Compare EXP-0313. No project Git backend proposed.",
+    "benefit": "Keep the previous history selectable when an edit forks after undo.",
+    "limits": "This primitive neither implements a redo policy nor persists an entire engineering transaction.",
+    "risks": "An absent expected value disables conditional comparison.",
+    "alternatives": "Persist immutable snapshots with an atomic expected-revision check.",
+    "next": "Select the former branch after committing C and race two updates against the same tip.",
+    "source": "https://github.com/jelmer/dulwich/blob/be034fb6942c78d2645cd2f48aea9e51f869823b/dulwich/refs.py#L1264",
+    "blob": "6baef578dfd5b01ce7486d4297dc985227ebe3d0",
+    "tests": "https://github.com/jelmer/dulwich/blob/be034fb6942c78d2645cd2f48aea9e51f869823b/tests/test_refs.py#L295",
+    "test_blob": "05af97464e4d027abc01f45ee3f44972750a6b29",
+    "docs": "https://github.com/jelmer/dulwich/blob/be034fb6942c78d2645cd2f48aea9e51f869823b/README.rst",
+    "docs_blob": "a0d46bc66ebcc3208a0a9ee74f913acc0b9aa806",
+    "terms": "https://github.com/jelmer/dulwich/blob/be034fb6942c78d2645cd2f48aea9e51f869823b/dulwich/refs.py#L4",
+    "terms_blob": "6baef578dfd5b01ce7486d4297dc985227ebe3d0",
+    "dependency_manifest": "https://github.com/jelmer/dulwich/blob/be034fb6942c78d2645cd2f48aea9e51f869823b/pyproject.toml",
+    "dependency_manifest_blob": "68d2b5a94551f067d5ca7e19a1b1071a3446a2b0",
+    "distribution_terms": "https://github.com/jelmer/dulwich/blob/be034fb6942c78d2645cd2f48aea9e51f869823b/COPYING",
+    "distribution_terms_blob": "940f19cf53f74372e2876617a3a497219706d352"
+  },
+  {
+    "id": "SRC-1234",
+    "name": "Cachetools weighted LRU",
+    "domain": "A",
+    "week": 1,
+    "verified": "2026-12-27",
+    "maintenance": "2026-12-21T20:48:30Z",
+    "tree": "39730ba2903705368fee9bc113531be491771a8a",
+    "github_repository_id": 18006791,
+    "version": "e1d6511a04d61a819c61691965b5bbdc7511418c",
+    "maturity": "R2",
+    "commercial": "conditional",
+    "license": "MIT",
+    "provider_license": "MIT",
+    "obligations": "Keep Thomas Kemmer copyright and permission notice with copies or substantial portions.",
+    "symbol": "Cache.__setitem__ and LRUCache.popitem",
+    "check": "test_lru checks eviction and recency after access and copying. It does not exercise protected pins. Inspected only. The independent fixture does not run this upstream implementation.",
+    "capabilities": [
+      "Avoid evicting protected geometry to admit an oversized preview."
+    ],
+    "method": "Measure insertion cost using getsizeof, refuse an oversized value and evict the oldest key until the budget fits. Access updates the ordered key map.",
+    "required_inputs": {
+      "limit": {
+        "type": "integer byte budget",
+        "unit": "byte"
+      },
+      "pinned": {
+        "type": "non-evictable size",
+        "unit": "byte"
+      },
+      "size": {
+        "type": "preview byte count",
+        "unit": "byte"
+      }
+    },
+    "outputs": {
+      "retained": {
+        "type": "resident logical cost",
+        "unit": "byte"
+      }
+    },
+    "dependencies": "Python >=3.11. No mandatory third-party runtime declared. Setuptools >=80 and setuptools-scm >=8.2 for builds.",
+    "hardware": "Source review only. Isolated CPU fixture has no target device evidence.",
+    "install": "No external executable installed. Recheck transitive terms and lock a separate environment before an upstream execution.",
+    "forge": [
+      "cad_service/documents.py"
+    ],
+    "integration": "Reserve pinned bytes outside the evictable pool. Account for immutable preview buffers on admission and serialize mutation. Compare EXP-0314 before attaching a UI cache.",
+    "benefit": "Avoid evicting protected geometry to admit an oversized preview.",
+    "limits": "LRU alone has no pinned-entry policy. Logical cost omits GPU allocations and aliasing.",
+    "risks": "Mutating cached arrays can invalidate insertion-time accounting.",
+    "alternatives": "Reserve the pin first and manage a small ordered map.",
+    "next": "Try a 48 MiB preview before and after releasing a 24 MiB pin under a 64 MiB cap.",
+    "source": "https://github.com/tkem/cachetools/blob/e1d6511a04d61a819c61691965b5bbdc7511418c/src/cachetools/__init__.py#L342",
+    "blob": "6ae1cf60be62d75a40d1fb94becc205318232b59",
+    "tests": "https://github.com/tkem/cachetools/blob/e1d6511a04d61a819c61691965b5bbdc7511418c/tests/test_lru.py#L11",
+    "test_blob": "85ee3841ba839f99bc995b6c0950d90e2edd24f4",
+    "docs": "https://github.com/tkem/cachetools/blob/e1d6511a04d61a819c61691965b5bbdc7511418c/README.rst",
+    "docs_blob": "df779c527a754c0ff72150a285520ea03cdeca3c",
+    "terms": "https://github.com/tkem/cachetools/blob/e1d6511a04d61a819c61691965b5bbdc7511418c/LICENSE",
+    "terms_blob": "f980a19c78c25959f922b8cc93854d91a89e686f",
+    "dependency_manifest": "https://github.com/tkem/cachetools/blob/e1d6511a04d61a819c61691965b5bbdc7511418c/pyproject.toml",
+    "dependency_manifest_blob": "74e74a18ae6e13de9400548fe9eb2910bca6ff66",
+    "accounting": "https://github.com/tkem/cachetools/blob/e1d6511a04d61a819c61691965b5bbdc7511418c/src/cachetools/__init__.py#L60",
+    "accounting_blob": "6ae1cf60be62d75a40d1fb94becc205318232b59"
+  },
+  {
+    "id": "SRC-1235",
+    "name": "pytransform3d rigid frame composition",
+    "domain": "A",
+    "week": 1,
+    "verified": "2026-12-27",
+    "maintenance": "2026-12-11T20:16:12Z",
+    "tree": "d76e3e164fede7b0302d2289eef1e5c7377eb889",
+    "github_repository_id": 91809394,
+    "version": "1dd3c01cb7a35a9b0e3ecd6f4760e5da9dd88faa",
+    "maturity": "R2",
+    "commercial": "conditional",
+    "license": "BSD-3-Clause",
+    "provider_license": "BSD-3-Clause",
+    "obligations": "Preserve copyright, three conditions and disclaimer in source and binary materials. Do not imply endorsement.",
+    "symbol": "pytransform3d.transformations.concat",
+    "check": "test_concat draws five transform pairs, transforms a homogeneous point and returns through the inverse. Inspected only. The independent fixture does not run this upstream implementation.",
+    "capabilities": [
+      "Keep translated child occurrences aligned after rotating the parent."
+    ],
+    "method": "Validate A to B and B to C, then left-multiply the first by the second. Child translation is expressed in the parent frame.",
+    "required_inputs": {
+      "translation": {
+        "type": "child 3-vector",
+        "unit": "mm"
+      },
+      "rotation": {
+        "type": "right-handed parent angle around Z",
+        "unit": "deg"
+      }
+    },
+    "outputs": {
+      "world": {
+        "type": "3-vector in the world frame",
+        "unit": "mm"
+      }
+    },
+    "dependencies": "Python >=3.10. Setuptools >=77 to build. NumPy, SciPy, Matplotlib and lxml declared. Resolve compiled dependencies before review of an installed distribution.",
+    "hardware": "Source review only. Isolated CPU fixture has no target device evidence.",
+    "install": "No external executable installed. Recheck transitive terms and lock a separate environment before an upstream execution.",
+    "forge": [
+      "cad_service/bounds.py"
+    ],
+    "integration": "W01-05. On a detached assembly use cad_service.bounds placement_matrix in mm and degrees. Check parent and child frame IDs before composition, invert and measure the round trip. Compare to SKL-0021.",
+    "benefit": "Keep translated child occurrences aligned after rotating the parent.",
+    "limits": "Frame identity, handedness and the length scale are external to the array.",
+    "risks": "A reversed product can pass an inverse-only test.",
+    "alternatives": "Use the existing Forge placement matrices and closed-form axes.",
+    "next": "Require (0,10,0) mm to within 0.001 mm and refuse singular and reflected parents.",
+    "source": "https://github.com/dfki-ric/pytransform3d/blob/1dd3c01cb7a35a9b0e3ecd6f4760e5da9dd88faa/pytransform3d/transformations/_transform_operations.py#L181",
+    "blob": "a0fd57f10378792970d875126993bab98ad8ee77",
+    "tests": "https://github.com/dfki-ric/pytransform3d/blob/1dd3c01cb7a35a9b0e3ecd6f4760e5da9dd88faa/pytransform3d/transformations/test/test_transform_operations.py#L84",
+    "test_blob": "250382269e795388feabef7c6299e3ff43d51e61",
+    "docs": "https://github.com/dfki-ric/pytransform3d/blob/1dd3c01cb7a35a9b0e3ecd6f4760e5da9dd88faa/README.md",
+    "docs_blob": "142741dbecb3d3329fe7aca8f6ddfcb10386e575",
+    "terms": "https://github.com/dfki-ric/pytransform3d/blob/1dd3c01cb7a35a9b0e3ecd6f4760e5da9dd88faa/LICENSE",
+    "terms_blob": "3f08b03fd2ca4378867ee1e82089b3419c87de58",
+    "dependency_manifest": "https://github.com/dfki-ric/pytransform3d/blob/1dd3c01cb7a35a9b0e3ecd6f4760e5da9dd88faa/pyproject.toml",
+    "dependency_manifest_blob": "9b5f0ee04aa29b3c5cf199f5c6ce4c0611067686",
+    "links": [
+      "SKL-0021"
+    ],
+    "annual_case": "W01-05",
+    "reference_check": "python -B -m docs.engineering.research.trials.early.references"
+  },
+  {
+    "id": "SRC-1236",
+    "name": "OmegaConf layered variant maps",
+    "domain": "A",
+    "week": 1,
+    "verified": "2026-12-27",
+    "maintenance": "2026-12-26T14:02:26Z",
+    "tree": "e575636ea5ff779dedd95ad3834b209659b19c97",
+    "github_repository_id": 147219819,
+    "version": "5f9db9d71490f81b241ede37f73aef0c3fe3846c",
+    "maturity": "R2",
+    "commercial": "conditional",
+    "license": "BSD-3-Clause",
+    "provider_license": "BSD-3-Clause",
+    "obligations": "Preserve copyright, three conditions and disclaimer in source and binary materials. Do not imply endorsement.",
+    "symbol": "OmegaConf.merge",
+    "check": "test_merge checks expected mappings or sequences and, where required, compares unresolved inputs before and after merge. Inspected only. The independent fixture does not run this upstream implementation.",
+    "capabilities": [
+      "Avoid freezing a stale inherited plate width when thickness is overridden."
+    ],
+    "method": "Copy the first configuration deeply, ensure a container and merge subsequent overlays into that copy. A resolved result is a point-in-time value.",
+    "required_inputs": {
+      "master": {
+        "type": "plate width and thickness",
+        "unit": "mm"
+      },
+      "variant": {
+        "type": "explicit dimension overrides",
+        "unit": "mm"
+      }
+    },
+    "outputs": {
+      "plate": {
+        "type": "resolved width and thickness",
+        "unit": "mm"
+      }
+    },
+    "dependencies": "Python >=3.10. PyYAML >=5.1.0 in requirements/base.txt. Setup uses setuptools and local build helpers. No resolver, YAML loader or build step executed.",
+    "hardware": "Source review only. Isolated CPU fixture has no target device evidence.",
+    "install": "No external executable installed. Recheck transitive terms and lock a separate environment before an upstream execution.",
+    "forge": [
+      "cad_service/documents.py"
+    ],
+    "integration": "W01-06. Use a prevalidated parent graph and flat scalar allowlist. Store only overrides for each plate. Rebuild from the new master on change. Never pass provider objects or resolvers.",
+    "benefit": "Avoid freezing a stale inherited plate width when thickness is overridden.",
+    "limits": "The merge alone has no revision graph or cycle policy. Exclude nested containers and interpolations here.",
+    "risks": "Materializing a previous resolved variant as overrides silently loses future inherited changes.",
+    "alternatives": "Topologically validate parents, then overlay plain immutable numeric fields.",
+    "next": "Require both widths to advance to 90 mm, thicknesses 6 and 8 mm, unchanged source rows and cycle rejection.",
+    "source": "https://github.com/hydra-ecosystem/omegaconf/blob/5f9db9d71490f81b241ede37f73aef0c3fe3846c/omegaconf/omegaconf.py#L550",
+    "blob": "40f2d1f77b73933718ec82e7b50023cb10573b20",
+    "tests": "https://github.com/hydra-ecosystem/omegaconf/blob/5f9db9d71490f81b241ede37f73aef0c3fe3846c/tests/test_merge.py#L436",
+    "test_blob": "04aa34b08dc0ce3575100160293bca1c22d72b7e",
+    "docs": "https://github.com/hydra-ecosystem/omegaconf/blob/5f9db9d71490f81b241ede37f73aef0c3fe3846c/README.md",
+    "docs_blob": "ba44a1c5ab1eb47e857ffe23414a6f3330e5375f",
+    "terms": "https://github.com/hydra-ecosystem/omegaconf/blob/5f9db9d71490f81b241ede37f73aef0c3fe3846c/LICENSE",
+    "terms_blob": "eb208dada03bbd9975633d6f42eb036c09e33125",
+    "dependency_manifest": "https://github.com/hydra-ecosystem/omegaconf/blob/5f9db9d71490f81b241ede37f73aef0c3fe3846c/requirements/base.txt",
+    "dependency_manifest_blob": "65e3cabb637a0b7f665e94cd5bcbcb597d52b17e",
+    "build_manifest": "https://github.com/hydra-ecosystem/omegaconf/blob/5f9db9d71490f81b241ede37f73aef0c3fe3846c/setup.py",
+    "build_manifest_blob": "c3310804c5df0cb41526cc5135738671ed8b6371",
+    "annual_case": "W01-06",
+    "reference_check": "python -B -m docs.engineering.research.trials.early.references"
+  },
+  {
+    "id": "SRC-1237",
+    "name": "MessagePack optional extension preservation",
+    "domain": "A",
+    "week": 1,
+    "verified": "2026-12-27",
+    "maintenance": "2026-12-20T16:00:46Z",
+    "tree": "a5171b3a55f3f2a1e7322465b304ba478de2389e",
+    "github_repository_id": 2242705,
+    "version": "93d8e18796bc09c4384915a50ebd5eae85d52645",
+    "maturity": "R2",
+    "commercial": "conditional",
+    "license": "Apache-2.0",
+    "provider_license": "NOASSERTION",
+    "obligations": "Retain license, copyright and applicable NOTICE statements. Identify modifications, review patent provisions and avoid implied endorsement. GitHub reports NOASSERTION. COPYING and pyproject.toml identify Apache-2.0.",
+    "symbol": "msgpack.fallback.Unpacker._unpack",
+    "check": "test_unpack_ext_type checks fixed and variable length extensions against typed byte payloads. Confirm which backend is selected before reuse. Inspected only. The independent fixture does not run this upstream implementation.",
+    "capabilities": [
+      "Carry vendor data intact while changing plate metadata."
+    ],
+    "method": "Type −1 takes a special timestamp branch. Other extension codes pass the code and unmodified data bytes to the configured extension hook.",
+    "required_inputs": {
+      "payload": {
+        "type": "opaque optional field",
+        "unit": "byte"
+      },
+      "required": {
+        "type": "mandatory field flag",
+        "unit": null
+      }
+    },
+    "outputs": {
+      "preserved": {
+        "type": "same type and payload",
+        "unit": "byte"
+      },
+      "warning": {
+        "type": "unresolved dependency",
+        "unit": null
+      }
+    },
+    "dependencies": "Python >=3.10 with setuptools >=78.1.1 for build. No mandatory runtime dependencies declared. The pure Python path and native extension need separate checks.",
+    "hardware": "Source review only. Isolated CPU fixture has no target device evidence.",
+    "install": "No external executable installed. Recheck transitive terms and lock a separate environment before an upstream execution.",
+    "forge": [
+      "cad_service/documents.py"
+    ],
+    "integration": "W01-14. Preserve the unrecognized optional record as a bounded opaque byte slice. Keep warning, type, length and required flag outside the edited dimensions. Block changes when the record is required.",
+    "benefit": "Carry vendor data intact while changing plate metadata.",
+    "limits": "The source preserves payloads. Repacking need not preserve original framing. No supplier decoder is authorized.",
+    "risks": "Calling a vendor extension hook could reinterpret untrusted bytes.",
+    "alternatives": "Copy the original bounded slice and refuse a required unknown block.",
+    "next": "Compare the entire retained block after a width edit, including zero and non-UTF-8 bytes.",
+    "source": "https://github.com/msgpack/msgpack-python/blob/93d8e18796bc09c4384915a50ebd5eae85d52645/msgpack/fallback.py#L579",
+    "blob": "cd05bfc0890e1b4cd9387a50c61cfbb8148a82b4",
+    "tests": "https://github.com/msgpack/msgpack-python/blob/93d8e18796bc09c4384915a50ebd5eae85d52645/test/test_extension.py#L82",
+    "test_blob": "5f8e991a79599de70a25dcb7bf33441631448bac",
+    "docs": "https://github.com/msgpack/msgpack-python/blob/93d8e18796bc09c4384915a50ebd5eae85d52645/README.md",
+    "docs_blob": "43a96fff67072c072ae358824dfbf13cceed1262",
+    "terms": "https://github.com/msgpack/msgpack-python/blob/93d8e18796bc09c4384915a50ebd5eae85d52645/COPYING",
+    "terms_blob": "f067af3aae15a5b494f0eeb15a7064c176e30fd5",
+    "dependency_manifest": "https://github.com/msgpack/msgpack-python/blob/93d8e18796bc09c4384915a50ebd5eae85d52645/pyproject.toml",
+    "dependency_manifest_blob": "aee0d5ed4498cdedd3861ef48920bf95235eae5e",
+    "annual_case": "W01-14",
+    "reference_check": "python -B -m docs.engineering.research.trials.early.references"
+  },
+  {
+    "id": "SRC-1238",
+    "name": "Library of Congress BagIt payload validation",
+    "domain": "A",
+    "week": 1,
+    "verified": "2026-12-27",
+    "maintenance": "2026-06-18T18:49:55Z",
+    "tree": "af87968d1c6710d8145f2f246ee2d5c5ad471667",
+    "github_repository_id": 10645314,
+    "version": "4bd2713cedbe1f8e634567c20ef0dded9622011d",
+    "maturity": "R2",
+    "commercial": "review",
+    "license": "CC0-1.0",
+    "provider_license": null,
+    "obligations": "README points to CC0 1.0. The provider returned no license label. Confirm dedication, third-party exceptions and rights on each actual payload separately. Preserve provenance.",
+    "symbol": "bagit.Bag._validate_contents",
+    "check": "test_validate_flipped_bit changes the first character. Full validation rejects it, while fast and completeness-only modes accept it. Inspected only. The independent fixture does not run this upstream implementation.",
+    "capabilities": [
+      "Prevent a stale geometry result from surviving replacement of an equal-length input."
+    ],
+    "method": "Fast mode returns after the byte and file count. Completeness adds path checks. Full mode checks entry digests separately.",
+    "required_inputs": {
+      "resources": {
+        "type": "three named resource buffers",
+        "unit": "byte"
+      },
+      "revision": {
+        "type": "owning revision",
+        "unit": null
+      }
+    },
+    "outputs": {
+      "quarantine": {
+        "type": "geometry IDs with invalid inputs",
+        "unit": null
+      }
+    },
+    "dependencies": "Python >=3.9 with hatchling and hatch-vcs to build. No mandatory runtime package in pyproject.toml. Review locale files and process spawning before an installed run.",
+    "hardware": "Source review only. Isolated CPU fixture has no target device evidence.",
+    "install": "No external executable installed. Recheck transitive terms and lock a separate environment before an upstream execution.",
+    "forge": [
+      "cad_service/documents.py"
+    ],
+    "integration": "W01-15. Resolve three known files against an immutable, trusted manifest keyed to project and revision. Stage the entire comparison and withhold dependent geometry on any mismatch. No remote fetch.",
+    "benefit": "Prevent a stale geometry result from surviving replacement of an equal-length input.",
+    "limits": "File checks alone cannot authenticate an untrusted manifest or identify dependent features.",
+    "risks": "Trusting only counts permits equal-length changes.",
+    "alternatives": "Use a reviewed local digest map and explicit reverse dependencies for small fixtures.",
+    "next": "Preserve file sizes, change one plate byte and require only its consumers to become unavailable.",
+    "source": "https://github.com/LibraryOfCongress/bagit-python/blob/4bd2713cedbe1f8e634567c20ef0dded9622011d/src/bagit/__init__.py#L792",
+    "blob": "2b4adcebf0164d3254d01f2532578103b8df9dee",
+    "tests": "https://github.com/LibraryOfCongress/bagit-python/blob/4bd2713cedbe1f8e634567c20ef0dded9622011d/test.py#L99",
+    "test_blob": "a0e7f31275a1739fedabd6449289f57940645ca9",
+    "docs": "https://github.com/LibraryOfCongress/bagit-python/blob/4bd2713cedbe1f8e634567c20ef0dded9622011d/README.rst",
+    "docs_blob": "1ad77108f59086d6ce90191bd9a0649b10a14563",
+    "terms": "https://github.com/LibraryOfCongress/bagit-python/blob/4bd2713cedbe1f8e634567c20ef0dded9622011d/README.rst#L251",
+    "terms_blob": "1ad77108f59086d6ce90191bd9a0649b10a14563",
+    "dependency_manifest": "https://github.com/LibraryOfCongress/bagit-python/blob/4bd2713cedbe1f8e634567c20ef0dded9622011d/pyproject.toml",
+    "dependency_manifest_blob": "937984ae628ef3f48632a4bfb94d7fddc3f04a14",
+    "annual_case": "W01-15",
+    "reference_check": "python -B -m docs.engineering.research.trials.early.references"
+  }
+]

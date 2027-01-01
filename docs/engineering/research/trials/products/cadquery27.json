@@ -1,0 +1,132 @@
+{
+  "aiohappyeyeballs": {
+    "manifest_sha256": "1942924958105695fa246ad0f5849668e7da9159e3968d7153ca156eb97401d4",
+    "members": 9,
+    "version": "2.7.1"
+  },
+  "aiohttp": {
+    "manifest_sha256": "fbb86183f4a1263a17ef4a0f05ab27303d39b4b8653ff6acf3b9788569355496",
+    "members": 72,
+    "version": "3.14.5"
+  },
+  "aiosignal": {
+    "manifest_sha256": "c52bff85657b0b37e9bbc5f59c44b95b00f207df43f7724140da5e190bee3010",
+    "members": 6,
+    "version": "1.4.0"
+  },
+  "attrs": {
+    "manifest_sha256": "b20504e4668392f881f1dd854496aec1d7ce3b28cafe82490fe7f63b2ea28e9c",
+    "members": 34,
+    "version": "26.1.0"
+  },
+  "cadquery": {
+    "manifest_sha256": "261a0261d613bfeb0fb2967c93493fec5fd312235d7910fe669b71ed49f30cf1",
+    "members": 40,
+    "version": "2.7.0"
+  },
+  "casadi": {
+    "manifest_sha256": "3349a7cd71fef3442c66c67b6e4c35cf3cea4d5ac010f18e50cb8f0bb316e2b4",
+    "members": 2393,
+    "version": "3.8.2"
+  },
+  "ezdxf": {
+    "manifest_sha256": "92bc5db4ec582c26857ba804f506619546c0ed85936d0434d270cdf7de0c5613",
+    "members": 394,
+    "version": "1.4.5"
+  },
+  "frozenlist": {
+    "manifest_sha256": "9317a4499f3361d7b9f5ed88fbfeb2c6082223cf905627384cf7b993fe3b37d4",
+    "members": 9,
+    "version": "1.8.0"
+  },
+  "more-itertools": {
+    "manifest_sha256": "e62fb5f16cbe815bfd7865a6f0b9501fccc4671e4aee238c35d296e12aacf3d1",
+    "members": 10,
+    "version": "11.2.1"
+  },
+  "msgpack": {
+    "manifest_sha256": "356888d481a02b757d1e9f68e7e8ea0dd69d23c425c2a36ae5ed8a298cc16d4f",
+    "members": 9,
+    "version": "1.2.4"
+  },
+  "multidict": {
+    "manifest_sha256": "3073b3176a4159ef6b8a504b26535117322c8f72afb36423fa815575893ff1a6",
+    "members": 14,
+    "version": "7.2.1"
+  },
+  "multimethod": {
+    "manifest_sha256": "879c55bee5f0c0ec71fec9088c254c837125519b5094ac86dec8563507603df0",
+    "members": 6,
+    "version": "1.12"
+  },
+  "nlopt": {
+    "manifest_sha256": "557721d39514209685c878fdf5092fec41fec0478ba15e40c9a8ca1145676fe2",
+    "members": 7,
+    "version": "2.11.0"
+  },
+  "path": {
+    "manifest_sha256": "d374698e4494958965ce02a0b668a448962a9981b5a8e21a3d982c8c43e26f19",
+    "members": 10,
+    "version": "17.1.1"
+  },
+  "propcache": {
+    "manifest_sha256": "84a71e9fda5687925eab4f4e3df60f238572206a0af08d351cfa2713f191622e",
+    "members": 12,
+    "version": "0.5.4"
+  },
+  "pyyaml": {
+    "manifest_sha256": "1776257f24f250fec321d958f97a9235620adf0c54566846462e82b7e1b3ad0e",
+    "members": 23,
+    "version": "6.0.3"
+  },
+  "runtype": {
+    "manifest_sha256": "dd6e0d9563100e0b794085d141117115f467d660d312ae464c0190110c24dea3",
+    "members": 19,
+    "version": "0.5.3"
+  },
+  "trame": {
+    "manifest_sha256": "cd4f9b06726193e2d95775d6d9d098f2a696c9ac1f26aebc71c035982a9a8d3a",
+    "members": 41,
+    "version": "4.0.0"
+  },
+  "trame-client": {
+    "manifest_sha256": "e919281decc5573d39ab0837245ac299ff07f4e7495a590f2d716d3c01a6208f",
+    "members": 62,
+    "version": "4.1.4"
+  },
+  "trame-common": {
+    "manifest_sha256": "e587f36cf014c8fcc787579ef3e13818e72d773d051ff0311569b625927429b3",
+    "members": 22,
+    "version": "1.2.9"
+  },
+  "trame-components": {
+    "manifest_sha256": "0b40d3272c136a5ac72cd5d079ca071f94c546437c7951d74e8fefdec27f103d",
+    "members": 15,
+    "version": "2.5.0"
+  },
+  "trame-server": {
+    "manifest_sha256": "dd4e11177a9316cb3dd937f2e40add3e2cfe9dd45c4dcfcd122dc16838995845",
+    "members": 23,
+    "version": "4.1.0"
+  },
+  "trame-vtk": {
+    "manifest_sha256": "b9a05ab438e64edfe4e8d60f9c119feb6d52ebf8fd992b258a55fc41cb05983c",
+    "members": 58,
+    "version": "2.11.17"
+  },
+  "trame-vuetify": {
+    "manifest_sha256": "0e0538ed491fd9cb54d116ff93fe417b49cb2be1e97dc6f070fcb27e59a91e22",
+    "members": 123,
+    "version": "3.3.0"
+  },
+  "wslink": {
+    "manifest_sha256": "a6dc096b180020d4b3166b23db450e97d5a8bb416146cb64a337e64bc6e84f41",
+    "members": 25,
+    "version": "2.6.0"
+  },
+  "yarl": {
+    "manifest_sha256": "08ae88062c0fd2a22304f7f85e9498637efd6be5d75986106e98f4ee48dd283e",
+    "members": 16,
+    "version": "1.25.1"
+  }
+}

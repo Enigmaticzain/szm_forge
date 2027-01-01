@@ -1,0 +1,52 @@
+[
+  {
+    "id": "SRC-1211",
+    "name": "CPython graphlib",
+    "domain": "L",
+    "maturity": "R3",
+    "verified": "2026-12-24",
+    "maintenance": "2026-08-12T13:57:54Z",
+    "version": "2abcf904b8dac8c999d2b3aac76681abb333798a",
+    "source": "https://github.com/python/cpython/blob/2abcf904b8dac8c999d2b3aac76681abb333798a/Lib/graphlib.py#L41",
+    "blob": "9512865a8e509e5c7ce00161d977eb711898043c",
+    "symbol": "graphlib.TopologicalSorter.prepare, get_ready, done, static_order and CycleError",
+    "tests": "https://github.com/python/cpython/blob/2abcf904b8dac8c999d2b3aac76681abb333798a/Lib/test/test_graphlib.py#L116",
+    "test_blob": "5f38af4024c5b07f6191a3b146e449d546561f73",
+    "check": "Read TestTopologicalSort.test_cycle, test_invalid_nodes_in_done and test_done. The independent installed-module replay tests a three-node cycle with an independent width, two failed-parent paths and one complete rebuild. Upstream tests were not executed.",
+    "docs": "https://github.com/python/cpython/blob/2abcf904b8dac8c999d2b3aac76681abb333798a/Doc/library/graphlib.rst",
+    "docs_blob": "a0b16576fad219c5260d8e46fc2d9448fe84cce1",
+    "terms": "https://github.com/python/cpython/blob/2abcf904b8dac8c999d2b3aac76681abb333798a/LICENSE",
+    "terms_blob": "f26bcf4d2de6eb136e31006ca3ab447d5e488adf",
+    "license": "PSF-2.0",
+    "commercial": "review",
+    "obligations": "Retain the PSF agreement and copyright notice when redistributing Python. Include a brief change summary for distributed derivative versions. Review other bundled components and their separate notices. No endorsement or distribution approval.",
+    "attribution": "Python Software Foundation. See the copyright notice at the pinned LICENSE, lines 82–88.",
+    "capabilities": [
+      "precedence ordering",
+      "dependency-ready batches",
+      "cycle witness",
+      "incremental clearance rebuild control"
+    ],
+    "method": "Build a predecessor map over stable keys and reject references to missing authored nodes. prepare collects zero-indegree nodes and detects cycles. get_ready claims a batch. Call done only after each accepted parent so its successors are released once all inputs are fresh. Use the cycle witness to isolate blocked nodes.",
+    "required_inputs": {
+      "predecessors": {"type": "map of unique authored IDs to arrays of predecessor IDs", "unit": null},
+      "completed": {"type": "accepted revision and IDs returned by get_ready", "unit": null}
+    },
+    "outputs": {
+      "ready": {"type": "tuple of schedulable IDs", "unit": null},
+      "cycle": {"type": "optional closed witness path", "unit": null}
+    },
+    "dependencies": "CPython 3.12.14, graphlib imports types.GenericAlias from the standard library. No third-party package is needed by the sorter. The combined research suite uses the separate replay environment.",
+    "install": "Use the existing isolated Python runtime. EXP-0278 verifies the installed graphlib.py Git blob before exercising the sorter. Stop on mismatch and review the new runtime.",
+    "hardware": "Linux x86-64 CPU with Python 3.12.14. The bounded fixture has five nodes. No large-assembly benchmark.",
+    "integration": "For W01-07 through W01-09, build an advisory predecessor graph from a frozen authored revision, feed each ready group to workers, and publish a downstream result only when all dependencies match that revision. Forge must still validate revision currency at publication.",
+    "forge": ["cad_service/result_validity.py", "cad_service/documents.py"],
+    "benefit": "Separates a blocked cycle and failed parent from work that can still proceed. Enables a one-time recomputation check for diametral clearance.",
+    "risks": "The sorter accepts implicit nodes. A failed ready task left incomplete can keep is_active true with no progress. Explicit path enumeration can grow exponentially.",
+    "limits": "One cycle witness cannot enumerate all strongly connected components. The fixture uses a local adapter only. No production scheduler integration, retries or concurrent invalidation claim.",
+    "alternatives": "For impact only, use a bounded reverse-edge traversal. For all cycles, compare a strongly connected components algorithm.",
+    "next": "Profile a layered dependency graph, cap causal path output and inject cancellation during the ready batch.",
+    "experiment": "EXP-0278",
+    "links": ["EXP-0278"]
+  }
+]

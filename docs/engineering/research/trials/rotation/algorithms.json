@@ -1,0 +1,92 @@
+[
+  {
+    "id": "ALG-0251",
+    "name": "Unloaded axial rotor and work balance",
+    "domain": "J",
+    "formula": "α=τ/J, ω=αt, θ=αt²/2. Cross-check τθ=Jω²/2 and Jω=τt against a two-state RK4 replay.",
+    "units": "acceleration in rad/s^2, speed in rad/s, angle in rad, work in J",
+    "limits": "Unwrapped angle and fixed scalar inertia. No load, gearing, loss, temperature dynamics, native engine execution or measured telemetry.",
+    "complexity": "Four dynamics evaluations per step and constant state memory.",
+    "experiment": "EXP-0251"
+  },
+  {
+    "id": "ALG-0252",
+    "name": "Log-speed coastdown with withheld prediction",
+    "domain": "J",
+    "formula": "For Jω′=−cω estimate c/J as minus the centered slope of ln(ω/ω₀) against time. Replay the fourth point via RK4.",
+    "units": "rate in 1/s, forecast in rad/s, max_step_error in rad/s",
+    "limits": "Exponential decay with positive speeds only. Friction and inertia cannot be separated from this trace. Synthetic holdout.",
+    "complexity": "Linear in samples and RK4 step count.",
+    "experiment": "EXP-0252"
+  },
+  {
+    "id": "ALG-0253",
+    "name": "Scalar speed update and independent variance",
+    "domain": "J",
+    "formula": "K=P/(P+R), x⁺=x+K(z−x), P⁺=(1−K)²P+K²R. Solve the gain with Forge Cholesky.",
+    "units": "speed in m/s, variance in m^2/s^2",
+    "limits": "Independent synchronized linear speed observations. No model drift or correlated noise.",
+    "complexity": "Constant work for one channel.",
+    "experiment": "EXP-0253"
+  },
+  {
+    "id": "ALG-0254",
+    "name": "Innovation consistency and rejected update",
+    "domain": "J",
+    "formula": "Solve Sx=y and compare yᵀx with the chosen normalized innovation squared threshold before fusion.",
+    "units": "nis in 1, change in m/s",
+    "limits": "Threshold supplied for this single-channel control only. Wrong covariance can hide bias.",
+    "complexity": "Dense Cholesky costs cubic time and quadratic memory in channels.",
+    "experiment": "EXP-0254"
+  },
+  {
+    "id": "ALG-0255",
+    "name": "Two-tick angular observability",
+    "domain": "J",
+    "formula": "Stack C and CA with A=[[1,1],[0,1]]. Check the determinant and solve for angle and speed only with full rank.",
+    "units": "angle_rank in 1, speed_rank in 1, speed in rad/s",
+    "limits": "Exactly two states scaled by 1 rad and 1 rad/s. Use rank-revealing decompositions for noisy systems.",
+    "complexity": "One fixed two-by-two solve.",
+    "experiment": "EXP-0255"
+  },
+  {
+    "id": "ALG-0256",
+    "name": "Rank-deficient joint inertia fit",
+    "domain": "J",
+    "formula": "Determine singular values from the square roots of Gram eigenvalues for this exact rank-one fixture. Inspect the null vector residual.",
+    "units": "rank in 1, largest in 1, null_error in 1",
+    "limits": "Dimensionless scaled columns. Gram formation squares the condition number. Use direct SVD on production data.",
+    "complexity": "One two-by-two eigensolve and one failed LU.",
+    "experiment": "EXP-0256"
+  },
+  {
+    "id": "ALG-0257",
+    "name": "Rotor replay after a late speed correction",
+    "domain": "J",
+    "formula": "Restore the prior checkpoint at tick 10. Apply the speed correction after step 17 and replay steps through tick 30.",
+    "units": "angle in rad, speed in rad/s, stale_delta in rad",
+    "limits": "Research-only in-memory rewind around Forge RK4. No live event processing, persistent storage or validated correction law.",
+    "complexity": "Ten states per checkpoint interval recomputed with constant per-step storage.",
+    "experiment": "EXP-0257"
+  },
+  {
+    "id": "ALG-0258",
+    "name": "Planar cross-axis accelerometer correction",
+    "domain": "J",
+    "formula": "Solve C a = z with pivoted LU and check the residual.",
+    "units": "ax in m/s^2, ay in m/s^2",
+    "limits": "Fixed known calibration, synchronized axes and zero offsets. No field uncertainty.",
+    "complexity": "One two-by-two triangular system and a singular control.",
+    "experiment": "EXP-0258"
+  },
+  {
+    "id": "ALG-0259",
+    "name": "Aligned residuals on a held-out speed channel",
+    "domain": "J",
+    "formula": "Inner join exact unique timestamp keys. Compute bias=Σ(p−z)/n and RMSE=√(Σ(p−z)²/n).",
+    "units": "count in 1, bias in rad/s, rmse in rad/s",
+    "limits": "Detached numerical check only. No native panel or actual sensor run. No interpolation or clock tolerance.",
+    "complexity": "Linear storage, sorting the matched keys costs O(n log n).",
+    "experiment": "EXP-0259"
+  }
+]

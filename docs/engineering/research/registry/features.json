@@ -1,0 +1,139 @@
+[
+  {
+    "id": "FEA-0001",
+    "name": "Stock envelope and manufacturing evidence for one solid",
+    "domain": "I",
+    "forge": [
+      "cad_service/bounds.py",
+      "cad_service/documents.py",
+      "cad_service/result_validity.py",
+      "new ui/src/components/ManufacturingDashboard.tsx",
+      "tests/fixtures/step_replay/manifest.json"
+    ],
+    "links": [
+      "SRC-0101",
+      "SRC-0104"
+    ],
+    "problem": "Estimate the material envelope for one part without mistaking a geometry calculation for process or production approval.",
+    "reference_application": "FreeCAD CAM, StockFromBase.execute and shapeBoundBox",
+    "evidence": "https://github.com/FreeCAD/FreeCAD/blob/368b490e93d574c82b97ee0a016fcfb5128edf4c/src/Mod/CAM/Path/Main/Stock.py#L207-L244",
+    "blob": "235b8d8b1f3cf4e98bc0e40d065098f9a24cc5f6",
+    "observation": "Read public source at the recorded revision and compute an independent reference from the Forge plate. No CAM execution or equipment connection.",
+    "interaction": [
+      "Select one solid and its revision.",
+      "Choose a stock frame and six allowances in mm.",
+      "Review the blank, utilization, missing evidence and provenance.",
+      "Change orientation and check that the previous result expires."
+    ],
+    "inputs": "One valid closed solid with units, placement and revision, stock frame, six finite nonnegative face allowances in mm, optional material specification and process record.",
+    "outputs": "Blank min/max and dimensions in mm, blank and net volumes in mm³, utilization fraction, assumptions and evidence status for geometry, process feasibility, cost, verification and qualification.",
+    "expected": "A 100 × 60 × 6 mm plate with a centered 9 mm through hole and 2, 2, 1 mm on each respective pair of faces needs 104 × 64 × 8 mm. Utilization is 0.668913320549. Only the geometric check is supported.",
+    "method": "Transform the solid into the stock frame, bound it there and expand each side separately. Divide the net solid volume by the enclosing blank volume. For this plate use (100 × 60 − π × 4.5²) × 6 mm³.",
+    "errors": "Reject missing scale, invalid geometry, nonfinite transforms, negative allowances, a zero dimension and ratios outside (0, 1]. Preserve unknown process or material data as unresolved.",
+    "performance": "Scan transformed mesh vertices once as a preview, O(V) time and O(1) extra bounds storage. Cache by geometry revision, transform and allowances. Require a separate exact check for release review.",
+    "equivalent": "FreeCAD CAM adds six offsets to grouped bounds and substitutes a minimum for invalid dimensions. Forge should block the invalid result. CadQuery and ezdxf provide separate hole and drawing references.",
+    "alternatives": "Compare a finite set of permitted orientations, or compute an oriented bounding box and check each candidate against approved stock sizes.",
+    "integration": "Use existing placement and result-validity helpers, then present a read-only evidence report separately from demo data. Consume a future process manifest only after mapping units and provenance.",
+    "acceptance": [
+      "Check blank volume 53248 mm³ and net volume 35618.296493 mm³ within 0.000001 mm³.",
+      "Rotate the plate 90 degrees about Z and obtain 64 × 104 × 8 mm.",
+      "Move the blank origin with a single negative-side allowance and check both corners.",
+      "Reject invalid allowances and withhold production status when process evidence is absent."
+    ],
+    "rights": "FreeCAD Stock.py is LGPL-2.1-or-later. Read-only behavioral reference. No code import. Review material tables, library licenses and redistribution separately.",
+    "limits": "One rectangular blank in one frame. Excludes material availability, tool access, fixtures, tolerance capability, scrap recovery, production yield and cost.",
+    "next": "Test against a reviewed material and process record with a dimensioned inspection plan. Keep professional approval and physical verification separate from calculated fit.",
+    "verified": "2026-12-23"
+  },
+  {
+    "id": "FEA-0002",
+    "name": "Hole edit with revision-aware drawing regeneration",
+    "domain": "H",
+    "forge": [
+      "cad_service/main.py",
+      "cad_service/documents.py",
+      "tests/fixtures/drawing/plate_100x60x6.json",
+      "tests/test_cad_drawing_9001.py"
+    ],
+    "links": [
+      "SRC-0101",
+      "SRC-0104"
+    ],
+    "problem": "A diameter edit can leave a convincing drawing tied to old geometry or a different edge.",
+    "reference_application": "FreeCAD Part Design, Hole::execute",
+    "evidence": "https://github.com/FreeCAD/FreeCAD/blob/b91dff9821c053727b6a35ae8fda92e4f10ed0cf/src/Mod/PartDesign/App/FeatureHole.cpp#L1772-L1857",
+    "blob": "3349c9af57969a4b8894901b7e9a3591daf7472f",
+    "observation": "Read the open execution path. Replay owned Forge fixtures through the in-process CAD client. Independently inspect the returned DXF group codes for the exported circle.",
+    "interaction": [
+      "Open PLATE-001 revision 1 and export the 1:1 drawing.",
+      "Change only the diameter from 9 mm to 10 mm.",
+      "Save, reopen revision 2 and export.",
+      "Repeat with revision 1 and separately with the hole deleted."
+    ],
+    "inputs": "Document ID, expected revision, millimetre sketch outline, 6 mm height, hole center (50, 30) mm, radius 4.5 then 5 mm, drawing scale 1 and bore tolerance ±0.05 mm.",
+    "outputs": "Revision-tagged DXF, center and radius geometry, current dimension values, stale reference list or conflict status.",
+    "expected": "Revision 2 retains the center and tolerances, replaces the 9 mm diameter with 10 mm and leaves the outline unchanged. Revision 1 fails with HTTP 409. Deleting the hole makes its three dimensions stale.",
+    "method": "For a cylindrical through cut use diameter 2r and removed volume πr²h. Read CIRCLE center groups 10 and 20 and radius group 40 on this 1:1 sheet. Check actual dimensions independently of rendered text.",
+    "errors": "Reject nonfinite or nonpositive values, a missing base and out-of-bounds cuts. A deleted or ambiguous reference must remain unresolved. Block stale exports.",
+    "performance": "Rebuild only affected views, cancel superseded requests and measure export plus independent readback separately. Expect linear DXF scanning in the number of groups.",
+    "equivalent": "CadQuery Workplane.hole uses diameter and a workplane direction. Forge sketches store radius. ezdxf supports dimension rendering and readback. FreeCAD supplies the profile and depth reference, not the Forge revision semantics.",
+    "alternatives": "For analytic plates derive dimensions from the sketch. For general solids resolve a persistent feature reference against a kernel section and report ambiguity.",
+    "integration": "Reuse the saved document and drawing export route. A client can preview changed dimension references, enforce the existing expected revision and display an unresolved-reference list. Do not infer identity from proximity.",
+    "acceptance": [
+      "Compare raw circles at (50, 30) mm with radii 4.5, 5 and absent after deletion.",
+      "Check the analytic volume change 89.535391 mm³ within 0.000001 mm³ against a future independent solid readback.",
+      "Require separate stale-revision and missing-reference failures.",
+      "Repeat at half scale and separate sheet coordinates from model dimensions."
+    ],
+    "rights": "FreeCAD FeatureHole.cpp is LGPL-2.1-or-later. No code imported. Check CadQuery Apache-2.0, OCCT terms and ezdxf MIT notices before redistribution.",
+    "limits": "Existing drawing tests exercise the Forge service. They do not establish FreeCAD UI behavior, general topological naming or a manufacturing tolerance guarantee.",
+    "next": "Exercise two holes whose order changes. Require the intended feature identity or a visible unresolved state and independently measure the revised solid.",
+    "verified": "2026-12-23"
+  },
+  {
+    "id": "FEA-0003",
+    "name": "Physical-scale XR preview with selectable repeated geometry",
+    "domain": "K",
+    "forge": [
+      "new ui/src/components/VirtualWorkshopViewport.tsx",
+      "new ui/src/workshop/virtualWorkshop/xr.ts",
+      "new ui/src/offline/viewportUnits.ts",
+      "new ui/src/offline/viewportUnits.test.ts",
+      "new ui/src/components/VirtualWorkshop.test.tsx"
+    ],
+    "links": [
+      "SRC-0108",
+      "SRC-0110"
+    ],
+    "problem": "Repeated geometry can exhaust display memory. A scale conversion error or stale pick can misidentify an occurrence or imply an incorrect physical size.",
+    "reference_application": "Khronos OpenXR SDK Source, hello_xr OpenXrProgram::RenderLayer",
+    "evidence": "https://github.com/KhronosGroup/OpenXR-SDK-Source/blob/040046ba7934bf01265b6e95b8a2bd674a2f20f9/src/tests/hello_xr/openxr_program.cpp#L991-L1023",
+    "blob": "7f8bc65eb177933a099059e6e7a77549f599c8fb",
+    "observation": "Read the public OpenXR example. Build original unlit synthetic cubes and measure packed payloads with Python. No headset, device pose recording or GPU execution.",
+    "interaction": [
+      "Load a unit-tagged 250 mm reference cube and repeated occurrences.",
+      "Verify its displayed size in metres.",
+      "Select two distinct occurrences and verify each highlight.",
+      "Simulate lost tracking, recover and reacquire selection."
+    ],
+    "inputs": "Model revision, occurrence IDs, geometry and authored length unit, placement transforms, optional valid view and controller poses in one reference space and frame.",
+    "outputs": "Derived metre-space mesh buffers, occurrence-to-pick mapping, tracked or unavailable state, scale check and packed byte counts.",
+    "expected": "A 250 mm side spans 0.25 m. Picking remains unique across shared geometry. Invalid view poses suppress tracked overlays and invalid hand poses cannot change a selection.",
+    "method": "Convert authored lengths to metres once. Instance a local mesh with one column-major float32 matrix and one uint32 picking ID per occurrence. Compare every world-space vertex with a direct millimetre construction and an analytic grid.",
+    "errors": "Disable calibrated interaction on unknown units, stale mappings, ambiguous IDs, lost tracking or missing reference space. Label desktop simulation explicitly.",
+    "performance": "For the synthetic 4096-cube case keep packed display payload below 300000 bytes and verify all 32768 corners. Measure device memory, frame times and selection latency separately before a hardware claim.",
+    "equivalent": "Khronos hello_xr checks valid view and space poses and renders a 0.25 m marker. OpenUSD provides a separate world-bound reference. Forge currently uses a browser WebXR path.",
+    "alternatives": "Keep unique meshes for singletons, use spatial batches for repeated parts, or share immutable geometry across individual scene nodes when CPU-side object selection matters.",
+    "integration": "Use viewportUnits at the display boundary and a per-revision instance-slot lookup in the existing workshop viewport. Keep engineering measurements on source geometry. Treat WebXR capability and tracking as separate checks.",
+    "acceptance": [
+      "One cube uses 172 vs 236 bytes. At 4096 cubes compare 704512 vs 278696 bytes.",
+      "Fail a duplicate occurrence ID and double mm-to-m scaling.",
+      "Reorder slots and confirm picking resolves the same occurrence.",
+      "Inject missing view and hand poses independently and require no stale interaction."
+    ],
+    "rights": "Khronos sample file is Apache-2.0. The benchmark uses original geometry. Review OpenUSD terms, browser permissions and runtime distribution independently.",
+    "limits": "A packed-payload comparison with translation-only placements and exact binary fractions. Excludes GPU allocation, headset accuracy, normals, textures, shadows and frame timing.",
+    "next": "Run the same scene on a named low-memory device, profile renderer and picking, then compare calibrated length and tracking recovery on an authorized headset.",
+    "verified": "2026-12-23"
+  }
+]

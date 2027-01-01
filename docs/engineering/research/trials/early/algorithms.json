@@ -1,0 +1,82 @@
+[
+  {
+    "id": "ALG-0311",
+    "name": "Pin the fork to the parent snapshot",
+    "domain": "A",
+    "formula": "Walk parent keys to a root. Keep an immutable serialization indexed by project and revision.",
+    "units": "parent in 1, height in mm, advanced in 1",
+    "limits": "Local DocumentStore with a detached parent table. No product fork or durable history guarantee.",
+    "complexity": "Linear in ancestry depth plus snapshot bytes.",
+    "experiment": "EXP-0311"
+  },
+  {
+    "id": "ALG-0312",
+    "name": "Distinguish a moved feature from a changed pitch",
+    "domain": "A",
+    "formula": "Join by unique keys. Delete each candidate in both ordered lists and require exactly one matching remainder. Compare fields separately.",
+    "units": "changed in 1, moves in 1, delta in mm",
+    "limits": "One unambiguous move only. Adjacent swaps need a tie rule or operation trace.",
+    "complexity": "Quadratic time, linear temporary space.",
+    "experiment": "EXP-0312"
+  },
+  {
+    "id": "ALG-0313",
+    "name": "Retain alternate revision descendants",
+    "domain": "A",
+    "formula": "Undo follows one parent. Redo requires that the selected child names the active parent. Appending retains siblings.",
+    "units": "active in 1, branches in 1, retained in 1",
+    "limits": "In-memory history comparison with no merge or storage guarantee.",
+    "complexity": "Expected constant time per lookup, linear storage.",
+    "experiment": "EXP-0313"
+  },
+  {
+    "id": "ALG-0314",
+    "name": "Reserve pinned bytes before LRU eviction",
+    "domain": "A",
+    "formula": "Reject if new bytes exceed capacity minus pins. Evict oldest previews until pins plus previews plus request fit.",
+    "units": "before in byte, after in byte",
+    "limits": "Logical sizes only. No real allocations, UI throughput or GPU memory measured.",
+    "complexity": "Repeated summation has quadratic worst case in preview count. Maintain running totals at scale.",
+    "experiment": "EXP-0314"
+  },
+  {
+    "id": "ALG-0315",
+    "name": "Recover the blind hex socket floor",
+    "domain": "B",
+    "formula": "Subtract a regular hexagonal prism. Measure the lowest upward triangle and check removed volume against 3 sqrt(3) r² h / 2.",
+    "units": "floor in mm, shallower in mm",
+    "limits": "Flat head fixture on a mesh boolean engine. No forging radii, bottom drill cone, strength or exact STEP claim.",
+    "complexity": "Linear face scan after mesh boolean. Boolean cost depends on intersections.",
+    "experiment": "EXP-0315"
+  },
+  {
+    "id": "ALG-0316",
+    "name": "Classify uncertain pitch measurements",
+    "domain": "B",
+    "formula": "Compare the closed interval [x-u,x+u] with the allowed band. Distinguish subset, disjoint and partial intersection.",
+    "units": "decision in 1, lower in mm, upper in mm",
+    "limits": "Assumes a bounded error and inclusive fixture limits. No statistical confidence or prescribed conformity rule.",
+    "complexity": "Constant operations for fixed decimal precision.",
+    "experiment": "EXP-0316"
+  },
+  {
+    "id": "ALG-0317",
+    "name": "Verify a radial coating allowance by volume",
+    "domain": "B",
+    "formula": "Build an OCCT cylinder of radius r+t/1000 in mm for t in micrometres. Recover D = 2 sqrt(V/(pi L)).",
+    "units": "bare in mm, coated in mm",
+    "limits": "Uniform external layer on a plain cylindrical land at fixed length. No deposition variation, threads or fit decision.",
+    "complexity": "Two fixed-size analytic solids.",
+    "experiment": "EXP-0317"
+  },
+  {
+    "id": "ALG-0318",
+    "name": "Reconcile grouped fasteners with tapped holes",
+    "domain": "B",
+    "formula": "Resolve each bolt diameter and pitch with Forge. Compare installed holes by occurrence ID, group by both dimensions and require a current section.",
+    "units": "coarse in 1, fine in 1, mismatch in 1, callout in 1",
+    "limits": "Detached section data only. No drawing rendering, tolerances, handedness or standards compliance.",
+    "complexity": "Linear scan and storage in fastener count.",
+    "experiment": "EXP-0318"
+  }
+]

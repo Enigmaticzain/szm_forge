@@ -1,0 +1,37 @@
+{
+  "claims": [
+    {
+      "clients": 20,
+      "elapsed_ms": 1379.820298,
+      "leases_per_second": 14.494641098546877,
+      "packet_bytes": 76528,
+      "database_bytes": 2928640,
+      "unique_cases": 20,
+      "conflicts": 0
+    },
+    {
+      "clients": 50,
+      "elapsed_ms": 2617.453579,
+      "leases_per_second": 19.10253553344871,
+      "packet_bytes": 196802,
+      "database_bytes": 3055616,
+      "unique_cases": 50,
+      "conflicts": 0
+    }
+  ],
+  "search": {
+    "sqlite": "3.53.1",
+    "records": 538,
+    "bytes": 1515520,
+    "setup_ms": 75.070979,
+    "hits": {
+      "gear": 4,
+      "thermal": 7,
+      "lineage": 2,
+      "yield stress": 13
+    },
+    "queries": 100,
+    "median_ms": 0.08060500000000001,
+    "p95_ms": 0.413706
+  }
+}

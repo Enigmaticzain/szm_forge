@@ -1,0 +1,205 @@
+[
+  {
+    "id": "DAT-0013",
+    "name": "Deep groove bearing parameters from cq_warehouse",
+    "domain": "B",
+    "source": "https://github.com/gumyr/cq_warehouse/blob/a57bb7a24762d367d66369f280a24c38a64e73dd/src/cq_warehouse/single_row_deep_groove_ball_bearing_parameters.csv",
+    "blob": "b98be263da78ea1b3d4c69f18456fcdc53b59ad0",
+    "sha256": "56c8eb0360d6e5348643ac2a5e5fed69db3929d38f66a0e632530630af9a60fe",
+    "bytes": 3123,
+    "terms": "https://github.com/gumyr/cq_warehouse/blob/a57bb7a24762d367d66369f280a24c38a64e73dd/LICENSE",
+    "terms_blob": "d645695673349e3947e8e5ae42332d0ac3164cd7",
+    "license": "Apache-2.0 (repository)",
+    "rights": "Preserve attribution, notices and change history. Check manufacturer and catalogue rights for the table separately before reuse.",
+    "method": "Read the CSV header and 31 records. Row 31 including header is M10-30-9 with SKT:d=10, D=30, B=9 and designation * 6200. Compare with BEARINGS['6200'].",
+    "limits": "No 6204 or 6304 row in this pin. No independent ratings, clearances, tolerances or manufacturing evidence.",
+    "verified": "2026-12-24",
+    "required_inputs": "SKT dimension columns and designation",
+    "outputs": "Nominal bore, outside diameter and width in mm",
+    "dependencies": "Confirm dimensions and symbol mapping before generating geometry. CSV inspection has no CAD runtime requirement.",
+    "supporting_files": [
+      {
+        "source": "https://github.com/gumyr/cq_warehouse/blob/a57bb7a24762d367d66369f280a24c38a64e73dd/src/cq_warehouse/bearing.py",
+        "blob": "6c79b0dba216bad46ec5bdf3d587f190bef28dcd",
+        "sha256": "3dea1a5d835a927dff61cedb5e3a4df16602b0d461765ad3abc82fec6d6be64b",
+        "bytes": 19810
+      }
+    ],
+    "classification": "nominal component table",
+    "asset_level": null,
+    "links": [
+      "SKL-0016"
+    ]
+  },
+  {
+    "id": "DAT-0014",
+    "name": "Aluminum 6061-T6 property card",
+    "domain": "E",
+    "source": "https://github.com/FreeCAD/FreeCAD/blob/a98869b38b41610780199fcbc162e72b7d86cee2/src/Mod/Material/Resources/Materials/Standard/Metal/Aluminum/Aluminum-6061-T6.FCMat",
+    "blob": "6d1ae061395aa1ff993d8512221b0eb0658e10a4",
+    "sha256": "23f382a406c6e7c1c7fe4bcb3ed1206dc1a8470106234296948c0b351ca5e264",
+    "bytes": 1144,
+    "terms": "https://github.com/FreeCAD/FreeCAD/blob/a98869b38b41610780199fcbc162e72b7d86cee2/src/Mod/Material/Resources/Materials/Standard/Metal/Aluminum/Aluminum-6061-T6.FCMat",
+    "terms_blob": "6d1ae061395aa1ff993d8512221b0eb0658e10a4",
+    "license": "CC-BY-4.0 (material card)",
+    "rights": "Credit FreeCAD, retain the license reference and indicate changes. Review the underlying MatWeb citation and rights separately. No strength approval.",
+    "method": "Read the card UUID 68b152b2-fd5e-4f10-8db0-1a2df3fe0fda and UNS A96061. The linear elastic block declares 2700 kg/m³. Preserve the T6 condition through normalization.",
+    "limits": "No temperature interval, test direction, heat lot or uncertainty demonstrated. A matching library value does not validate an alloy.",
+    "verified": "2026-12-24",
+    "required_inputs": "Material UUID, condition and named property",
+    "outputs": "Density in kg/m³",
+    "dependencies": "The inherited Aluminum card and model UUIDs require separate resolution before any full import.",
+    "supporting_files": [],
+    "classification": "material reference card",
+    "asset_level": null,
+    "links": [
+      "SKL-0016"
+    ]
+  },
+  {
+    "id": "DAT-0015",
+    "name": "UR5e MJCF assembly and dependent mesh inventory",
+    "domain": "G",
+    "source": "https://github.com/google-deepmind/mujoco_menagerie/blob/0b8773ab17a2472e819ac366cd9f73d4df352435/universal_robots_ur5e/ur5e.xml",
+    "blob": "7d85a5ca615a7231b772e2deb1f42cf4ba5af878",
+    "sha256": "2311486b7d013caa5db76d0abe46b5b235642c7baf3b91fbb7dbd93048774fa5",
+    "bytes": 6566,
+    "terms": "https://github.com/google-deepmind/mujoco_menagerie/blob/0b8773ab17a2472e819ac366cd9f73d4df352435/universal_robots_ur5e/LICENSE",
+    "terms_blob": "f24e07cb6524f2a5e42a466c27c655a9ceb674a6",
+    "license": "BSD-3-Clause (UR5e model)",
+    "rights": "Retain ROS Industrial Consortium copyright, conditions and disclaimer, avoid endorsement and review the converted visual meshes separately.",
+    "method": "Read scene.xml and the included MJCF as text. Match the 20 declared OBJ paths to the asset listing. Six named arm joints and authored inertial elements appear. The README documents conversion and manually designed collision geometry.",
+    "limits": "No OBJ payloads downloaded. Dependency filenames do not verify content. No dynamics execution, dimensional tolerance claim or physical test.",
+    "verified": "2026-12-24",
+    "required_inputs": "Scene include, asset directory and six joint coordinates",
+    "outputs": "Authored transforms, inertias and collision declarations in model conventions",
+    "dependencies": "Check meshdir, class defaults, compiler settings, joint limits, masses and contact masks with a reviewed MuJoCo build before comparison.",
+    "supporting_files": [
+      {
+        "source": "https://github.com/google-deepmind/mujoco_menagerie/blob/0b8773ab17a2472e819ac366cd9f73d4df352435/universal_robots_ur5e/README.md",
+        "blob": "d73bd4ef1b74ad3ead04535a7d7a48a9fb0161fc",
+        "sha256": "435600d4f00cfdbd7edec4b60f0cd7fbb539f39abaefcd8bb3994beed3b1156a",
+        "bytes": 1689
+      },
+      {
+        "source": "https://github.com/google-deepmind/mujoco_menagerie/blob/0b8773ab17a2472e819ac366cd9f73d4df352435/universal_robots_ur5e/scene.xml",
+        "blob": "1ca68864786975d3b5b88302a823a0b60638b424",
+        "sha256": "139e7214aa90da401fa8fb4c78f46e1c57f9b1ad849780d5a379da9d047fc339",
+        "bytes": 860
+      }
+    ],
+    "classification": "articulated model description, simulation unverified",
+    "asset_level": null,
+    "links": [
+      "SKL-0016"
+    ]
+  },
+  {
+    "id": "DAT-0016",
+    "name": "Industrial temperature anomaly labels from NAB",
+    "domain": "J",
+    "source": "https://github.com/numenta/NAB/blob/ea702d75cc2258d9d7dd35ca8e5e2539d71f3140/labels/combined_labels.json",
+    "blob": "50c9c69153b7a66deb5fcf0dd8fcde97b750000b",
+    "sha256": "98724014c162fcfd4be605683517f194051a54e98756c53667bd33ddbc644d9b",
+    "bytes": 7015,
+    "terms": "https://github.com/numenta/NAB/blob/ea702d75cc2258d9d7dd35ca8e5e2539d71f3140/LICENSE.txt",
+    "terms_blob": "f642fb258143607f962ea2b304ae6abc77284bcc",
+    "license": "MIT (software)",
+    "rights": "Retain copyright and permission if reusing licensed code. Confirm sensor data and label ownership separately. Training and redistribution remain unresolved.",
+    "method": "Read the four label timestamps under realKnownCause/machine_temperature_system_failure.csv. The corpus description separately discusses planned shutdown and subsequent failure.",
+    "limits": "The prose describes three events and the label key has four entries. Do not silently relabel or infer time zone, unit, sensor boot identifier, clock period or remaining life. Raw signal not acquired.",
+    "verified": "2026-12-24",
+    "required_inputs": "Machine temperature series identifier and aligned clock",
+    "outputs": "Four timestamp locators with unspecified time zone",
+    "dependencies": "Acquire an authorized signal file, its sensor provenance, sampling policy and units before any split by machine or event.",
+    "supporting_files": [
+      {
+        "source": "https://github.com/numenta/NAB/blob/ea702d75cc2258d9d7dd35ca8e5e2539d71f3140/data/README.md",
+        "blob": "fc6b6f69129db1ee0a46aaf59a31098d0564f96a",
+        "sha256": "1d32963e44a52323b44affff374a1222ebe5ef19ef8f7f6c6fd7a747aa52db30",
+        "bytes": 2931
+      }
+    ],
+    "classification": "observed event annotations only",
+    "asset_level": null,
+    "links": [
+      "SKL-0016"
+    ]
+  },
+  {
+    "id": "DAT-0017",
+    "name": "MTConnect cutting-tool simulator scenario",
+    "domain": "I",
+    "source": "https://github.com/mtconnect/cppagent/blob/fb53262a94c0dd5652f5eddc9a423e85584aca27/simulator/cuttingtool_scenario.txt",
+    "blob": "403f9e266bffb52774cbc1c297faa6ea9ce09c55",
+    "sha256": "4dfd21d8cab3683b9eaf584062e1900c5fac3738a2497674aeda41b02c8ed038",
+    "bytes": 1390,
+    "terms": "https://github.com/mtconnect/cppagent/blob/fb53262a94c0dd5652f5eddc9a423e85584aca27/LICENSE.TXT",
+    "terms_blob": "9b5e4019df618fc47d429529c369f4903142669b",
+    "license": "Apache-2.0 (repository)",
+    "rights": "Keep Apache license, notices and change attribution. Review scenario provenance and separate standards terms before distribution.",
+    "method": "Read three inert pipe-delimited frames with CuttingTool XML. ToolLife is in minutes with countDirection UP and values 160, 341 and 360. All three CuttingDiameterMax fields are zero.",
+    "limits": "No milling flute count, chip load, stock, validated diameter or speed limit. Do not derive a feed command from these rows.",
+    "verified": "2026-12-24",
+    "required_inputs": "Tool identity, location and lifecycle field",
+    "outputs": "Three fixture tool records with elapsed minutes",
+    "dependencies": "Resolve stream to asset identity and confirm units from the device contract. No simulator required to inspect the text.",
+    "supporting_files": [
+      {
+        "source": "https://github.com/mtconnect/cppagent/blob/fb53262a94c0dd5652f5eddc9a423e85584aca27/demo/README.md",
+        "blob": "515e1ff6d5843dc0ce8aa17abd5c1fb032826790",
+        "sha256": "ce9cf506a01a0c827efcf3c543d5d2bf5a45819a4f2a781e0deaf2a13d6865be",
+        "bytes": 1245
+      }
+    ],
+    "classification": "manufacturing exchange example",
+    "asset_level": null,
+    "links": [
+      "SKL-0016"
+    ]
+  },
+  {
+    "id": "DAT-0018",
+    "name": "Aircraft air-conditioning inter-failure intervals",
+    "domain": "J",
+    "source": "https://github.com/vincentarelbundock/Rdatasets/blob/1dcc2bf5f955cc1224a3e1307256e1fe86b68dae/csv/boot/aircondit.csv",
+    "blob": "74899454a2f7f25e3b9d994eabf81b677b34f786",
+    "sha256": "c475f0e6c1f09318de1b4a0a0c6fe94f854c3b82046db170b922082dd05dd9a8",
+    "bytes": 79,
+    "terms": "https://github.com/vincentarelbundock/Rdatasets/blob/1dcc2bf5f955cc1224a3e1307256e1fe86b68dae/README.md",
+    "terms_blob": "30d256ff64b40404f6094b5584f0cd6e2d1587a7",
+    "license": "Data grant unresolved",
+    "rights": "The mirror documents uncertainty over dataset rights. The boot package description alone cannot clear the underlying observations. Metadata and summary review only.",
+    "method": "Parse both sorted CSV files as integer hours. Aircraft nine has 12 intervals totaling 1297 h and aircraft seven has 24 totaling 1539 h. Verify provenance against cran/boot man/aircondit.Rd, which cites Proschan (1963), Technometrics 5, 375–383.",
+    "limits": "Sorted observations discard event order. No remaining-life labels, censoring policy, maintenance history or degradation trajectory. Do not train or report forecasting accuracy from these intervals.",
+    "verified": "2026-12-24",
+    "required_inputs": "aircondit and aircondit7 hours by aircraft",
+    "outputs": "Two empirical sets of inter-failure intervals in hours",
+    "dependencies": "Check the original study, exposure and data-use grant before model fitting. Never use the sorted row number as a timestamp.",
+    "supporting_files": [
+      {
+        "source": "https://github.com/vincentarelbundock/Rdatasets/blob/1dcc2bf5f955cc1224a3e1307256e1fe86b68dae/csv/boot/aircondit7.csv",
+        "blob": "ecec148ae70235ad9416af48a5ac781a98bded18",
+        "sha256": "7f57135018aace608b06a239c1805bb98ba86c185d6b91158c629705bd352c1b",
+        "bytes": 152
+      },
+      {
+        "source": "https://github.com/cran/boot/blob/c93d4f5e3210d5ad8400cdab73b9468a2ea5ae23/man/aircondit.Rd",
+        "blob": "1cf500b78e64e0f155ce00e95e1a7378bb3896fc",
+        "sha256": "516cc8feffb9566c4e8eaaa480d3d5787cc5d5bf685f43019f907b0f58907b72",
+        "bytes": 1136
+      },
+      {
+        "source": "https://github.com/cran/boot/blob/c93d4f5e3210d5ad8400cdab73b9468a2ea5ae23/DESCRIPTION",
+        "blob": "08f909d8f59e4193f8e74da2e6486182cf799865",
+        "sha256": "0b681644c18745c0965e1bbb06f513f4662151a24db5f442f52edb1beb59d009",
+        "bytes": 1446
+      }
+    ],
+    "classification": "historical failure intervals, order lost",
+    "asset_level": null,
+    "links": [
+      "SKL-0016"
+    ]
+  }
+]

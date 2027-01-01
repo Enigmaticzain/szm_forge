@@ -1,0 +1,86 @@
+[
+  {
+    "id": "FEA-0004",
+    "name": "Resize a hole and replace its fastener in one revision",
+    "domain": "H",
+    "forge": [
+      "cad_service/documents.py",
+      "cad_service/result_validity.py"
+    ],
+    "links": [
+      "SRC-1221"
+    ],
+    "problem": "A failed part lookup between two saves can leave the plate and fastener inconsistent in W01-10.",
+    "reference_application": "FreeCAD, App::Document::_commitTransaction and _abortTransaction",
+    "evidence": "https://github.com/FreeCAD/FreeCAD/blob/11c2760696b3a373d3335c01e2dfa7c45fe1f876/src/App/Document.cpp#L592",
+    "blob": "45bb76ae0ee9674a054626f8180f4cf25472de9d",
+    "observation": "Commit guards re-entry, transfers the active transaction into bounded undo history and clears the active slot. Abort applies inverse edits and removes the transaction. Opening a new edit clears the redo stack. Read-only source and fixture review. The following targets are proposed independent checks.",
+    "interaction": [
+      "Open plate revision 7 and select the hole and fastener by stable ID.",
+      "Preview both proposed changes with resolved family and units.",
+      "Apply once. Show the new revision and dependent results that require regeneration, or discard both edits on failure.",
+      "Reopen the document and inspect the same occurrence IDs."
+    ],
+    "inputs": "A single revisioned document containing both records, expected revision 7, current and requested diameters in mm and an approved family lookup snapshot.",
+    "outputs": "One committed revision containing both changes and a stale-result indication, or an error preserving the prior visible document.",
+    "expected": "In an illustrative fixture, change an 8 mm hole and family A to a 10 mm hole and family B. Success exposes both values at revision 8. A missing B leaves 8 mm and A at revision 7. These labels make no claim of mechanical fit.",
+    "method": "Prepare the full specification offline, resolve both IDs, validate the parent, and publish the complete specification using one conditional update. Compare the saved audit transition and dependent result validity after reopening.",
+    "errors": "Reject stale parents, duplicate or missing targets, unresolved families and unsupported units before publication. Preserve a newer edit from a concurrent writer. Report external catalog changes separately.",
+    "performance": "A complete specification copy and serialization scale with document size. Measure lookup, validation and save time separately before offering interactive preview.",
+    "equivalent": "FreeCAD groups inverse edits. Forge DocumentStore.update already rereads under the document lock and invalidates derived records on change. Use its default conflict handling. Separate documents would need a different publication mechanism.",
+    "alternatives": "Build a new immutable document snapshot and atomically compare the expected parent before publication.",
+    "integration": "Stage both commands against a detached document, validate family resolution and the parent revision, then publish one revision and invalidate dependent results together.",
+    "acceptance": [
+      "Successful reopen shows exactly one new audit transition from 7 to 8 and both edited values.",
+      "A result based on the old geometry fails the current-result check after success.",
+      "Withhold family B after staging the diameter. Verify unchanged revision, values and result validity after reopen.",
+      "Race a second writer and require a revision conflict without a forced reapply."
+    ],
+    "rights": "Document.cpp grants LGPL-2.1-or-later. Preserve notices, license and modified source obligations. Review library replacement or relinking and bundled module terms before distribution.",
+    "limits": "Linear undo cannot preserve alternate descendants for W01-11. Crash recovery and concurrent publication require independent evidence.",
+    "next": "Reopen the plate after success and injected family lookup failure. Compare both values, parent and current revision, and dependent result validity.",
+    "verified": "2026-12-24"
+  },
+  {
+    "id": "FEA-0005",
+    "name": "Check sketch constraints during a drag",
+    "domain": "A",
+    "forge": [
+      "cad_kernel/constraints.py",
+      "cad_kernel/sketch.py"
+    ],
+    "links": [
+      "SRC-1222"
+    ],
+    "problem": "A visually aligned sketch can be underconstrained, inconsistent or degenerate. A single residual norm hides which condition failed.",
+    "reference_application": "SolveSpace, SolveSpace::ConstraintBase::GenerateEquations",
+    "evidence": "https://github.com/solvespace/solvespace/blob/1afc496f30933c004e023fff542ec4d10f5d3d48/src/constrainteq.cpp#L322",
+    "blob": "67acb8568f8b9f61c89a6d15d73f03501e8e2949",
+    "observation": "Workplane coincidence uses two coordinate differences. A projected cross product tests parallelism and a normalized dot product tests orthogonality. Mirror symmetry pairs equal opposite signed distances with a connector normal to the axis. Arc-line tangency tests endpoint radius direction. Read-only source and fixture review. The following targets are proposed independent checks.",
+    "interaction": [
+      "Select two endpoints and request coincidence in the active plane.",
+      "Drag the surviving free point and inspect the gap and remaining degrees of freedom.",
+      "Lock the endpoints apart to display the conflicting constraints.",
+      "Select a mirror axis, translate it and verify the partner follows."
+    ],
+    "inputs": "Stable sketch and constraint IDs, workplane and units, point coordinates in mm, construction geometry, active locks and the proposed drag.",
+    "outputs": "Candidate point locations, per-relation residuals, independent rank, remaining degrees of freedom and conflicts. Invalid input leaves the last valid sketch unchanged.",
+    "expected": "Two free planar points have four scalar coordinates. The two independent equality rows leave two freedoms. Mirroring (8, 3) mm about x = 2 mm gives (−4, 3) mm. Translating the axis to x = 3 mm moves the partner to (−2, 3) mm.",
+    "method": "Check lengths before normalization. Evaluate coincidence in workplane coordinates. For mirror symmetry project onto the axis and reflect the point through its projection. Verify the midpoint lies on the axis and the connector is normal. Report local rank separately from dimensional errors.",
+    "errors": "Reject invalid workplanes, lost references and zero-length axes. Two distinct fixed endpoints require a conflict, even when no free coordinates remain. Keep length and dimensionless thresholds separate.",
+    "performance": "For m residuals and n free coordinates a dense rank decomposition scales as O(m n min(m,n)). Recheck the affected component during a drag and benchmark rank changes independently.",
+    "equivalent": "SolveSpace uses opposing signed distances. Forge _equations_for uses midpoint distance and perpendicularity. For nondegenerate geometry these provide an independent comparison. Its direction residual can return zero for collapsed inputs, so check lengths explicitly.",
+    "alternatives": "Use analytic projection for individual relations and a reviewed rank-revealing solver for coupled systems.",
+    "integration": "Independently evaluate residuals on a detached sketch. Report rank, inconsistent locks and per-relation errors in the active workplane before accepting an edit.",
+    "acceptance": [
+      "W05-03 leaves two freedoms and a gap below 0.001 mm. Fixed endpoints 1 mm apart produce a conflict.",
+      "W05-06 verifies (3,4) and (−4,3) by an absolute unit-vector dot product below 1e−8. Reject a collapsed or antiparallel pair.",
+      "W05-10 matches the reflected point within 0.001 mm both before and after axis translation. Reject a collapsed axis.",
+      "W05-08 rejects a tangent arc in the wrong quadrant even if its unsigned line distances match the radius."
+    ],
+    "rights": "README grants GPL v3 or later. Behavioral reference only. Review combined-work licensing, corresponding source, notices, changes and third-party components before distributing any implementation using this code.",
+    "limits": "Parallelism lacks signed spacing. Tangency needs endpoint incidence and quadrant selection. Cosine alone cannot prove direction continuity through a half turn.",
+    "next": "Drag a free coincident pair, then lock its points apart. Compare rank and gap with the conflicting lock diagnostic. Test translated mirror axes separately.",
+    "verified": "2026-12-24"
+  }
+]
