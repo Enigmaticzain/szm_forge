@@ -1,0 +1,108 @@
+{
+  "task": "ops-portable-rea",
+  "status": "ready",
+  "base": "71da76675ea926429ab34105c7ba4279c8820445",
+  "tested": "e3cdbab00de79f778a56aa92dd8a19dc3df8b006",
+  "owner": "Codex AI 2",
+  "summary": "2027-01-01 · Codex AI 2 · #255 fix/portable-rea-inventory → main. Maintenance successor to closed #151 following merged test repair #251. Updated only .agents/skills/szm-feature-reconstruction/, ai_service/evidence/adapter.py, its additional focused test file and this report. No numbered work, plan regeneration, delivery #254 or research #256 changes.",
+  "skills": "szm-feature-reconstruction traced the optional call from ai_service/evidence/spec_builder.py through ReaAdapter.inspect_artifact. The caller uses status and length, not raw content as fact. Ran forge-static 1.0.0 and real rea-agents 7.1.0 independently against an owned build. Used CadQuery 2.7.0 for STEP geometry. Applied szm-secure-development to the tarball, launch boundary and redaction. A source-only job records REA inapplicable.",
+  "sources_and_rights": "Verified refs/tags/archive/2026-12-31/chore/local-analysis-skill at 85d92f2ff9bba51968e223270d379fa0a6aeb3d9. Adapted the Forge-authored inspector and tests for build headers. See references/provenance.md in the skill for blob IDs, scope and the separate morluto/rea MIT notice. No vendored tooling. The CLI is a separately verified external tarball with its own third-party terms. This proof uses only an original local C build and synthetic fixtures.",
+  "decisions": "No default install, cache search or project CLI discovery. REA_ENTRY explicitly enables the reviewed release. Verify the tarball before extraction and keep it trusted. The original trusted cli_entry injection stays positional and carries no version assurance. The report command distinguishes a version check, a real inventory and a named fallback. Stop on disagreement. Existing returns.validate accepts these fields and cannot attest invocation. Independent replay remains necessary.",
+  "defects": "Medium portability defect on base. ReaAdapter().cli_entry pointed inside a developer npm cache even when unset. Baseline 66/67 until isolated installation of CI pins trimesh 5.2.2 and shapely 2.2.0 restored 67/67. An intermediate launch guard blocked three mocked calls with system NODE_PATH or no Node. Retested the unchanged nine in both environments after repair. Prompt checks refused the task checkout as different from origin/main, so all prompt samples came from clean current main. 14.004 does not exist, --set 14 lists 15.001 instead. Retired B aliases excluded from proposal after checking their contents. Independent replay on b6e5f085 found the adapter dropped the CLI exit code on post-run change or deletion. Reproduced both failures, fixed on e3cdbab0 and repeated with the live pinned CLI.",
+  "remaining": "Independent AI review of the submitted head, current CI, authorized merge and verification on main belong to #255. Only Linux, Python 3.12.14 and Node 24.22.3 exercised here. 64 MiB maximum, header observations only, no dependency or package certification. File permissions do not provide network isolation. Use an offline trusted host. No claims about other builds, product parity, releases or annual execution.",
+  "next_owner": "Independent Codex AI reviewer then authorized Codex integration agent on #255. AI 2 owns repairs.",
+  "resume": "python3 -B scripts/finish.py 255",
+  "rollback": "Unset REA_ENTRY. If necessary revert the #255 merge in a reviewed maintenance PR, preserving earlier records and archive tags.",
+  "checks": [
+    {
+      "command": "In a private tools directory run printf 'int main(void){return 42;}\\n' | cc -x c - -o \"owned build\". Save sha256sum \"owned build\" > manifest.sha256 before inspection. Run sha256sum -c manifest.sha256 and readelf -n \"owned build\". Set ARTIFACT to its absolute path and EXPECTED to column one of that manifest. Run the reader commands from the Forge checkout.",
+      "expected": "Local ELF, exact agreement with the independently generated manifest on this machine. Do not launch the binary. Rebuilds on other toolchains may differ.",
+      "observed": "Exit 0. 15832 bytes, SHA-256 de76a5ed65dbd829813c45a260527b7f0c501609edd4515f9dc6b98337d23f3f. GNU build ID 3aee2d3471c3ee2c98b60c4a6d0cb17ba171fc90 from readelf. No separate expected build ID supplied. The match concerns the digest only.",
+      "result": "pass"
+    },
+    {
+      "command": "unset REA_ENTRY && python3 -I -B .agents/skills/szm-feature-reconstruction/scripts/inventory.py --check, then python3 -I -B .agents/skills/szm-feature-reconstruction/scripts/inventory.py --rea --owned \"$ARTIFACT\" --expect \"$EXPECTED\"",
+      "expected": "Fresh environment has a local reader. No inventory through a missing optional CLI.",
+      "observed": "Probe exit 0. forge-static 1.0.0 available, rea-agents unavailable. Explicit --rea exit 1, inventory_invoked=false, comparison not_checked. No silent fallback.",
+      "result": "pass"
+    },
+    {
+      "command": "python3 -I -B .agents/skills/szm-feature-reconstruction/scripts/inventory.py --owned \"$ARTIFACT\" --expect \"$EXPECTED\"",
+      "expected": "Offline fallback, exact independent SHA-256 match and ELF header.",
+      "observed": "Exit 0. forge-static 1.0.0 observed elf, 64-bit little endian, machine 62. Full SHA-256 de76a5ed65dbd829813c45a260527b7f0c501609edd4515f9dc6b98337d23f3f match. Partial header coverage only.",
+      "result": "pass"
+    },
+    {
+      "command": "Run the Optional verified CLI block in .agents/skills/szm-feature-reconstruction/SKILL.md in a fresh private directory. Repeat separately with one character changed in the integrity pin.",
+      "expected": "Only the exact npm tarball is extracted. A probe alone records no inventory.",
+      "observed": "SHA-512 matched. Extracted release reported 7.1.0, probe exit 0 with inventory_invoked=false. Wrong pin exited 1 before extraction. Also verified the CLI from an isolated install with lifecycle scripts disabled. No package added to Forge.",
+      "result": "pass"
+    },
+    {
+      "command": "python3 -I -B .agents/skills/szm-feature-reconstruction/scripts/inventory.py --rea --owned \"$ARTIFACT\" --expect \"$EXPECTED\"",
+      "expected": "Live CLI must report its own digest and format matching the pre-inspection manifest.",
+      "observed": "Real rea-agents 7.1.0, inventory_invoked=true, CLI and wrapper exit 0, observed elf, SHA-256 de76a5ed65dbd829813c45a260527b7f0c501609edd4515f9dc6b98337d23f3f match. No raw output or build ID inference.",
+      "result": "pass"
+    },
+    {
+      "command": "Repeat both inventory commands with --expect \"$(printf '%064d' 0)\". Use a truncated four-byte ELF header and a nonexistent file. On the configured CLI run ReaAdapter(timeout_seconds=0.001).inspect_artifact(os.environ[\"ARTIFACT\"]).",
+      "expected": "Reject both mismatches, corrupt and missing inputs. Expire the live process and suppress private data.",
+      "observed": "Both wrappers exited 1 with mismatch even when REA exited 0. Static malformed exit 1, missing file invalid_input exit 2. Live CLI timeout, adapter -1, both streams empty. No private path, name marker or raw results in the summaries.",
+      "result": "pass"
+    },
+    {
+      "command": "With cadquery as cq, export cq.Workplane(\"XY\").box(2,3,4) using cq.exporters.export to a local .step fixture. Run both readers and cq.importers.importStep(file).val().Volume().",
+      "expected": "No build inventory for STEP. Independent rectangular volume 24 mm³ within 1e-9 mm³.",
+      "observed": "Both readers returned unsupported, exit 1. Real REA 7.1.0 inventory_invoked=true. CadQuery 2.7.0 read 23.999999999999996 mm³, absolute error below 4e-15 mm³. Only a synthetic box was checked.",
+      "result": "pass"
+    },
+    {
+      "command": "Run test_portable_adapter.py -k change_detection. Then wrap subprocess.run to call the real configured CLI, modifying or deleting an owned test copy immediately after inspect-artifact returns and before the final file check. Inspect inventory.py cli() for each.",
+      "expected": "Late identity changes invalidate the observation while preserving the actual launch and exit.",
+      "observed": "Both regression cases failed before repair and passed after it. With real rea-agents 7.1.0 both late changes produced status invalid_input, inventory_invoked=true and exit 0, with no digest or output streams in the report.",
+      "result": "pass"
+    },
+    {
+      "command": "node --test .agents/skills/szm-feature-reconstruction/scripts/inspect-artifact.test.mjs",
+      "expected": "Exercise static headers, bounds, unsafe paths, hash and redaction.",
+      "observed": "Exit 0, 5/5 including the real static process. No REA CLI credited.",
+      "result": "pass"
+    },
+    {
+      "command": "python3 -B -m pytest -q -p no:cacheprovider ai_service/evidence/tests",
+      "expected": "All original nine adapter cases and adjacent evidence tests plus new isolation, projection and comparison controls.",
+      "observed": "Exit 0, 80 passed including unchanged #251 tests and 13 new cases. Original 9/9 also passed with Node absent from PATH. Mocked runner results and synthetic JSON exercise handling only. The live CLI evidence is separate above.",
+      "result": "pass"
+    },
+    {
+      "command": "On clean main find reverse-engineer-anything in agent_plans/sets and run python3 -B scripts/plan.py --prompt ID for each. Compare **Skill** targets to their brief, resolve from its parent and check AGENTS.md#use-skills-to-produce-evidence.",
+      "expected": "Fourteen legacy links. Distinguish closed-work notices from rendered briefs.",
+      "observed": "All 14 briefs link the existing skill and morluto/rea at 57fb885602b99388366fd3a55d2c0dbf3ac12ac3 (GitHub blob 8fd0d573d3a8b0d9713b204b66763d2d44306bb8). Live prompts with both links: 7.002, 10.002, 10.011, 10.023, 44.002, 57.003, 58.005, 59.004, 62.001, 62.002, 66.001, 67.001. 11.001 and 11.003 emit only published-return notices. For 10.011 route geometry to CAD. For 44.002 trace evidence callers, inventory only a distinct authorized test build. For package jobs compare identities if owned. No job executed.",
+      "result": "pass"
+    },
+    {
+      "command": "python3 -B scripts/plan.py --set 14 and --prompt for each worker and 14B.001. Run --annual prompt for 78.002, 593.001 and 599.001. Resolve worker links relative to sets/GROUP or annual/library.",
+      "expected": "Correct skill, specialist and decision in each route. Read-only audit only.",
+      "observed": "All links resolved. Batch 14 at f6b546021c9867f46e2c7caabcc4b21e1a46ddd8 includes 14.001 and 14.002 (caller trace), 14.003 (supplier rights), 15.001 (thread geometry). No automatic REA use. 14B.001 reaches the skill via all four worker links and AGENTS. Annual previews 78.002 (forge-solid, thread_records.check_thread_compatibility, REA inapplicable), 593.001 and 599.001 (forge-delivery, package trace and lineage). For 599.001 compare owned binary identity alongside verify_workshop_identity.verify and retain the stale UI control. No annual activation.",
+      "result": "pass"
+    },
+    {
+      "command": "Optional proposal for #254 only. In scripts/set_cycle.py card() replace the phrase \"Apply the linked reconstruction skill\" with \"Apply the [reconstruction skill](../../../.agents/skills/szm-feature-reconstruction/SKILL.md#reverse-engineer-anything) and record which reader ran, if applicable, with its comparison and limits\". In memory use str.count == 1, str.replace, Path.resolve on the link and reverse the substitution.",
+      "expected": "Direct B link resolves from every active card and reverses exactly. No generator or validator change required for current use.",
+      "observed": "14B.001 rendered prompt and 48/48 active cards from 10B to 57B passed. Original B prompt has only indirect links. Excluded ten retired aliases. If adopted by #254 regenerate with scripts/plan.py --index and rerun --check and test_set_cycle. No plan files written here.",
+      "result": "pass"
+    },
+    {
+      "command": "python3 -B scripts/plan.py --check and --annual verify. Run python3 -B docs/reports/ops-planning-2027/reconstruction/index.py --check, --skill szm-feature-reconstruction and sibling test_index.py.",
+      "expected": "No generated changes. Portable skill steps and annual controls intact.",
+      "observed": "Exit 0. 252 workers, 48 integrations, 105 sets. Annual 10980 records, 532 gates, zero files changed. Index 1040 cases, 10400 core workers, 19 skills, 9/9 tests. Start with a user action still maps to W02-02 and 78.002.",
+      "result": "pass"
+    },
+    {
+      "command": "python3 -B -m pytest -q -p no:cacheprovider scripts/test_plan.py scripts/test_set_cycle.py tests/security. Run python3 -B scripts/security/security_check.py scan --fail-on error and shai-hulud. Run repo_guard.py --base BASE --head HEAD with each authorized scope.",
+      "expected": "No regression or scope violation. No security scan errors.",
+      "observed": "123 passed plus 101 subtests. Security scan excluding codes/ returned 0 errors and 19 warnings as on baseline. No indicator matches in 7 active lockfiles. Guard found zero findings across 9 paths. No claim of general security.",
+      "result": "pass"
+    }
+  ]
+}
