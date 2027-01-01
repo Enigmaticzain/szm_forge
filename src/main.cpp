@@ -23,6 +23,9 @@
 
 // Mode selection via preprocessor
 #if defined(SZM_MODE_DESKTOP)
+    #include "AI/MachineLearningSystem/MachineLearningSystem.hpp"
+    #include <filesystem>
+    #include <fstream>
     #include "Core/Application.hpp"
     #include "Simulation/SimulationEngine.hpp"
     #include "UI/UIManager.hpp"
@@ -305,6 +308,25 @@ void RunPhase4Demo() {
 int main(int argc, char** argv) {
     try {
 #if defined(SZM_MODE_DESKTOP)
+        if (argc == 2 && std::string(argv[1]) == "--verify-machine-samples") {
+            // Explicit, read-only package probe. Never populate the learning database.
+            using SZM::AI::Machines::MachineLearningSystem;
+            const std::filesystem::path dir = MachineLearningSystem::ResolveMachineDataDirectory(true);
+            if (dir.empty()) throw std::runtime_error("Missing installed machine_data");
+            auto& reader = MachineLearningSystem::GetInstance();
+            nlohmann::json names = nlohmann::json::array();
+            for (const auto* filename : {"sample_cnc_mill.json", "sample_cnc_mill_compact.json",
+                                         "sample_robot_arm.json"}) {
+                const auto path = dir / filename;
+                std::ifstream input(path);
+                if (!input) throw std::runtime_error("Missing machine sample: " + path.string());
+                const auto spec = reader.ParseMachineSpecification(nlohmann::json::parse(input), path.string());
+                names.push_back({spec.id, spec.name});
+            }
+            std::cout << names.dump() << std::endl;
+            return EXIT_SUCCESS;
+        }
+
         if (argc >= 2 && std::string(argv[1]) == "--verify-bundle") {
             const std::string expectedSha = argc >= 3 ? argv[2] : std::string{};
             const auto ui = SZM::WebViewer::ResolveUiBundle({}, {});

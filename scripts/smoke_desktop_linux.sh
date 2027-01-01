@@ -981,22 +981,15 @@ if (
     raise SystemExit(f"Desktop native/UI build identity is inconsistent: {build!r}")
 PY
 
-machine_data_ready=0
-for _ in $(seq 1 "$data_timeout_seconds"); do
-    if grep -Fq '[MachineLearningSystem] Ingesting dataset with 3 files' "$app_log" \
-        && grep -Fq '[MachineLearningSystem] Ingested machine: Standard CNC Mill' "$app_log" \
-        && grep -Fq '[MachineLearningSystem] Ingested machine: Compact CNC Mill' "$app_log" \
-        && grep -Fq '[MachineLearningSystem] Ingested machine: Standard Robot Arm' "$app_log"; then
-        machine_data_ready=1
-        break
-    fi
-    if ! kill -0 "$app_pid" 2>/dev/null; then break; fi
-    sleep 1
-done
-if [[ "$machine_data_ready" -ne 1 ]]; then
-    echo "Packaged/runtime machine sample data was not loaded from the executable layout." >&2
-    exit 1
-fi
+# The desktop intentionally does no learning at startup. Exercise the same
+# executable and installed parser inside the isolated namespace after cold start.
+(
+    cd "$work_dir"
+    env -u SZM_MACHINE_DATA_DIR -u SZM_FORGE_ROOT HOME="$profile_dir" \
+        timeout --kill-after="${teardown_grace_seconds}s" "${data_timeout_seconds}s" \
+        "$binary" --verify-machine-samples > "$work_dir/samples.json"
+)
+python3 "$repo_root/scripts/check_machine_samples.py" "$work_dir/samples.json"
 
 curl --fail --silent --show-error --max-time 5 "$api_url/" -o "$work_dir/index.html"
 grep -q '<div id="root"></div>' "$work_dir/index.html"
