@@ -18,6 +18,11 @@ async function workbench(page: Page) {
   await page.goto(dashboard!);
   await page.getByRole('button', { name: /CAD WORKBENCH/ }).click();
   await expect(page.getByRole('heading', { name: 'CAD WORKBENCH' })).toBeVisible();
+  // The empty simulation timeline must leave room for real pointer clicks.
+  const library = page.getByRole('button', { name: 'Std library' });
+  await library.scrollIntoViewIfNeeded();
+  await expect(library).toBeInViewport({ ratio: 1 });
+  await library.click({ trial: true, timeout: 5000 });
 }
 
 async function measure(page: Page) {

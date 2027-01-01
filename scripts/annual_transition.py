@@ -240,7 +240,7 @@ def remote_inventory(*, recorded=None):
     for line in lines.splitlines():
         number, head, branch, target, draft, title, source, state, when, merged = json.loads(line)
         require(source == repo and str(number) not in pulls, f'Check PR source and identity #{number}')
-        if number in (190, 193, 216):
+        if number in (190, 193, 216) or number > 253:
             titles[str(number)] = title
         match = plan.returns.TITLE.match(title) or re.search(r'(?<![\w.])(\d+B?\.\d{3})(?![\d.])', title)
         pulls[str(number)] = dict(head=head, branch=branch, target=target, draft=draft, state=state,

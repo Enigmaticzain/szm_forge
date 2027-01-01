@@ -70,7 +70,7 @@ class TransitionTests(unittest.TestCase):
         for task in ['68.001', '68B.001', '68.999']:
             with self.assertRaises(ValueError):
                 plan.context_packet(task, self.jobs, self.record, base='a'*40, products={})
-            with self.assertRaises(FileNotFoundError):
+            with self.assertRaisesRegex(ValueError, "No trusted annual issue"):
                 returns.checklist(task)
 
     def test_pr_cannot_supply_its_own_annual_authorization(self):
