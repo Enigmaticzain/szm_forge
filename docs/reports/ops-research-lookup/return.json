@@ -1,0 +1,24 @@
+{
+  "task": "ops-research-lookup",
+  "status": "working",
+  "base": "71da76675ea926429ab34105c7ba4279c8820445",
+  "tested": "71da76675ea926429ab34105c7ba4279c8820445",
+  "owner": "AI 1 · Forge research maintainer",
+  "summary": "Recover #158 and #120 on current main for offline assignment lookup. Own docs/engineering/research, the replay skill, source guides and this report. Keep #254, reconstruction and product paths read-only.",
+  "skills": "Explore via git ls-tree and planner context. The optional graph is unavailable.",
+  "sources_and_rights": "Archive tags at 801bf36b86515243906c2b69841bfa2b20013f2d and 1b3172c70232afc8b42d8c09eb96dd4f125a2ad9 verified. Comparison only, no adoption or payload access.",
+  "decisions": "Separate normal checkout from opt-in verified historical replay. Preserve original decisions and evidence.",
+  "defects": "Main has no research tree or replay skill. The existing annual index has optional historical inputs outside main.",
+  "remaining": "Review archive deltas, implement, test fresh and offline, secure independent replay and owner-authorized integration.",
+  "next_owner": "AI 1 research maintainer",
+  "resume": "git diff --stat HEAD...801bf36b86515243906c2b69841bfa2b20013f2d -- docs/engineering/research",
+  "rollback": "Withdraw this checkpoint on research/assignment-lookup. Archive tags stay intact.",
+  "checks": [
+    {
+      "command": "git ls-tree HEAD docs/engineering/research .agents/skills/szm-research-replay",
+      "expected": "Reproduce missing research on main",
+      "observed": "Exit 0, no paths at 71da7667",
+      "result": "pass"
+    }
+  ]
+}
