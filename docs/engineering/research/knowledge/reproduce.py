@@ -6,10 +6,9 @@ import os
 from pathlib import Path
 import subprocess
 import sys
-import tarfile
 from tempfile import TemporaryDirectory
 
-from .. import evidence, register as reg
+from .. import evidence, history, register as reg
 
 RUNNER = """
 import sys
@@ -32,11 +31,30 @@ print(saved['product'], len(actual['results']), 'matched', flush=True)
 
 
 def unpack(base, root, paths):
-    raw = subprocess.check_output(["git", "archive", "--format=tar", base, "--", *sorted(paths)],
-                                  cwd=reg.ROOT)
-    with tarfile.open(fileobj=BytesIO(raw)) as archive:
-        reg.check(all(entry.isfile() or entry.isdir() for entry in archive), "archive file type")
-        archive.extractall(root, filter="data")
+    # git archive may prefetch unrelated blobs in partial clones. Limit reads
+    # to ordinary files inside the reviewed product and research scopes.
+    entries = history.git("ls-tree", "-rz", base, "--", *sorted(paths))
+    files = []
+    for entry in entries.split(b"\0"):
+        if not entry:
+            continue
+        meta, name = entry.decode().split("\t", 1)
+        mode, kind, blob = meta.split()
+        dest = (root / name).resolve()
+        reg.check(mode in ("100644", "100755") and kind == "blob"
+                  and dest.is_relative_to(root), "unsafe path " + name)
+        files.append((blob, dest))
+    batch = "".join(blob + "\n" for blob, _ in files).encode()
+    stream = BytesIO(history.git("cat-file", "--batch", data=batch))
+    for blob, dest in files:
+        header = stream.readline().decode().split()
+        reg.check(header[:2] == [blob, "blob"], f"missing {base}:{dest.relative_to(root)}. "
+                  "Fetch the reviewed product in a full clone before isolated replay.")
+        data = stream.read(int(header[2]))
+        reg.check(stream.read(1) == b"\n", "truncated object " + blob)
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        with dest.open("xb") as output:
+            output.write(data)
 
 
 def main():
