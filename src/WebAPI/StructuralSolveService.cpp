@@ -124,7 +124,7 @@ Member parseMember(const nlohmann::json& j) {
 
 } // namespace
 
-nlohmann::json StructuralSolveService::Solve(const nlohmann::json& body) {
+nlohmann::json StructuralSolveService::Solve(const nlohmann::json& body, Telemetry telemetry) {
     try {
         auto& db = Materials::MaterialDatabase::GetInstance();
         db.LoadStandardLibraries();
@@ -231,14 +231,16 @@ nlohmann::json StructuralSolveService::Solve(const nlohmann::json& body) {
     }
 
     // Publish snapshots only after every member has solved successfully.
-    for (const auto& part : parts) {
-        APIManager::GetInstance().PushComponentSnapshot(
-            part.at("name").get<std::string>(),
-            part.at("stress_MPa").get<float>(),
-            25.0f,
-            part.at("stressRatio").get<float>(),
-            0.2f,
-            0.0);
+    if (telemetry == Telemetry::Publish) {
+        for (const auto& part : parts) {
+            APIManager::GetInstance().PushComponentSnapshot(
+                part.at("name").get<std::string>(),
+                part.at("stress_MPa").get<float>(),
+                25.0f,
+                part.at("stressRatio").get<float>(),
+                0.2f,
+                0.0);
+        }
     }
 
     return {

@@ -1426,6 +1426,12 @@ pattern = {
 }
 write("pattern.json", pattern)
 
+def verify_sweep_isolation():
+    _, snapshot, _ = get("/api/simulation/status")
+    if any(item["name"] == "SZM benchmark beam" for item in snapshot["components"]):
+        raise SystemExit("Benchmark work leaked into live component telemetry")
+
+
 # The unconfigured stress backend must keep failing closed. Exercise the same
 # native queue and cancel API with an explicitly enabled, finite beam sweep.
 try:
@@ -1447,6 +1453,7 @@ time.sleep(0.25)
 _, running, _ = get(f"/api/simulation/job/{job_id}")
 if running.get("status") != "running" or not 0 < running.get("progress", 0) < 1:
     raise SystemExit(f"No active structural sweep to cancel: {running!r}")
+verify_sweep_isolation()
 cancel_start = time.perf_counter()
 code, cancelled, cancel_ms = post(
     "/api/simulation/cancel", {"jobId": job_id}
@@ -1472,6 +1479,7 @@ if status != "cancelled" or (progress or 0) != 0:
 time.sleep(1.0)
 _, final_body, _ = get(f"/api/simulation/job/{job_id}")
 final_status = final_body.get("status")
+verify_sweep_isolation()
 if final_status != "cancelled":
     raise SystemExit(f"job {job_id} left the cancelled state: {final_status!r}")
 cancel = {

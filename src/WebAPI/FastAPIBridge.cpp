@@ -152,13 +152,15 @@ std::string SimulationAPI::SubmitJob(const JobRequest& request) {
                 nlohmann::json beam = {
                     {"materialId", "MAT-STEEL-STRUCT"},
                     {"members", nlohmann::json::array({
-                        {{"id", "m1"}, {"kind", "beam"}, {"length", 0.75}, {"width", 0.08}, {"height", 0.08}}
+                        {{"id", "m1"}, {"name", "SZM benchmark beam"}, {"kind", "beam"},
+                         {"length", 0.75}, {"width", 0.08}, {"height", 0.08}}
                     })}
                 };
                 constexpr int count = 1000000;
                 for (int i = 1; i <= count; ++i) {
                     beam["loadKg"] = i * 0.001;
-                    const auto result = StructuralSolveService::Solve(beam);
+                    const auto result = StructuralSolveService::Solve(
+                        beam, StructuralSolveService::Telemetry::Isolated);
                     std::lock_guard<std::mutex> guard(m_JobMutex);
                     auto& state = m_Jobs.at(id);
                     if (!result.value("ok", false)) {
