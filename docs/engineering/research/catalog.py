@@ -4,7 +4,6 @@ from hashlib import sha256
 import json
 from pathlib import Path
 import re
-import subprocess
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
@@ -68,7 +67,18 @@ def check(data):
 
 
 def git(*args):
-    return subprocess.check_output(["git", *args], cwd=ROOT, text=True).strip()
+    return git_bytes(*args).decode().strip()
+
+
+def git_bytes(*args):
+    if __package__:
+        from .history import git as read_git, RESUME
+    else:
+        from history import git as read_git, RESUME
+    try:
+        return read_git(*args)
+    except ValueError as exc:
+        raise ValueError(f"{exc}. For missing history run {RESUME}") from exc
 
 
 def check_architecture(arc):
@@ -78,7 +88,7 @@ def check_architecture(arc):
     require(re.fullmatch("[0-9a-f]{40}", revision), "architecture revision")
     requests_path = str(Path(path).with_name("research.json"))
     require(arc["requests"] == f"{prefix}/blob/{revision}/{requests_path}", "requests revision")
-    raw = subprocess.check_output(["git", "show", f"{revision}:{path}"], cwd=ROOT)
+    raw = git_bytes("show", f"{revision}:{path}")
     require(sha256(raw).hexdigest() == arc["sha256"], "architecture digest")
     upstream = json.loads(raw, object_pairs_hook=unique)
     requests = json.loads(git("show", f"{revision}:{requests_path}"), object_pairs_hook=unique)

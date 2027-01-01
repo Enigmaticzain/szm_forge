@@ -1,0 +1,42 @@
+{
+  "14.001": {
+    "callers": ["cad_service/main.py:standard_part_build", "cad_service/standard_parts.py:build_standard", "cad_service/standard_parts.py:build_hex_bolt", "cad_service/standard_parts.py:build_washer", "cad_service/documents.py:DocumentStore"],
+    "reuse": "Keep the registered builders and versioned family records. Compare Screw and Bearing table dispatch before changing recipes. Preserve the family key separately from the mesh cache.",
+    "example": "M8 × 40 mm hex bolt and 1/4-20 × 60 mm rod give HTTP 200 and watertight meshes. Reopen the shared 013 family fixture.",
+    "negative": "1/4-19 must return HTTP 422 with unsupported_option and suggest 1/4-20. Refuse a tampered family key.",
+    "tests": ["test_cad_catalog_contract.py::CatalogContractTests::test_m8_hex_bolt_and_quarter_twenty_rod_are_the_reference_case", "test_cad_catalog_contract.py::CatalogContractTests::test_unsupported_designation_returns_actionable_error", "test_family_occurrence.py::test_a_cad_document_can_be_one_family_definition", "test_family_occurrence.py::test_future_codec_version_and_tampered_content_key_are_refused"],
+    "related": ["EXP-0102", "EXP-0271", "DAT-0013"],
+    "limit": "Existing catalogue and identity tests leave two-size recipe regeneration and kernel cache invalidation open. Bearing data needs separate table rights.",
+    "fallback": "Retain existing catalogue entries and owned synthetic recipes. Reject unsupported sizes."
+  },
+  "14.002": {
+    "callers": ["src/Assembly/Definitions.hpp:EvaluateSeatPair", "src/Assembly/Definitions.hpp:ClassifySeatFit", "src/Assembly/AttachmentManager.cpp:SeatSnapDecisionForInstance"],
+    "reuse": "Subtract opposing signed limits once in integer nanometres. Keep nearest-size search separate. Use the seat report to check snap eligibility.",
+    "example": "The synthetic 20.000–20.020 mm bore and 19.970–19.990 mm shaft give 10,000–50,000 nm clearance. Exercise transition, zero endpoints and interference too.",
+    "negative": "Reversing either limit pair must block snap with E_FIT_LIMIT_REVERSED. Missing limits stay undetermined.",
+    "tests": ["test_assembly_bearing_seat_fit.cpp"],
+    "related": ["EXP-0261", "DAT-0013"],
+    "limit": "A 6204 envelope, unit conversion or nearest size cannot establish fit. No licensed standard tolerance table or inspector integration is implied.",
+    "fallback": "Use the owned synthetic limits and hand subtraction. Leave the fit undetermined for undeclared limits."
+  },
+  "14.003": {
+    "callers": ["tests/test_simready_manifest.py:test_offline_owned_package_replay_preserves_hashes_url_frame_and_rights", "ai_service/assets/simready.py:replay_local_package", "ai_service/assets/simready.py:authorize"],
+    "reuse": "Replay the owned bearing manifest offline. Keep package and dependency checks separate for view, import and transfer.",
+    "example": "The owned fixture resolves its root and dependency, preserves one occurrence at x = 0.1 m.",
+    "negative": "Denied dependency view must read no payload. Unknown redistribution must block transfer. Reject changed bytes and lock missing layers.",
+    "tests": ["test_simready_manifest.py::test_offline_owned_package_replay_preserves_hashes_url_frame_and_rights", "test_simready_manifest.py::test_missing_package_or_dependency_view_right_reads_no_payload", "test_simready_manifest.py::test_unknown_redistribution_right_cannot_authorize_transfer", "test_simready_manifest.py::test_hash_mismatch_is_rejected_without_corrupting_prior_result", "test_simready_manifest.py::test_missing_payload_returns_locked_metadata_with_unresolved_path"],
+    "related": ["DAT-0002", "DAT-0009", "DAT-0010", "DAT-0011", "EXP-0003", "EXP-0221"],
+    "limit": "Only the test calls this adapter here. The three proposed pilot paths are absent on the issued product. Index terms do not clear payloads, textures, collision, inertia or scene use.",
+    "fallback": "Use only the owned fixture for importer plumbing. Leave the real supplier pilot incomplete and locked."
+  },
+  "15.001": {
+    "callers": ["cad_service/main.py:standard_part_build", "cad_service/standard_parts.py:build_hex_bolt", "cad_service/standard_parts.py:thread_axial_section", "cad_service/standard_parts.py:_thread_profile", "cad_service/standard_parts.py:_helical_sweep"],
+    "reuse": "Check the sampled section against IsoThread and compare signed advance separately. Lead equals starts times pitch.",
+    "example": "M8 × 1.25 gives 1.25 mm crest spacing within 1e-6 mm and 60° within 0.001°. Reverse hand at two angles and preserve pitch magnitude.",
+    "negative": "Refuse invalid pitch and distinguish a mate with a different pitch. Never infer fit from a cosmetic section.",
+    "tests": ["test_thread_section.py::test_m8_x_1_25_bolt_crests_and_dimensions", "test_thread_section.py::test_hand_reversal_at_two_angles_preserves_pitch_magnitude", "test_thread_section.py::test_invalid_pitch_rejected", "test_cad_thread_contract.py::ThreadContractTests::test_mismatch_and_unsupported_class_fixtures"],
+    "related": ["EXP-0007", "EXP-0101"],
+    "limit": "Simplified helical display only. Root feasibility, arbitrary starts, tolerance and load capacity require separate evidence.",
+    "fallback": "Use the analytic single-start travel control, 5 mm for four turns. Mark unsupported geometry cosmetic."
+  }
+}

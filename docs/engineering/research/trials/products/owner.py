@@ -2,7 +2,6 @@
 
 from hashlib import sha256
 import json
-import subprocess
 
 from ... import annual, evidence as ev, register as reg
 
@@ -17,7 +16,7 @@ check = reg.check
 
 
 def git(*args):
-    return subprocess.check_output(["git", *args], cwd=reg.ROOT)
+    return reg.catalog.git_bytes(*args)
 
 
 def document(name):

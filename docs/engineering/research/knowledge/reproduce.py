@@ -1,4 +1,6 @@
 """Replay reviewed v4 product inputs from local Git without altering a checkout."""
+import argparse
+from hashlib import sha256
 from io import BytesIO
 import os
 from pathlib import Path
@@ -38,27 +40,34 @@ def unpack(base, root, paths):
 
 
 def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--reviewed-product", required=True,
+                        help="Full pin of the ONE product tree independently inspected before execution")
+    pin = parser.parse_args().reviewed_product
+    reg.check(reg.SHA.fullmatch(pin), "supply one full reviewed revision")
+    os.environ.update(GIT_NO_LAZY_FETCH="1", GIT_NO_REPLACE_OBJECTS="1")
     from ..trials.environment import snapshot
     reg.check(snapshot() == reg.read("trials/environment.json"), "reviewed environment")
     base = reg.catalog.git("rev-parse", "HEAD").strip()
     reg.check(not reg.catalog.git("status", "--porcelain", "--", reg.PREFIX), "commit research first")
-    files = sorted((reg.HERE / "trials/products/v4").glob("*.json"))
-    for path in files:
-        pin = path.stem
-        receipt = evidence.approved(pin)
-        reg.check(receipt["product"] == pin and reg.SHA.fullmatch(pin), "unreviewed product")
-        roots = {"cad_service", "cad_kernel", "ai_service", "tests/fixtures"}
-        rest = {name for name in receipt["hashes"] if not name.startswith(reg.PREFIX + "/")
-                and not any(name.startswith(root + "/") for root in roots)}
-        with TemporaryDirectory() as folder:
-            root = Path(folder)
-            unpack(pin, root, roots | rest)
-            unpack(base, root, {reg.PREFIX})
-            env = dict(os.environ, SZM_CAD_DOCUMENT_DIR=str(root / "scratch-documents"),
-                       OPENBLAS_NUM_THREADS="1", OMP_NUM_THREADS="1")
-            subprocess.run([sys.executable, "-IB", "-c", RUNNER, pin], cwd=root,
-                           env=env, check=True, timeout=180)
-    reg.check(len(files) == 11, "review v4 product count")
+    receipt = evidence.approved(pin)
+    reg.check(receipt["product"] == pin and reg.SHA.fullmatch(pin), "unreviewed product")
+    # Check each recorded product blob before importing anything from the tree.
+    for path, digest in receipt["hashes"].items():
+        if not path.startswith(reg.PREFIX + "/"):
+            raw = reg.catalog.git_bytes("cat-file", "blob", pin + ":" + path)
+            reg.check(sha256(raw).hexdigest() == digest, "product drift " + path)
+    roots = {"cad_service", "cad_kernel", "ai_service", "tests/fixtures"}
+    rest = {name for name in receipt["hashes"] if not name.startswith(reg.PREFIX + "/")
+            and not any(name.startswith(root + "/") for root in roots)}
+    with TemporaryDirectory() as folder:
+        root = Path(folder)
+        unpack(pin, root, roots | rest)
+        unpack(base, root, {reg.PREFIX})
+        env = dict(os.environ, SZM_CAD_DOCUMENT_DIR=str(root / "scratch-documents"),
+                   OPENBLAS_NUM_THREADS="1", OMP_NUM_THREADS="1")
+        subprocess.run([sys.executable, "-IB", "-c", RUNNER, pin], cwd=root,
+                       env=env, check=True, timeout=180)
 
 
 if __name__ == "__main__":
