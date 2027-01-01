@@ -1281,6 +1281,9 @@ def main(argv=None):
         elif args.mode == "show":
             show(manager.get(args.assignment))
         elif args.mode == "reconcile":
+            if store.shared and any(re.fullmatch(r"(?:1[4-9]|[2-9]\d|\d{3,})B?\.\d{3}", key)
+                                    for key in args.published):
+                raise ClaimError("Reconcile received assignments with finish.py NUMBER --closeout HEAD")
             show(manager.reconcile(published=_published(args.published)))
         elif args.mode == "doctor":
             show(store.diagnose() if store.shared else {"store": store.label, "production": False})

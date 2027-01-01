@@ -551,14 +551,40 @@ def delivery_instructions(key, n):
             "return and review thread. For failed or stopped jobs release the B lease, recover and restamp the same "
             "worker under its claim, release it and resume B. Merge fresh main and the exact worker heads "
             "into one candidate. Replay all rows and negative controls, then stamp and commit only the return. "
-            "Obtain distinct independent replay on that final head, covering worker/criterion tags, combined "
+            "Obtain replay by a reviewer independent of all workers and the integrator on that final head, "
+            "covering worker/criterion tags, combined "
             "and negative. Retest and renew review on any change. Use finish.py NUMBER --integrate HEAD "
             "--watch once with the documented reviewer record. After main CI and delivery refresh clean "
-            "CONTROL, run finish.py NUMBER --closeout HEAD and plan.py --next --live. Report the verified "
+            "CONTROL, run python3 -B scripts/finish.py NUMBER --closeout HEAD and "
+            "python3 -B scripts/plan.py --next --live. Report the verified "
             "base and prompts. Never launch the next set or grant qualification.\n")
     return note + (
         " Use one PR and the issued base. Repair failures there and transfer the released head to "
         "the B integrator. Only the combined B is merged. Never independently merge a worker.\n")
+
+
+def current_brief(text, key, batch):
+    """Keep pinned technical checks. Replace obsolete delivery steps in the issued packet only."""
+    if batch < 14:
+        return text
+    body, marker, tail = text.partition("## Finish this assignment on main")
+    if not marker:
+        return text
+    steps = """
+## Return evidence
+
+Run `python3 -B "$CONTROL/scripts/returns.py" criteria ID` in the task worktree.
+Reproduce defects and add regressions. Record actual and expected results, units,
+negative controls, scope, rights and limitations. Keep required gaps in draft.
+Stamp the tested commit and push a report-only commit on the same PR. Recheck
+changed heads, CI and review threads. Never self-approve.
+""".replace("criteria ID", "criteria " + key)
+    if not key.endswith("B.001"):
+        return body + steps + "Release the worker claim. Wait for the user to select the B integrator.\n"
+    _, _, qualification = tail.partition("5. Formal qualification is separate.")
+    require(qualification, "Missing formal qualification instructions")
+    return (body + steps + delivery_instructions(key, batch)
+            + "\nFormal qualification is separate." + qualification)
 
 
 def prompt(key, jobs, record, base=None, *, products=None):
@@ -572,7 +598,7 @@ def prompt(key, jobs, record, base=None, *, products=None):
         return (f"Work only on SZM Forge {key} for execution batch {n}B. {line}\n"
                 f"Read {URL}/blob/main/AGENTS.md and {URL}/blob/main/{packet['brief']}. "
                 + reserve_text(key) + "\n\n"
-                + delivery_instructions(key, n) + cycle.card(n, jobs, batches))
+                + current_brief(cycle.card(n, jobs, batches), key, n))
     job = jobs[key]
     batch = task_stage(job, batches)
     dispatch = ""
@@ -624,7 +650,7 @@ def prompt(key, jobs, record, base=None, *, products=None):
                "Return skill action, source revision and terms, reuse decision, changed paths, runnable comparison, "
                "actual versus expected values and a failing control in the PR. Leave unverified claims open.\n\n"
                if job.group > 1 else "")
-            + job.text + ("\n" + cycle.finish_instructions(key) if job.group < cycle.FIRST else ""))
+            + current_brief(job.text, key, batch) + ("\n" + cycle.finish_instructions(key) if job.group < cycle.FIRST else ""))
 
 
 def check_launch_branch(key, branch, row, claim):
@@ -686,7 +712,9 @@ def launch(args, jobs, record, products, manager, claimed):
     if int(stage.rstrip("B")) >= 14:
         require(int(stage.rstrip("B")) == max(products) + 1, "Already delivered. Do not launch again.")
         require(returns.git("rev-parse", "HEAD") == returns.git("rev-parse", "origin/main")
-                and not returns.git("status", "--porcelain"), "Use clean current main for dispatch.")
+                and returns.git("rev-parse", "--is-shallow-repository") == "false"
+                and not returns.git("replace", "-l") and not returns.git("status", "--porcelain"),
+                "Use clean full-history current main for dispatch.")
         prior = manager.get(key)
         if row.get("archived") == 231:
             archive = "refs/tags/archive/2026-12-31/" + flow.RETIRED_231
@@ -950,7 +978,7 @@ def main():
                                "Do not repeat implementation or create a new worker PR. Use a linked ops PR for a "
                                "regression or remaining release evidence.")
                 continue
-            if key in rows and rows[key]["state"] == "ready":
+            if key in rows and rows[key]["state"] == "ready" and not returns.batch_gate(key):
                 stage = int(str(context_packet(key, jobs, record, products=products)["set"]).rstrip("B"))
                 instructions = delivery_instructions(key, stage) if stage >= 14 else cycle.finish_instructions(key)
                 prompts.append(flow.recovery(key, rows[key]) + instructions)

@@ -75,6 +75,19 @@ class CycleTests(unittest.TestCase):
             row["device_tests"][key] = link
         return row
 
+    def test_live_instructions_stop_at_each_requested_stage(self):
+        for n in range(14, 58):
+            key = f"{n}B.001"
+            gate = plan.prompt(key, self.jobs, self.record, "a"*40)
+            self.assertIn("--closeout HEAD", gate)
+            self.assertIn("Formal qualification is separate", gate)
+            self.assertNotIn("After all worker returns run", gate)
+            self.assertNotIn("Report `DONE`", gate)
+            for worker in self.batches[n]:
+                brief = plan.prompt(worker, self.jobs, self.record, "a"*40)
+                self.assertIn("Never independently merge a worker", brief)
+                self.assertNotIn("--integrate REVIEWED_HEAD", brief)
+
     def test_order_and_all_physical_links(self):
         self.assertEqual(len(self.batches), 48)
         self.assertLessEqual(cycle.LOCAL, set(self.jobs))

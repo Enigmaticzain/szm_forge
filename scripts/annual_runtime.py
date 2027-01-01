@@ -524,7 +524,7 @@ def progress(groups,count):
                 last_verified=done[-1][-1]['id'] if done else None)
 
 
-def resolve(*,rebuild=False,report=None):
+def resolve(*,rebuild=False,report=None,closing=None):
     if __package__:
         from . import finish
     else:
@@ -535,7 +535,8 @@ def resolve(*,rebuild=False,report=None):
     jobs, record = plan.load()
     groups = list(annual.generate())
     policy = transition.read(plan.ROOT/POLICY)
-    verify_policy(policy, *transition.published(jobs), jobs, groups)
+    products, qualified = transition.published(jobs)
+    verify_policy(policy, products, qualified, jobs, groups)
     require(plan.current(jobs,record)==(58,policy['bridge']),
             'Legacy owner decisions through 57 must match the approved product')
     start = activation(finish,policy)
@@ -551,7 +552,15 @@ def resolve(*,rebuild=False,report=None):
     if report is not None:
         report.update(history=stats,accepted=progress(groups,stats['batches']),verified_main=main,
                       milestones=milestones(groups,stats['batches']))
-    if stats['batches']:
+    if closing is not None:
+        # A receiving merge must pass the full protected history check before
+        # cleanup. This path returns no next stage, even for a repeated call.
+        require(stats['batches'] and groups[stats['batches']-1][-1]['id'] == closing
+                and protection(finish) == main, 'Only close the latest verified annual gate')
+        return [row['id'] for row in groups[stats['batches']-1][:-1]]
+    if not stats['batches']:
+        plan.confirm_previous(products, plan.cycle.execution_batches(jobs))
+    else:
         if __package__:
             from . import closeout
         else:
@@ -616,7 +625,9 @@ def board(context, args):
                   environment={r['id']:r['environment'] for r in group},
                   next=(n+1 if n<599 else 'close') if queue['set'].endswith('B') else gate.split('.')[0],
                   recovery='Preserve branch and report. Transfer ownership, retest the failed control and restamp.',
-                  route='Independent review per worker. Combine exact released heads. Only the reviewed B may merge.')
+                  route='Independently review workers and the combined B. Merge only B once. Verify receiving CI '
+                        'and delivery, refresh CONTROL, run finish.py NUMBER --closeout HEAD and re-read this board. '
+                        'Wait for explicit selection. Stop at 599B.')
     if args.task:
         require(args.task in stages, 'Outside current batch')
         row = next(r for r in group if r['id']==args.task)

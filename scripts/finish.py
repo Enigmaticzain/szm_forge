@@ -529,12 +529,10 @@ def main():
             workers = plan.cycle.execution_batches(jobs)[int(task.split("B")[0])]
         elif re.fullmatch(r"(?:6[89]|[7-9]\d|[1-5]\d\d)B\.001", task):
             if __package__:
-                from . import annual, annual_runtime
+                from . import annual_runtime
             else:
-                import annual, annual_runtime
-            annual_runtime.protection(sys.modules[__name__])
-            group = next(g for g in annual.generate() if g[-1]["id"] == task)
-            workers = [r["id"] for r in group[:-1]]
+                import annual_runtime
+            workers = annual_runtime.resolve(closing=task)
         else:
             returns.require(task.startswith("ops-"), "Close workers through their B integrator")
         tested = report(task, pr["mergeCommit"]["oid"])["tested"]
@@ -546,6 +544,14 @@ def main():
         return 0
     for attempt in range(args.attempts):
         state, message = follow(args.number, args.integrate, replay, owner_authorized=args.owner_authorized)
+        if state == "DONE" and re.match(r"(?:1[4-9]|[2-9]\d|\d{3})B\.001 ", message):
+            # The receiving workflow invokes this command itself. Do not wait
+            # for that workflow inside its own job, or imply dispatch is open.
+            _, pr, _, _ = inspect(args.number)
+            print(f"RECEIVED · {message} Delivery and cleanup are separate. Refresh CONTROL and run "
+                  f"python3 -B scripts/finish.py {args.number} --closeout {pr['headRefOid']}. "
+                  "Confirm live dispatch before announcing readiness.", flush=True)
+            return 0
         print(f"{state} · {message}", flush=True)
         if state == "DONE":
             note = settle(args.number)

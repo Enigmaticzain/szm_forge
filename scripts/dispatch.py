@@ -342,7 +342,7 @@ def summary(label, keys, rows, product, warning=""):
         lines.extend(f"- {text}" for text in held)
     queue = [(key, p["number"]) for key, row in rows.items() if row["state"] == "ready" for p in row["prs"]]
     if queue:
-        lines.extend(["", "## Keep these PRs with their current owners through review and merge", ""])
+        lines.extend(["", "## Preserve submitted PRs for review and the combined B merge", ""])
         for key, number in queue:
             lines.append(f"- {key} · [#{number}]({LINK}/pull/{number}) · `python3 -B scripts/finish.py {number}`")
     lines.extend(["", "Download the assignment packet from this run. It contains one prompt per active ID "
