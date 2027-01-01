@@ -819,6 +819,7 @@ launch_app() {
             XDG_CACHE_HOME="$profile_dir/.cache" \
             XDG_DATA_HOME="$profile_dir/.local/share" \
             SZM_FORGE_DATA_DIR="$profile_dir/.local/share/szm-forge" \
+            SZM_BENCH_STRUCTURAL_SWEEP=1 \
             SZM_API_PORT="$api_port" \
             XDG_CONFIG_DIRS=/etc/xdg \
             XDG_DATA_DIRS=/usr/local/share:/usr/share \
@@ -1425,15 +1426,27 @@ pattern = {
 }
 write("pattern.json", pattern)
 
-# --- Cancellation latency of an in-flight optional simulation job -----------
+# The unconfigured stress backend must keep failing closed. Exercise the same
+# native queue and cancel API with an explicitly enabled, finite beam sweep.
+try:
+    post("/api/simulation/submit", {"componentId": 1, "simulationType": "stress"})
+except urllib.error.HTTPError as error:
+    refusal = json.loads(error.read())
+    if error.code != 503 or refusal.get("status") != "unavailable" or refusal.get("ok") is not False:
+        raise SystemExit(f"Unexpected stress refusal: {error.code} {refusal!r}")
+else:
+    raise SystemExit("Unconfigured stress solver accepted a job")
+
 code, submitted, submit_ms = post(
-    "/api/simulation/submit",
-    {"componentId": 1, "simulationType": "stress", "priority": "normal"},
+    "/api/simulation/submit", {"simulationType": "benchmark-structural-sweep"},
 )
 if code != 200 or not submitted.get("ok") or not submitted.get("jobId"):
-    raise SystemExit(f"simulation submit failed HTTP {code}: {submitted!r}")
+    raise SystemExit(f"benchmark submit failed HTTP {code}: {submitted!r}")
 job_id = submitted["jobId"]
-time.sleep(0.25)  # let the900 ms simulated job start running
+time.sleep(0.25)
+_, running, _ = get(f"/api/simulation/job/{job_id}")
+if running.get("status") != "running" or not 0 < running.get("progress", 0) < 1:
+    raise SystemExit(f"No active structural sweep to cancel: {running!r}")
 cancel_start = time.perf_counter()
 code, cancelled, cancel_ms = post(
     "/api/simulation/cancel", {"jobId": job_id}
@@ -1463,6 +1476,8 @@ if final_status != "cancelled":
     raise SystemExit(f"job {job_id} left the cancelled state: {final_status!r}")
 cancel = {
     "name": "cancellation",
+    "workload": "structural load sweep",
+    "progress_before_cancel": running["progress"],
     "job_id": job_id,
     "submit_ms": round(submit_ms, 2),
     "accept_ms": round(accept_ms, 2),

@@ -111,8 +111,11 @@ void SimulationAPI::Stop() {
     }
 
     try {
-        m_Shutdown = true;
-        m_IsRunning = false;
+        {
+            std::lock_guard<std::mutex> lock(m_JobMutex);
+            m_Shutdown = true;
+            m_IsRunning = false;
+        }
         for (auto& thread : m_JobThreads) {
             if (thread.joinable()) {
                 thread.join();
@@ -127,10 +130,58 @@ void SimulationAPI::Stop() {
 }
 
 std::string SimulationAPI::SubmitJob(const JobRequest& request) {
-    (void)request;
     if (!m_IsRunning) {
         std::cerr << "[SimulationAPI] Server not running\n";
         return "";
+    }
+
+    // Only the isolated resource benchmark opts in. One bounded, real
+    // structural sweep per process, no user geometry or simulation results.
+    const char* benchmark = std::getenv("SZM_BENCH_STRUCTURAL_SWEEP");
+    if (request.simulationType == "benchmark-structural-sweep" && benchmark &&
+        std::string(benchmark) == "1") {
+        const std::string id = "benchmark-structural-sweep";
+        std::lock_guard<std::mutex> lock(m_JobMutex);
+        if (m_Shutdown || !m_Jobs.empty()) return "";
+        auto& job = m_Jobs[id];
+        job.jobId = id;
+        job.status = "running";
+        ++m_RunningJobs;
+        m_JobThreads.emplace_back([this, id] {
+            try {
+                nlohmann::json beam = {
+                    {"materialId", "MAT-STEEL-STRUCT"},
+                    {"members", nlohmann::json::array({
+                        {{"id", "m1"}, {"kind", "beam"}, {"length", 0.75}, {"width", 0.08}, {"height", 0.08}}
+                    })}
+                };
+                constexpr int count = 1000000;
+                for (int i = 1; i <= count; ++i) {
+                    beam["loadKg"] = i * 0.001;
+                    const auto result = StructuralSolveService::Solve(beam);
+                    std::lock_guard<std::mutex> guard(m_JobMutex);
+                    auto& state = m_Jobs.at(id);
+                    if (!result.value("ok", false)) {
+                        state.status = "failed";
+                        state.errorMessage = result.value("error", "Structural sweep failed");
+                        break;
+                    }
+                    if (m_Shutdown || state.status == "cancelling") {
+                        state.progress = 0.0f;
+                        state.status = "cancelled";
+                        break;
+                    }
+                    state.progress = static_cast<float>(i) / count;
+                    if (i == count) state.status = "completed";
+                }
+            } catch (const std::exception& error) {
+                std::lock_guard<std::mutex> guard(m_JobMutex);
+                m_Jobs.at(id).status = "failed";
+                m_Jobs.at(id).errorMessage = error.what();
+            }
+            --m_RunningJobs;
+        });
+        return id;
     }
 
     // Do not emulate a solver with timers and invented measurements. A job can
@@ -189,7 +240,8 @@ bool SimulationAPI::CancelJob(const std::string& jobId) {
         }
 
         if (it->second.status == "running") {
-            it->second.status = "cancelled";
+            // Only the worker can acknowledge that work actually stopped.
+            it->second.status = "cancelling";
             return true;
         }
 
