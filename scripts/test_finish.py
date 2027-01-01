@@ -385,6 +385,25 @@ class CoverageTests(unittest.TestCase):
 class DeliveryRehearsal(unittest.TestCase):
     """Synthetic GitHub only. Real local Git objects, leases, receipts and CLI policies."""
 
+    def test_only_original_archived_231_receipt_can_move(self):
+        receipt = dict(branch=dispatch.RETIRED_231, tested="9d909c3a299a37ff79669778cdf8983f76009897",
+                       receipt="75fe92a5f56442dab69a7d610a4a83ab")
+        self.assertTrue(dispatch.retired_231('24.001', receipt))
+        for key in receipt:
+            self.assertFalse(dispatch.retired_231('24.001', receipt | {key: "changed"}))
+        self.assertFalse(dispatch.retired_231('14.001', receipt))
+
+    def test_paginated_delivery_reads_check_runs(self):
+        from scripts import closeout
+        with patch.object(closeout.subprocess, 'check_output') as call:
+            call.return_value = json.dumps([HEAD, 'delivery', 'github-actions', 'success'])
+            closeout.verify_delivery(HEAD)
+            self.assertEqual(call.call_args.args[0][-1],
+                             '.check_runs[] | [.head_sha,.name,.app.slug,.conclusion] | @json')
+            call.return_value = json.dumps([HEAD, 'delivery', 'github-actions', 'failure'])
+            with self.assertRaises(ValueError):
+                closeout.verify_delivery(HEAD)
+
     def test_preserve_changed_protected_and_dependent_branches(self):
         from scripts import closeout
         remote = {'main': MAIN, 'topic': HEAD}
@@ -439,7 +458,8 @@ class DeliveryRehearsal(unittest.TestCase):
             def respond(path, expression):
                 if path.startswith('pulls?'):
                     return [[num, pr['title'], pr['state'].lower(), returns.REPO, pr['headRefName'],
-                             pr['headRefOid'], 'main', pr['state'] == 'MERGED'] for num, pr in prs.items()]
+                             pr['headRefOid'], 'main', pr['state'] == 'MERGED'] for num, pr in prs.items()
+                            if 'state=all' in path or pr['state'] == 'OPEN']
                 if path.startswith('issues?'):
                     return []
                 if path.startswith('issues/'):
@@ -551,6 +571,27 @@ class DeliveryRehearsal(unittest.TestCase):
                           criteria=[dict(tag=t, procedure='synthetic fixture replay', expected='fixture expected',
                                          observed='fixture measured', verdict='pass') for t in returns.review_tags(row)])
             self.assertEqual(finish.follow(num)[0], 'REVIEW')
+            own_work = replay | dict(reviewer="Writer1")
+            with self.assertRaisesRegex(ValueError, 'independent of'):
+                finish.follow(num, head, own_work)
+            self.assertFalse(finish._review_body_evidence(
+                {'body': finish.PREFIX + json.dumps(own_work)}, gate, head, holder, returns.review_tags(row)))
+            failed = prs[1]['commits']['nodes'][0]['commit']['statusCheckRollup']['contexts']['nodes'][0]
+            failed['conclusion'] = 'FAILURE'
+            with self.assertRaisesRegex(ValueError, 'Resolve checks'):
+                finish.follow(num, head, replay)
+            repair = SimpleNamespace(launch=workers[0], holder='writer1', branch='other', session_id=None)
+            with self.assertRaises(ValueError):
+                plan.launch(repair, jobs, record, source, manager, {})
+            repair.branch = 'fixture1'
+            plan.launch(args, jobs, record, source, manager, {})
+            with self.assertRaises(claims.ClaimConflict):
+                plan.launch(repair, jobs, record, source, manager, manager.active_claims())
+            manager.release(gate, session_id=manager.held_here(gate))
+            plan.launch(repair, jobs, record, source, manager, {})
+            self.assertEqual(manager.get(workers[0])['pr_number'], 1)
+            manager.release(workers[0], session_id=manager.held_here(workers[0]))
+            failed['conclusion'] = 'SUCCESS'
             with self.assertRaises(ValueError):
                 finish.follow(num, head, replay | dict(reviewer=holder))
             with self.assertRaises(ValueError):

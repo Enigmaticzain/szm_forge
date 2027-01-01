@@ -523,6 +523,7 @@ class OwnerCheckpointTests(unittest.TestCase):
 
     def test_gate_needs_the_worker_criterion_not_just_its_tag(self):
         expected = returns.rows_for(returns.checklist('13.003'))
+        self.assertEqual(returns.review_tags(dict(task='13.003', checks=expected)), ['C2'])
         row = next(row for row in expected if row['expected'].startswith('[C2]'))
         complete = row | dict(result='pass')
         transition.verify_combined_rows(returns, expected, dict(checks=[complete]))

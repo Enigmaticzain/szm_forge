@@ -337,7 +337,9 @@ def checklist(task):
         return {}
     # Local tools come from CONTROL even when the product branch predates the plan.
     root = Path(__file__).resolve().parents[1]
-    annual = annual_criteria(task, lambda path: (root / path).read_text(encoding="utf-8"))
+    # Delivery checks out only scripts and cards from the trusted main push.
+    # The activation and signed criteria must come from that same commit.
+    annual = annual_criteria(task, lambda path: git("show", f"HEAD:{path}", cwd=root))
     if annual:
         return annual
     file = root / "agent_plans/sets" / task.split(".")[0] / (task + ".md")

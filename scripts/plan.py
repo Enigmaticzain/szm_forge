@@ -538,6 +538,9 @@ def delivery_instructions(key, n):
         "17.001": "Replay the existing #224 implementation on the verified 14B product.",
         "21.001": "Replay #223. Preserve the original byte-for-byte as docs/reports/21.001/pr-223.json.",
         "15B.001": "Recover #228 evidence only. Do not promote the old product.",
+        "24.001": "Batch 16. Link #231 on the issued product. Keep its original receipt and archived "
+                  "tip. Reuse the solver diagnostics and submit a tested successor on fix/24.001-diagnostics "
+                  "if none exists. Reconcile the old tested revision explicitly when stamping.",
     }
     note = recovery.get(key, "")
     if n == 14:
@@ -545,7 +548,7 @@ def delivery_instructions(key, n):
     if key.endswith("B.001"):
         return note + (
             " One B integrator owns repairs, conflicts, verification and cleanup. Read every worker PR, "
-            "return and review thread. For stopped jobs release the B lease, recover and restamp the same "
+            "return and review thread. For failed or stopped jobs release the B lease, recover and restamp the same "
             "worker under its claim, release it and resume B. Merge fresh main and the exact worker heads "
             "into one candidate. Replay all rows and negative controls, then stamp and commit only the return. "
             "Obtain distinct independent replay on that final head, covering worker/criterion tags, combined "
@@ -664,7 +667,11 @@ def launch(args, jobs, record, products, manager, claimed):
     if key in claimed and not mine:
         raise ownership.ClaimConflict(flow.owner_text(key, {"claim": claimed[key]}) + ". Not launched.")
     stage = str(context_packet(key, jobs, record, products=products)["set"])
-    repairing = label == stage + "B" and rows.get(key, {}).get("state") == "blocked"
+    # A ready report can still fail CI or independent replay. Permit an explicit
+    # repair on that same submission. The ledger excludes an active B atomically.
+    existing = rows.get(key, {})
+    repairing = label == stage + "B" and (existing.get("state") == "blocked" or
+                 (int(stage) >= 14 and existing.get("state") == "ready" and len(existing["prs"]) == 1))
     require((mine and stage == label) or key in requested or repairing,
             f"{key} is not issued now. The active stage is {label}. "
             + (f"Its state is {rows[key]['state']}." if key in rows else "Run --next --live."))
@@ -681,6 +688,14 @@ def launch(args, jobs, record, products, manager, claimed):
         require(returns.git("rev-parse", "HEAD") == returns.git("rev-parse", "origin/main")
                 and not returns.git("status", "--porcelain"), "Use clean current main for dispatch.")
         prior = manager.get(key)
+        if row.get("archived") == 231:
+            archive = "refs/tags/archive/2026-12-31/" + flow.RETIRED_231
+            require(args.branch != flow.RETIRED_231 and
+                    returns.git("ls-remote", "origin", archive, "refs/heads/" + flow.RETIRED_231)
+                    == flow.TIP_231 + "\t" + archive, "Reconcile the retired #231 archive and branch")
+            if prior and prior["branch"] == flow.RETIRED_231:
+                require(key not in claimed and prior["pr_number"] == 231, "Reconcile live #231 ownership")
+                prior = None
         require(not prior or prior["branch"] == args.branch, "Recover the previous claim branch or transfer it.")
         refs = returns.git("ls-remote", "--heads", "origin").splitlines()
         require([line.split()[0] for line in refs if line.endswith("refs/heads/main")] ==
@@ -936,7 +951,9 @@ def main():
                                "regression or remaining release evidence.")
                 continue
             if key in rows and rows[key]["state"] == "ready":
-                prompts.append(flow.recovery(key, rows[key]) + cycle.finish_instructions(key))
+                stage = int(str(context_packet(key, jobs, record, products=products)["set"]).rstrip("B"))
+                instructions = delivery_instructions(key, stage) if stage >= 14 else cycle.finish_instructions(key)
+                prompts.append(flow.recovery(key, rows[key]) + instructions)
                 continue
             header = flow.recovery(key, rows[key]) if key in rows else ""
             if mine:

@@ -52,6 +52,9 @@ WORKFLOWS = {**{name: "SZM Forge Pipeline" for name in PIPELINE},
              "repository-guard": "Repository hygiene", "required-return": "Agent continuity",
              FULL: "Full App Build & Release"}
 PREFIX = "Forge independent replay "
+# Preserve earlier ops verdicts in the frozen Jan 1 inventory. Require replay
+# on every later maintenance merge, including ones made outside this helper.
+LEGACY_INVENTORY_END = 253
 
 
 def replay_record(record, task, sha, owner, required_tags=()):
@@ -64,7 +67,17 @@ def replay_record(record, task, sha, owner, required_tags=()):
     reviewer distinct from the owner). A bare ``[C2]`` mention no
     longer suffices.
     """
-    return PREFIX + returns.validate_independent_record(record, task, sha, owner, required_tags)
+    evidence = returns.validate_independent_record(record, task, sha, owner, required_tags)
+    if returns.batch_gate(task):
+        # Delivery runs in a shallow, sparse checkout. Read exact worker
+        # evidence by immutable head through the same authenticated API.
+        for tag in returns.checklist(task):
+            key = tag[1:-1]
+            if "." in key:
+                worker = report(key, sha)
+                returns.require(record["reviewer"].strip().casefold() != worker["owner"].strip().casefold(),
+                                f"The reviewer must be independent of {key}")
+    return PREFIX + evidence
 
 
 def published_replay(task, sha, owner, required_tags=()):
@@ -208,7 +221,7 @@ def _review_body_evidence(review, task, sha, owner, required_tags):
     except Exception:
         return False
     try:
-        returns.validate_independent_record(record, task, sha, owner, required_tags)
+        replay_record(record, task, sha, owner, required_tags)
     except ValueError:
         return False
     return True
@@ -383,7 +396,7 @@ def follow(number, integrate=None, replay=None, *, expected=None, owner_authoriz
                               "Do not edit the merged PR. Complete it with a linked follow-up PR "
                               "(allowed while the published return is not ready) or, for a published "
                               "ready return, a linked ops PR carrying the remaining evidence.")
-        if not maintenance or commit["messageBody"].startswith(PREFIX) or number >= 254:
+        if not maintenance or commit["messageBody"].startswith(PREFIX) or number > LEGACY_INVENTORY_END:
             head = pr["commits"]["nodes"][0]["commit"]
             returns.require(head["oid"] == sha, "Unexpected PR revision after merge.")
             review = None

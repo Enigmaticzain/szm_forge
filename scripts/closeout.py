@@ -19,16 +19,18 @@ OWNER = REPO.split('/')[0]
 
 
 def pages(path, expression):
+    rows = '.check_runs[]' if path.startswith('commits/') else '.[]'
     raw = subprocess.check_output(['gh', 'api', '--paginate', f'repos/{REPO}/{path}',
-                                   '--jq', '.[] | ' + expression + ' | @json'], text=True, timeout=120)
+                                   '--jq', rows + ' | ' + expression + ' | @json'], text=True, timeout=900)
     return [json.loads(line) for line in raw.splitlines()]
 
 
-def inventory(keys):
-    """Include drafts, both ends of stacks, closed PRs, old titles and claim issues."""
-    pulls = pages('pulls?state=all&per_page=100',
+def inventory(keys, *, only_open=False):
+    """Audit full history at both boundaries. Refresh open dependencies between writes."""
+    state = 'open' if only_open else 'all'
+    pulls = pages(f'pulls?state={state}&per_page=100',
                   '[.number,.title,.state,.head.repo.full_name,.head.ref,.head.sha,.base.ref,.merged_at]')
-    require(pulls and len({p[0] for p in pulls}) == len(pulls), 'Incomplete PR inventory')
+    require((only_open or pulls) and len({p[0] for p in pulls}) == len(pulls), 'Incomplete PR inventory')
     related, opened = {}, {}
     for num, title, state, source, branch, head, target, merged in pulls:
         if state == 'open':
@@ -129,6 +131,7 @@ def reconcile(finish, number, head, tested, workers, *, write=False):
             git('rev-parse', head + '^{tree}'), 'Receiving tree or parent changed. Repair before cleanup.')
     state, detail = finish.follow(number, expected=head)
     require(state == 'DONE', detail)
+    finish.require_security(pr['mergeCommit'])
     verify_delivery(merge)
     keys = {gate, *workers}
     manager = claims.open_manager()
@@ -157,6 +160,18 @@ def reconcile(finish, number, head, tested, workers, *, write=False):
     if write and workers:
         manager.retire(evidence)
     require(not keys.intersection(manager.public()), 'Unresolved set claims. Resume verified cleanup.')
+    def dependencies(num):
+        current, open_now = inventory(keys, only_open=True)
+        require(all(related.get(n) == item for n, item in current.items()), 'New or changed submission')
+        _, candidate, task, _ = finish.inspect(num)
+        key, branch, sha, merged = related[num]
+        require(task == key and candidate['headRefOid'] == sha and candidate['headRefName'] == branch
+                and (candidate['headRepository'] or {}).get('nameWithOwner') == REPO
+                and (candidate['state'] == 'MERGED') == merged
+                and (candidate['state'] == 'OPEN') == (num in open_now),
+                f'Preserve changed PR #{num}')
+        return open_now
+
     record = f'Forge batch {gate} via #{number} at {merge}. Tested {tested}.'
     for num, (key, branch, sha, merged) in related.items():
         remote = heads()
@@ -176,17 +191,15 @@ def reconcile(finish, number, head, tested, workers, *, write=False):
                     f'Address changed submission or review on #{num}')
             require(heads().get(branch) == sha, f'Preserve changed head #{num}')
             comment(finish.api, num, f'{record} Supersedes #{num} at {sha}.', True)
-            current, _ = inventory(keys)
-            require(current == related, 'PR changed before closure')
+            require(num in dependencies(num), 'PR changed before closure')
             finish.api('--method', 'PATCH', f'repos/{REPO}/pulls/{num}', '-f', 'state=closed')
         if branch in remote:
             require(write, f'Resolve branch {branch} before dispatch')
-            latest, open_now = inventory(keys)
-            require(latest == related and num not in open_now, 'Submissions changed during cleanup')
+            open_now = dependencies(num)
+            require(num not in open_now, 'Submissions changed during cleanup')
             safe_ref(finish.api, branch, sha, open_now, manager.public(), remote)
             comment(finish.api, num, f'{record} Retiring {branch} at {sha}.', True)
-            current, dependencies = inventory(keys)
-            require(current == related and not any(branch in ends for ends in dependencies.values())
+            require(not any(branch in ends for ends in dependencies(num).values())
                     and not any(c['branch'] == branch for c in manager.public().values())
                     and heads() == remote, 'PR, claim or remote changed during cleanup')
             ref = 'refs/heads/' + branch

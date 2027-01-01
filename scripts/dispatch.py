@@ -147,6 +147,16 @@ def remote_status(item, receipts=None, pr=None, repo=None):
         return Status("inspect", exc)
 
 
+RETIRED_231 = "arena/b1ec391e-szm-forge"
+TIP_231 = "1ad0b1000a9409bcf02dd4f646f1e47403fc5b5b"
+
+
+def retired_231(key, receipt):
+    return (key == "24.001" and receipt.get("branch") == RETIRED_231
+            and receipt.get("tested") == "9d909c3a299a37ff79669778cdf8983f76009897"
+            and receipt.get("receipt") == "75fe92a5f56442dab69a7d610a4a83ab")
+
+
 def snapshot(root, n, keys, base, *, live=False, receipts=None, repo=None):
     """A submitted blocker goes to the integrator for recovery. It never passes the work.
 
@@ -186,7 +196,10 @@ def snapshot(root, n, keys, base, *, live=False, receipts=None, repo=None):
     recorded = receipts() if live and outstanding and receipts else None
     for key in outstanding:
         if recorded and key in recorded:
-            rows[key]["submission"] = {name: recorded[key][name] for name in ("branch", "tested", "holder")}
+            if retired_231(key, recorded[key]):
+                rows[key]["archived"] = 231
+            else:
+                rows[key]["submission"] = {name: recorded[key][name] for name in ("branch", "tested", "holder")}
     with ThreadPoolExecutor(max_workers=4) as workers:
         for (key, _, _), status in zip(pending, workers.map(
                 lambda item: remote_status((item[0], item[1].head, item[2]), recorded, item[1], repo), pending)):

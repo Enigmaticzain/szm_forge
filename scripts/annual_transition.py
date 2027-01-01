@@ -311,7 +311,7 @@ PLAN_MERGE = 'cc3f4ad2a81a39ab42796f22281ff00fe148c69d'
 JAN_MAIN = '71da76675ea926429ab34105c7ba4279c8820445'
 JAN_PULLS = 'bdbef8f6177adc34eba7d98e8effa3db791887b6d7625681f653666acc0e2027'
 PROFILES = {
-    '0682b39cbe81144d3f03bc43333d013625af7f604c9f056f40bc3d9130caba36': PLANNING,  # verified batch delivery
+    '3b1c588496160ad0520d5d563c048eafb36434ead4cb591f5edae8e852811159': PLANNING,  # verified batch delivery
     'eaf1c46889a38d82cd675ad1a6754c1f1beac782f48037dde2fb2f1cadecbfb0': PLANNING,
     'f1607d0cc5f79a05c696077795c3123a12510a300c746fb85bafb3ad2efa8761': OWNER_CONTROL,
     'b5551d29499199ad13333f505e38943476b198247dd6cd47b66f41f68c2051d2': PLANNING,
@@ -727,7 +727,7 @@ def receiving_evidence(snapshot, remote, jobs, recorded):
                 validator.verify_git(row, source['head'], plan.ROOT)
                 validator.check_ownership(row, source['branch'], recorded, plan.ROOT)
                 expected = validator.rows_for(validator.checklist(worker))
-                tags = validator.review_tags(dict(checks=expected))
+                tags = validator.review_tags(dict(task=worker, checks=expected))
                 if tags:
                     # 13.003/C2 requires a distinct replay of the combined revision.
                     if profile(main) in (OWNER_CONTROL, PLANNING):

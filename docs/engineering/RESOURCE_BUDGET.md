@@ -110,9 +110,13 @@ tripwire, not a latency promise.
   `/api/sketch/extrude`; every volume must stay within1.5% of
   `π r² h`. Median/max per-extrude cost is recorded (`pattern.json` in the
   bench artifact).
-- **Cancellation:** `POST /api/simulation/submit` (900 ms simulated job),
-  cancel issued after250 ms; latency is measured until the job reports
-  `cancelled` with progress0 and stays there for1 s.
+- **Cancellation.** The original baseline used a 900 ms simulated job.
+  The isolated smoke now opts into one finite structural load sweep per process
+  through `POST /api/simulation/submit`. It checks that unconfigured stress
+  submission returns HTTP 503 and that the sweep has made progress after 250 ms.
+  The 500 ms limit runs from cancel until the worker acknowledges `cancelled`
+  with zero progress. Check again after one second. Record the workload alongside
+  the measurement so results from different workloads remain distinguishable.
 - **Unavailable optional engine:** `POST /api/simulation/fea/run` must
   answer HTTP503 (no CalculiX bridge/solver present) while all core editing
   checks keep passing.
