@@ -1,0 +1,24 @@
+{
+  "task": "ops-portable-rea",
+  "status": "working",
+  "base": "71da76675ea926429ab34105c7ba4279c8820445",
+  "tested": "71da76675ea926429ab34105c7ba4279c8820445",
+  "owner": "Codex AI 2",
+  "summary": "Maintenance successor to #151 after #251. Make owned local build inventory portable through szm-feature-reconstruction and the optional evidence adapter. No numbered work.",
+  "skills": "szm-feature-reconstruction traced spec_builder through inspect_artifact. Reproduced the default tied to one npm cache.",
+  "sources_and_rights": "Verified archive/2026-12-31/chore/local-analysis-skill at 85d92f2ff9bba51968e223270d379fa0a6aeb3d9. Reviewed local header reader and MIT notice for morluto/rea. Use only owned builds and synthetic inputs.",
+  "decisions": "Keep existing skill and headings. Recover static build reader only. Keep CLI opt-in, compare with an independent manifest. No changes to delivery #254 or research.",
+  "defects": "Portability, medium. Default cli_entry points inside a private npm cache. Baseline suite also needs trimesh here.",
+  "remaining": "Implement, test real and absent CLI, verify generated prompt links and index, independent review and authorized integration.",
+  "next_owner": "Codex AI 2",
+  "resume": "python3 -B -m pytest -q -p no:cacheprovider ai_service/evidence/tests/test_adapter.py",
+  "rollback": "Withdraw this checkpoint on fix/portable-rea-inventory. Main unchanged.",
+  "checks": [
+    {
+      "command": "python3 -B -m pytest -q -p no:cacheprovider ai_service/evidence/tests/test_adapter.py",
+      "expected": "Nine tests pass without REA",
+      "observed": "All nine passed within the baseline evidence run. Mocked calls only. One adjacent geometry case needed trimesh.",
+      "result": "pass"
+    }
+  ]
+}
