@@ -2,12 +2,12 @@
   "task": "ops-research-lookup",
   "status": "ready",
   "base": "a975aeca154ea2b882ef85c6f719e2340abcc841",
-  "tested": "3b2e3f1080e51ce7b140b6764d517b336d80378c",
+  "tested": "7da58f849647e6ddd83c9359ea57e22dfe6dd4f7",
   "owner": "AI 1 · Forge research maintainer",
   "summary": "PR #256, research/assignment-lookup → main. Recovered #158 and #120 with a read-only offline lookup in the research tree, linked from REUSE and SOURCES. See docs/reports/ops-research-lookup/README.md for exact commands, method, boundaries and proposed prompt for #254. No product, plan, workflow, reconstruction or REA edits.",
   "skills": "Exploration and change review by Git, AST and tests in place of the optional graph. Applied szm-research-replay to pinned controls, negative cases and the historical integration intake. Separate static AI safety review preceded archived script execution.",
   "sources_and_rights": "Verified #158 at 801bf36b86515243906c2b69841bfa2b20013f2d and #120 at 1b3172c70232afc8b42d8c09eb96dd4f125a2ad9 against archive tags. #234 is evidence only. No new rights or product dependencies. Owned fixture only for supplier replay. Retain incompatible, unknown and withdrawn decisions.",
-  "decisions": "Keep v4 receipts and use the new v5 receipt for a975aeca1. The a975aeca1 control adds the STEP and owned-bearing inputs to both bearing comparisons and the STEP pilot. Store an explicit list of affected experiments on lookup and require strict replay before credit. Keep EXP-0231 and EXP-0232 as counterexamples. Use exact owner and reviewer procedure.",
+  "decisions": "Preserve v4 and v5 and use the v6 receipt for a975aeca1. The a975aeca1 control adds the STEP and owned-bearing inputs to both bearing comparisons and the STEP pilot. Store an explicit list of affected experiments on lookup and require strict replay before credit. Keep EXP-0231 and EXP-0232 as counterexamples. Use exact owner and reviewer procedure.",
   "defects": "The baseline lacked the library. See the report for archive and partial clone recovery. PR review caught stale product lookup failures, incomplete fixture tracking, interpreter drift, cache and repository ID issues. Added offline tests and fresh evidence. #254 owns the unrelated Linux package smoke failure on a975aeca1.",
   "remaining": "645 planner decisions stay open. No hardware, product, adoption, annual or release qualification. Separate review of old product code required before historical execution. Await exact-head independent replay, required CI, authorized integration, main verification and safe cleanup.",
   "next_owner": "Independent AI reviewer and owner-authorized maintenance integrator for #256",
@@ -35,7 +35,7 @@
     {
       "command": "python3.12 -B -m unittest docs.engineering.research.lookup_checks and ten specialist suites in README.md",
       "expected": "Reject missing pins, changed bytes, unauthorized rights, wrong versions, no source, held and mismatched comparisons",
-      "observed": "Exit 0. 106 tests passed including 11 lookup, 4 supplier dependency and 91 specialist checks. Product edits keep metadata readable, invalidate observations and block strict replay. All 16 changed or missing fixture tests passed on a disposable copy. Alias, cache and CP1252 controls passed.",
+      "observed": "Exit 0. 111 tests passed including 15 lookup, 4 supplier dependency and 92 specialist checks. Product edits keep metadata readable, invalidate observations and block strict replay. All 16 changed or missing fixture tests passed on a disposable copy. Alias, cache and CP1252 controls passed.",
       "result": "pass"
     },
     {
