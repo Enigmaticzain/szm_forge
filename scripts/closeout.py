@@ -95,6 +95,24 @@ def local_cleanup(branch, sha, write):
     git('update-ref', '-d', ref, sha)
 
 
+def depends_on_topic(sha, tip, main):
+    """Distinguish direct forks of a submission from work inheriting it through main."""
+    def includes(commit):
+        result = subprocess.run(['git', 'merge-base', '--is-ancestor', sha, commit], capture_output=True)
+        require(result.returncode in (0, 1), f'Cannot verify history at {commit}')
+        return result.returncode == 0
+
+    if not includes(tip):
+        return False
+    # Inspect every parent where unpublished history meets main. A later
+    # refresh from main must not hide a separate fork of the topic or B head.
+    boundary = {line[1:] for line in git('rev-list', '--boundary', tip, '--not', main).splitlines()
+                if line.startswith('-')}
+    require(boundary, f'Cannot prove branch ancestry at {tip}')
+    trunk = set(git('rev-list', '--first-parent', main).splitlines())
+    return any(point == sha or (point not in trunk and includes(point)) for point in boundary)
+
+
 def safe_ref(api, branch, sha, opened, active, remote):
     require(remote.get(branch) == sha and branch != 'main', f'Preserve changed tip {branch}')
     require(not any(branch in refs for refs in opened.values()), f'Open PR depends on {branch}')
@@ -102,11 +120,14 @@ def safe_ref(api, branch, sha, opened, active, remote):
     from urllib.parse import quote
     info = api(f'repos/{REPO}/branches/' + quote(branch, safe=''))
     require(info['protected'] is False and info['commit']['sha'] == sha, f'Protected or moved {branch}')
+    require(returns.contains(sha, remote['main']), f'Preserve unmerged tip {branch}')
     for name, tip in remote.items():
-        if name in (branch, 'main') or returns.contains(tip, remote['main']):
+        if name in (branch, 'main'):
             continue
         returns.obtain(tip)
-        require(not returns.contains(sha, tip), f'Preserve {branch}, dependent branch {name}')
+        if returns.contains(tip, remote['main']):
+            continue
+        require(not depends_on_topic(sha, tip, remote['main']), f'Preserve {branch}, dependent branch {name}')
     pins = git('ls-remote', '--tags', 'origin').splitlines()
     require(not any(line.startswith(sha + '\t') and 'refs/tags/archive/' not in line for line in pins),
             f'Preserve pinned {branch}')

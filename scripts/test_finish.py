@@ -444,6 +444,43 @@ class DeliveryRehearsal(unittest.TestCase):
                 closeout.safe_ref(lambda _: dict(protected=protected, commit=dict(sha=HEAD)),
                                   'topic', HEAD, opened, active, remote | delta)
 
+    def test_main_history_does_not_hide_a_direct_branch_dependency(self):
+        from contextlib import chdir
+        from scripts import closeout
+        git = returns.git
+        with tempfile.TemporaryDirectory() as folder, chdir(folder):
+            git('init', '-q', '-b', 'main')
+            git('config', 'user.name', 'Fixture')
+            git('config', 'user.email', 'fixture@example.invalid')
+            git('remote', 'add', 'origin', '.')
+            tree = git('write-tree')
+
+            def commit(name, *parents):
+                return git('commit-tree', tree, '-m', name, *(arg for p in parents for arg in ('-p', p)))
+
+            base = commit('before')
+            worker = commit('submission', base)
+            gate = commit('combined', base, worker)
+            received = commit('receiving merge', base, gate)
+            main = commit('newer main', received)
+            direct = commit('fork of worker', worker)
+            ordinary = commit('unrelated work', base)
+            def api(_):
+                return dict(protected=False, commit=dict(sha=worker))
+
+            remote = dict(main=main, topic=worker)
+            with self.assertRaisesRegex(ValueError, 'unmerged tip'):
+                closeout.safe_ref(api, 'topic', worker, {}, {}, remote | dict(main=base))
+            with self.assertRaisesRegex(ValueError, 'Cannot verify history'):
+                closeout.depends_on_topic(worker, '0'*40, main)
+            for child in (commit('after merge', received), commit('on current main', main),
+                          commit('refreshed from main', ordinary, received)):
+                closeout.safe_ref(api, 'topic', worker, {1:('child','main')}, {}, remote | dict(child=child))
+            for child in (direct, commit('fork of combined head', gate),
+                          commit('refresh dependent from main', direct, main)):
+                with self.assertRaisesRegex(ValueError, 'dependent branch child'):
+                    closeout.safe_ref(api, 'topic', worker, {}, {}, remote | dict(child=child))
+
     def test_batch_to_verified_successor(self):
         self.rehearse(correction=False)
 
@@ -736,6 +773,11 @@ class DeliveryRehearsal(unittest.TestCase):
                 self.assertEqual(finish.follow(fix)[0], 'DONE')
             with self.assertRaises(ValueError):
                 plan.next_stage(jobs, source, live=True, claims={})
+            git('switch', '-qc', 'unrelated', 'main')
+            Path('unrelated').write_text('already contains the receiving merge through main')
+            keep = save('unrelated work after integration')
+            git('push', '-q', 'origin', 'unrelated')
+            git('switch', '-q', 'main')
             git('worktree', 'add', '-q', '../clean', 'fixture1')
             git('switch', '-qc', 'dependent', 'fixture2')
             Path('work').write_text('dependent')
@@ -752,7 +794,7 @@ class DeliveryRehearsal(unittest.TestCase):
             git('push', '-q', 'origin', ':dependent')  # test owner removes the synthetic dependency
             closeout.reconcile(finish, num, head, tested, workers, write=True)
             closeout.reconcile(finish, num, head, tested, workers, write=True)
-            self.assertEqual(set(closeout.heads()), {'main'})
+            self.assertEqual(closeout.heads(), {'main': git('rev-parse','main'), 'unrelated': keep})
             stage, issued, _ = plan.next_stage(jobs, source, live=True, claims={})
             self.assertEqual((stage, issued), ('15', list(batches[15])))
             self.assertTrue(all(tested in plan.prompt(k, jobs, record, products=source) for k in issued))
