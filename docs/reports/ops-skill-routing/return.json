@@ -1,0 +1,30 @@
+{
+  "task": "ops-skill-routing",
+  "status": "working",
+  "base": "76be42d54cd29f91577619ed0ea250ae5970c87e",
+  "tested": "76be42d54cd29f91577619ed0ea250ae5970c87e",
+  "owner": "Codex AI, skill routing maintainer on feat/skill-routing",
+  "summary": "Reproduced absent offline advice. Scope covers docs/engineering/research/brief_skills/, the nine forge track SKILL.md files and docs/reports/ops-skill-routing/ only.",
+  "skills": "Exploration and debugging via grep traced annual.generate through SPECIAL and semantics.decision. Reconstruction established a failing import and mixed-week counterexample.",
+  "sources_and_rights": "Control checkout at base. Read first-party planner and guides only. No external code adopted.",
+  "decisions": "Use the row track for work and the procedure specialist for independent checking. Preserve immutable plan, claims and research.",
+  "defects": "Week-only routing misclassifies 244 cases including W10-01. Review specialist differs from work track in 355 cases.",
+  "remaining": "Implement offline advice, exercise all 10400 core routes and cold controls, run planner, lookup and security regressions. Independent review pending.",
+  "next_owner": "Same AI maintainer, then a separate final-head reviewer.",
+  "resume": "From a clean checkout of this branch run python3.12 -B -c 'from docs.engineering.research.brief_skills import advise' and implement the missing module against scripts.annual.generate().",
+  "rollback": "Withhold this draft. No product or registry changes.",
+  "checks": [
+    {
+      "command": "python3.12 -B -c 'from docs.engineering.research.brief_skills import advise'",
+      "expected": "Baseline lacks the shared advice entry point.",
+      "observed": "Exit 1 ModuleNotFoundError on clean main.",
+      "result": "pass"
+    },
+    {
+      "command": "python3.12 -B -c 'from scripts import annual as a; print(sum(r[\"track\"] != g[-1][\"track\"] for g in a.generate() for r in g[:-1] if r[\"phase\"] == 1))'",
+      "expected": "Count mixed-week changes from generated phase-one records.",
+      "observed": "Exit 0, 244 of 1040.",
+      "result": "pass"
+    }
+  ]
+}
