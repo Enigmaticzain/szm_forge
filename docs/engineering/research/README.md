@@ -10,7 +10,7 @@ Run from the control checkout with Python 3.12. Lookup reads local files only. A
 python3.12 -B docs/engineering/research/lookup.py 14.001
 ```
 
-Use a worker ID, `14B.001`, or a core annual case such as `W02-02` (worker `78.002`). The command returns JSON. Start with the callers and the failure case. Read the linked brief on current main and check its issued product SHA before using an example. The four batch 14 examples use the [existing fixtures](batch14.json). For Python tests activate the [research environment](#reproduce-the-comparisons) first. For the fit test use a C++20 compiler. Review commands before running them.
+Use a worker ID, `14B.001`, or a core annual case such as `W02-02` (worker `78.002`). The command returns JSON. On Windows with a legacy default encoding, use `python3.12 -X utf8 -B docs/engineering/research/lookup.py 78.002` so that the existing annual planner readers also decode UTF-8. Start with the callers and the failure case. Read the linked brief on current main and check its issued product SHA before using an example. The four batch 14 examples use the [existing fixtures](batch14.json). For Python tests activate the [research environment](#reproduce-the-comparisons) first. For the fit test use a C++20 compiler. Review commands before running them.
 
 | Input | What to check first |
 |---|---|

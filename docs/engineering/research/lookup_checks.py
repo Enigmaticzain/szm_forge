@@ -129,7 +129,8 @@ class AssignmentEvidence(unittest.TestCase):
         cases = evidence.definitions()
         prior = evidence.approved(lookup.CONTROL)
         for key, directory, count in (("EXP-0002", "step_replay", 2),
-                                      ("EXP-0003", "simready_manifest", 6)):
+                                      ("EXP-0003", "simready_manifest", 6),
+                                      ("EXP-0221", "simready_manifest", 6)):
             suite, case = cases[key]
             inputs = [p for p in evidence.dependencies(suite, case)
                       if p.startswith("tests/fixtures/" + directory + "/")]
@@ -143,6 +144,27 @@ class AssignmentEvidence(unittest.TestCase):
                     self.assertEqual(evidence.classify(key, suite, case, now, prior), "outdated")
                     now["hashes"][name] = None
                     self.assertEqual(evidence.classify(key, suite, case, now, prior), "incompatible")
+
+    def test_missing_product_fixtures_preserve_metadata_only(self):
+        missing = {lookup.ROOT / "tests/fixtures" / p for p in
+                   ("step_replay/plate_100x60x6_h9.step", "simready_manifest/policy.json")}
+        is_file, read_bytes = Path.is_file, Path.read_bytes
+
+        def read(path):
+            if path in missing:
+                raise FileNotFoundError(path)
+            return read_bytes(path)
+
+        with (patch.object(Path, "is_file", lambda p: p not in missing and is_file(p)),
+              patch.object(Path, "read_bytes", read)):
+            book = lookup.Lookup()
+            for job in ("14.003", "14.001", "78.002"):
+                packet = book.find(job)
+                for exp in ("EXP-0002", "EXP-0201", "EXP-0003", "EXP-0221"):
+                    self.assertEqual(packet["replay"]["affected"][exp], "incompatible")
+                self.assertTrue(packet["fallback"])
+            with self.assertRaisesRegex(ValueError, "boundary drift"):
+                lookup.evidence.select()
 
     def test_windows_default_encoding(self):
         read = Path.read_text

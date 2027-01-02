@@ -217,7 +217,7 @@ def trial_cases(recorded=None):
             yield name, evidence_module().variant(case, recorded=recorded)
 
 
-def trial_hashes():
+def trial_hashes(reference=None):
     keys = {
         "requirements.txt",
         "trials/run.py",
@@ -227,21 +227,22 @@ def trial_hashes():
     for suite in TRIALS:
         keys.update(f"trials/{suite}/{filename}" for filename in ("cases.json", "run.py"))
     paths = {PREFIX + "/" + name for name in keys}
-    paths.update(path for _, case in trial_cases() for path in case["forge"])
-    return {path: fingerprint(ROOT / path) for path in sorted(paths)}
+    variants = reference["variants"] if reference is not None else None
+    paths.update(path for _, case in trial_cases(variants) for path in case["forge"])
+    return {
+        path: (reference["hashes"][path]
+               if reference is not None and not path.startswith(PREFIX + "/")
+               else fingerprint(ROOT / path))
+        for path in sorted(paths)
+    }
 
 
 def load_trials(product=None, *, reference_only=False):
     ev = evidence_module()
     product = product or ev.select()
     data = read("trials/receipts.json")
-    hashes = trial_hashes()
-    if reference_only:
-        # Validate earlier observations against their recorded Forge product.
-        # Research inputs and receipt bytes must still match this checkout.
-        for name in hashes:
-            if not name.startswith(PREFIX + "/"):
-                hashes[name] = product["hashes"][name]
+    # Reference metadata must not read missing live product files as historical evidence.
+    hashes = trial_hashes(product if reference_only else None)
     ev.historical_inputs(data, hashes, product)
     for suite in TRIALS:
         for prior in read("trials/" + suite + "/cases.json"):
@@ -481,7 +482,7 @@ def register(*, reference=None):
         else:
             insert(item)
     check(not screens, "orphaned screen")
-    validate(records)
+    validate(records, recorded=product["hashes"] if reference is not None else {})
     if reference is not None:
         for row in records.values():
             row.pop("receipt", None)
@@ -501,7 +502,7 @@ def check_screen(row):
     check(SHA.fullmatch(row["tree"]), key + " tree")
 
 
-def validate(records):
+def validate(records, *, recorded=()):
     repos = set()
     for key, row in records.items():
         kind = key.split("-")[0]
@@ -516,7 +517,8 @@ def validate(records):
         links = row.get("links", [])
         check(len(links) == len(set(links)) and set(links) <= records.keys(), f"{key} links")
         for path in row.get("forge", []) + ([row["path"]] if "path" in row else []):
-            check(valid_path(path), f"{key} path {path}")
+            historical = path in recorded and not path.startswith(PREFIX + "/")
+            check(historical or valid_path(path), f"{key} path {path}")
         if "verified" in row:
             check(date.fromisoformat(row["verified"]) <= date.today(), key)
         if "commercial" in row:

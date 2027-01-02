@@ -1,4 +1,4 @@
-"""Replay reviewed v4 product inputs from local Git without altering a checkout."""
+"""Replay reviewed product inputs from local Git without altering a checkout."""
 import argparse
 from hashlib import sha256
 from io import BytesIO

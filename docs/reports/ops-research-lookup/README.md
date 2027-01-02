@@ -26,6 +26,8 @@ The first independent review passed `e496d82018e3183c5b29e2b1a4a36f0edb0bd1c3`. 
 - A disposable campaign learned a missing repository ID, accepted a historical alias twice, refused a conflicting record and denied a second reservation under another name. A mocked online check repaired a truncated cache and seal with verified bytes. A wrong response could not corrupt the cache. No external payload was used. Box diagnostics reject NaN, infinity and finite errors.
 - Of 1,040 cases, 258 have scoped comparisons and 326 have implementation studies. The groups overlap. 584 have neither. The narrower reconstruction resolver tracks its own research inventory. The unresolved queue is a decision count, separate from source availability.
 
+Independent replay of `ccd63eb3ea4791e88d54218c11c6f7e49c688e90` then found that a second bearing comparison could still carry stale observations and removing the plate or policy interrupted unrelated lookups. The [v5 receipt](../../engineering/research/trials/products/v5/a975aeca154ea2b882ef85c6f719e2340abcc841.json) binds all six owned files to both bearing experiments. In a disposable copy, removing each of the eight files and changing its final byte in separate runs marked the affected controls incompatible and outdated respectively. Lookup for 14.001, 14.003 and 78.002 remained readable. Strict selection refused all 16 mutations. All 108 fresh numerical outcomes again matched. Earlier receipts remain intact.
+
 ## Assignment evidence
 
 `scripts/plan.py --context` on main gives `f6b546021c9867f46e2c7caabcc4b21e1a46ddd8` for all four workers. Compared Git blobs of the [callers and example tests](../../engineering/research/batch14.json) on both revisions. All matched. The two shared files are cad_service/standard_parts.py and webui/src/components/CadWorkbench.tsx. The three planned supplier paths are absent on both revisions. Only the fixture calls replay_local_package. It has one occurrence. No physical scene, paired instances, fitted bearing class, full thread, device build or numbered implementation is claimed.
@@ -43,6 +45,8 @@ python3.12 -B -m pytest -q -p no:cacheprovider tests/test_cad_catalog_contract.p
 All four worker prompts already point to REUSE.md. The 14B prompt lacks that pointer. Tested this additional sentence in memory on current main for each of the five prompts, substituting the actual ID. The returned ID and product matched the brief, and 14B enumerated the four workers in execution order. The owner can add this to the common worker and integration prompt path after the control checkout is identified. Keep the existing contexts and authority unchanged.
 
 > From the control root run `python3.12 -B docs/engineering/research/lookup.py 14B.001` before implementation or combined review. Replay the relevant example and rejection on the issued product. Report the exact source, terms, measured result, limitations and fallback. Treat comparison sources as unapproved.
+
+For the #254 owner, the annual readers of first.txt, middle.txt, DIRECTIVE.md and DEFECTS.md can inherit a legacy Windows encoding. Use explicit UTF-8 there when updating those readers. Tested `python3.12 -X utf8 -B docs/engineering/research/lookup.py 78.002` as a local workaround.
 
 Limit the B version to batch 14 until further combined walkthroughs exist. Annual workers can use the same lookup with the existing case or worker ID. No prompt files or planner scripts changed here.
 

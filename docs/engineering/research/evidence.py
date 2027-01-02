@@ -76,16 +76,6 @@ def dependencies(suite, case):
                 "tests/fixtures/step_replay/plate_100x60x6_h9.step",
                 "tests/fixtures/step_replay/ambiguous_length_unit.step",
             })
-        if case["fixture"] == "asset":
-            folder = "tests/fixtures/simready_manifest/"
-            paths.add(folder + "policy.json")
-            paths.update(folder + "owned_bearing/" + name for name in (
-                "com.nvidia.simready.packaging.json",
-                ".metadata/com.nvidia.simready.packaging.bom.json",
-                ".metadata/com.nvidia.simready.root_usds.json",
-                "simready_usd/owned_bearing.usda",
-                "simready_usd/payloads/bearing.usda",
-            ))
     else:
         files = [f"trials/{suite}/run.py"]
         if suite in reg.TRIALS:
@@ -94,6 +84,16 @@ def dependencies(suite, case):
             files.append(f"trials/{suite}/src.json")
         if case["id"] == "EXP-0243":
             files += ["trials/geometry/src.json", "trials/geometry/run.py"]
+    if case.get("id") in {"EXP-0003", "EXP-0221"}:
+        folder = "tests/fixtures/simready_manifest/"
+        paths.add(folder + "policy.json")
+        paths.update(folder + "owned_bearing/" + name for name in (
+            "com.nvidia.simready.packaging.json",
+            ".metadata/com.nvidia.simready.packaging.bom.json",
+            ".metadata/com.nvidia.simready.root_usds.json",
+            "simready_usd/owned_bearing.usda",
+            "simready_usd/payloads/bearing.usda",
+        ))
     if case.get("id") in profiles.ROOTS:
         paths.update(profiles.REQUIRED[case["id"]])
         files.extend(["profiles.py", profiles.REVIEW])
@@ -253,6 +253,10 @@ def approved(product):
         check(reg.fingerprint(archived) == pins[product]["v3_digest"], "v3 digest " + product)
     file = PRODUCTS + "v4/" + product + ".json"
     check(reg.fingerprint(reg.HERE / file) == pins[product]["digest"], "receipt digest " + product)
+    if "v5_digest" in pins[product]:
+        file = PRODUCTS + "v5/" + product + ".json"
+        check(reg.fingerprint(reg.HERE / file) == pins[product]["v5_digest"],
+              "v5 receipt digest " + product)
     row = reg.read(file)
     check(row["product"] == product and pins[product]["review"].strip(), "product review")
     return row
