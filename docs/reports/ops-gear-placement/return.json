@@ -1,0 +1,96 @@
+{
+  "task": "ops-gear-placement",
+  "status": "blocked",
+  "base": "1a52b386e68365b6eeba50cd82beb95276691b5b",
+  "tested": "3b047f4769be2b6d7f3b3cc72a947f91587b6481",
+  "owner": "Codex mechanical geometry engineer (AI), fix/gear-placement, draft #259",
+  "summary": "PARTIAL. New solids on this branch put the 20/60 wheel at (80, 0) mm, with zero sampled nominal overlap and clearance_verified false. Only four gear functions, the focused test and this report changed. No main integration. See README.md for provenance, measurements, limitations and isolated replay.",
+  "skills": "Forge exploration, debugging and review used git grep, history and callers in place of the unavailable graph. Feature reconstruction traced the endpoint to actual solids and saved results. Mechanical visualization used common-scale mesh sections, fixed axes and intersection overlays. Research replay checked the EXP-0231 profiles. No installed artifact identity question for REA.",
+  "sources_and_rights": "Owner-directed same-project reuse of Saniya Hasnani's gear functions at 62ea0caa098a2fac76b738213e3d21844bb5dceb via #234 at 20c50ff7546f9a5c2827d0c0a9fadb0d7f0a2d98. No external redistribution grant assumed. KHK §4.1 and §3.5 for geometry only. Installed trimesh 5.2.6 (MIT/BSD), Shapely 2.2.0 (BSD) and Manifold3D 3.5.5 (Apache-2.0). See README.md.",
+  "decisions": "Use T @ R and radial transitions without changing pitch distance, tooth count or backlash. The theoretical 0.5 mm allowance is distinct from sampled overlap. Keep cache.patch and catalogue.patch unapplied for the shared owners. Retain the 20/12 failure. The tested return's parent ee066d62164f80238e01ee0cf16c08c5698108ac has identical code and tests. Only README.md was added before stamping.",
+  "defects": "High. The old transform displaced the driven axis 4.18831173 mm and the root padding caused residual interference. Fixed in generation. Old cached evidence stays current without the shared proposal. The catalogue still overclaims. The low-tooth model cannot represent undercut and reports risk.",
+  "remaining": "Do not integrate alone. Shared owners must review, apply and test both proposals together on current main. The scoped file is unqualified in the research selector. The combined catalogue change restores the recognized profile. Finite sampling cannot verify continuous clearance. Exact-only regressions skipped. Check CI, unresolved feedback and independent evidence for the submitted head on #259.",
+  "next_owner": "Independent reviewer for this head and CAD integration owner for shared cache, catalogue text and a new reviewed combined revision. Keep this draft.",
+  "resume": "python3 -B docs/reports/ops-gear-placement/compare.py ../gear-placement.svg",
+  "rollback": "Withhold the draft. If later integrated, the integrator should revert the scoped change by normal commit, retain documents and invalidate dependent outputs before replay. Preserve source and review histories.",
+  "checks": [
+    {
+      "command": "git rev-parse HEAD origin/main --is-shallow-repository && python3 -B scripts/forge_dev.py doctor && python3 -B scripts/plan.py --check",
+      "expected": "Full main ancestry and usable controls.",
+      "observed": "Exit 0 on clean controls. Initial fd7b0af6, published branch base 1a52b386, then 76be42d5. Same CAD sources. Mesh dependencies installed separately.",
+      "result": "pass"
+    },
+    {
+      "command": "python3 -B scripts/claims.py list && python3 -B scripts/returns.py board --github && python3 -B scripts/returns.py show ops-gear-placement --github",
+      "expected": "No competing maintenance writer.",
+      "observed": "Exit 0. No active gear or standard_parts claim. Prior returns and reviews checked. Maintenance uses the draft claim. Earlier board/show --live exited 2, corrected to --github.",
+      "result": "pass"
+    },
+    {
+      "command": "python3 -B -c 'from cad_service.standard_parts import build_gear_pair as pair; assert abs(max(p.center_mass[1] for p in pair(2,20,60,20,10,0,0,False,0)[0].split())) < 1e-9'",
+      "expected": "Reject original placement on the symmetric fixture.",
+      "observed": "Baseline exit 1 as expected. Both pitch norm and metadata 80 mm despite Y=4.18687650 mm. First nine new tests also failed on old geometry.",
+      "result": "pass"
+    },
+    {
+      "command": "python3 -B -m pytest -q tests/test_gear_placement.py --tb=short",
+      "expected": "New solids, keyed axes, tooth phases and thickness, overlap controls, HTTP contract, invalid inputs.",
+      "observed": "Exit 0, 14 passed on clean tested HEAD. 20/12 interferes, the restored R T control exceeds 10 mm² and the disjoint control returns 0.",
+      "result": "pass"
+    },
+    {
+      "command": "python3 -B docs/reports/ops-gear-placement/compare.py ../gear-placement.svg",
+      "expected": "Rolling pitch sweeps and independent Manifold cross-sections.",
+      "observed": "Exit 0, 10.52 s on tested HEAD, identical SVG to 17.05 s product replay. Peaks in mm² were 15.97748403 at 1.841309°, 0.01614780 at 14.712891° with placement alone, then zero sampled. 20/12 still 0.000164382 at 9°.",
+      "result": "pass"
+    },
+    {
+      "command": "python3 -B -m pytest -q --tb=short tests/test_gear_placement.py tests/test_cad_catalog_contract.py tests/test_cad_service_contract.py tests/test_part_source_rights.py tests/test_catalogue_index.py tests/test_result_validity.py tests/test_cad_document_persistence.py -rs",
+      "expected": "Affected regressions in the pinned Python 3.12 mesh environment.",
+      "observed": "Exit 0 at ee066d62, 148 passed, 63 subtests passed, 4 skipped, 192.60 s. Later commit only added README.md.",
+      "result": "pass"
+    },
+    {
+      "command": "python3 -B -m pytest -q tests/test_cad_service_contract.py -rs",
+      "expected": "Exact OpenCascade coverage.",
+      "observed": "Four exact-only checks skipped in the mesh suite at lines 894, 1043, 1092 and 1240. No qualified exact environment used.",
+      "result": "skip"
+    },
+    {
+      "command": "python3 -B docs/reports/ops-gear-placement/cache_probe.py check \"$D/stale\"",
+      "expected": "Old gear and nested assembly require new evidence. Box stays current. Seed as in README.md.",
+      "observed": "Exit 1. On the scoped product old evidence stayed current and a primed export HIT returned the prior STL with Y=4.1868763 mm. Preserved as a blocker.",
+      "result": "fail"
+    },
+    {
+      "command": "git apply --check \"$P/cache.patch\" \"$P/catalogue.patch\" && git apply \"$P/cache.patch\" \"$P/catalogue.patch\" && python3 -B \"$P/cache_probe.py\" check \"$D/seed\"",
+      "expected": "Isolated integrator proposal only. Follow README.md for a fresh seed and disposable worktrees.",
+      "observed": "Exit 0. Old gear and assembly stale and MISS with fresh bytes, wheel Y=0, box HIT. Reopened rebuilds current. Same result over 76be42d5. GET catalogue confirmed unverified wording on combination.",
+      "result": "pass"
+    },
+    {
+      "command": "python3 -B -m pytest -q --tb=short tests/test_result_validity.py tests/test_cad_document_persistence.py tests/test_gear_placement.py tests/test_cad_service_contract.py",
+      "expected": "Combined proposals on disposable 76be42d5 plus scoped gear diff.",
+      "observed": "Exit 0. 98 passed, 12 subtests passed and 4 exact checks skipped.",
+      "result": "pass"
+    },
+    {
+      "command": "python3 -B -m pytest -q --tb=short tests/security scripts/test_repo_guard.py scripts/test_repository_governance_check.py scripts/test_returns.py",
+      "expected": "Security and repository controls.",
+      "observed": "Exit 0. 157 passed and 78 subtests passed.",
+      "result": "pass"
+    },
+    {
+      "command": "python3 -B scripts/security/security_check.py scan --fail-on error",
+      "expected": "No error-level findings.",
+      "observed": "Exit 0 at ee066d62, 3443 text files scanned, 19 existing PY003 warnings in AI requirements. PyYAML 6.0.2 installed for workflow checks.",
+      "result": "pass"
+    },
+    {
+      "command": "git diff --check \"$BASE\" HEAD && python3 -B \"$CONTROL/scripts/repo_guard.py\" --base \"$BASE\" --head HEAD --scope cad_service/standard_parts.py --scope tests/test_gear_placement.py --scope docs/reports/ops-gear-placement && python3 -B \"$CONTROL/scripts/agent_handoff.py\" --task ops-gear-placement --base \"$BASE\" --target main",
+      "expected": "Clean diff and scoped handoff.",
+      "observed": "Exit 0 on tested SHA. Nine paths, no findings. Check the submitted head and CI separately.",
+      "result": "pass"
+    }
+  ]
+}
