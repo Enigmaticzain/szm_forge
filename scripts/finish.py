@@ -68,7 +68,12 @@ def replay_record(record, task, sha, owner, required_tags=()):
     longer suffices.
     """
     evidence = returns.validate_independent_record(record, task, sha, owner, required_tags)
-    if returns.batch_gate(task):
+    repaired = returns.repair_gate(task)
+    if repaired:
+        original = report(repaired, sha)
+        returns.require(record["reviewer"].strip().casefold() != original["owner"].strip().casefold(),
+                        f"The reviewer must be independent of {repaired}")
+    if returns.batch_gate(task) or repaired:
         # Delivery runs in a shallow, sparse checkout. Read exact worker
         # evidence by immutable head through the same authenticated API.
         for tag in returns.checklist(task):
@@ -299,6 +304,30 @@ def candidate(task, number, pr, main, data):
         returns.obtain(pr["headRefOid"])
         returns.require(submitted(main, pr) == data, "Maintenance return changed.")
         returns.require(returns.contains(main, data["tested"]), "Refresh maintenance against main and retest.")
+        gate = returns.repair_gate(task)
+        if gate:
+            if __package__:
+                from . import closeout
+            else:
+                import closeout
+            related, _ = closeout.inventory({gate, task})
+            merged = [n for n, (k, _, _, done) in related.items() if k == gate and done]
+            returns.require(len(merged) == 1 and [n for n, row in related.items() if row[0] == task] == [number],
+                            "Find the original B merge and its single linked correction")
+            _, failed, _, _ = inspect(merged[0])
+            returns.require(failed["mergeCommit"]["oid"] == main and
+                            merged_evidence(merged[0], failed, gate, main) is None,
+                            "Refresh the receiving merge and its independent replay")
+            require_security(failed["mergeCommit"])
+            closeout.check_correction(gate, main, data, pr["headRefOid"])
+            if not returns.batch_gate(gate):
+                if __package__:
+                    from . import annual_runtime
+                else:
+                    import annual_runtime
+                returns.require(annual_runtime.protection(sys.modules[__name__]) == main and
+                                approval(pr, pr["headRefOid"]) is None,
+                                "Require protected independent approval for annual repairs")
         return
     jobs, record = plan.load()
     trail = plan.working_products(jobs)
@@ -370,6 +399,63 @@ def settle(number):
         return f"The ownership claim is still open. Run claims.py reconcile --published ID. {exc}"
 
 
+def merged_evidence(number, pr, task, main, replay=None):
+    """Validate review and immutable history separately from the receiving CI verdict."""
+    sha = pr["headRefOid"]
+    commit = pr["mergeCommit"]
+    maintenance = task.startswith("ops-")
+    try:
+        data = report(task, commit["oid"])
+    except ValueError:
+        # Pre-merge wording ("keep its PR in draft", "fill rows on this
+        # PR") is impossible advice for a merged PR and sent agents in
+        # circles (for example #191's successors). Route to the linked
+        # follow-up instead: a not-ready published return may be
+        # completed by a follow-up PR, a ready one stays immutable and
+        # gains evidence through a linked ops PR.
+        return "REPAIR", (f"Merged PR needs evidence. The return of {task} at its merge commit "
+                          f"is not a ready, passing return; see `returns.py show {task}`. "
+                          "Do not edit the merged PR. Complete it with a linked follow-up PR "
+                          "(allowed while the published return is not ready) or, for a published "
+                          "ready return, a linked ops PR carrying the remaining evidence.")
+    if not maintenance or commit["messageBody"].startswith(PREFIX) or number > LEGACY_INVENTORY_END:
+        head = pr["commits"]["nodes"][0]["commit"]
+        returns.require(head["oid"] == sha, "Unexpected PR revision after merge.")
+        review = None
+        body = commit["messageBody"]
+        if (body.startswith(PREFIX) and (pr["mergedBy"] or {}).get("login") == REPO.split("/")[0]
+                and (pr["author"] or {}).get("login") == REPO.split("/")[0]
+                and (pr["headRepository"] or {}).get("nameWithOwner") == REPO):
+            review = replay_record(returns.parse(body[len(PREFIX):]), task, sha, data["owner"],
+                                   returns.review_tags(data))
+        if review is None and replay is not None:
+            # Post-merge shared-login replay supplied by the integrator
+            # through a trusted channel; validated exactly like the
+            # pre-merge record. No write is made on a merged PR.
+            review = replay_record(replay, task, sha, data["owner"],
+                                   returns.review_tags(data))
+        if review is None:
+            review = published_replay(task, sha, data["owner"], returns.review_tags(data))
+        # The merge commit above is the authoritative CI for the exact
+        # merged tree. PR-head checks are not re-required here: a
+        # required-return failure at merge time (the usual reason a PR
+        # was merged through the UI) cannot be rerun after merge, and
+        # the return itself is revalidated at the merge commit and on
+        # main below.
+        check = approval(pr, sha, bool(review), task=task, owner=data["owner"],
+                         review_tags=returns.review_tags(data))
+        if check:
+            state, message = check
+            if state == "REVIEW":
+                message += (f" For an already merged PR, publish the validated record at "
+                            f"{returns.review_file(task)} in a linked ops PR, or pass that "
+                            f"record with --replay FILE; the merge commit cannot be edited.")
+            return state, "Merged PR needs evidence. " + message
+    returns.require(on_main(sha, commit["oid"]) and on_main(data["tested"], commit["oid"])
+                    and report(task, main) == data, "Verify tested history and the published return on main.")
+    return None
+
+
 def follow(number, integrate=None, replay=None, *, expected=None, owner_authorized=None):
     repo, pr, task, viewer = inspect(number)
     main = repo["ref"]["target"]["oid"]
@@ -390,55 +476,9 @@ def follow(number, integrate=None, replay=None, *, expected=None, owner_authoriz
                 return "VERIFY_MAIN", "Await main security checks: " + ", ".join(sorted(missing))
         if result:
             return result[0], f"Merge {commit['oid']}. {result[1]}. Keep the same owner for any linked fix."
-        try:
-            data = report(task, commit["oid"])
-        except ValueError:
-            # Pre-merge wording ("keep its PR in draft", "fill rows on this
-            # PR") is impossible advice for a merged PR and sent agents in
-            # circles (for example #191's successors). Route to the linked
-            # follow-up instead: a not-ready published return may be
-            # completed by a follow-up PR, a ready one stays immutable and
-            # gains evidence through a linked ops PR.
-            return "REPAIR", (f"Merged PR needs evidence. The return of {task} at its merge commit "
-                              f"is not a ready, passing return; see `returns.py show {task}`. "
-                              "Do not edit the merged PR. Complete it with a linked follow-up PR "
-                              "(allowed while the published return is not ready) or, for a published "
-                              "ready return, a linked ops PR carrying the remaining evidence.")
-        if not maintenance or commit["messageBody"].startswith(PREFIX) or number > LEGACY_INVENTORY_END:
-            head = pr["commits"]["nodes"][0]["commit"]
-            returns.require(head["oid"] == sha, "Unexpected PR revision after merge.")
-            review = None
-            body = commit["messageBody"]
-            if (body.startswith(PREFIX) and (pr["mergedBy"] or {}).get("login") == REPO.split("/")[0]
-                    and (pr["author"] or {}).get("login") == REPO.split("/")[0]
-                    and (pr["headRepository"] or {}).get("nameWithOwner") == REPO):
-                review = replay_record(returns.parse(body[len(PREFIX):]), task, sha, data["owner"],
-                                       returns.review_tags(data))
-            if review is None and replay is not None:
-                # Post-merge shared-login replay supplied by the integrator
-                # through a trusted channel; validated exactly like the
-                # pre-merge record. No write is made on a merged PR.
-                review = replay_record(replay, task, sha, data["owner"],
-                                       returns.review_tags(data))
-            if review is None:
-                review = published_replay(task, sha, data["owner"], returns.review_tags(data))
-            # The merge commit above is the authoritative CI for the exact
-            # merged tree. PR-head checks are not re-required here: a
-            # required-return failure at merge time (the usual reason a PR
-            # was merged through the UI) cannot be rerun after merge, and
-            # the return itself is revalidated at the merge commit and on
-            # main below.
-            check = approval(pr, sha, bool(review), task=task, owner=data["owner"],
-                             review_tags=returns.review_tags(data))
-            if check:
-                state, message = check
-                if state == "REVIEW":
-                    message += (f" For an already merged PR, publish the validated record at "
-                                f"{returns.review_file(task)} in a linked ops PR, or pass that "
-                                f"record with --replay FILE; the merge commit cannot be edited.")
-                return state, "Merged PR needs evidence. " + message
-        returns.require(on_main(sha, commit["oid"]) and on_main(data["tested"], commit["oid"])
-                        and report(task, main) == data, "Verify tested history and the published return on main.")
+        problem = merged_evidence(number, pr, task, main, replay)
+        if problem:
+            return problem
         return "DONE", f"{task} PR #{number} verified on main at {commit['oid']}. Preserve this result."
     if pr["state"] != "OPEN":
         return "ROUTE", "Closed without merge. Reconcile prior work under the same ID."
@@ -544,6 +584,8 @@ def main():
         else:
             returns.require(task.startswith("ops-"), "Close workers through their B integrator")
         tested = report(task, pr["mergeCommit"]["oid"])["tested"]
+        if workers:
+            tested = returns.working_revision(plan.ROOT, task, tested)
         print(closeout.reconcile(sys.modules[__name__], args.number, args.closeout, tested, workers, write=True))
         if workers and not returns.batch_gate(task):
             print("Recheck python3 -B scripts/plan.py --annual operate --live. Stop at 599B.")

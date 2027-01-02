@@ -328,14 +328,20 @@ def reserve(manager, group, key, base, pulls, stages, holder, branch):
     return {field: held[field] for field in ('holder','branch','session_id','files','base_sha')}
 
 
-def receive(group, base, sha, pulls, receipts, done):
-    """A gate is a non-squashed merge. Require byte parity, reviewed heads and receiving CI."""
+def receiving_tree(group, base, sha, pulls, receipts):
+    """A gate is a non-squashed merge, even if a correction follows it."""
     gate = group[-1]['id']
     pr = pulls[gate][0]
     require(git('show','-s','--format=%P',sha).split() == [base, pr.head]
             and git('rev-parse',sha+'^{tree}') == git('rev-parse',pr.head+'^{tree}'),
             'Receiving history or tree differs. Stop at this gate')
     combined(group, base, pulls, receipts)
+
+
+def receive(group, base, sha, pulls, receipts, done):
+    receiving_tree(group, base, sha, pulls, receipts)
+    gate = group[-1]['id']
+    pr = pulls[gate][0]
     verdict, reason = done(pr.number, expected=pr.head)
     require(verdict=='DONE', f'{gate} {verdict} {reason}')
     return sha
@@ -414,7 +420,7 @@ def activation(finish, policy):
     return start
 
 
-def verify_batch(group,previous,sha,saved,receipts,finish,observed=None):
+def verify_batch(group,previous,sha,saved,receipts,finish,observed=None,*,correction=None):
     key = group[-1]['id']
     pulls = {}
     for row in group:
@@ -440,6 +446,11 @@ def verify_batch(group,previous,sha,saved,receipts,finish,observed=None):
                 and finish.approval(pr,head,task=k,owner=report['owner'],
                                     review_tags=returns.review_tags(report), **kwargs) is None,
                 f'Reconcile CI and approval for {k}')
+    if correction:
+        # The corrected CI, delivery, exact parents and both independent
+        # reviews were rechecked before consulting the index on this read.
+        receiving_tree(group, previous, sha, pulls, receipts)
+        return correction
     return receive(group, previous, sha, pulls, receipts, finish.follow)
 
 
@@ -468,6 +479,39 @@ def bundles(groups, chain):
     require(pos==len(raw),'Trailing bundle data')
 
 
+def receiving_chain(groups, start, main, finish):
+    """Pair an owner-approved repair only with the immediately preceding failed gate."""
+    if __package__:
+        from . import closeout
+    else:
+        import closeout
+    chain = git('rev-list','--first-parent','--reverse',start+'..'+main).splitlines()
+    paths = set(git('ls-tree','-r','--name-only',main,'--','docs/reports').splitlines())
+    original, corrected = [], {}
+    pos = 0
+    for group in groups:
+        if pos == len(chain):
+            break
+        gate = group[-1]['id']
+        sha = chain[pos]
+        original.append(sha)
+        pos += 1
+        task = returns.repair_task(gate)
+        if str(returns.path(task)) not in paths:
+            continue
+        related, _ = closeout.inventory({task})
+        require(len(related) == 1 and pos < len(chain), f'Reconcile {task} before issuing work')
+        number = load_at(sha, bundle_path(gate))['number']
+        _, pr, key, _ = finish.inspect(number)
+        require(key == gate and pr['mergeCommit']['oid'] == sha, 'Check the original annual gate')
+        _, merge, _ = closeout.verified_correction(finish,gate,number,pr,next(iter(related)),main)
+        require(merge == chain[pos], 'Correction is not the direct successor')
+        corrected[sha] = merge
+        pos += 1
+    require(pos == len(chain) and (chain[-1] if chain else start) == main, 'Unexpected receiving history')
+    return original, corrected
+
+
 def indexed_history(groups,start,main,receipts,finish,opened,*,rebuild=False):
     """Acquire all volatile evidence again, replay only the changed suffix."""
     control = Path(git('rev-parse','--absolute-git-dir'))
@@ -475,9 +519,7 @@ def indexed_history(groups,start,main,receipts,finish,opened,*,rebuild=False):
             '--git-path','info/grafts')).exists(), 'Require original Git ancestry')
 
     def observe(stats):
-        chain = git('rev-list','--first-parent','--reverse',start+'..'+main).splitlines()
-        require(len(chain)<=len(groups) and (chain[-1] if chain else start)==main,
-                'Unexpected receiving history')
+        chain, corrected = receiving_chain(groups, start, main, finish)
         tree = git('ls-tree',main,'scripts','agent_plans/annual','docs/engineering/annual')
         rules = index.digest([start,tree,index.WIDTH,index.FIELDS,index.CHECKS])
         blocks, numbers = [], []
@@ -489,7 +531,7 @@ def indexed_history(groups,start,main,receipts,finish,opened,*,rebuild=False):
             ids = [saved['workers'][r['id']][0] for r in group[:-1]]+[saved['number']]
             blocks.append((group,base,sha,saved,ids))
             numbers.extend(ids)
-            base = sha
+            base = corrected.get(sha, sha)
         remote = index.fresh(REPO,main,numbers,finish.api,stats,workers=3)
         for group,base,sha,saved,ids in blocks:
             observed, owners = {}, {}
@@ -504,11 +546,13 @@ def indexed_history(groups,start,main,receipts,finish,opened,*,rebuild=False):
                 require(k in receipts,f'Missing receipt {k}')
                 owners[k] = receipts[k]
                 observed[number] = (pr,k,rights)
-            inputs = dict(rules=rules,receiving=sha,dependencies=index.digest(group),
+            received = corrected.get(sha, sha)
+            inputs = dict(rules=rules,receiving=received,dependencies=index.digest(group),
                           ownership=index.digest(owners),reviews_and_ci=index.digest(observed))
 
             def replay():
-                require(verify_batch(group,base,sha,saved,receipts,finish,observed)==sha,
+                require(verify_batch(group,base,sha,saved,receipts,finish,observed,
+                                     correction=corrected.get(sha)) == received,
                         'Unverified receiving revision')
 
             yield index.Batch(group[-1]['id'],len(group),inputs,replay)
@@ -568,7 +612,8 @@ def resolve(*,rebuild=False,report=None,closing=None):
             import closeout
         previous = groups[stats['batches']-1]
         lead = previous[-1]['id']
-        closeout.confirm(finish, previous[-1]['set'], load_at(main, returns.path(lead))['tested'],
+        tested = returns.working_revision(plan.ROOT, lead, load_at(main, returns.path(lead))['tested'])
+        closeout.confirm(finish, previous[-1]['set'], tested,
                          [row['id'] for row in previous[:-1]])
     if group is None:
         require(protection(finish)==main and all(k.startswith('ops-') for k in active),'Reconcile final claims')

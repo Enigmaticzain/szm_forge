@@ -418,6 +418,12 @@ class DeliveryRehearsal(unittest.TestCase):
                                   'topic', HEAD, opened, active, remote | delta)
 
     def test_batch_to_verified_successor(self):
+        self.rehearse(correction=False)
+
+    def test_failed_receiving_build_needs_verified_linked_correction(self):
+        self.rehearse(correction=True)
+
+    def rehearse(self, *, correction):
         from contextlib import chdir, ExitStack
         import shutil
         from types import SimpleNamespace
@@ -450,7 +456,7 @@ class DeliveryRehearsal(unittest.TestCase):
             base = save('synthetic issued product')
             git('push', '-q', 'origin', 'main')
             manager = claims.ClaimManager(claims.MemoryStore(), keyring=claims.MemoryKeyring())
-            comments, prs = {}, {}
+            comments, prs, delivery = {}, {}, {}
             calls = []
             repository = dict(ref={'target': {'oid': base}}, viewerPermission='ADMIN')
             source = {13: base}
@@ -465,7 +471,8 @@ class DeliveryRehearsal(unittest.TestCase):
                 if path.startswith('issues/'):
                     return comments.get(path, [])
                 if path.startswith('commits/'):
-                    return [[path.split('/')[1], 'delivery', 'github-actions', 'success']]
+                    sha = path.split('/')[1]
+                    return [[sha, 'delivery', 'github-actions', delivery.get(sha, 'success')]]
                 raise AssertionError(path)
 
             def api(*args):
@@ -508,7 +515,7 @@ class DeliveryRehearsal(unittest.TestCase):
 
             def report(key, sha, submission=None):
                 if submission:
-                    return finish.submitted(base, submission)
+                    return finish.submitted(repository['ref']['target']['oid'], submission)
                 return returns.parse(git('show', f'{sha}:{returns.path(key)}'))
 
             def pulls():
@@ -633,6 +640,64 @@ class DeliveryRehearsal(unittest.TestCase):
             self.assertEqual(finish.follow(num, head, replay)[0], 'DONE')
             self.assertEqual(calls, [num])
             source[14] = tested
+            if correction:
+                import copy
+                original = git('rev-parse', 'HEAD')
+                full = next(c for c in contexts if c['name'] == finish.FULL)
+                full['conclusion'] = 'FAILURE'
+                delivery[original] = 'failure'
+                self.assertEqual(finish.follow(num)[0], 'REPAIR')
+                with self.assertRaisesRegex(ValueError, 'Inspect logs'):
+                    closeout.reconcile(finish, num, head, tested, workers, write=True)
+                self.assertIn('fixture1', closeout.heads())
+                fix = num + 1
+                task = returns.repair_task(gate)
+                keys.append(task)
+                branch = 'fixture' + str(fix)
+                git('switch', '-qc', branch)
+                Path('bugfix').write_text('synthetic corrected implementation')
+                repaired = save('synthetic corrected product')
+                new = sample(task, original, repaired)
+                new.update(owner='repair writer', checks=row['checks'])
+                evidence = returns.path(task)
+                evidence.parent.mkdir()
+                evidence.write_text(json.dumps(new))
+                tip = save('repair return')
+                git('push', '-q', 'origin', branch)
+                git('switch', '-q', 'main')
+                corrected = prs[fix] = copy.deepcopy(prs[num])
+                corrected.update(title=f'[{task}] linked to #{num}', state='OPEN', headRefName=branch,
+                                 headRefOid=tip, mergeCommit=None, commits=dict(nodes=[dict(commit=checks(tip))]))
+                repair_replay = replay | dict(task=task, head=tip)
+                with self.assertRaisesRegex(ValueError, 'independent'):
+                    finish.replay_record(repair_replay | dict(reviewer=holder), task, tip, new['owner'],
+                                         returns.review_tags(new))
+                with self.assertRaisesRegex(ValueError, 'original receiving'):
+                    closeout.check_correction(gate, original, new | dict(base=base), tip)
+                with self.assertRaisesRegex(ValueError, 'single ops-repair'):
+                    closeout.reconcile(finish, num, head, tested, workers, write=True)
+                self.assertEqual(finish.follow(fix, replay=repair_replay, owner_authorized=tip)[0], 'ELIGIBLE')
+                finish.candidate(task, fix, corrected, original, new)
+                # Model a second, owner-authorized ops merge. Never retry the B merge.
+                git('merge', '--no-ff', '-qm', 'synthetic approved repair', tip)
+                git('push', '-q', 'origin', 'main')
+                new_main = git('rev-parse', 'HEAD')
+                repository['ref']['target']['oid'] = new_main
+                message = finish.replay_record(repair_replay, task, tip, new['owner'], returns.review_tags(new))
+                corrected.update(state='MERGED', mergeCommit=checks(new_main, True) | dict(messageBody=message))
+                with self.assertRaisesRegex(ValueError, 'corrected product'):
+                    closeout.reconcile(finish, num, head, tested, workers, write=True)
+                source[14] = tested = returns.working_revision(root, gate, tested)
+                self.assertEqual(tested, repaired)
+                with patch.dict(corrected['mergeCommit'], messageBody=finish.PREFIX + json.dumps(replay)), \
+                        self.assertRaisesRegex(ValueError, 'exact ID'):
+                    closeout.reconcile(finish, num, head, tested, workers, write=True)
+                delivery[new_main] = 'failure'
+                with self.assertRaisesRegex(ValueError, 'Await successful delivery'):
+                    closeout.reconcile(finish, num, head, tested, workers, write=True)
+                delivery[new_main] = 'success'
+                self.assertEqual(finish.follow(num)[0], 'REPAIR')
+                self.assertEqual(finish.follow(fix)[0], 'DONE')
             with self.assertRaises(ValueError):
                 plan.next_stage(jobs, source, live=True, claims={})
             git('worktree', 'add', '-q', '../clean', 'fixture1')

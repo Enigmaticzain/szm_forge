@@ -458,6 +458,15 @@ class OwnerCheckpointTests(unittest.TestCase):
         with patch.object(transition,'JAN_PULLS',digest), patch.object(plan,'git_ok',return_value=True), \
                 patch.object(transition,'control_git',return_value=rows['231']['head'].encode()+tag) as git:
             transition.continued_inventory(snapshot, fresh)
+            bot = new | dict(task=None, branch='dependabot/pip/upgrade', dependabot=True)
+            future = fresh | dict(pulls=rows | {'255':bot}, heads={'main':main, bot['branch']:bot['head']})
+            transition.continued_inventory(snapshot, future)
+            with patch.dict(bot, dependabot=False), self.assertRaisesRegex(ValueError, 'new PR #255'):
+                transition.continued_inventory(snapshot, future)
+            with patch.dict(bot, head='c'*40), self.assertRaisesRegex(ValueError, 'branch tips'):
+                transition.continued_inventory(snapshot, future)
+            with patch.dict(bot, state='closed', merged_at='fixture'):
+                transition.continued_inventory(snapshot, future | dict(heads={'main':main}))
             for wrong in ('231', '232'):
                 changed = copy.deepcopy(fresh)
                 changed['pulls'][wrong]['head'] = 'c'*40

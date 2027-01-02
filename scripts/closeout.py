@@ -116,6 +116,63 @@ def verify_delivery(merge):
              and app == 'github-actions'] == ['success'], f'Await successful delivery on {merge}')
 
 
+def check_correction(gate, original, row, head):
+    """Bind the retest to the actual failed merge, including its immutable evidence."""
+    task = returns.repair_task(gate)
+    require(row['task'] == task and row['base'] == original and row['tested'] != original,
+            f'Replay {task} from the original receiving merge')
+    returns.verify_git(row, head)
+    checks = returns.checklist(task)
+    returns.coverage(row, checks)
+    if not returns.batch_gate(gate):
+        if __package__:
+            from . import annual_runtime
+        else:
+            import annual_runtime
+        returns.verify_result(row, checks, git)
+        group = next(g for g in annual_runtime.annual.generate() if g[-1]['id'] == gate)
+        # Retain the protected gate's scope, including evidence-only phases.
+        scoped = dict(id=task, scope=[*group[-1]['scope'], 'docs/reports/' + task])
+        annual_runtime.check_scope(group, scoped, original, head)
+    require(not git('diff', '--name-only', original, head, '--', 'docs/reports', 'agent_plans',
+                    'docs/engineering/annual', '.github', 'AGENTS.md', 'SECURITY.md', ':!docs/reports/' + task),
+            'Preserve the original reports, policy and issues during requalification')
+
+
+def verified_correction(finish, gate, number, pr, fix, main):
+    """Never treat an unrelated passing main build as evidence for a failed B."""
+    original = pr['mergeCommit']['oid']
+    require(pr['state'] == 'MERGED' and returns.contains(original, main)
+            and finish.merged_evidence(number, pr, gate, main) is None,
+            'Reconcile the original review and tested history')
+    finish.require_security(pr['mergeCommit'])
+    repo, replacement, task, _ = finish.inspect(fix)
+    head = replacement['headRefOid']
+    require(task == returns.repair_task(gate) and repo['ref']['target']['oid'] == main
+            and replacement['state'] == 'MERGED' and replacement['mergedBy']['login'] == OWNER
+            and replacement['headRepository']['nameWithOwner'] == REPO,
+            f'Check linked correction #{fix}')
+    commit = replacement['mergeCommit']
+    merge = commit['oid']
+    require(git('show', '-s', '--format=%P', merge).split() == [original, head]
+            and git('rev-parse', merge + '^{tree}') == git('rev-parse', head + '^{tree}')
+            and returns.contains(merge, main), 'Unexpected correction parents or tree')
+    candidate = replacement['commits']['nodes'][0]['commit']
+    require(candidate['oid'] == head and finish.ci(candidate, False, maintenance=True) is None,
+            'Recheck the correction submission')
+    if not returns.batch_gate(gate):
+        require(finish.approval(replacement, head) is None, 'Require protected independent approval')
+    row = returns.validate(returns.parse(git('show', f'{merge}:{returns.path(task)}')), task, ready=True)
+    check_correction(gate, original, row, head)
+    require(git('rev-parse', f'{merge}:{returns.path(task)}') ==
+            git('rev-parse', f'{main}:{returns.path(task)}'), f'Changed published correction {task}')
+    state, detail = finish.follow(fix, expected=head)
+    require(state == 'DONE', detail)
+    finish.require_security(commit)
+    verify_delivery(merge)
+    return row, merge, head
+
+
 def reconcile(finish, number, head, tested, workers, *, write=False):
     """Only a verified combined result can retire contributing heads. No force or resets."""
     repo, pr, gate, viewer = finish.inspect(number)
@@ -129,21 +186,36 @@ def reconcile(finish, number, head, tested, workers, *, write=False):
     merge = pr['mergeCommit']['oid']
     require(git('rev-parse', merge + '^2') == head and git('rev-parse', merge + '^{tree}') ==
             git('rev-parse', head + '^{tree}'), 'Receiving tree or parent changed. Repair before cleanup.')
-    state, detail = finish.follow(number, expected=head)
-    require(state == 'DONE', detail)
-    finish.require_security(pr['mergeCommit'])
-    verify_delivery(merge)
     keys = {gate, *workers}
+    correction = returns.repair_task(gate) if workers else None
+    if correction:
+        keys.add(correction)
+    related, opened = inventory(keys)
+    fixes = [n for n, row in related.items() if row[0] == correction]
+    link = ''
+    fixed_head = None
+    if fixes:
+        require(len(fixes) == 1 and related[fixes[0]][3], f'Reconcile the single {correction} PR')
+        fix = fixes[0]
+        row, repaired, fixed_head = verified_correction(finish, gate, number, pr, fix, main)
+        require(row['tested'] == tested and related[fix][2] == fixed_head, 'Refresh corrected product')
+        link = f' Requalified by #{fix} at {repaired}.'
+    else:
+        state, detail = finish.follow(number, expected=head)
+        require(state == 'DONE', detail)
+        finish.require_security(pr['mergeCommit'])
+        verify_delivery(merge)
     manager = claims.open_manager()
     evidence = {}
-    for key in keys:
+    for key in {gate, *workers}:
         row = returns.validate(returns.parse(git('show', f'{merge}:{returns.path(key)}')), key, ready=True)
-        require(row == returns.parse(git('show', f'{main}:{returns.path(key)}')), f'Changed published {key}')
+        require(git('rev-parse', f'{merge}:{returns.path(key)}') ==
+                git('rev-parse', f'{main}:{returns.path(key)}'), f'Changed published {key}')
         returns.coverage(row, returns.checklist(key))
         evidence[key] = row
-    require(evidence[gate]['tested'] == tested, 'Unexpected tested product')
+    original = evidence[gate]['tested']
+    require(fixes or original == tested, 'Unexpected tested product')
     returns.verify_git(evidence[gate], head)
-    related, opened = inventory(keys)
     require(related.get(number) == (gate, pr['headRefName'], head, True), 'Missing receiving PR')
     if workers:
         require(not manager.store.inactive, 'Shared ownership unavailable')
@@ -152,9 +224,9 @@ def reconcile(finish, number, head, tested, workers, *, write=False):
             returns.check_ownership(row, receipts=receipts)
             if key != gate:
                 returns.carried(evidence[gate], row)
-                require(any(k == key and branch == row['ownership']['branch'] and returns.contains(tip, tested)
+                require(any(k == key and branch == row['ownership']['branch'] and returns.contains(tip, original)
                             and git('rev-parse', f'{tip}:{returns.path(key)}') ==
-                            git('rev-parse', f'{tested}:{returns.path(key)}')
+                            git('rev-parse', f'{original}:{returns.path(key)}')
                             for k, branch, tip, _ in related.values()), f'No tested submission for {key}')
     # The claim ledger is independent of GitHub PR state. Never release another live writer.
     if write and workers:
@@ -172,11 +244,12 @@ def reconcile(finish, number, head, tested, workers, *, write=False):
                 f'Preserve changed PR #{num}')
         return open_now
 
-    record = f'Forge batch {gate} via #{number} at {merge}. Tested {tested}.'
+    record = f'Forge batch {gate} via #{number} at {merge}.{link} Tested {tested}.'
     for num, (key, branch, sha, merged) in related.items():
         remote = heads()
         require(remote.get('main') == main, 'Main advanced during cleanup')
-        carried = returns.contains(sha, head if num == number else tested)
+        carried = (sha == fixed_head if num in fixes else
+                   returns.contains(sha, head if num == number else original))
         if num in opened or branch in remote:
             require(carried, f'Preserve unintegrated or changed #{num} at {sha}')
         if not merged:

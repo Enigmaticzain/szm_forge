@@ -554,7 +554,9 @@ def delivery_instructions(key, n):
             "Obtain replay by a reviewer independent of all workers and the integrator on that final head, "
             "covering worker/criterion tags, combined "
             "and negative. Retest and renew review on any change. Use finish.py NUMBER --integrate HEAD "
-            "--watch once with the documented reviewer record. After main CI and delivery refresh clean "
+            "--watch once with the documented reviewer record. If a receiving defect requires changed code, "
+            f"preserve the failure and follow the owner-authorized ops-repair-{n}b procedure in "
+            "docs/reports/README.md. After main CI and delivery refresh clean "
             "CONTROL, run python3 -B scripts/finish.py NUMBER --closeout HEAD and "
             "python3 -B scripts/plan.py --next --live. Report the verified "
             "base and prompts. Never launch the next set or grant qualification.\n")

@@ -79,7 +79,8 @@ def working(root, batches, git_ok, *, published=True):
                         and git_ok("merge-base", "--is-ancestor", tested, tip),
                         f"{task} needs a new tested descendant on {tip}. Keep the return working during repairs.")
         returns.require_batch(root, n, batches[n], previous, published)
-        products[n] = tested
+        products[n] = (returns.working_revision(root, task, tested, published=published)
+                       if n >= 14 else tested)
     return products
 
 

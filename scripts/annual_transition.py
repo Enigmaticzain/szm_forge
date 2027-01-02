@@ -234,17 +234,21 @@ def remote_inventory(*, recorded=None):
     heads = {ref.removeprefix('refs/heads/'): sha for sha, ref in
              (line.split() for line in run('git', 'ls-remote', '--heads', 'origin').splitlines())}
     query = ('.[] | [.number,.head.sha,.head.ref,.base.ref,.draft,.title,.head.repo.full_name,'
-             '.state,.closed_at,.merged_at] | @json')
+             '.state,.closed_at,.merged_at,.user.id] | @json')
     lines = run('gh', 'api', '--paginate', f'repos/{repo}/pulls?state=all&per_page=100', '--jq', query)
     pulls, titles = {}, {}
     for line in lines.splitlines():
-        number, head, branch, target, draft, title, source, state, when, merged = json.loads(line)
+        number, head, branch, target, draft, title, source, state, when, merged, author_id = json.loads(line)
         require(source == repo and str(number) not in pulls, f'Check PR source and identity #{number}')
         if number in (190, 193, 216) or number > 253:
             titles[str(number)] = title
         match = plan.returns.TITLE.match(title) or re.search(r'(?<![\w.])(\d+B?\.\d{3})(?![\d.])', title)
         pulls[str(number)] = dict(head=head, branch=branch, target=target, draft=draft, state=state,
                                   task=match[1] if match else None, closed_at=when, merged_at=merged)
+        # Keep the frozen historical projection byte-identical. For new bot
+        # updates verify GitHub's account ID, never infer identity from a ref.
+        if number > 253 and author_id == 49699333 and branch.startswith('dependabot/'):
+            pulls[str(number)].update(task=None, dependabot=True)
     settings = api('branches/main')
     require(settings['commit']['sha'] == heads['main'], 'Main moved during capture')
     ledger = run('git', 'ls-remote', 'origin', 'refs/claims/ledger').split()
@@ -311,7 +315,7 @@ PLAN_MERGE = 'cc3f4ad2a81a39ab42796f22281ff00fe148c69d'
 JAN_MAIN = '71da76675ea926429ab34105c7ba4279c8820445'
 JAN_PULLS = 'bdbef8f6177adc34eba7d98e8effa3db791887b6d7625681f653666acc0e2027'
 PROFILES = {
-    'e022f0acc103fa9727003602f81a3efa0f7341f010534aaa77a4424169f409fc': PLANNING,  # verified batch delivery
+    '852d0b3231f19f7463dd2755b10b5695b23da0b237d679d2081d8dd257d871c9': PLANNING,  # verified batch delivery
     'eaf1c46889a38d82cd675ad1a6754c1f1beac782f48037dde2fb2f1cadecbfb0': PLANNING,
     'f1607d0cc5f79a05c696077795c3123a12510a300c746fb85bafb3ad2efa8761': OWNER_CONTROL,
     'b5551d29499199ad13333f505e38943476b198247dd6cd47b66f41f68c2051d2': PLANNING,
@@ -408,7 +412,7 @@ def control_evidence(jobs, main, *, remote=None, recorded=None):
         files = git('ls-tree', '-r', main, '--', 'docs/reports').decode().splitlines()
         for entry in files:
             info, name = entry.split('\t', 1)
-            match = re.fullmatch(r'docs/reports/(\d+B?\.\d{3})/(return|handoff)\.json', name)
+            match = re.fullmatch(r'docs/reports/(\d+B?\.\d{3}|ops-repair-\d+b)/(return|handoff)\.json', name)
             if not match:
                 continue
             require(info.startswith('100644 blob '), f'Non-regular evidence {name}')
@@ -417,7 +421,7 @@ def control_evidence(jobs, main, *, remote=None, recorded=None):
             file = root / name
             file.parent.mkdir(parents=True, exist_ok=True)
             file.write_bytes(raw)
-            if match[2] == 'return':
+            if match[2] == 'return' and not match[1].startswith('ops-'):
                 main_returns[match[1]] = summary(match[1], raw, blob, dispatcher.returns)
         products = dispatcher.working(root, batches, plan.git_ok)
         signed = cycle.history(root, jobs, plan.unique, lambda a, b: plan.git_ok(
@@ -428,6 +432,10 @@ def control_evidence(jobs, main, *, remote=None, recorded=None):
         if 10 in signed:
             row = main_returns['10B.001']
             require(row['base'] == cycle.START and row['tested'] == signed[10], 'Review 10B')
+        for n, product in products.items():
+            key = f'{n}B.001'
+            if n >= 14 and product != main_returns[key]['tested']:
+                main_returns[key]['corrected'] = product
         stage = boundary(jobs, products, signed, root=root)['development']
         if remote is not None:
             # The legacy dispatcher tolerates a failed open-PR read by falling back
@@ -511,7 +519,7 @@ def progress(previous, snapshot, jobs, *, receiving=None, verified_recovery=Fals
             require(row and row['status'] == 'ready' and (row['base'] == products[str(n-1)]
                     or (receiving and key in ('13.001', '13.003')
                         and row['base'] == '7eba4da4d17e317cf725381fb25022b128dc5ca4'))
-                    and (key != gate or row['tested'] == products[str(n)] != row['base']),
+                    and (key != gate or row.get('corrected', row['tested']) == products[str(n)] != row['base']),
                     f'Reconcile published {key}')
     current = snapshot['current']
     current_ids = snapshot['current_ids']
@@ -976,7 +984,8 @@ def continued_inventory(snapshot, remote):
     expected = {'main': main}
     for n in pulls.keys() - history.keys():
         row = pulls[n]
-        require(row['target'] == 'main' and row['task'] and row['branch'] != 'main',
+        bot = row['task'] is None and row.get('dependabot') and row['branch'].startswith('dependabot/')
+        require(row['target'] == 'main' and (row['task'] or bot) and row['branch'] != 'main',
                 f'Reconcile new PR #{n}')
         if row['merged_at']:
             require(plan.git_ok('merge-base', '--is-ancestor', row['head'], main),

@@ -177,6 +177,26 @@ class Operator(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, 'Unfinished 57B'):
                 rt.resolve()
 
+    def test_correction_never_consumes_an_extra_annual_set(self):
+        from scripts import closeout
+        gate, fix, after = '1'*40, '2'*40, '3'*40
+        task = 'ops-repair-68b'
+        groups = list(annual.generate())[:2]
+        check = Mock(inspect=Mock(return_value=({}, {'mergeCommit':{'oid':gate}}, self.gate, None)))
+        def git(*args):
+            return '\n'.join((gate,fix,after)) if args[0]=='rev-list' else str(returns.path(task))
+        with patch.object(rt, 'git', side_effect=git), patch.object(rt, 'load_at', return_value={'number':1}), \
+                patch.object(closeout, 'inventory', return_value=({2:()}, {})), \
+                patch.object(closeout, 'verified_correction', return_value=({},fix,'d'*40)) as verify:
+            self.assertEqual(rt.receiving_chain(groups,self.base,after,check), ([gate,after],{gate:fix}))
+            verify.assert_called_once()
+            verify.return_value = ({},after,'d'*40)
+            with self.assertRaisesRegex(ValueError,'direct successor'):
+                rt.receiving_chain(groups,self.base,after,check)
+            verify.side_effect = ValueError('unapproved')
+            with self.assertRaisesRegex(ValueError,'unapproved'):
+                rt.receiving_chain(groups,self.base,after,check)
+
     def test_every_gate_from_68_to_599_and_no_successor(self):
         groups = list(annual.generate())
         self.assertEqual([g[-1]['id'] for g in groups], [f'{n}B.001' for n in range(68,600)])

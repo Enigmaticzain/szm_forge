@@ -98,6 +98,18 @@ def batch_gate(task):
     return bool(re.fullmatch(r"(?:1[4-9]|[2-4]\d|5[0-7])B\.001", task))
 
 
+def repair_gate(task):
+    """Reserved ops IDs link an owner-authorized requalification to exactly one B."""
+    match = re.fullmatch(r"ops-repair-(1[4-9]|[2-4]\d|5[0-7]|6[89]|[7-9]\d|[1-5]\d\d)b", task)
+    return match[1] + "B.001" if match else None
+
+
+def repair_task(gate):
+    task = "ops-repair-" + gate.split(".")[0].lower()
+    require(repair_gate(task) == gate, "No correction route for this assignment")
+    return task
+
+
 def review_tags(data):
     """Every mandatory independent-reviewer tag in a return, pass or not-run.
 
@@ -106,7 +118,7 @@ def review_tags(data):
     self-filled C2 row from a real replay, so integration requires
     evidence covering every reviewer row, not only the not-run ones.
     """
-    if batch_gate(data["task"]):
+    if batch_gate(data["task"]) or repair_gate(data["task"]):
         # Worker C2 labels collide. Bind each row to its worker and the exact B submission.
         tags = []
         for tag in checklist(data["task"]):
@@ -333,6 +345,7 @@ def annual_criteria(task, read):
 
 
 def checklist(task):
+    task = repair_gate(task) or task
     if task.startswith("ops-"):
         return {}
     # Local tools come from CONTROL even when the product branch predates the plan.
@@ -579,6 +592,14 @@ def inspect_pr(base, head, title, draft, branch=None, *, source=None, target=Non
             if not (task.endswith("B.001") or task.startswith("ops-")):
                 raise ValueError(f"{task} must leave {key}'s return to its owner")
     own = found[task]
+    repaired = repair_gate(task)
+    if repaired and own["status"] == "ready":
+        criteria = f"agent_plans/sets/{repaired.split('.')[0]}/{repaired}.md"
+        annual_checks = trusted(repaired)
+        coverage(own, annual_checks or requirements(repaired, read("show", f"{base}:{criteria}")))
+        if annual_checks:
+            verify_result(own, annual_checks, read)
+        require(own["base"] == base and set(found) == {task}, "Keep the original batch and repair only its merge")
     if task.endswith("B.001") and own["status"] == "ready":
         for key, row in found.items():
             if key != task and owned_work(key):
@@ -679,6 +700,24 @@ def main_blobs(root, files):
         blobs.append(data[at:at + size] if head[1] == b"blob" else None)
         at += size + 1
     return blobs
+
+
+def working_revision(root, gate, original, *, published=True):
+    """Resolve only committed corrections. Live dispatch separately proves review, CI and cleanup."""
+    task = repair_task(gate)
+    file = path(task)
+    if not (root / file).exists():
+        return original
+    require(not (root / file).is_symlink(), f"Use a regular report for {task}")
+    tip = "origin/main" if published else "HEAD"
+    require(git("ls-tree", tip, "--", str(file), cwd=root).startswith("100644 blob ")
+            and git("rev-parse", f"{tip}:{file}", cwd=root) ==
+            git("hash-object", str((root / file).resolve()), cwd=root), f"Unpublished {task}")
+    row = validate(parse((root / file).read_bytes()), task, ready=True)
+    require(contains(original, row["base"], root) and contains(row["base"], row["tested"], root)
+            and contains(row["tested"], tip, root) and row["base"] != row["tested"],
+            f"Invalid correction history for {gate}")
+    return row["tested"]
 
 
 def require_batch(root, n, workers, previous, published):
