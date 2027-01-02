@@ -8,8 +8,8 @@ description: Check a cooling-loop exchanger by discretizing enthalpy balances an
 Use [SRC-1242](../../knowledge/references.json) with steady single-phase streams, constant positive capacity rates, no ambient losses and uniform conductance. Start from inlet temperatures, composition, mass rate, specific heat, arrangement and UA. Record rates and conductance in W/K before calculating NTU = UA/Cmin.
 
 ~~~sh
-python3 -Bm docs.engineering.research.knowledge.controls
-python3 -B docs/engineering/research/library.py packet W21-03
+python3.12 -Bm docs.engineering.research.knowledge.controls
+python3.12 -B docs/engineering/research/library.py packet W21-03
 ~~~
 
 For equal rates, parallel flow and NTU = 1, normalize the incoming hot and cold temperatures to one and zero. In each of n equal cells solve the midpoint balance. Subtract (hot − cold)/(n + 1) from the hot stream and add it to the cold one. Check the sum against one to 1e−12. Repeat at 64 and 128 cells. The finer result must approach (1 − exp(−2))/2 and lie within 0.0001 of 0.43233. A value of 0.5 indicates the balanced counterflow law.

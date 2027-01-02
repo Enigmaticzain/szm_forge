@@ -4,6 +4,7 @@ import hashlib
 import json
 from pathlib import Path
 import re
+from tempfile import NamedTemporaryFile
 import time
 import tomllib
 from urllib.parse import urlencode
@@ -169,6 +170,19 @@ def identity(src):
     return slug, paths
 
 
+def cache_verified(path, raw):
+    """Only publish complete verified bytes, including when repairing a partial write."""
+    check(not path.is_symlink() and len(raw) <= 2_000_000, "unsafe proof")
+    if path.exists():
+        check(path.is_file(), "unsafe proof")
+        if path.stat().st_size == len(raw) and path.read_bytes() == raw:
+            return
+    with NamedTemporaryFile(dir=path.parent, delete_on_close=False) as tmp:
+        tmp.write(raw)
+        tmp.close()
+        Path(tmp.name).replace(path)
+
+
 def proof(src, folder, online=False):
     """Cache must belong to the coordinator. Fetch from immutable URLs on first review."""
     slug, paths = identity(src)
@@ -193,9 +207,8 @@ def proof(src, folder, online=False):
             raw = cached.read_bytes()
         blob = hashlib.sha1(f"blob {len(raw)}\0".encode() + raw, usedforsecurity=False).hexdigest()
         check(blob == src[field] and raw.strip(), role + " blob drift")
-        if online and not cached.exists():
-            with cached.open("xb") as f:
-                f.write(raw)
+        if online:
+            cache_verified(cached, raw)
         files[role] = {"path": path, "sha256": hashlib.sha256(raw).hexdigest(), "bytes": len(raw)}
         if role == "source":
             symbol = src["symbol"]
@@ -214,9 +227,8 @@ def proof(src, folder, online=False):
     binding = dict(repository=slug, id=src["github_repository_id"], commit=src["version"],
                    tree=src["tree"], paths=paths, blobs={k: src[k] for k in ROLES.values()})
     seal = folder / (digest(binding) + ".json")
-    if online and not seal.exists():
-        with seal.open("x") as f:
-            f.write(encode(binding))
+    if online:
+        cache_verified(seal, encode(binding).encode("utf-8"))
     check(seal.is_file() and load(seal) == binding, "missing coordinator pin check")
     return dict(files=files, license_action=license_action(src["license"]),
                 declaration_scope="direct only, no installation or transitive approval")

@@ -2,6 +2,7 @@
 
 from inspect import signature
 import json
+import math
 from tempfile import TemporaryDirectory
 import sys
 
@@ -56,15 +57,20 @@ def measure():
     return dict(clean_N=clean, changed_N=changed, box_mm=list(mm), box_m=list(m) if m else None)
 
 
+def validate(record, mode):
+    expected = [20000.0, 0.156]
+    if record["clean_N"] != 10 or record["changed_N"] != ("refused" if mode == "repair" else 12):
+        raise AssertionError(record)
+    for result in [record["box_mm"], record["box_m"] if mode == "repair" else expected]:
+        if not result or any(not math.isfinite(x) or abs(x - y) > 1e-10
+                             for x, y in zip(result, expected, strict=True)):
+            raise AssertionError(record)
+
+
 if __name__ == "__main__":
     mode = sys.argv[1]
     if mode not in ("base", "repair"):
         raise SystemExit("expected base or repair")
     record = measure()
-    expected = [20000.0, 0.156]
-    if record["clean_N"] != 10 or record["changed_N"] != ("refused" if mode == "repair" else 12):
-        raise AssertionError(record)
-    for result in [record["box_mm"], record["box_m"] if mode == "repair" else expected]:
-        if not result or any(abs(x - y) > 1e-10 for x, y in zip(result, expected, strict=True)):
-            raise AssertionError(record)
-    print(json.dumps(record, indent=2))
+    validate(record, mode)
+    print(json.dumps(record, indent=2, allow_nan=False))

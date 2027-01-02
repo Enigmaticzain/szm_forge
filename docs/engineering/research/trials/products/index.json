@@ -110,5 +110,9 @@
   "71da76675ea926429ab34105c7ba4279c8820445": {
     "review": "Main after #157. Full replay in the pinned research environment agrees with ff73ca645 on all 108 outcomes after five input changes. Historical gear overlap and duplicate constraints persist. This excludes #234 repairs, installed CAD qualification and deployment approval.",
     "digest": "d943bf84999859de55a9f57d54b40eefef93b80c4626e278fb55a7658ed6093b"
+  },
+  "a975aeca154ea2b882ef85c6f719e2340abcc841": {
+    "review": "Main after #255. Pin both STEP inputs and all six owned bearing package inputs, and read the machine lab as UTF-8. Replayed all 108 without carrying results. Stable outcomes agree with 71da76675 including the two historical counterexamples. No supplier qualification.",
+    "digest": "c89d8351f90609ff361897489f7042f9760a73aaa9afe213e50a12c9b31f0cec"
   }
 }

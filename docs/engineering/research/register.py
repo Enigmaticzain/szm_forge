@@ -211,10 +211,10 @@ def evidence_module():
     return evidence
 
 
-def trial_cases():
+def trial_cases(recorded=None):
     for name in TRIALS:
         for case in read(f"trials/{name}/cases.json"):
-            yield name, evidence_module().variant(case)
+            yield name, evidence_module().variant(case, recorded=recorded)
 
 
 def trial_hashes():
@@ -231,16 +231,23 @@ def trial_hashes():
     return {path: fingerprint(ROOT / path) for path in sorted(paths)}
 
 
-def load_trials(product=None):
+def load_trials(product=None, *, reference_only=False):
     ev = evidence_module()
     product = product or ev.select()
     data = read("trials/receipts.json")
-    ev.historical_inputs(data, trial_hashes(), product)
+    hashes = trial_hashes()
+    if reference_only:
+        # Validate earlier observations against their recorded Forge product.
+        # Research inputs and receipt bytes must still match this checkout.
+        for name in hashes:
+            if not name.startswith(PREFIX + "/"):
+                hashes[name] = product["hashes"][name]
+    ev.historical_inputs(data, hashes, product)
     for suite in TRIALS:
         for prior in read("trials/" + suite + "/cases.json"):
             check_result(prior, data["results"][prior["id"]])
     cases = []
-    for suite, case in trial_cases():
+    for suite, case in trial_cases(product["variants"] if reference_only else None):
         key = case["id"]
         required(case, ["architecture", "inputs", "formula", "fixture", "forge", "units", "links"])
         check(
@@ -289,9 +296,18 @@ def load_trials(product=None):
     return cases
 
 
-def register():
+def register(*, reference=None):
+    """Use strict live evidence by default. Reference mode returns metadata without results."""
     records, owners = {}, {}
-    product = evidence_module().select()
+    ev = evidence_module()
+    if reference is None:
+        product = ev.select()
+    else:
+        check(fingerprint(HERE / "trials/receipts.json") == ev.HISTORICAL, "historical trials changed")
+        product = ev.approved(reference)
+        for name, digest in product["hashes"].items():
+            if name.startswith(PREFIX + "/"):
+                check(fingerprint(ROOT / name) == digest, "changed research input " + name)
 
     def insert(item):
         key = item["id"]
@@ -306,7 +322,7 @@ def register():
     receipts = read("registry/receipts.json")
     fixtures = {
         n.name
-        for n in ast.parse((HERE / "pilots.py").read_text()).body
+        for n in ast.parse((HERE / "pilots.py").read_text(encoding="utf-8")).body
         if isinstance(n, ast.FunctionDef)
     }
     check(
@@ -341,8 +357,9 @@ def register():
         "historical pilot drift",
     )
     check(fingerprint(HERE / "lab/machines.json") == lab["fixture_sha256"], "stale machine fixture")
-    for path in (PREFIX + "/lab/run.py", "ai_service/solvers/mechanics.py"):
-        check(fingerprint(ROOT / path) == product["hashes"][path], "stale machine runner or solver")
+    if reference is None:
+        for path in (PREFIX + "/lab/run.py", "ai_service/solvers/mechanics.py"):
+            check(fingerprint(ROOT / path) == product["hashes"][path], "stale machine runner or solver")
     for case, receipt in zip(read("lab/machines.json"), lab["results"], strict=True):
         check(case["experiment"] == receipt["experiment"], case["id"])
         check_result(case, receipt, True)
@@ -362,7 +379,7 @@ def register():
         if "prototype" in receipt:
             exp["prototype"] = "PRT-0108"
         insert(exp)
-    for row in load_trials(product):
+    for row in load_trials(product, reference_only=reference is not None):
         insert(row)
     for row in list(records.values()):
         if row["id"].startswith("EXP-") and row.get("prototype"):
@@ -465,6 +482,9 @@ def register():
             insert(item)
     check(not screens, "orphaned screen")
     validate(records)
+    if reference is not None:
+        for row in records.values():
+            row.pop("receipt", None)
     return records
 
 
@@ -630,7 +650,7 @@ def validate(records):
         if kind == "EXP":
             check_result(row, row["receipt"], "machine" in row)
         if kind == "SKL":
-            data = (ROOT / row["path"]).read_text()
+            data = (ROOT / row["path"]).read_text(encoding="utf-8")
             check(
                 data.startswith("---\nname: " + Path(row["path"]).parent.name + "\n")
                 and "description: " in data.split("---")[1]

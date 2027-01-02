@@ -19,12 +19,14 @@ EXTENSIONS = ("rotation", "supplier", "lineage", "transients", "early")
 check = reg.check
 
 
-def variant(case):
+def variant(case, *, recorded=None):
     """Reviewed changed expectations, keyed by exact boundary, never by observed values."""
     key = case["id"]
     if key not in profiles.ROOTS:
         return case
-    selected = profiles.identify(reg.ROOT, key, reg.HERE, reg.read(profiles.REVIEW))
+    # A historical lookup must use the comparator recorded with the observation.
+    selected = (recorded[key] if recorded is not None else
+                profiles.identify(reg.ROOT, key, reg.HERE, reg.read(profiles.REVIEW)))
     if key == "EXP-0231" and selected == "fixed-placement":
         return dict(
             case,
@@ -68,6 +70,22 @@ def dependencies(suite, case):
         paths.add("ai_service/solvers/mechanics.py")
     elif suite == "pilots":
         files = ["pilots.py", "replay.py", "inspect_assets.py", "fixtures.json"]
+        # Explicit names keep a missing file in the boundary. A glob would lose it.
+        if case["fixture"] == "step":
+            paths.update({
+                "tests/fixtures/step_replay/plate_100x60x6_h9.step",
+                "tests/fixtures/step_replay/ambiguous_length_unit.step",
+            })
+        if case["fixture"] == "asset":
+            folder = "tests/fixtures/simready_manifest/"
+            paths.add(folder + "policy.json")
+            paths.update(folder + "owned_bearing/" + name for name in (
+                "com.nvidia.simready.packaging.json",
+                ".metadata/com.nvidia.simready.packaging.bom.json",
+                ".metadata/com.nvidia.simready.root_usds.json",
+                "simready_usd/owned_bearing.usda",
+                "simready_usd/payloads/bearing.usda",
+            ))
     else:
         files = [f"trials/{suite}/run.py"]
         if suite in reg.TRIALS:

@@ -134,6 +134,20 @@ def repositories(records):
     return known
 
 
+def repository_id(db, slug, key, rid):
+    """Represent a reviewed numeric identity once across all names of one source."""
+    existing = db.execute("SELECT slug,rid,record FROM sources WHERE rid=? OR "
+                          "(record=? AND rid IS NOT NULL)", (rid, key)).fetchall()
+    if not existing:
+        return rid
+    check(len(existing) == 1, "repository identity conflict")
+    row = existing[0]
+    check(row["record"] == key or (row["slug"] == slug and row["record"] is None),
+          "repository ID belongs to another source")
+    check(rid is None or row["rid"] == rid, "repository identity changed")
+    return row["rid"] if row["slug"] == slug else None
+
+
 def init(path):
     records = reg.register()
     specs = list(jobs(records))
@@ -144,11 +158,9 @@ def init(path):
         db.executemany("INSERT INTO inputs VALUES (?,?)", inputs().items())
         db.executemany("INSERT INTO jobs(id,spec) VALUES (?,?)", ((s["case"], encode(s)) for s in specs))
         # A historical alias can share a numeric ID with its canonical slug.
-        seen = set()
         for slug, (key, rid) in known.items():
             db.execute("INSERT INTO sources(slug,rid,record) VALUES (?,?,?)",
-                       (slug, rid if rid not in seen else None, key))
-            seen.add(rid)
+                       (slug, repository_id(db, slug, key, rid), key))
     return {"jobs": len(specs), "known_names": len(known)}
 
 

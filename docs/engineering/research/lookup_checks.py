@@ -105,3 +105,54 @@ class AssignmentEvidence(unittest.TestCase):
                 history.setup()
             self.assertEqual(call.call_count, 1)
             self.assertEqual(call.call_args.args[0], "ls-remote")
+
+    def test_lookup_keeps_metadata_after_product_edit_but_replay_refuses(self):
+        original = Path.read_bytes
+        path = lookup.ROOT / "cad_service/standard_parts.py"
+
+        def edited(file):
+            return original(file) + (b"\n# changed product\n" if file == path else b"")
+
+        with patch.object(Path, "read_bytes", edited):
+            book = lookup.Lookup()
+            for key in ("14.001", "14B.001", "78.002"):
+                packet = book.find(key)
+                self.assertEqual(packet["replay"]["affected"]["EXP-0007"], "outdated")
+                self.assertTrue(packet["negative"])
+            self.assertNotIn("receipt", book.records["EXP-0007"])
+            self.assertEqual(len(book.queue()), 645)
+            with self.assertRaisesRegex(ValueError, "boundary drift"):
+                lookup.reg.register()
+
+    def test_pilot_changes_block_carry(self):
+        evidence = lookup.evidence
+        cases = evidence.definitions()
+        prior = evidence.approved(lookup.CONTROL)
+        for key, directory, count in (("EXP-0002", "step_replay", 2),
+                                      ("EXP-0003", "simready_manifest", 6)):
+            suite, case = cases[key]
+            inputs = [p for p in evidence.dependencies(suite, case)
+                      if p.startswith("tests/fixtures/" + directory + "/")]
+            self.assertEqual(len(inputs), count)
+            for name in inputs:
+                with self.subTest(path=name):
+                    real = lookup.reg.fingerprint
+                    with patch.object(lookup.reg, "fingerprint", lambda p:
+                                      "0" * 64 if p == lookup.ROOT / name else real(p)):
+                        now = evidence.inventory({key: cases[key]})
+                    self.assertEqual(evidence.classify(key, suite, case, now, prior), "outdated")
+                    now["hashes"][name] = None
+                    self.assertEqual(evidence.classify(key, suite, case, now, prior), "incompatible")
+
+    def test_windows_default_encoding(self):
+        read = Path.read_text
+
+        def windows(path, encoding=None, errors=None):
+            return read(path, encoding=encoding or "cp1252", errors=errors)
+
+        lookup.python_symbols.cache_clear()
+        lookup.location.cache_clear()
+        with patch.object(Path, "read_text", windows):
+            book = lookup.Lookup()
+            self.assertTrue(book.find("14.001")["callers"])
+            self.assertEqual(len(book.find("14B.001")["workers"]), 4)

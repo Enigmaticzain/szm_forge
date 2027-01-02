@@ -10,8 +10,8 @@ Use [SRC-1240](../../knowledge/rehearsal/W03-10.json) and [SRC-1241](../../knowl
 Run from the repository root.
 
 ~~~sh
-python3 -Bm docs.engineering.research.knowledge.controls
-python3 -Bm unittest docs.engineering.research.knowledge.checks
+python3.12 -Bm docs.engineering.research.knowledge.controls
+python3.12 -Bm unittest docs.engineering.research.knowledge.checks
 ~~~
 
 1. Rotate a single orthotropic ply with E1 = 120 GPa, E2 = 10 GPa by +90° around Z. The local basis vectors are (0,1) and (−1,0). Under free lateral contraction project a global uniaxial stress, transform the strain back and divide stress by strain. Expect 10 GPa within 0.01. With ν12 = 0.3, the constrained stiffness entry gives 10.07557 GPa. If that value appears, inspect lateral boundary conditions and the inverse compliance before changing the tolerance.

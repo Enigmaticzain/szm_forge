@@ -7,8 +7,11 @@ description: Verify the order, inverse and handedness of nested CAD placements i
 
 Use W01-05 when a correct local shape appears in the wrong assembly location. Capture the revision, frame names, axis convention and length unit first. Use a detached input and the isolated research interpreter P.
 
+Set up the [research environment](../../README.md#reproduce-the-comparisons) first. Run from the repository root.
+
 ```sh
-python3 -B docs/engineering/research/library.py --json packet W01-05
+P=../szm-replay/bin/python
+"$P" -B docs/engineering/research/library.py --json packet W01-05
 "$P" -IB docs/engineering/research/trials/environment.py --check
 "$P" -B -m docs.engineering.research.trials.early.references
 ```

@@ -6,6 +6,12 @@ Use a disposable checkout of the **reviewed** product. Overlay only the research
 
 See the [combined replay and Codex 3 handoff](combined.md) for the current comparison.
 
+## Matching the runner
+
+Use this revision of the research code with `a975aeca154ea2b882ef85c6f719e2340abcc841` for isolated replay. The receipt includes the ambiguous STEP file, plate, policy and five owned package files. Both the machine reader and the dependency inventory changed. All 108 experiments ran afresh in the pinned environment. None of the stable outcomes changed.
+
+For the earlier `71da76675ea926429ab34105c7ba4279c8820445` receipt the matching research revision is `e496d82018e3183c5b29e2b1a4a36f0edb0bd1c3`. Preserve the old input list as recorded. Older #158 receipts use earlier runners. Treat them as historical data. Never run a historical checkout without independent review of its code, dependencies and product inputs. Use the [historical setup](../../README.md#optional-historical-checks) for read-only comparisons.
+
 ## Procedure
 
 Use the [isolated environment](../../README.md#run-the-extended-comparisons). Set P to its absolute Python path. In the combined checkout, set PRODUCT to the full product commit and PRIOR to a key from the index.

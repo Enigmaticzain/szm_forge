@@ -146,13 +146,14 @@ def sync(path):
         changed = {k for k, r in prior.items() if r["spec"] != specs[k]}
         for slug, (key, rid) in ledger.repositories(records).items():
             present = db.execute("SELECT * FROM sources WHERE slug=?", (slug,)).fetchone()
+            rid = ledger.repository_id(db, slug, key, rid or (present["rid"] if present else None))
             if present:
                 reg.check(present["record"] in (None, key) and
                           (rid is None or present["rid"] in (None, rid)), "repository identity changed")
                 if present["owner"] and records[key]["maturity"] >= "R2":
                     changed.add(present["owner"])
                     db.execute("UPDATE sources SET owner=NULL WHERE slug=?", (slug,))
-                db.execute("UPDATE sources SET record=? WHERE slug=?", (key, slug))
+                db.execute("UPDATE sources SET record=?, rid=? WHERE slug=?", (key, rid, slug))
             else:
                 db.execute("INSERT INTO sources(slug,rid,record) VALUES (?,?,?)", (slug, rid, key))
         for k, row in prior.items():

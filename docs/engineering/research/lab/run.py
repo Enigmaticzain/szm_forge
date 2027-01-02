@@ -305,7 +305,7 @@ def main():
     parser.add_argument("experiment", nargs="?")
     parser.add_argument("--check", action="store_true", help="match stored results, ignoring timings")
     args = parser.parse_args()
-    cases = json.loads(FIXTURES.read_text())
+    cases = json.loads(FIXTURES.read_text(encoding="utf-8"))
     if args.experiment:
         cases = [c for c in cases if c["experiment"] == args.experiment]
     require(cases and len({c["experiment"] for c in cases}) == len(cases), "unknown or repeated ID")
@@ -315,7 +315,7 @@ def main():
                   solver_sha256=digest(ROOT / "ai_service/solvers/mechanics.py"),
                   results=[execute(case) for case in cases])
     if args.check:
-        saved = json.loads((HERE / "receipts.json").read_text())
+        saved = json.loads((HERE / "receipts.json").read_text(encoding="utf-8"))
         if __package__:
             from .. import evidence
         else:

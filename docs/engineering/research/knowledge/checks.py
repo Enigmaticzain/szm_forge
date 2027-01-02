@@ -1,5 +1,6 @@
 """Offline adversarial and lifecycle tests. No vendor downloads."""
 import copy
+import hashlib
 from concurrent.futures import ThreadPoolExecutor
 import json
 from pathlib import Path
@@ -181,6 +182,22 @@ class LedgerTests(unittest.TestCase):
         bad["source"] = "SRC-1010"
         self.assertEqual(self.send(p, bad)["status"], "failed")
 
+    def test_sync_learns_ids_and_keeps_aliases_without_duplicate_reservations(self):
+        slug, alias, rid = "mozman/steputils", "example/alias", 99887766
+        with patch.object(ledger, "repositories", return_value={
+                slug: ("SRC-0002", rid), alias: ("SRC-0002", rid)}):
+            operations.sync(self.path)
+            operations.sync(self.path)
+        p = self.claim()
+        with ledger.transaction(self.path) as db:
+            self.assertEqual(dict(db.execute("SELECT slug,rid FROM sources WHERE record='SRC-0002'")),
+                             {slug: rid, alias: None})
+            with self.assertRaisesRegex(ValueError, "renamed"):
+                ledger.reserve(db, p["case"], "operator", 1, metadata("example/renamed", rid))
+        with patch.object(ledger, "repositories", return_value={"other/repo": ("SRC-0001", rid)}):
+            with self.assertRaisesRegex(ValueError, "another source"):
+                operations.sync(self.path)
+
     def test_sync_preserves_other_work(self):
         p, q = self.claim("one"), self.claim("two")
         with ledger.transaction(self.path) as db:
@@ -196,6 +213,31 @@ class LedgerTests(unittest.TestCase):
 
 
 class Discovery(unittest.TestCase):
+    def test_review_repairs_partial_cache_and_seal(self):
+        src = dict(version="a"*40, tree="b"*40, github_repository_id=888666444,
+                   symbol="heat", license="MIT")
+        raw = b"def heat(): pass"
+        blob = hashlib.sha1(f"blob {len(raw)}\0".encode() + raw, usedforsecurity=False).hexdigest()
+        for role, field in sources.ROLES.items():
+            src[role] = "https://github.com/forge-example/fixture/blob/" + src["version"] + "/test.py"
+            src[field] = blob
+        commit = dict(sha=src["version"], tree=dict(sha=src["tree"]))
+        with (TemporaryDirectory() as folder, patch.object(sources.time, "sleep"),
+              patch.object(sources, "fetch", side_effect=[metadata(), commit]*3),
+              patch.object(sources.verify_links, "fetch", return_value=raw)):
+            root = Path(folder)
+            saved = sources.proof(src, root, online=True)
+            for file in root.iterdir():
+                file.write_bytes(b"partial")
+            with self.assertRaisesRegex(ValueError, "blob drift"):
+                sources.proof(src, root)
+            self.assertEqual(saved, sources.proof(src, root, online=True))
+            self.assertEqual(saved, sources.proof(src, root))
+            with patch.object(sources.verify_links, "fetch", return_value=b"bad"):
+                with self.assertRaisesRegex(ValueError, "blob drift"):
+                    sources.proof(src, root, online=True)
+            self.assertEqual(saved, sources.proof(src, root))
+
     def test_documents_and_cards(self):
         doi = "10.1000/example"
         first = list(sources.leads("crossref", {"message": {"items": [{"title": ["Heat"],

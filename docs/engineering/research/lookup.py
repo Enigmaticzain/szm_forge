@@ -14,13 +14,13 @@ import sys
 ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(ROOT))
 from scripts import plan
-from docs.engineering.research import annual, library, register as reg
+from docs.engineering.research import annual, evidence, library, register as reg
 
 # Use the planner owner's public readers, including the later case overrides.
 index = import_module("docs.reports.ops-planning-2027.reconstruction.index")
 require = reg.check
 ISSUED = "f6b546021c9867f46e2c7caabcc4b21e1a46ddd8"
-CONTROL = "71da76675ea926429ab34105c7ba4279c8820445"
+CONTROL = "a975aeca154ea2b882ef85c6f719e2340abcc841"
 PRIORITY = ("W01-12", "W01-18", "W03-02", "W03-08")
 RULES = {
     "rights": "Comparison only. HOLD all unverified uses, including copying, dependencies, "
@@ -55,7 +55,7 @@ def reference(item):
 def comparisons():
     items = index.materials()
     links = plan.source_index()
-    guide = (ROOT / plan.REFERENCES).read_text()
+    guide = (ROOT / plan.REFERENCES).read_text(encoding="utf-8")
     require(len(items) == len(links) == 107, "missing source pin")
     for key, item in items.items():
         pin = item["pin"]
@@ -76,7 +76,7 @@ def test_command(tests):
 
 @cache
 def python_symbols(path):
-    return {node.name for node in ast.walk(ast.parse((ROOT / path).read_text()))
+    return {node.name for node in ast.walk(ast.parse((ROOT / path).read_text(encoding="utf-8")))
             if isinstance(node, (ast.ClassDef, ast.FunctionDef, ast.AsyncFunctionDef))}
 
 
@@ -86,7 +86,7 @@ def location(ref):
     if path.endswith(".py"):
         found = symbol in python_symbols(path)
     else:
-        text = (ROOT / path).read_text()
+        text = (ROOT / path).read_text(encoding="utf-8")
         found = re.search(r"\b" + re.escape(symbol) + r"\s*\([^;]*\)\s*(?:const\s*)?\{", text)
     require(found, "missing caller " + ref)
     return ref
@@ -127,7 +127,22 @@ class Lookup:
 
     @cached_property
     def records(self):
-        return reg.register()
+        return reg.register(reference=CONTROL)
+
+    @cached_property
+    def replay(self):
+        prior = evidence.approved(CONTROL)
+        cases = evidence.definitions()
+        now = evidence.inventory(cases)
+        require(cases.keys() == prior["results"].keys(), "review changed experiment inventory")
+        affected = {}
+        for key, (suite, case) in cases.items():
+            status = evidence.classify(key, suite, case, now, prior)
+            if status != "valid":
+                affected[key] = status
+        return dict(reference=CONTROL, affected=affected,
+                    status="outdated — review changed inputs and replay" if affected
+                    else "recorded inputs match, no live result credited")
 
     @cached_property
     def context(self):
@@ -228,6 +243,10 @@ class Lookup:
             require(advisory["case"] == name and advisory["worker"] != advisory["reviewer"]
                     and advisory["report"]["decision"] == "accept", "recheck advisory " + name)
             result["advisory"] = reg.PREFIX + "/" + path
+        if result["decision"]:
+            stale = {k: self.replay["affected"][k] for k in tests if k in self.replay["affected"]}
+            if stale:
+                result["decision"]["replay_required"] = stale
         return result
 
     def queue(self):
@@ -237,7 +256,7 @@ class Lookup:
     def check(self):
         book = self.annual_index
         book.check()
-        lines = (reg.HERE / "REGISTER.md").read_text().splitlines()
+        lines = (reg.HERE / "REGISTER.md").read_text(encoding="utf-8").splitlines()
         prior = {r["origin"]: r for r in reg.read("registry/leads.json")
                  if r["origin"].startswith("PR120 line ")}
         for lead in book.leads.values():
@@ -248,7 +267,7 @@ class Lookup:
                     and lead["reported_terms"] == archived["terms_reported"]
                     and lead["research_commercial"] == archived["commercial"], "changed #120 lead")
         require(not prior, "unmatched #120 lead")
-        registry = (ROOT / "agent_plans/annual/registry.jsonl").read_text().splitlines()
+        registry = (ROOT / "agent_plans/annual/registry.jsonl").read_text(encoding="utf-8").splitlines()
         workers = set()
         for entry in map(json.loads, registry):
             name, key = entry["requirement"], entry["id"]
@@ -261,7 +280,7 @@ class Lookup:
             workers.add(key)
         require(workers == book.workers.keys() and len(workers) == 10400, "missing worker")
         queue = self.queue()
-        with (reg.HERE / annual.backlog.QUEUE).open() as stream:
+        with (reg.HERE / annual.backlog.QUEUE).open(encoding="utf-8", newline="") as stream:
             pending = {r["case"]: r for r in csv.DictReader(stream)}
         require(len(pending) == len(queue) == 645 and pending.keys() == {r["case"] for r in queue},
                 "reconcile archived queue")
@@ -275,7 +294,8 @@ class Lookup:
         self.combined()
         return dict(annual_cases=len(book.cases), core_workers=len(workers), pending=len(queue),
                     actions=Counter(r["action"] for r in queue), file_pins=len(self.pins),
-                    discovery_leads=len(book.leads), briefs=len(self.jobs), approvals=0)
+                    discovery_leads=len(book.leads), briefs=len(self.jobs), approvals=0,
+                    replay=self.replay)
 
     def find(self, key):
         if key == "14B.001":
@@ -284,7 +304,7 @@ class Lookup:
             result = self.worker(key)
         else:
             result = self.case(key)
-        return dict(**result, **RULES)
+        return dict(**result, replay=self.replay, **RULES)
 
 
 def main():
@@ -307,7 +327,8 @@ def main():
             result = book.queue()
         else:
             result = book.find(args.key)
-        print(json.dumps(result, ensure_ascii=False, indent=2, allow_nan=False))
+        unicode_output = getattr(sys.stdout, "encoding", None) in ("utf-8", "utf8")
+        print(json.dumps(result, ensure_ascii=not unicode_output, indent=2, allow_nan=False))
     except (ValueError, KeyError, OSError, ImportError) as exc:
         parser.error(f"{exc}. Check the ID and checkout inputs. Reconcile changed pins before use.")
 

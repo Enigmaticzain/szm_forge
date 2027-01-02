@@ -17,6 +17,15 @@ AI 1 owns this successor to [#158](https://github.com/Enigmaticzain/szm_forge/pu
 
 Pre-execution review covered the 65 archived research Python files and the #120 probe. Isolated replay now reads only reviewed regular files for one explicit product. It refuses implicit bulk execution. During rehearsal a partial clone lacked architecture docs and historical blobs. Adding the relevant paths and using the verified fetch repaired this. A local partial mirror could not serve all objects. The canonical origin supplied them. The single-branch rehearsal also needed the explicit origin/main ref for the existing planner. The first isolated run attempted to prefetch unrelated files via git archive. The scoped Git reader now avoids that failure. Never run an unreviewed archive, generated command or provider script.
 
+## Review and replay on main after #255
+
+The first independent review passed `e496d82018e3183c5b29e2b1a4a36f0edb0bd1c3`. Further review found eight issues. Recheck every successor commit independently. Keep the original submission and receipts in history.
+
+- [A new receipt](../../engineering/research/trials/products/v4/a975aeca154ea2b882ef85c6f719e2340abcc841.json) pins both STEP fixtures and the policy, manifests and USD files for the owned bearing. All 108 observations reproduced without carrying results. Timings and allocation measurements vary. Changing or removing each fixture invalidates its control.
+- Lookup now reports outdated controls after a product edit. Metadata omits the old pass result. Strict replay and pin checks still refuse drift. The lookup and machine lab read UTF-8 explicitly. The annual setup uses verified history including d396f27d5. The replay skill uses the returned `blob` and the local guides select Python 3.12.
+- A disposable campaign learned a missing repository ID, accepted a historical alias twice, refused a conflicting record and denied a second reservation under another name. A mocked online check repaired a truncated cache and seal with verified bytes. A wrong response could not corrupt the cache. No external payload was used. Box diagnostics reject NaN, infinity and finite errors.
+- Of 1,040 cases, 258 have scoped comparisons and 326 have implementation studies. The groups overlap. 584 have neither. The narrower reconstruction resolver tracks its own research inventory. The unresolved queue is a decision count, separate from source availability.
+
 ## Assignment evidence
 
 `scripts/plan.py --context` on main gives `f6b546021c9867f46e2c7caabcc4b21e1a46ddd8` for all four workers. Compared Git blobs of the [callers and example tests](../../engineering/research/batch14.json) on both revisions. All matched. The two shared files are cad_service/standard_parts.py and webui/src/components/CadWorkbench.tsx. The three planned supplier paths are absent on both revisions. Only the fixture calls replay_local_package. It has one occurrence. No physical scene, paired instances, fitted bearing class, full thread, device build or numbered implementation is claimed.

@@ -9,7 +9,7 @@ from docs.engineering.research.lab import run
 
 
 def cases():
-    return json.loads(run.FIXTURES.read_text())
+    return json.loads(run.FIXTURES.read_text(encoding="utf-8"))
 
 
 class MachineTests(unittest.TestCase):

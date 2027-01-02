@@ -13,6 +13,17 @@ from sklearn.linear_model import _ridge
 from docs.engineering.research import catalog, replay
 
 
+def test_product_diagnostic_rejects_nonfinite_or_wrong_box():
+    from docs.engineering.research.trials.products.compare import validate
+
+    clean = dict(clean_N=10, changed_N="refused", box_mm=[20000.0, 0.156], box_m=[20000.0, 0.156])
+    validate(clean, "repair")
+    for key in ("box_mm", "box_m"):
+        for value in (float("nan"), float("inf"), -1.0):
+            with pytest.raises(AssertionError):
+                validate({**clean, key: [20000.0, value]}, "repair")
+
+
 def manifest():
     return json.loads((catalog.HERE / "manifest.json").read_text(), object_pairs_hook=catalog.unique)
 

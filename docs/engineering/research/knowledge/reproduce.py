@@ -72,7 +72,11 @@ def main():
     reg.check(receipt["product"] == pin and reg.SHA.fullmatch(pin), "unreviewed product")
     # Check each recorded product blob before importing anything from the tree.
     for path, digest in receipt["hashes"].items():
-        if not path.startswith(reg.PREFIX + "/"):
+        if path.startswith(reg.PREFIX + "/"):
+            reg.check(reg.fingerprint(reg.ROOT / path) == digest,
+                      f"Runner mismatch for {pin} at {path}. Review the matching research revision "
+                      "listed in trials/products/README.md before attempting isolated replay.")
+        else:
             raw = reg.catalog.git_bytes("cat-file", "blob", pin + ":" + path)
             reg.check(sha256(raw).hexdigest() == digest, "product drift " + path)
     roots = {"cad_service", "cad_kernel", "ai_service", "tests/fixtures"}

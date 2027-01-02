@@ -7,7 +7,10 @@ description: Reconcile socket floors, gauge uncertainty, radial finishing and as
 
 Use separate fixture records for head geometry, plain shank, pitch measurement and installed threads. Nominal M8 alone cannot identify a pitch or a tolerance class. Record measured values in mm and keep each measurement tied to its feature and revision.
 
+Set up the [research environment](../../README.md#reproduce-the-comparisons) first. Run from the repository root.
+
 ```sh
+P=../szm-replay/bin/python
 for id in EXP-0315 EXP-0316 EXP-0317 EXP-0318; do
   "$P" -B -m docs.engineering.research.trials.revalidate "$id" || exit 1
 done

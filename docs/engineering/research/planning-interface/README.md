@@ -63,12 +63,7 @@ python3 -B "$R/library.py" packet 'Implement parametric spur gear generation and
 python3 -B "$R/library.py" --json show EIL-MAT-001 LIC-0001 EXP-0001
 ```
 
-Expect CAP-0001 with SKL-0001, CAP-0002 with EXP-0108 and CAP-0004 with EXP-0002. To verify the issued and preview IDs without checking out the annual branch, fetch the reviewed Git object and compare.
-
-```sh
-git fetch --no-tags origin 38058b2bacb742c168c82451e27aac60804d7cbd 0b025df5bba1f5231579585f610ba5debab4b39b
-python3 -B docs/engineering/research/library.py check --annual
-```
+Expect CAP-0001 with SKL-0001, CAP-0002 with EXP-0108 and CAP-0004 with EXP-0002. Follow the [verified historical setup](../README.md#optional-historical-checks) to check issued and preview IDs against annual revision `d396f27d51d3c5d6165ee61451f1bbeca435b36c` and the architecture pin. Run `python3.12 -B docs/engineering/research/library.py check --annual` offline after setup.
 
 ## Minimal assignment attachment
 
