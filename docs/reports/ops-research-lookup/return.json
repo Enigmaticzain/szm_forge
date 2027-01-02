@@ -1,14 +1,14 @@
 {
   "task": "ops-research-lookup",
   "status": "ready",
-  "base": "a975aeca154ea2b882ef85c6f719e2340abcc841",
-  "tested": "7da58f849647e6ddd83c9359ea57e22dfe6dd4f7",
+  "base": "fd7b0af6e0d18a51817e7f49275c2eb738b3c6b3",
+  "tested": "9f16f9ebc5bf9bfe6ea4d0a7ad310a1323468a63",
   "owner": "AI 1 · Forge research maintainer",
   "summary": "PR #256, research/assignment-lookup → main. Recovered #158 and #120 with a read-only offline lookup in the research tree, linked from REUSE and SOURCES. See docs/reports/ops-research-lookup/README.md for exact commands, method, boundaries and proposed prompt for #254. No product, plan, workflow, reconstruction or REA edits.",
   "skills": "Exploration and change review by Git, AST and tests in place of the optional graph. Applied szm-research-replay to pinned controls, negative cases and the historical integration intake. Separate static AI safety review preceded archived script execution.",
   "sources_and_rights": "Verified #158 at 801bf36b86515243906c2b69841bfa2b20013f2d and #120 at 1b3172c70232afc8b42d8c09eb96dd4f125a2ad9 against archive tags. #234 is evidence only. No new rights or product dependencies. Owned fixture only for supplier replay. Retain incompatible, unknown and withdrawn decisions.",
-  "decisions": "Preserve v4 and v5 and use the v6 receipt for a975aeca1. The a975aeca1 control adds the STEP and owned-bearing inputs to both bearing comparisons and the STEP pilot. Store an explicit list of affected experiments on lookup and require strict replay before credit. Keep EXP-0231 and EXP-0232 as counterexamples. Use exact owner and reviewer procedure.",
-  "defects": "The baseline lacked the library. See the report for archive and partial clone recovery. PR review caught stale product lookup failures, incomplete fixture tracking, interpreter drift, cache and repository ID issues. Added offline tests and fresh evidence. #254 owns the unrelated Linux package smoke failure on a975aeca1.",
+  "decisions": "Preserve prior captures and use fd7b0af6e after #254. Only the selector changed relative to the v6 inputs. Reject exception and pattern bindings. The a975aeca1 control adds the STEP and owned-bearing inputs to both bearing comparisons and the STEP pilot. Store an explicit list of affected experiments on lookup and require strict replay before credit. Keep EXP-0231 and EXP-0232 as counterexamples. Use exact owner and reviewer procedure.",
+  "defects": "The baseline lacked the library. See the report for archive and partial clone recovery. PR review caught stale product lookup failures, incomplete fixture tracking, interpreter drift, cache and repository ID issues. Added offline tests and fresh evidence. #254 merged its repair of the unrelated package smoke failure on a975aeca1. REUSE links and the prompt proposal were rechecked on fd7b0af6e.",
   "remaining": "645 planner decisions stay open. No hardware, product, adoption, annual or release qualification. Separate review of old product code required before historical execution. Await exact-head independent replay, required CI, authorized integration, main verification and safe cleanup.",
   "next_owner": "Independent AI reviewer and owner-authorized maintenance integrator for #256",
   "resume": "python3.12 -B scripts/finish.py 256",
@@ -41,7 +41,7 @@
     {
       "command": "scripts/plan.py --context and --prompt for 14.001, 14.002, 14.003, 15.001 and 14B.001. Try the proposed #254 sentence in memory.",
       "expected": "Correct issued input, pins and execution grouping",
-      "observed": "Exit 0. All 5 matched f6b546021c9867f46e2c7caabcc4b21e1a46ddd8. Caller and selected test blobs match control. Worker prompts link REUSE. B prompt proposal selects all four workers.",
+      "observed": "Exit 0. The existing planner reads ownership from origin for --prompt. Its offline refusal was correct. From clean connected control at fd7b0af6e all five matched f6b546021c9867f46e2c7caabcc4b21e1a46ddd8. Caller and test blobs match. Worker prompts link REUSE. B proposal selects all four workers. Lookup itself ran offline.",
       "result": "pass"
     },
     {
@@ -57,7 +57,7 @@
       "result": "pass"
     },
     {
-      "command": "trials/environment.py --check and trials.revalidate --check. Capture and isolated replay at 71da76675 on the initial runner and a975aeca1 on the extended runner. See trials/products/README.md.",
+      "command": "trials/environment.py --check and trials.revalidate --check. Capture and isolated replay at 71da76675 on the initial runner and on the extended runners for a975aeca1 and fd7b0af6e. See trials/products/README.md.",
       "expected": "Complete fresh numerical replay and exact stable outcomes on reviewed main",
       "observed": "Exit 0. CPython 3.12.14 Linux x86-64. 46 package manifests. Each capture replayed 108 with zero carried and matched in isolation. Old repair candidate code excluded.",
       "result": "pass"
