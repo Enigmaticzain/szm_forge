@@ -444,6 +444,81 @@ class DeliveryRehearsal(unittest.TestCase):
                 closeout.safe_ref(lambda _: dict(protected=protected, commit=dict(sha=HEAD)),
                                   'topic', HEAD, opened, active, remote | delta)
 
+    def test_main_history_does_not_hide_a_direct_branch_dependency(self):
+        from contextlib import chdir
+        from scripts import closeout
+        git = returns.git
+        with tempfile.TemporaryDirectory() as folder, chdir(folder):
+            git('init', '-q', '-b', 'main')
+            git('config', 'user.name', 'Fixture')
+            git('config', 'user.email', 'fixture@example.invalid')
+            git('remote', 'add', 'origin', '.')
+            tree = git('write-tree')
+
+            def commit(name, *parents):
+                return git('commit-tree', tree, '-m', name, *(arg for p in parents for arg in ('-p', p)))
+
+            base = commit('before')
+            unrelated = commit('previous topic', base)
+            prior = commit('previous merge', base, unrelated)
+            earlier = commit('draft submission', prior)
+            worker = commit('submission', earlier)
+            sibling = commit('other worker based on draft', earlier)
+            gate = commit('combined', prior, worker, sibling)
+            received = commit('receiving merge', prior, gate)
+            later = commit('later independent topic', received)
+            mixed = commit('later topic with a separate path to draft', received, sibling)
+            main = commit('newer main', received, later, mixed)
+            intermediate = commit('fork of draft submission', earlier)
+            direct = commit('fork of worker', worker)
+            ordinary = commit('unrelated work', base)
+            def api(_):
+                return dict(protected=False, commit=dict(sha=worker))
+
+            remote = dict(main=main, topic=worker)
+            with self.assertRaisesRegex(ValueError, 'unmerged tip'):
+                closeout.safe_ref(api, 'topic', worker, {}, {}, remote | dict(main=base))
+            with self.assertRaisesRegex(ValueError, 'Git could not resolve'):
+                closeout.depends_on_topic(worker, '0'*40, main)
+            for child in (commit('after merge', received), commit('on current main', main),
+                          commit('fork of previous topic', unrelated),
+                          commit('refreshed from main', ordinary, received)):
+                closeout.safe_ref(api, 'topic', worker, {1:('child','main')}, {}, remote | dict(child=child))
+            for child in (direct, commit('fork of combined head', gate),
+                          commit('refresh dependent from main', direct, main),
+                          intermediate, commit('refresh draft fork from main', intermediate, main)):
+                with self.subTest(child=git('show', '-s', '--format=%s', child)):
+                    with self.assertRaisesRegex(ValueError, 'dependent branch child'):
+                        closeout.safe_ref(api, 'topic', worker, {}, {}, remote | dict(child=child))
+
+            for upstream, parent, expected in (
+                    (worker, sibling, True), (gate, sibling, True), (worker, mixed, True),
+                    (worker, later, False), (gate, later, False), (later, later, True)):
+                fork = commit('indirect fork', parent)
+                for child in (fork, commit('refreshed indirect fork', fork, main)):
+                    with self.subTest(upstream=upstream, parent=parent, tip=child):
+                        self.assertEqual(closeout.depends_on_topic(upstream, child, main), expected)
+
+            # A clock-skewed merge history where a date-ordered exclusion
+            # walk can omit the separate edge back to the draft.
+            import os
+
+            def skew(seconds, *parents):
+                with patch.dict(os.environ, GIT_COMMITTER_DATE=f'@{1690000000 + seconds} +0000'):
+                    return commit(str(seconds), *parents)
+
+            root = skew(887376)
+            with self.assertRaisesRegex(ValueError, 'Cannot prove branch ancestry'):
+                closeout.depends_on_topic(worker, root, main)
+            before = skew(657229, root, skew(566069, skew(301337, skew(105481, root))))
+            draft = skew(709571, before)
+            submission = skew(589918, draft)
+            merged = skew(28483, before, submission)
+            current = skew(545861, merged, skew(822773, skew(481359, skew(447505, merged))))
+            refreshed = skew(848414, skew(820326, draft), current)
+            self.assertTrue(closeout.depends_on_topic(submission, refreshed, current))
+            self.assertFalse(closeout.depends_on_topic(submission, skew(840000, current), current))
+
     def test_batch_to_verified_successor(self):
         self.rehearse(correction=False)
 
@@ -736,6 +811,11 @@ class DeliveryRehearsal(unittest.TestCase):
                 self.assertEqual(finish.follow(fix)[0], 'DONE')
             with self.assertRaises(ValueError):
                 plan.next_stage(jobs, source, live=True, claims={})
+            git('switch', '-qc', 'unrelated', 'main')
+            Path('unrelated').write_text('already contains the receiving merge through main')
+            keep = save('unrelated work after integration')
+            git('push', '-q', 'origin', 'unrelated')
+            git('switch', '-q', 'main')
             git('worktree', 'add', '-q', '../clean', 'fixture1')
             git('switch', '-qc', 'dependent', 'fixture2')
             Path('work').write_text('dependent')
@@ -752,7 +832,7 @@ class DeliveryRehearsal(unittest.TestCase):
             git('push', '-q', 'origin', ':dependent')  # test owner removes the synthetic dependency
             closeout.reconcile(finish, num, head, tested, workers, write=True)
             closeout.reconcile(finish, num, head, tested, workers, write=True)
-            self.assertEqual(set(closeout.heads()), {'main'})
+            self.assertEqual(closeout.heads(), {'main': git('rev-parse','main'), 'unrelated': keep})
             stage, issued, _ = plan.next_stage(jobs, source, live=True, claims={})
             self.assertEqual((stage, issued), ('15', list(batches[15])))
             self.assertTrue(all(tested in plan.prompt(k, jobs, record, products=source) for k in issued))

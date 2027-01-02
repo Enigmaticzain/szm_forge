@@ -95,6 +95,43 @@ def local_cleanup(branch, sha, write):
     git('update-ref', '-d', ref, sha)
 
 
+def depends_on_topic(sha, tip, main):
+    """Distinguish direct forks of a submission from work inheriting it through main."""
+    # Read the complete graph without revision exclusions. A date-ordered
+    # exclusion walk can hide a draft fork when commit clocks disagree.
+    rows = git('rev-list', '--parents', '--topo-order', main, tip).splitlines()
+    parents = {commit: edges for commit, *edges in map(str.split, rows)}
+
+    def ancestors(start, stop=frozenset()):
+        seen, pending = set(), [start]
+        while pending:
+            node = pending.pop()
+            if node not in seen and node not in stop:
+                seen.add(node)
+                pending.extend(parents[node])
+        return seen
+
+    # Traverse parents before children to find the first main revision
+    # containing this submission, even when several merges sit below B.
+    received = {sha}
+    for node in reversed(parents):
+        if any(parent in received for parent in parents[node]):
+            received.add(node)
+    require(main in received, f'Cannot prove receipt of {sha}')
+    trunk = set()
+    node = main
+    while node in received:
+        trunk.add(node)
+        require(parents[node], f'Cannot prove the previous main revision for {sha}')
+        node = parents[node][0]
+    previous = ancestors(node)
+    topic = ancestors(sha) - previous
+    require(not ancestors(tip).isdisjoint(ancestors(main)), f'Cannot prove branch ancestry at {tip}')
+    # Stop each path at main. A sibling can share only an early draft.
+    # A later refresh from main must not conceal that separate path.
+    return not ancestors(tip, trunk | previous).isdisjoint(topic)
+
+
 def safe_ref(api, branch, sha, opened, active, remote):
     require(remote.get(branch) == sha and branch != 'main', f'Preserve changed tip {branch}')
     require(not any(branch in refs for refs in opened.values()), f'Open PR depends on {branch}')
@@ -102,11 +139,14 @@ def safe_ref(api, branch, sha, opened, active, remote):
     from urllib.parse import quote
     info = api(f'repos/{REPO}/branches/' + quote(branch, safe=''))
     require(info['protected'] is False and info['commit']['sha'] == sha, f'Protected or moved {branch}')
+    require(returns.contains(sha, remote['main']), f'Preserve unmerged tip {branch}')
     for name, tip in remote.items():
-        if name in (branch, 'main') or returns.contains(tip, remote['main']):
+        if name in (branch, 'main'):
             continue
         returns.obtain(tip)
-        require(not returns.contains(sha, tip), f'Preserve {branch}, dependent branch {name}')
+        if returns.contains(tip, remote['main']):
+            continue
+        require(not depends_on_topic(sha, tip, remote['main']), f'Preserve {branch}, dependent branch {name}')
     pins = git('ls-remote', '--tags', 'origin').splitlines()
     require(not any(line.startswith(sha + '\t') and 'refs/tags/archive/' not in line for line in pins),
             f'Preserve pinned {branch}')
