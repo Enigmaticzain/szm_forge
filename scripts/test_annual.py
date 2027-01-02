@@ -205,6 +205,88 @@ class AnnualTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 a.returns.coverage(data, checks)
 
+    def test_walkthrough_coverage_and_bad_inputs(self):
+        book = a.outcomes.book()
+        report = a.outcomes.audit(self.groups, a.MONTHS)
+        self.assertEqual((report['weeks'], report['featured_cases'], report['supporting_cases']), (52, 156, 884))
+        self.assertEqual(report['operations'], 111)
+        self.assertEqual(report['research_by_case'], dict(candidate=12, gap=623, partial=395, held=10))
+        text = a.outcomes.BOOK.read_text()
+        for bad in (text.replace('W01 |', 'W02 |'), text.replace('04 → 10 → 16', '04 → 04 → 16'),
+                    text.replace('04 → 10 → 16', '21 → 10 → 16'), text.split('| W52 |')[0]):
+            with self.assertRaises(ValueError):
+                a.outcomes.parse_book(bad)
+        for key in (None, 'W00', 'M00', 'M13', 'W53', '68.001'):
+            with self.assertRaises(ValueError):
+                a.outcomes.demo(key, self.groups, a.MONTHS)
+        with self.assertRaises(ValueError):
+            a.outcomes.demo('W01', self.groups[1:], a.MONTHS)
+        for w, (picks, question) in book.items():
+            brief = a.outcomes.demo(f'W{w:02}', self.groups, a.MONTHS)
+            self.assertIn(question, brief)
+            source = next(g for g in self.groups if g[0]['phase'] == 1 and g[0]['week'] == w)
+            for k in picks:
+                r = source[int(k[-2:])-1]
+                for field in ('id', 'method', 'target', 'negative'):
+                    self.assertIn(r[field], brief)
+
+    def test_monthly_review_includes_each_week_once(self):
+        seen = []
+        for n, end in enumerate(a.MONTHS, 1):
+            weeks = list(a.outcomes.month_weeks(n, a.MONTHS))
+            seen.extend(weeks)
+            g = next(g for g in self.groups if g[0]['week'] == end and g[0]['phase'] == 11)
+            brief = a.outcomes.demo(f'M{n:02}', self.groups, a.MONTHS)
+            self.assertIn(g[-1]['id'], brief)
+            self.assertIn(a.LAPTOP, brief)
+            for w in weeks:
+                self.assertEqual(brief.count(a.outcomes.book()[w][1]), 1)
+                for row in g:
+                    self.assertIn(a.outcomes.focus(w), a.outcomes.guide(row, a.MONTHS))
+            checks = a.returns.requirements(g[0]['id'], a.worker(g[0]))
+            self.assertIn(f"W{weeks[0]:02}–W{end:02}", checks['[C3]'])
+        self.assertEqual(seen, list(range(1, 53)))
+
+    def test_capacity_counts_only_whole_groups(self):
+        for budget, used, gate, cases, monthly in [
+            (0, 0, '57B.001', 0, 0), (19, 0, '57B.001', 0, 0), (21, 20, '68B.001', 0, 0),
+            (200, 200, '77B.001', 20, 0), (800, 800, '108B.001', 80, 4),
+            (1360, 1360, '136B.001', 120, 4), (10400, 10400, '599B.001', 1040, 48)
+        ]:
+            r = a.outcomes.scope(str(budget), self.groups)
+            self.assertEqual((r['whole_set_core'], r['last_required_gate'], r['complete_ten_stage_cases'],
+                              r['required_monthly_checks']), (used, gate, cases, monthly))
+            self.assertEqual(used + r['remaining_core'], 10400)
+            self.assertEqual(r['unused'], budget-used)
+        for key in (None, '-1', '17.5', '10401', 'all'):
+            with self.assertRaises(ValueError):
+                a.outcomes.scope(key, self.groups)
+
+    def test_reuse_lookup_preserves_research_boundaries(self):
+        with self.assertRaises(ValueError):
+            a.outcomes.reuse('W01-21', self.groups)
+        for key in ('W01-05', 'W34-10', 'W03-16'):
+            report = a.outcomes.reuse(key, self.groups)
+            reference = a.tools.routes()[key][1]
+            for g in self.groups:
+                if g[0]['phase'] != 1:
+                    continue
+                for r in g[:-1]:
+                    self.assertEqual(r['requirement'] + ' · ' + r['id'] in report, r['operation'] == reference)
+        self.assertIn(' · held', a.outcomes.reuse('W34-10', self.groups))
+        self.assertIn('prior comparison quarantined', a.outcomes.reuse('W03-16', self.groups))
+
+    def test_stage_handover_and_visible_return(self):
+        for phase in range(1, 11):
+            row = self.groups[phase-1][3]
+            brief = a.worker(row)
+            self.assertIn(row['method'], brief)
+            self.assertIn('Walkthrough step 1 of 3', brief)
+            self.assertIn('normalized value', a.returns.requirements(row['id'], brief)['[C3]'])
+            self.assertIn('reuse W01-04' if phase == 1 else f"decision in {row['inputs'][1]}", brief)
+        self.assertIn('Supporting check', a.worker(self.groups[0][0]))
+        self.assertIn('Replay all 20 cases', a.integrate(self.groups[0]))
+
     def test_output_drift_and_repair(self):
         # The initial contiguous pair exercises real pages, calendar and registry.
         groups = self.groups[:2]
