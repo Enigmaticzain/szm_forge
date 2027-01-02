@@ -13,8 +13,10 @@ import sys
 
 if __package__:
     from . import annual_tools as tools, plan, returns, annual_handoff as handoff, annual_semantics as semantics
+    from . import annual_outcomes as outcomes
 else:
     import annual_tools as tools, plan, returns, annual_handoff as handoff, annual_semantics as semantics
+    import annual_outcomes as outcomes
 
 ROOT = Path(__file__).resolve().parents[1]
 BASE = ROOT / "agent_plans/annual"
@@ -477,7 +479,8 @@ def check_graph(groups):
     semantics.identity(projection, json.loads((REPORT/'quality-baseline.json').read_text()))
     selection = Counter(r['selection']['status'] for group in groups for r in group if 'selection' in r)
     require(selection==dict(partial=3950,held=100,candidate=120,gap=6230), 'Recheck current research decisions')
-    return dict(semantics.audit(groups, read_cases()), current_research_workers=selection)
+    return dict(semantics.audit(groups, read_cases()), current_research_workers=selection,
+                outcomes=outcomes.audit(groups, MONTHS))
 
 
 def scope(r):
@@ -515,7 +518,7 @@ def references(r):
 
 def worker(r):
     k = r['id']
-    objective = r['method'] if r['phase'] != 1 else 'Deliver the first verified behavior through the existing product path'
+    objective = r['method']
     implementation = 'Implementation'
     task = 'Extend the scoped path only where an observed gap requires it. Offer shared registration changes to the integrator.'
     destination = f"Report in `docs/reports/{k}/`."
@@ -540,6 +543,8 @@ def worker(r):
 
 {r['requirement']} · {r['role']} · {objective}.
 
+{outcomes.guide(r, MONTHS)}
+
 ## Reuse and proof
 
 **Skill** [szm-feature-reconstruction](../../../.agents/skills/szm-feature-reconstruction/SKILL.md) steps 1–3 to recover the active path and [forge-{r['track']}](../../../.agents/skills/forge-{r['track']}/SKILL.md) steps 2–4 for the control, comparison and repair decision.
@@ -563,7 +568,7 @@ def worker(r):
 ## Independent acceptance checks
 
 1. {r['witness']}
-2. On the candidate for {r['set']}B.001 compare {r['title']} through {r['anchor']} with the stage output. Record input digest, before and after values, units or exact state differences, reference and residual.
+2. On the candidate for {r['set']}B.001 compare {r['title']} through {r['anchor']} with the stage output. Record input digest, before and after values, units or exact state differences, reference and residual. {outcomes.evidence(r, MONTHS)}
 3. Negative control · {r['negative']}. Treat this as an adverse test input or unsafe behavior to detect. Require an explicit diagnostic or the specified degraded behavior and preserve the last valid state.
 4. {semantics.SAFETY[r['track']]} Recheck {r['defect']} after reopening or document its exact applicability boundary.
 """ + operating(r)
@@ -581,7 +586,7 @@ Use an isolated profile on the actual device with permission and a verified back
 def integrate(group):
     g = group[-1]
     matrix = '\n'.join(f"### {x['id']} · {x['title']}\n\n{x['role']} · Evaluate {tools.describe(x)}. {semantics.instruction(x)} {x['witness']} {x.get('selection', {}).get('text', '')} Replay {x['method']} → {x['target']}. Challenge · {x['negative']}.\n" for x in group[:-1])
-    policy = (BASE/'integration.txt').read_text()
+    policy = outcomes.guide(g, MONTHS) + '\n\n' + (BASE/'integration.txt').read_text()
     policy += f'\nInspect the research matrix at {handoff.RESEARCH_HEAD}. Recheck every selection on this candidate.\n'
     if g['set'] in (70,71,72,73):
         policy += (f'\nApply the mesh controls from {handoff.REPAIR_FILE} at {handoff.REPAIR_HEAD}. '
@@ -677,12 +682,14 @@ def validate_prompts(groups):
             k = r['id']
             require(brief.count('[reuse] '+tools.criterion(r))==1 and
                     r['operation']==tools.operation(r), 'Missing technology decision '+k)
+            require(outcomes.guide(r, MONTHS) in brief, 'Missing demonstration '+k)
             check_commands(r,group,brief)
             checks = returns.requirements(k, brief)
             require(len(checks)==(len(group)+1 if gate else 6), k)
             require(brief.startswith('# '+k+' · ') and r['environment'] in brief
                     and '## Handoff' in brief and '## Entry and recovery' in brief, k)
             if not gate:
+                require(outcomes.evidence(r, MONTHS) in checks['[C3]'], 'Missing visible result '+k)
                 require(r['witness'] == checks['[C2]'] and semantics.SAFETY[r['track']] in checks['[C5]'], k)
                 job = plan.Job(k, r['title'], '2027/'+k, r['role'], tuple(r['inputs']), tuple(r['scope']), brief)
                 plan.check_reuse(job, reference_links(), directory=BASE/'library')
@@ -707,7 +714,7 @@ def cli(argv):
             import annual_results
         return annual_results.cli(argv, list(generate()))
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('action',choices=['status','audit','handoff','handoff-live','generate','verify','prompt','set','find','inspect'])
+    parser.add_argument('action',choices=['status','audit','handoff','handoff-live','generate','verify','prompt','set','find','inspect','demo','reuse','scope'])
     parser.add_argument('key',nargs='?')
     args = parser.parse_args(argv)
     if args.action in ('handoff', 'handoff-live'):
@@ -716,6 +723,12 @@ def cli(argv):
     by_id = {r['id']:r for g in groups for r in g}
     if args.action=='audit':
         print(json.dumps(check_graph(groups), indent=2))
+    elif args.action == 'scope':
+        print(json.dumps(outcomes.scope(args.key, groups), indent=2))
+    elif args.action == 'reuse':
+        print(outcomes.reuse(args.key, groups))
+    elif args.action == 'demo':
+        print(outcomes.demo(args.key, groups, MONTHS))
     elif args.action in ('generate','verify'):
         check_graph(groups)
         changed, size = compile_plan(groups, args.action=='generate')
