@@ -55,8 +55,8 @@ The [Set 11 recovery map](../engineering/reviews/SET_11.md) assigns the remainin
 
 1. Read `python3 -B scripts/plan.py --set 14 --live` and `python3 -B scripts/returns.py board 14 --github`. Use `--launch ID --holder NAME --branch BRANCH` on that same plan command in place of `--set 14 --live`. Check for a current owner or existing submission first. Use the same command after interruption. Keep session credentials local. Each worker uses the exact issued base, updates one PR, stamps, pushes, then releases. A hardware gap is a blocked return. Wait for explicit B selection.
 2. Use `python3 -B scripts/plan.py --set 14B --live`. One integrator owns every repair. Read each PR, return, proposed diff and review thread. For a worker repair release the B claim first, recover the same worker branch and claim, rerun its checks and restamp. Release it and resume B. Keep changed tips and old measurements. Resolve conflicts and CI on the responsible PR. Never merge a worker separately.
-3. Include fresh main and every exact worker submission as ancestors of the tested combined commit. Resolve shared paths once. Run all criteria, device and negative controls on that product. Stamp the B return, commit only that report and push. Obtain a separate review of this precise head. On a shared login use the trusted record below with a criterion for **every** worker row (for example `14.002/C1` and `14.002/negative`), `combined` and `negative`. Inspect the required tag list with `python3 -B -c 'from scripts import returns as r; print(r.review_tags(dict(task="14B.001")))' `. Review the code and replay on a clean tree. Investigate failures, retest and renew review after changes. Any protected GitHub review remains mandatory.
-4. From clean current main run `python3 -B scripts/finish.py NUMBER --replay /trusted/review.json` and only when eligible add `--integrate HEAD --watch`. Use the exact head. For separate accounts use the documented GitHub evidence path. Check an ambiguous response with the read-only command. Never repeat a confirmed merge. Wait for the receiving build, delivery and security checks. On failure repair in place or link the post-merge fix. Keep the set held.
+3. Include fresh main and every exact worker submission as ancestors of the tested combined commit. Resolve shared paths once. Run all criteria, device and negative controls on that product. Stamp the B return, commit only that report and push. Obtain a separate review on a clean tree at this precise head. For 14B through 57B, both review routes require the [structured record](#independent-review-record) with a `criteria` entry for every worker check, the combined run and negative control. Fix failures and repeat the tests and review after any change.
+4. Follow [review and integration](#review-and-integrate) from clean current main. A separate-account reviewer includes the single-line `Forge independent replay ` record in the approval body. On a shared owner login supply the reviewer's trusted file with `--replay`. Only when eligible add `--integrate HEAD --watch`. Check an ambiguous response with the read-only command. Never repeat a confirmed merge. Wait for receiving CI, delivery and security. On failure repair in place or [requalify a failed receiving build](#requalify-a-failed-receiving-build). Keep the set held.
 5. Refresh control with `git fetch --no-tags origin main && git merge --ff-only origin/main`. Run `python3 -B scripts/finish.py NUMBER --closeout HEAD` as the authorized integration owner. This separate step checks the receiving tree, published evidence, PRs, receipts and claims, archives superseded tips, records the outcome and removes safe temporary refs and clean worktrees. Keep unrelated work. On a hold record the exact remaining tip, reason and owner on the PR. Resolve outstanding issues with evidence, inspect protected, changed, dirty or dependent work and retry that same command. Never force cleanup.
 6. Re-read `python3 -B scripts/plan.py --next --live --bundle NEW_EMPTY_DIRECTORY` and confirm the live set, product SHA and any held assignments. Only after the real 14B closeout and the live match may the integrator announce readiness for 15. Prompts grant no launch authority. The last legacy set is 57B, followed by a separate qualified bridge to 68. Annual activation needs the protected owner migration. After activation use `--annual operate --live` and the same verified closeout. Stop after 599B.
 
@@ -115,23 +115,54 @@ A stopped task can document a `not-run` check with the reason and next step. Lea
 
 ### Review and integrate
 
-Use the current clean control checkout. Replace `NUMBER` and `REVIEWED_HEAD` with the PR number and full reviewed head. Inspect first. A delegated integrator can watch the same candidate through eligible merge and the resulting build.
+Work from clean current main. Replace `NUMBER` with the PR number and `REVIEWED_HEAD` with the full reviewed SHA. Inspect before integrating. Only the delegated integrator proceeds on `ELIGIBLE`. For owner-authorized maintenance, including linked B repairs, use the [maintenance commands](#owner-authorized-maintenance).
+
+**Separate accounts.** Obtain an approving review on that exact commit from another reviewer with write access. Whenever the required tag list is nonempty, the GitHub approval body must contain a line starting with `Forge independent replay ` (including the trailing space), immediately followed by the complete [structured JSON](#independent-review-record) on the same line. The reviewer can format their own validated record with the following command. Paste the single output line without Markdown fences into the approving review. A general approval alone leaves the PR at `REVIEW`.
+
+```sh
+python3 -B -c 'import json, sys; print("Forge independent replay " + json.dumps(json.load(sys.stdin), separators=(",", ":")))' < /trusted/review.json
+```
+
+After approval the integrator checks eligibility and uses the exact reviewed head.
 
 ```sh
 python3 -B "$CONTROL/scripts/finish.py" NUMBER
 python3 -B "$CONTROL/scripts/finish.py" NUMBER --integrate REVIEWED_HEAD --watch
 ```
 
-For separate accounts, obtain an independent GitHub approval on this head from a reviewer with write access. For a **shared owner login**, the independent AI reviewer sends a short JSON record directly to the delegated integrator in a trusted channel outside the PR. Use distinct agent identities. The integrator validates the reviewer’s work, saves the record outside the repository and appends `--replay /absolute/path/review.json` to the integration command. The record becomes public in the merge commit. Keep it free of secrets or private traces. It is a maintainer attestation of another agent's work. A shared login cannot prove two people or sessions are distinct. Never generate your own approval or load this file from an untrusted branch. GitHub-required reviews, change requests and unresolved threads still apply.
+**Shared owner login.** A separate AI reviewer sends their own record directly to the delegated integrator through a trusted channel outside the PR. Use distinct agent identities. Validate the replay and save the unprefixed JSON outside the repository. The record becomes public in the merge message. Omit secrets and private traces. Never generate your own approval or load the file from an untrusted branch. A shared account cannot prove two sessions are distinct. Protected reviews, change requests and unresolved threads still apply.
 
-| Required JSON key | Value supplied by the independent reviewer |
+```sh
+python3 -B "$CONTROL/scripts/finish.py" NUMBER --replay /trusted/review.json
+python3 -B "$CONTROL/scripts/finish.py" NUMBER --replay /trusted/review.json --integrate REVIEWED_HEAD --watch
+```
+
+#### Independent review record
+
+Read the required tags from the submitted return with the trusted tools on CONTROL. Fetch the PR head first. Substitute the actual task and full head. For 14B the list includes worker tags such as `14.002/C1` and `14.002/negative`, plus `combined` and `negative`. Linked corrections use their own task and head and repeat the full set of checks. A worker's own passing result still needs the required replay.
+
+```sh
+python3 -B - 14B.001 REVIEWED_HEAD <<'PYTHON'
+import sys
+from scripts import returns
+task, head = sys.argv[1:]
+report = returns.validate(returns.parse(returns.git("show", f"{head}:{returns.path(task)}")), task, ready=True)
+print(returns.review_tags(report))
+PYTHON
+```
+
+Use exactly the six common fields and **one** evidence field below. All string values must be nonempty and at most 1,500 characters. Record only independently observed results.
+
+| Common JSON fields | Reviewer supplies |
 |---|---|
-| `task`, `head` | Exact assignment ID and 40-character reviewed PR head |
-| `reviewer` | Distinct reviewer identity, different from the return owner |
-| `replay` | Command, measurements, expected result and stable evidence location. Name every pending reviewer row, such as `[C2]`; `finish.py` refuses the record otherwise |
-| `negative` | Invalid input and observed rejection |
-| `scope` | Paths, rights, regressions and all requirement findings |
-| `verdict` | `pass` only when all required outcomes were independently confirmed |
+| `task`, `head` | Exact ID and full 40-character PR head |
+| `reviewer` | Distinct reviewer identity, independent of the return owner, contributing workers, B integrator and any repair author |
+| `negative` | Invalid input and observed rejection, at least 12 characters |
+| `scope` | Paths, rights, regressions and findings, at least 12 characters |
+| `verdict` | `pass` only after independent confirmation of all required outcomes |
+
+* **Required tags present** — use `criteria`, an array with one object per required tag, without extras or duplicates. Each object has exactly five string fields. Use the exact `tag` without square brackets, a concrete `procedure` (at least 12 characters), `expected` and `observed` results (at least 8 characters each), and `verdict` set to `pass`. Include commands, measurements and stable evidence locations. Omit `replay`.
+* **Empty tag list** — use `replay`, a string of at least 12 characters giving the command, expected result, measurements and evidence location. Omit `criteria`. Protected annual work also requires the approved issue, independent GitHub review and qualification procedure.
 
 The helper uses the current repository, checks tracked evidence against trusted controls, refreshes head and main, and requests a normal merge on that exact reviewed head. No administrative override, branch deletion or release. Keep one writer for overlapping changes. For an integrated delivery, retain the original worker commits and reviewed returns in the tested combined history. Link the combined PR and its verified merge to the worker evidence. Do not merge the worker again.
 
