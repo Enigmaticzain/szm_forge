@@ -97,20 +97,20 @@ def local_cleanup(branch, sha, write):
 
 def depends_on_topic(sha, tip, main):
     """Distinguish direct forks of a submission from work inheriting it through main."""
-    def includes(commit):
-        result = subprocess.run(['git', 'merge-base', '--is-ancestor', sha, commit], capture_output=True)
-        require(result.returncode in (0, 1), f'Cannot verify history at {commit}')
-        return result.returncode == 0
-
-    if not includes(tip):
-        return False
-    # Inspect every parent where unpublished history meets main. A later
-    # refresh from main must not hide a separate fork of the topic or B head.
+    # Inspect every edge into published history. A later refresh from main
+    # must not hide a fork of an intermediate commit, submission or B head.
     boundary = {line[1:] for line in git('rev-list', '--boundary', tip, '--not', main).splitlines()
                 if line.startswith('-')}
     require(boundary, f'Cannot prove branch ancestry at {tip}')
-    trunk = set(git('rev-list', '--first-parent', main).splitlines())
-    return any(point == sha or (point not in trunk and includes(point)) for point in boundary)
+    trunk = git('rev-list', '--first-parent', main).splitlines()
+    # Follow all parents here: workers can be several merges below the B head.
+    descendants = set(git('rev-list', '--ancestry-path', f'{sha}..{main}').splitlines()) | {sha}
+    require(main in descendants, f'Cannot prove receipt of {sha}')
+    # Exclude older topics already published before this one reached main.
+    prior = next((commit for commit in trunk if commit not in descendants), None)
+    require(prior, f'Cannot prove the previous main revision for {sha}')
+    topic = set(git('rev-list', sha, '--not', prior).splitlines())
+    return bool(boundary & (topic | descendants.difference(trunk)))
 
 
 def safe_ref(api, branch, sha, opened, active, remote):

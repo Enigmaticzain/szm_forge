@@ -459,10 +459,14 @@ class DeliveryRehearsal(unittest.TestCase):
                 return git('commit-tree', tree, '-m', name, *(arg for p in parents for arg in ('-p', p)))
 
             base = commit('before')
-            worker = commit('submission', base)
-            gate = commit('combined', base, worker)
-            received = commit('receiving merge', base, gate)
+            unrelated = commit('previous topic', base)
+            prior = commit('previous merge', base, unrelated)
+            earlier = commit('draft submission', prior)
+            worker = commit('submission', earlier)
+            gate = commit('combined', prior, worker)
+            received = commit('receiving merge', prior, gate)
             main = commit('newer main', received)
+            intermediate = commit('fork of draft submission', earlier)
             direct = commit('fork of worker', worker)
             ordinary = commit('unrelated work', base)
             def api(_):
@@ -471,15 +475,18 @@ class DeliveryRehearsal(unittest.TestCase):
             remote = dict(main=main, topic=worker)
             with self.assertRaisesRegex(ValueError, 'unmerged tip'):
                 closeout.safe_ref(api, 'topic', worker, {}, {}, remote | dict(main=base))
-            with self.assertRaisesRegex(ValueError, 'Cannot verify history'):
+            with self.assertRaisesRegex(ValueError, 'Git could not resolve'):
                 closeout.depends_on_topic(worker, '0'*40, main)
             for child in (commit('after merge', received), commit('on current main', main),
+                          commit('fork of previous topic', unrelated),
                           commit('refreshed from main', ordinary, received)):
                 closeout.safe_ref(api, 'topic', worker, {1:('child','main')}, {}, remote | dict(child=child))
             for child in (direct, commit('fork of combined head', gate),
-                          commit('refresh dependent from main', direct, main)):
-                with self.assertRaisesRegex(ValueError, 'dependent branch child'):
-                    closeout.safe_ref(api, 'topic', worker, {}, {}, remote | dict(child=child))
+                          commit('refresh dependent from main', direct, main),
+                          intermediate, commit('refresh draft fork from main', intermediate, main)):
+                with self.subTest(child=git('show', '-s', '--format=%s', child)):
+                    with self.assertRaisesRegex(ValueError, 'dependent branch child'):
+                        closeout.safe_ref(api, 'topic', worker, {}, {}, remote | dict(child=child))
 
     def test_batch_to_verified_successor(self):
         self.rehearse(correction=False)
