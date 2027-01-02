@@ -1,14 +1,14 @@
 {
   "task": "ops-research-lookup",
   "status": "ready",
-  "base": "fd7b0af6e0d18a51817e7f49275c2eb738b3c6b3",
-  "tested": "e68557d5a9f341b5ad9fdf5cac4c666e03406954",
+  "base": "1a52b386e68365b6eeba50cd82beb95276691b5b",
+  "tested": "2e65a855bb15da871ea52c31ef8dcc7b3009fbaf",
   "owner": "AI 1 · Forge research maintainer",
   "summary": "PR #256, research/assignment-lookup → main. Recovered #158 and #120 with a read-only offline lookup in the research tree, linked from REUSE and SOURCES. See docs/reports/ops-research-lookup/README.md for exact commands, method, boundaries and proposed prompt for #254. No product, plan, workflow, reconstruction or REA edits.",
   "skills": "Exploration and change review by Git, AST and tests in place of the optional graph. Applied szm-research-replay to pinned controls, negative cases and the historical integration intake. Separate static AI safety review preceded archived script execution.",
   "sources_and_rights": "Verified #158 at 801bf36b86515243906c2b69841bfa2b20013f2d and #120 at 1b3172c70232afc8b42d8c09eb96dd4f125a2ad9 against archive tags. #234 is evidence only. No new rights or product dependencies. Owned fixture only for supplier replay. Retain incompatible, unknown and withdrawn decisions.",
-  "decisions": "Preserve prior captures and use fd7b0af6e after #254. Keep the revised selector and the fd7b0af6e v5 receipt with the route dependencies and STEP reader. Earlier records remain intact. Reject exception and pattern bindings. The a975aeca1 control adds the STEP and owned-bearing inputs to both bearing comparisons and the STEP pilot. Store an explicit list of affected experiments on lookup and require strict replay before credit. Keep EXP-0231 and EXP-0232 as counterexamples. Use exact owner and reviewer procedure.",
-  "defects": "The baseline lacked the library. See the report for archive and partial clone recovery. PR review caught stale product lookup failures, incomplete fixture tracking, interpreter drift, cache and repository ID issues. Added offline tests and fresh evidence. #254 merged its repair of the unrelated package smoke failure on a975aeca1. REUSE links and the prompt proposal were rechecked on fd7b0af6e.",
+  "decisions": "Tested on 1a52b386e after #258. All reviewed inputs still match fd7b0af6e. Keep the revised selector and the fd7b0af6e v5 receipt with the route dependencies and STEP reader. Earlier records remain intact. Reject exception and pattern bindings. The a975aeca1 control adds the STEP and owned-bearing inputs to both bearing comparisons and the STEP pilot. Store an explicit list of affected experiments on lookup and require strict replay before credit. Keep EXP-0231 and EXP-0232 as counterexamples. Use exact owner and reviewer procedure.",
+  "defects": "The baseline lacked the library. See the report for archive and partial clone recovery. PR review caught stale product lookup failures, incomplete fixture tracking, interpreter drift, cache and repository ID issues. Added offline tests and fresh evidence. #254 merged its repair of the unrelated package smoke failure on a975aeca1. REUSE links and the prompt proposal were rechecked on 1a52b386e.",
   "remaining": "645 planner decisions stay open. No hardware, product, adoption, annual or release qualification. Separate review of old product code required before historical execution. Await exact-head independent replay, required CI, authorized integration, main verification and safe cleanup.",
   "next_owner": "Independent AI reviewer and owner-authorized maintenance integrator for #256",
   "resume": "python3.12 -B scripts/finish.py 256",
@@ -41,7 +41,7 @@
     {
       "command": "scripts/plan.py --context and --prompt for 14.001, 14.002, 14.003, 15.001 and 14B.001. Try the proposed #254 sentence in memory.",
       "expected": "Correct issued input, pins and execution grouping",
-      "observed": "Exit 0. The existing planner reads ownership from origin for --prompt. Its offline refusal was correct. From clean connected control at fd7b0af6e all five matched f6b546021c9867f46e2c7caabcc4b21e1a46ddd8. Caller and test blobs match. Worker prompts link REUSE. B proposal selects all four workers. Lookup itself ran offline.",
+      "observed": "Exit 0. The existing planner reads ownership from origin for --prompt. Its offline refusal was correct. From clean connected control at 1a52b386e all five matched f6b546021c9867f46e2c7caabcc4b21e1a46ddd8. Caller and test blobs match. Worker prompts link REUSE. B proposal selects all four workers. Lookup itself ran offline.",
       "result": "pass"
     },
     {
