@@ -2,13 +2,13 @@
   "task": "ops-verified-set-delivery",
   "status": "ready",
   "base": "a975aeca154ea2b882ef85c6f719e2340abcc841",
-  "tested": "1400032862bd7eb216450db615f3f6233ae33e0c",
+  "tested": "ea4d17e6c1eb4f8a56f3b0ff38d55434ffab3017",
   "owner": "Codex maintenance integrator",
   "summary": "Repair three successive Linux smoke failures and coordinate a single reviewed B merge, verified cleanup and explicit user selection. Preserve #216 and the four Set 14 recoveries. Reconcile the disabled annual board against actual history.",
   "skills": "Traced the failing probe from job 164102048118 to b28ce1578 with git history and caller searches. Reproduced the obsolete log check, followed the next 503 to the disabled stress placeholder and measured the obscured CAD viewport in Chromium. Used the Forge debugging and reconstruction guidance.",
   "sources_and_rights": "Repository code, installed samples, existing dependency locks and actual GitHub history only. Retain notices and the frozen operating audit. Supplier payloads and release approvals remain outside this work.",
-  "decisions": "Keep learning disabled. Read installed samples on demand, exercise cancellation on a bounded opt-in beam sweep with no telemetry publication, and bound the unavailable timeline. Preserve limits and network isolation. One integrator checks the exact combined head and verified receiving tree, then retires only safe refs. Preserve the verified 13B product f6b546021c9867f46e2c7caabcc4b21e1a46ddd8. Account for authenticated Dependabot updates and require separate owner-authorized requalification for code changes after a failed B merge.",
-  "defects": "Main #157 and #255 stopped before delivery. Run 53146477574 verified all samples then reached the obsolete simulation request. Run 53148711874 passed offline desktop smoke then found an obstructed portable CAD dashboard. Preliminary review also found delivery response parsing, worker repair, independent identity, annual replay and telemetry isolation gaps. Linux build 53221066465 passed on 0172a68d before the final workflow-only changes. Review caught report byte drift, delayed security checks, the signed 57B stop, probe isolation, thread launch failure and short viewport clipping. Recheck full Linux packaging and receiving CI on the revised submission.",
+  "decisions": "Keep learning disabled. Read installed samples on demand, exercise cancellation on a bounded opt-in beam sweep with no telemetry publication, and bound the unavailable timeline. Preserve limits and network isolation. One integrator checks the exact combined head and verified receiving tree, then retires only safe refs. Preserve the verified 13B product f6b546021c9867f46e2c7caabcc4b21e1a46ddd8. Account for authenticated Dependabot updates and require separate owner-authorized requalification for code changes after a failed B merge. Label each delivery with the initiating merge, build run and attempt. Require the successful verification step on that run. Historical unlabelled deliveries keep their original evidence. This new closeout does not retroactively certify them.",
+  "defects": "Main #157 and #255 stopped before delivery. Run 53146477574 verified all samples then reached the obsolete simulation request. Run 53148711874 passed offline desktop smoke then found an obstructed portable CAD dashboard. Preliminary review also found delivery response parsing, worker repair, independent identity, annual replay and telemetry isolation gaps. Linux build 53221066465 passed on 0172a68d before the final workflow-only changes. Review caught report byte drift, delayed security checks, the signed 57B stop, probe isolation, thread launch failure and short viewport clipping. Recheck full Linux packaging and receiving CI on the revised submission. Run 53226614890 passed the unchanged packaged application at dbc531dd before delivery metadata changed. The read-only workflow permissions are unchanged.",
   "remaining": "Final independent review and GitHub integration are external to this return. Require green Linux package and receiving delivery. Numbered work remains paused. Set 14.003 needs a laptop operator and licensed supplier input. Require signed qualification, actual device and physical trials, protected reviews and separate owner migration before annual use. No release authorized.",
   "next_owner": "Independent AI reviewer on the exact report commit, then the authorized maintenance integrator for #254",
   "resume": "python3 -B scripts/finish.py 254",
@@ -33,9 +33,9 @@
       "result": "pass"
     },
     {
-      "command": "python3 -B -m unittest scripts.test_finish scripts.test_annual_runtime scripts.test_annual_index scripts.test_annual_transition",
+      "command": "python3 -B -m unittest scripts.test_finish scripts.test_annual_runtime scripts.test_annual_index scripts.test_annual_transition scripts.test_delivery_verify",
       "expected": "Synthetic 14 to 14B to 15. Reject stale input, changed heads, failed checks, missing or own review, archive drift and interrupted cleanup.",
-      "observed": "87 tests passed. Synthetic 14B rejected stale or changed inputs, conflicts, missing or own review and byte drift. It waited for security, preserved dependencies, verified cleanup on retry and issued prompts only. The second rehearsal kept the failed receiving result, rejected stale replay and failed delivery on the linked repair, then selected the corrected tested base. Each fixture merged B once. Bot identity, changed tips and annual correction sequence were checked separately. No live assignments issued. The existing index replayed a correction without changing the original lineage. A successful latest delivery retry passed. Pending, failed and unrelated jobs did not. Separately the live workflow and job lookup accepted #216 and refused #255.",
+      "observed": "91 tests passed. Synthetic 14 through 14B to 15 held on base, review, report, CI and cleanup failures. Retried with one B merge and verified dependent branch preservation. Separate correction replay retained failed history and corrected prompts, including an existing annual index. Verified latest successful delivery against the initiating main build even when the workflow ran under a later main SHA. Unrelated, skipped, stale, failed and pending results stayed blocked. No live assignments issued.",
       "result": "pass"
     },
     {
@@ -53,7 +53,7 @@
     {
       "command": "git diff --check origin/main HEAD and scripts/repo_guard.py --base origin/main --head HEAD with the PR scopes",
       "expected": "No whitespace or repository policy violations.",
-      "observed": "32 changed paths, zero findings.",
+      "observed": "33 changed paths, zero findings.",
       "result": "pass"
     },
     {
