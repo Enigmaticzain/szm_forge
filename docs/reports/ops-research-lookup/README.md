@@ -40,6 +40,12 @@ Forge-R256 independently passed research revision `b53384860fd3507f3e67728ddcaba
 
 [Main after #254](https://github.com/Enigmaticzain/szm_forge/commit/fd7b0af6e0d18a51817e7f49275c2eb738b3c6b3) changed delivery and planner controls. The [new receipt](../../engineering/research/trials/products/v4/fd7b0af6e0d18a51817e7f49275c2eb738b3c6b3.json) has identical product inputs to the previous v6 comparison. The only changed research input was profiles.py. All 108 outcomes matched with zero carry. Prior receipts remain available with their original runner revisions. Review of this refreshed submission is recorded on #256.
 
+## Replay boundary review on 57d406547
+
+Forge-R256 passed this submission independently. Further review identified an omitted import. The [updated receipt](../../engineering/research/trials/products/v5/fd7b0af6e0d18a51817e7f49275c2eb738b3c6b3.json) includes capability.py and assigns the CAD imports to all six consumers of main.py. The change and removal tests cover eight helpers across six cases. The original frozen pilot receipt remains intact. The new product receipt pins the STEP reader separately. A duplicate number on one line, indented or separated from its assignment by a comment is rejected before parsing. Text and comments that resemble an entity are ignored.
+
+All 108 fresh outcomes matched the earlier receipt. The only changed research hashes were evidence.py and replay.py. Both source validators accept deg and K/s through the same port check. SRC-1232 now exposes its original setup.py pin as a build manifest. A mocked refresh checked the exact blob without contacting its supplier. Testing the exact CAD comparison instructions with a failing interpreter and a mismatched environment stopped both before the product commands.
+
 ## Assignment evidence
 
 `scripts/plan.py --context` on main gives `f6b546021c9867f46e2c7caabcc4b21e1a46ddd8` for all four workers. Compared Git blobs of the [callers and example tests](../../engineering/research/batch14.json) on both revisions. All matched. The two shared files are cad_service/standard_parts.py and webui/src/components/CadWorkbench.tsx. The three planned supplier paths are absent on both revisions. Only the fixture calls replay_local_package. It has one occurrence. No physical scene, paired instances, fitted bearing class, full thread, device build or numbered implementation is claimed.

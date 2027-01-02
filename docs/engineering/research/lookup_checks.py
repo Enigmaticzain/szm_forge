@@ -196,6 +196,23 @@ class AssignmentEvidence(unittest.TestCase):
             for key in expected:
                 self.assertEqual(ev.classify(key, *cases[key], now, prior), "outdated")
 
+    def test_route_helpers_invalidate_all_six_consumers(self):
+        ev = lookup.evidence
+        cases = {k: v for k, v in ev.definitions().items() if "cad_service/main.py" in v[1]["forge"]}
+        self.assertEqual(set(cases), {"EXP-" + n for n in ("0201", "0202", "0232", "0243", "0273", "0277")})
+        prior = ev.approved(lookup.CONTROL)
+        fingerprint = lookup.reg.fingerprint
+        for module in ("plate", "bounds", "contact_classification", "assembly_report",
+                       "capability", "thread_records", "input_guard", "material_trace"):
+            path = lookup.ROOT / "cad_service" / (module + ".py")
+            for digest, reason in (("0" * 64, "outdated"), (None, "incompatible")):
+                with self.subTest(module=module, reason=reason), patch.object(
+                    lookup.reg, "fingerprint", lambda p: digest if p == path else fingerprint(p)
+                ):
+                    now = ev.inventory(cases)
+                    for key, (suite, case) in cases.items():
+                        self.assertEqual(ev.classify(key, suite, case, now, prior), reason)
+
     def test_historical_git_environment_and_tree_access(self):
         with (patch.dict(os.environ, dict.fromkeys(history.LOCAL_GIT, "/foreign")),
               patch.object(history.subprocess, "check_output", return_value=b"") as call):

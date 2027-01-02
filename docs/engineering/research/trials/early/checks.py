@@ -107,6 +107,16 @@ class EarlyReview(unittest.TestCase):
             file.assert_any_call(src["tests"], src["test_blob"])
             self.assertEqual(file.call_count, 5)
 
+    def test_patch_build_manifest_is_verified(self):
+        src = self.records["SRC-1232"]
+        with (patch.object(refresh.discover, "lookup", return_value=[{"default_branch": "main"}]),
+              patch.object(refresh, "snapshot", return_value=src["version"]),
+              patch.object(refresh, "classify", return_value={}),
+              patch.object(refresh, "verify") as verify):
+            result = refresh.review(self.records, "SRC-1232")
+        self.assertIn("build_manifest", result["checked"])
+        verify.assert_any_call(src["build_manifest"], "97647f98c0f900030351cd97cd3c013f04499c12")
+
     def test_no_unverified_blob_or_missingness_change(self):
         url = self.records["DAT-0019"]["source"]
         raw = b"abc"

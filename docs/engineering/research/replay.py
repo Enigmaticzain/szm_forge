@@ -1,7 +1,6 @@
 """Offline research controls only. Run from the repository root with python -m."""
 import json
 import math
-import re
 from pathlib import Path
 
 import cantera as ct
@@ -145,10 +144,18 @@ def inspect_step(text):
     """Read only the simple, single-context layout of our two owned controls."""
     if not text.strip().endswith("END-ISO-10303-21;"):
         raise ValueError("incomplete STEP")
-    # DataSection.add replaces duplicate numbers. Check this fixture convention first.
-    ids = re.findall(r"^#([0-9]+)\s*=", text, flags=re.MULTILINE)
-    if len(ids) != len(set(ids)):
-        raise ValueError("duplicate entity")
+    # DataSection.add overwrites duplicate entities. Use the parser's own lexer
+    # so comments, quoted strings and physical line breaks cannot hide or fake IDs.
+    ids = set()
+    previous = None
+    for token in p21.Lexer(text):
+        if (isinstance(previous, p21.Reference)
+                and isinstance(token, p21.StructureToken) and token == "="):
+            number = int(previous[1:])
+            if number in ids:
+                raise ValueError("duplicate entity")
+            ids.add(number)
+        previous = token
     doc = p21.loads(text)
     contexts = [e.params[0] for item in doc if p21.is_complex_entity_instance(item)
                 for e in item.entities if e.name == "GLOBAL_UNIT_ASSIGNED_CONTEXT"]

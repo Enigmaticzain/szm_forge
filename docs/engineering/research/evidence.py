@@ -109,18 +109,20 @@ def dependencies(suite, case):
     if "src/DigitalTwin/SensorTelemetry.cpp" in paths:
         paths.add("src/DigitalTwin/SensorTelemetry.hpp")
     if "cad_service/main.py" in paths:
-        if reg.valid_path("cad_service/input_guard.py"):
-            paths.add("cad_service/input_guard.py")
-        paths.update(
-            {
-                "cad_service/documents.py",
-                "cad_service/result_validity.py",
-                "cad_service/part_contract.py",
-                "cad_service/standard_parts.py",
-            }
-        )
-    if "cad_service/documents.py" in paths and reg.valid_path("cad_service/family_records.py"):
-        paths.add("cad_service/family_records.py")
+        # The route module imports these helpers before the selected example runs.
+        # Keep missing inputs in the inventory so removal also blocks replay.
+        paths.update(f"cad_service/{module}.py" for module in (
+            "input_guard", "documents", "result_validity", "part_contract",
+            "standard_parts", "plate", "bounds", "contact_classification",
+            "assembly_report", "capability", "thread_records",
+        ))
+        paths.update(f"cad_kernel/{module}.py" for module in (
+            "__init__", "constraints", "sketch", "errors",
+        ))
+    if "cad_service/documents.py" in paths:
+        paths.update({"cad_service/family_records.py", "cad_service/material_trace.py"})
+    if any(name.startswith("cad_service/") for name in paths):
+        paths.add("cad_service/__init__.py")
     if "cad_service/part_contract.py" in paths:
         paths.add("cad_service/result_validity.py")
     if paths.intersection(

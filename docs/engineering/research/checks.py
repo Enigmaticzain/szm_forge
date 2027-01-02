@@ -224,3 +224,16 @@ def test_step_occt_box(tmp_path):
 def test_step_rejects_bad_control(name, message):
     with pytest.raises(ValueError, match=message):
         replay.inspect_step(replay.PLATE.with_name(name + ".step").read_text())
+
+
+def test_step_entity_numbers_use_tokens_not_line_positions():
+    duplicate = replay.PLATE.with_name("duplicate_id.step").read_text()
+    for layout in (duplicate.replace("#1 =", "  #1 ="),
+                   duplicate.replace("\n", " "),
+                   duplicate.replace("#1 =", "#01 /* header */ =")):
+        with pytest.raises(ValueError, match="duplicate entity"):
+            replay.inspect_step(layout)
+    clean = replay.PLATE.read_text()
+    comment = clean.replace("DATA;", "DATA; /* #1 = #1 = */", 1)
+    quoted = comment.replace("APPLICATION_CONTEXT('", "APPLICATION_CONTEXT('#1 = ", 1)
+    assert replay.inspect_step(quoted) == replay.inspect_step(clean)

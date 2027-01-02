@@ -118,8 +118,8 @@
     "terms_blob": "848e88c748814c8e237987d2f70e50d2d19b9f16",
     "dependency_manifest": "https://github.com/stefankoegl/python-json-patch/blob/5b0b1e1d95a92ed9803e6f5518dc42399bf4e9f0/requirements.txt",
     "dependency_manifest_blob": "2a7dcf6ce6502b3b2cbdf67b5e3d4df4cfbe8214",
-    "build": "https://github.com/stefankoegl/python-json-patch/blob/5b0b1e1d95a92ed9803e6f5518dc42399bf4e9f0/setup.py#L16",
-    "build_blob": "97647f98c0f900030351cd97cd3c013f04499c12"
+    "build_manifest": "https://github.com/stefankoegl/python-json-patch/blob/5b0b1e1d95a92ed9803e6f5518dc42399bf4e9f0/setup.py#L16",
+    "build_manifest_blob": "97647f98c0f900030351cd97cd3c013f04499c12"
   },
   {
     "id": "SRC-1233",

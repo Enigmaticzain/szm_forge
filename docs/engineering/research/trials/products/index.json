@@ -121,6 +121,8 @@
   },
   "fd7b0af6e0d18a51817e7f49275c2eb738b3c6b3": {
     "review": "Main after #254. The same product inputs as a975aeca1. Reject exception and pattern targets that can replace sketch bindings. All 108 replayed with zero carry and unchanged stable outcomes. Preserve both counterexamples and all rights holds.",
-    "digest": "6d7e1b64097598432911f6df036af882eb24a6af98d0b5a85989ae1e19b00859"
+    "digest": "6d7e1b64097598432911f6df036af882eb24a6af98d0b5a85989ae1e19b00859",
+    "v5_digest": "a16d02b91d4bf395dedc49d2c7015f1d69bc0f665956c88c39c068d5ade25e87",
+    "v5_review": "Bind the route imports, CAD kernel and document helpers. Reject repeated STEP numbers using the pinned lexer. Replayed all 108 without carry. All stable results match this product's earlier receipt. Leave the frozen pilot and product inputs intact."
   }
 }

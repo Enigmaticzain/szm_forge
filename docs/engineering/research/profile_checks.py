@@ -134,8 +134,13 @@ class ProfileSelection(unittest.TestCase):
             ):
                 self.assertEqual(
                     ev.classify(key, "mechanics", case, historical, repaired),
-                    "regressed",
+                    "incompatible" if key == "EXP-0232" else "regressed",
                 )
+            # The old sketch receipt lacks the route's full dependency set.
+            # A rollback with all inputs present must still detect both regressions.
+            rollback = ev.inventory({key: ("mechanics", case)})
+            self.assertEqual(ev.classify(key, "mechanics", case, rollback, repaired),
+                             "regressed")
         self.assertGreater(
             historical["results"][self.key]["actual"]["installed_peak"], 10
         )

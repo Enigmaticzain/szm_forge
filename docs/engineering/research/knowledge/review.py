@@ -66,7 +66,7 @@ def validate(db, row, doc, cache):
                          (key, slug, src["github_repository_id"])).fetchone(), "source reservation")
         for port in ("required_inputs", "outputs"):
             for value in src[port].values():
-                check(value["type"] and value["unit"] in reg.UNITS | reg.catalog.UNITS, "port units")
+                check(reg.valid_port(value), "port units")
         check(all(reg.valid_path(p) for p in src["forge"]), "owner path")
         proof = sources.proof(src, cache)
     # This score measures evidence coverage. Neither license clearance nor technical maturity follows.

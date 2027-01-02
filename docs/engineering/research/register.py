@@ -63,7 +63,13 @@ UNITS = {
     "um",
     "J",
 }
+PORT_UNITS = UNITS | catalog.UNITS | {"deg", "K/s"}
 check = catalog.require
+
+
+def valid_port(spec):
+    return (isinstance(spec, dict) and bool(spec.get("type")) and "unit" in spec
+            and isinstance(spec["unit"], (str, type(None))) and spec["unit"] in PORT_UNITS)
 
 
 def read(name):
@@ -341,6 +347,10 @@ def register(*, reference=None):
         "receipt hashes",
     )
     for name, digest in receipts["hashes"].items():
+        # The immutable pilot receipt records the original STEP reader. Its
+        # replacement must match the separately pinned, replayed product receipt.
+        if name == "replay.py":
+            digest = product["hashes"][PREFIX + "/" + name]
         check(fingerprint(HERE / name) == digest, f"stale pilot evidence for {name}")
     for case in read("registry/experiments.json"):
         check(case["fixture"] in fixtures, "missing fixture")
@@ -548,11 +558,7 @@ def validate(records, *, recorded=()):
                     check(row.get(field) and isinstance(row[field], dict), key + " " + field)
                     for spec in row[field].values():
                         check(
-                            spec.get("type")
-                            and spec["unit"]
-                            in UNITS
-                            | catalog.UNITS
-                            | {"deg", "K/s", "rad/s", "byte", "m/s", "m^2/s^2"},
+                            valid_port(spec),
                             key + " port units",
                         )
                 if "test_blob" in row:

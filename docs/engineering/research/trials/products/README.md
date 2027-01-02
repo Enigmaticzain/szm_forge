@@ -8,7 +8,7 @@ See the [combined replay and Codex 3 handoff](combined.md) for the current compa
 
 ## Matching the runner
 
-Use this research revision with `fd7b0af6e0d18a51817e7f49275c2eb738b3c6b3` for isolated replay. Its [first receipt](v4/fd7b0af6e0d18a51817e7f49275c2eb738b3c6b3.json) uses the same product inputs as a975aeca1. Only the sketch selector changed. Dispatch now rejects exception and pattern targets that can replace or remove the adapter bindings. All 108 stable outcomes matched on fresh replay.
+Use this research revision with `fd7b0af6e0d18a51817e7f49275c2eb738b3c6b3` for isolated replay. The [updated receipt](v5/fd7b0af6e0d18a51817e7f49275c2eb738b3c6b3.json) adds CAD route imports and the token-based STEP duplicate check. Use research commit `57d4065473184953b2d655250b8b28b34ba8208a` for this product’s earlier runner. Its [first receipt](v4/fd7b0af6e0d18a51817e7f49275c2eb738b3c6b3.json) uses the same product inputs as a975aeca1. Only the sketch selector changed. Dispatch now rejects exception and pattern targets that can replace or remove the adapter bindings. All 108 stable outcomes matched on fresh replay.
 
 For isolated replay of `a975aeca154ea2b882ef85c6f719e2340abcc841` use research revision `b53384860fd3507f3e67728ddcaba0b50ee402d1`. The [v6 receipt](v6/a975aeca154ea2b882ef85c6f719e2340abcc841.json) covers the permission validator, thermal linear solver and related package inputs. It also checks the independent checkpoint tolerance and rejects sketch adapter overrides. The prior research revision for v5 is `534c826eeb84e9de9fbd2006874c8bff211c27e5`.
 
@@ -127,11 +127,12 @@ A separate local environment added 26 preinstalled distributions to the 46-packa
 Use an independently reviewed, isolated environment X for the comparison. Compare installed records before importing any test packages. Stop on a mismatch. Preserve new results separately for different package versions.
 
 ```sh
+set -eu
 R=docs/engineering/research
 scratch=$(mktemp -d)
 export SZM_CAD_DOCUMENT_DIR="$scratch/store" PYTEST_DISABLE_PLUGIN_AUTOLOAD=1
 "$X" -IB "$R/trials/environment.py" > "$scratch/observed.json"
-python3 -IB - "$R/trials" "$scratch/observed.json" <<'PY'
+python3.12 -IB - "$R/trials" "$scratch/observed.json" <<'PY'
 import json, sys
 from pathlib import Path
 root, observed = map(Path, sys.argv[1:])

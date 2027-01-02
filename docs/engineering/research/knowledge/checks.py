@@ -40,6 +40,13 @@ class LedgerTests(unittest.TestCase):
         with ledger.transaction(self.path) as db:
             return ledger.claim(db, name, key)
 
+    def test_candidate_ports_share_the_registry_contract(self):
+        for unit in ("deg", "K/s", "Pa", "rad/s", "byte", "m/s", "m^2/s^2"):
+            self.assertTrue(reg.valid_port({"type": "scalar", "unit": unit}))
+        for port in ({"type": "", "unit": "deg"}, {"type": "scalar"},
+                     {"type": "scalar", "unit": "unknown"}):
+            self.assertFalse(reg.valid_port(port))
+
     def test_existing_and_unknown_database(self):
         with self.assertRaises(FileExistsError):
             with ledger.transaction(self.path, new=True):
