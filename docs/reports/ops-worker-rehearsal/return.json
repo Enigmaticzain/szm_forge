@@ -1,24 +1,78 @@
 {
   "task": "ops-worker-rehearsal",
-  "status": "working",
+  "status": "blocked",
   "base": "76be42d54cd29f91577619ed0ea250ae5970c87e",
-  "tested": "28112b5560e68e72295a81cea4c412e19d3e8266",
-  "owner": "Codex AI, independent rehearsal tooling",
-  "summary": "Partial checkpoint. Read-only diagnosis of historical missing handoff and Set 14 dependencies. Scope scripts/worker_rehearsal and this report only.",
-  "skills": "Reconstruction, explore and debug traced plan.context_packet and dispatch.anchor. Checked #256 lookup and #254 recovery. No installed artifact to inspect.",
-  "sources_and_rights": "Forge control code at the recorded base and synthetic observations. No supplier content or external code.",
-  "decisions": "Keep the Set 11 source exception and laptop holds. No new operating authority.",
-  "defects": "With products={} the 11.001 preview omits the direct source verification command. 14B.001 lacks lookup.py.",
-  "remaining": "Bundle preflight, timing, adversarial replay and reviewed companion combinations outstanding. Independent final review required.",
-  "next_owner": "Same Codex writer on test/worker-rehearsal",
-  "resume": "python3.12 -B -m unittest scripts.worker_rehearsal.test_legacy",
-  "rollback": "Withdraw this scoped proposal. No shared code changed.",
+  "tested": "1a1c23ac82c521d8d9afc9e47af9870e6e589969",
+  "owner": "Codex AI on test/worker-rehearsal, draft #260",
+  "summary": "Partial. Offline diagnostic, proposed bundle reader, timing comparison, failure recovery and reviewed-tree rehearsal under scripts/worker_rehearsal and docs/reports/ops-worker-rehearsal. See README.md and MEASUREMENTS.md. No operating decision or numbered assignment.",
+  "skills": "Reconstruction captured the missing-input fixture. Explore traced control callers via grep. Debug isolated the source exception and six sparse inputs. Review checked scope and negative controls. Resource sharing limited local jobs and forecast concurrency. Delivery challenged package identity. Research replay traced lookup and rights. Specialist guidance identified control actions. Secure development isolated Git and scanned the diff. No installed artifact for REA.",
+  "sources_and_rights": "Existing Forge planner, runtime, simulator, return, finish, schedule, closeout and lookup interfaces at base. Python standard library, local Git and synthetic records. Read-only GitHub job timings and inspected skill/annual control changes. No supplier payload, external code, model, hardware or redistribution claim.",
+  "decisions": "Keep the authoritative plan intact. Test full-history current control and exact Git objects, reobserve role data, keep both owner patches as reversible proposals. Preserve #257 and #259. Leave a draft while three implementations and a separate review are missing.",
+  "defects": "11.001 fixture lacks a direct predecessor check. Set 14 prompts omit the lookup command. Sampled annual prompts link handoff guidance indirectly. Repeated metadata queries cost 156 extra Git starts per tested pair. Initial local guard and test failures were resolved by restoring sparse paths and allowing file transport in disposable original tests. See MEASUREMENTS.md.",
+  "remaining": "Missing exact reviewed brief-integration, source-evidence and reference-checks heads. Only #261 available. Real five-way test outstanding. Recheck draft CI, review threads, current main and independent replay on the submitted head. No product replay, device qualification, supplier rights verification, activation, merge or cleanup. See PR body for exact submitted SHA, only this return differs after testing.",
+  "next_owner": "Same writer on #260 for combined replay when exact reviewed heads exist. Separate independent AI reviewer for the final submission.",
+  "resume": "python3.12 -IB scripts/worker_rehearsal replay",
+  "rollback": "Withdraw the scoped proposal. The changes are additions under the two owned directories. Leave all controls, returns of other assignments, archive tags and PRs intact.",
   "checks": [
     {
-      "command": "python3.12 -B -m unittest scripts.worker_rehearsal.test_legacy",
-      "expected": "Historical missing source and current recovery stay separate",
-      "observed": "Exit 0, two tests passed on Python 3.12",
+      "command": "python3.12 -IB scripts/worker_rehearsal replay",
+      "expected": "Five legacy prompts, 38 annual samples, adverse and boundary tests",
+      "observed": "Exit 0. Five context/prompt/lookup matches, 15 holds, 16 masks, 10,400 synthetic rows per provider, 532 synthetic gates through 599B. 9 mm retained and 4.5 mm rejected.",
       "result": "pass"
+    },
+    {
+      "command": "python3.12 -B -m unittest discover -s scripts/worker_rehearsal -v",
+      "expected": "Offline tests and focused proposals pass",
+      "observed": "Exit 0. 12 tests, including two patch applications and reversals, new commits, restarts, invalid rows and a synthetic four-head run.",
+      "result": "pass"
+    },
+    {
+      "command": "python3.12 -IB scripts/worker_rehearsal benchmark --pairs 11",
+      "expected": "Same valid and refusal results at lower repeated cost",
+      "observed": "Exit 0. Median valid 0.505 to 0.356 s. Git launches 460 to 304, simulated requests 44 to 5 per pair. Timing and limits in MEASUREMENTS.md.",
+      "result": "pass"
+    },
+    {
+      "command": "GIT_ALLOW_PROTOCOL=file python3 -B -m unittest scripts.test_plan scripts.test_dispatch scripts.test_returns scripts.test_finish scripts.test_set_cycle scripts.test_annual scripts.test_annual_runtime scripts.test_annual_index scripts.test_annual_schedule scripts.test_simulate_annual scripts.test_annual_transition scripts.test_workshop_identity docs.engineering.research.lookup_checks",
+      "expected": "Original planner, delivery and lookup checks",
+      "observed": "Exit 0. 216 passed after correcting local transport and missing paths. No remote issuance.",
+      "result": "pass"
+    },
+    {
+      "command": "python3 -B scripts/plan.py --check-plan && python3 -B scripts/plan.py --annual verify && python3.12 -B docs/engineering/research/lookup.py --check && python3 -B scripts/plan.py --check",
+      "expected": "Unchanged artifacts, lookup inputs and original plan",
+      "observed": "Exit 0 for each. 252 workers, 10,980 annual records, 532 gates, zero generated files changed. Lookup checks 1,040 cases, 645 pending, no affected inputs.",
+      "result": "pass"
+    },
+    {
+      "command": "python3.12 -IB scripts/worker_rehearsal skills 76be42d54cd29f91577619ed0ea250ae5970c87e --reviewed-skills 5bde3ec8f36fba1790bd4fc9a309c0df968d3409 --reviewed-outcomes c87e871606b3ed1510d57b21e152837f49bd9652",
+      "expected": "Inspect skills with and without #257 in isolation",
+      "observed": "Exit 0. Both had 9,590 available and 810 partial on 10,400 rows. Changed IDs, phases and tracks held. No approval.",
+      "result": "pass"
+    },
+    {
+      "command": "python3 -B scripts/security/security_check.py scan --fail-on error && python3 -B scripts/security/security_check.py shai-hulud && python3 -B -m unittest discover -s tests/security -p 'test_*.py'",
+      "expected": "No new warnings, errors or indicators. Security tests pass.",
+      "observed": "Exit 0 for each. 19 existing warnings, zero errors, no indicators. 94 tests passed.",
+      "result": "pass"
+    },
+    {
+      "command": "python3.12 -B -m unittest scripts.test_repo_guard scripts.test_agent_handoff scripts.test_repository_governance_check",
+      "expected": "Repository regression suite",
+      "observed": "Exit 0. 50 tests passed.",
+      "result": "pass"
+    },
+    {
+      "command": "git diff --check \"$BASE\" HEAD && python3 -B \"$CONTROL/scripts/repo_guard.py\" --base \"$BASE\" --head HEAD --scope scripts/worker_rehearsal --scope docs/reports/ops-worker-rehearsal && python3 -B \"$CONTROL/scripts/agent_handoff.py\" --task ops-worker-rehearsal --base \"$BASE\" --target main",
+      "expected": "Clean scope and resumable metadata",
+      "observed": "Exit 0. 17 additions in scope, zero findings.",
+      "result": "pass"
+    },
+    {
+      "command": "python3.12 -IB scripts/worker_rehearsal combined \"$BASE\" \"$BRIEF\" \"$SOURCES\" \"$SKILLS\" \"$CHECKS\" --reviewed-tree \"$TREE\" --outcomes \"$OUTCOMES\"",
+      "expected": "Exercise the real combined prompt after independent code inspection",
+      "observed": "No exit. Three companion implementations absent. Use the same branch and README.md inspection and replay commands after review.",
+      "result": "not-run"
     }
   ]
 }
