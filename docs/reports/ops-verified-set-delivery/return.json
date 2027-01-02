@@ -2,7 +2,7 @@
   "task": "ops-verified-set-delivery",
   "status": "ready",
   "base": "a975aeca154ea2b882ef85c6f719e2340abcc841",
-  "tested": "ea4d17e6c1eb4f8a56f3b0ff38d55434ffab3017",
+  "tested": "72eb9ae252e1357b39fe0c64437563af38ebc631",
   "owner": "Codex maintenance integrator",
   "summary": "Repair three successive Linux smoke failures and coordinate a single reviewed B merge, verified cleanup and explicit user selection. Preserve #216 and the four Set 14 recoveries. Reconcile the disabled annual board against actual history.",
   "skills": "Traced the failing probe from job 164102048118 to b28ce1578 with git history and caller searches. Reproduced the obsolete log check, followed the next 503 to the disabled stress placeholder and measured the obscured CAD viewport in Chromium. Used the Forge debugging and reconstruction guidance.",
@@ -66,6 +66,12 @@
       "command": "GitHub Full App Build & Release 53221066465, job 164811576475 on 0172a68d3039f0054ffb1802bbf975a12acbacbe",
       "expected": "Check deployed sample parsing and cancellation in the offline binary and AppImage. Exercise the portable dashboard and rollback.",
       "observed": "20 native tests passed. Both layouts verified all three samples. Cancellation measured 0.78 and 2.43 ms against the unchanged 500 ms limit. Portable tarball, corruption refusal, reinstall and rollback passed. The later control changes require separate PR and receiving verification.",
+      "result": "pass"
+    },
+    {
+      "command": "python3 -B -m unittest scripts.test_finish scripts.test_returns scripts.test_delivery_verify and the documented tag and formatting commands on a disposable Git return",
+      "expected": "The review commands produce the required tags and a one-line approval body. Reject malformed evidence.",
+      "observed": "51 tests passed. The synthetic 14B fixture produced 18 tags and a parseable review line. Wrong head, missing criterion, worker self-review, conflicting evidence fields and flat replay without criteria were all rejected. No live evidence or approval produced by this check.",
       "result": "pass"
     }
   ]
