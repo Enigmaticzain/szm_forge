@@ -1,8 +1,8 @@
 {
   "task": "ops-gear-placement",
   "status": "working",
-  "base": "fd7b0af6e0d18a51817e7f49275c2eb738b3c6b3",
-  "tested": "fd7b0af6e0d18a51817e7f49275c2eb738b3c6b3",
+  "base": "1a52b386e68365b6eeba50cd82beb95276691b5b",
+  "tested": "1a52b386e68365b6eeba50cd82beb95276691b5b",
   "owner": "Codex mechanical geometry engineer (AI), fix/gear-placement",
   "summary": "Reproduced the driven shaft offset and independent root overlap on main. Maintenance claim for gear functions in cad_service/standard_parts.py, tests/test_gear_placement.py and docs/reports/ops-gear-placement only.",
   "skills": "Explore, debug and reconstruct via call sites, archived diff, measured cap triangles. Mechanical visualization and review to follow.",
