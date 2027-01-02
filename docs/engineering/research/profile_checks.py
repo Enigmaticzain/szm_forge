@@ -91,8 +91,14 @@ class ProfileSelection(unittest.TestCase):
         baseline = choose("")
         self.assertIn(baseline, {"historical-duplicate", "duplicate-reported"})
         self.assertEqual(choose("# unrelated comment"), baseline)
-        for extra in ("_HAS_KERNEL_SKETCH = False", "_solve_kernel_sketch = None",
-                      "del _KernelSketch", "import math as _InvalidProfile"):
+        for extra in (
+            "_HAS_KERNEL_SKETCH = False", "_solve_kernel_sketch = None",
+            "del _KernelSketch", "import math as _InvalidProfile", "from math import *",
+            "try:\n    raise RuntimeError()\nexcept RuntimeError as _KernelSketch:\n    pass",
+            "match 1:\n    case _KernelSketch: pass",
+            "match []:\n    case [*_KernelSketch]: pass",
+            "match {}:\n    case {**_KernelSketch}: pass",
+        ):
             with self.subTest(binding=extra):
                 self.assertEqual(choose(extra), "unqualified")
 

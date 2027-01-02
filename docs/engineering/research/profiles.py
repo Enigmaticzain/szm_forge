@@ -130,10 +130,16 @@ def sketch_adapter(source):
             if (isinstance(part, ast.Name) and isinstance(part.ctx, (ast.Store, ast.Del))
                     and part.id in bindings):
                 raise ValueError("sketch adapter binding changed")
-            if isinstance(part, ast.alias) and (part.asname or part.name.split(".")[0]) in bindings:
-                raise ValueError("sketch adapter import changed")
-            if (isinstance(part, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef))
-                    and part.name in bindings):
+            if isinstance(part, ast.alias):
+                if part.name == "*" or (part.asname or part.name.split(".")[0]) in bindings:
+                    raise ValueError("sketch adapter import changed")
+            # Python stores these bindings as strings, without a Name(Store).
+            # In particular an exception target is deleted on leaving its handler.
+            if isinstance(part, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef,
+                                 ast.ExceptHandler, ast.MatchAs, ast.MatchStar)):
+                if part.name in bindings:
+                    raise ValueError("sketch adapter redefined")
+            if isinstance(part, ast.MatchMapping) and part.rest in bindings:
                 raise ValueError("sketch adapter redefined")
     return digest([source_of(n, source.splitlines(keepends=True)) for n in nodes])
 

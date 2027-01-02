@@ -8,7 +8,9 @@ See the [combined replay and Codex 3 handoff](combined.md) for the current compa
 
 ## Matching the runner
 
-Use this revision of the research code with `a975aeca154ea2b882ef85c6f719e2340abcc841` for isolated replay. The [v6 receipt](v6/a975aeca154ea2b882ef85c6f719e2340abcc841.json) covers the permission validator, thermal linear solver and related package inputs. It also checks the independent checkpoint tolerance and rejects sketch adapter overrides. The prior research revision for v5 is `534c826eeb84e9de9fbd2006874c8bff211c27e5`.
+Use this research revision with `fd7b0af6e0d18a51817e7f49275c2eb738b3c6b3` for isolated replay. Its [first receipt](v4/fd7b0af6e0d18a51817e7f49275c2eb738b3c6b3.json) uses the same product inputs as a975aeca1. Only the sketch selector changed. Dispatch now rejects exception and pattern targets that can replace or remove the adapter bindings. All 108 stable outcomes matched on fresh replay.
+
+For isolated replay of `a975aeca154ea2b882ef85c6f719e2340abcc841` use research revision `b53384860fd3507f3e67728ddcaba0b50ee402d1`. The [v6 receipt](v6/a975aeca154ea2b882ef85c6f719e2340abcc841.json) covers the permission validator, thermal linear solver and related package inputs. It also checks the independent checkpoint tolerance and rejects sketch adapter overrides. The prior research revision for v5 is `534c826eeb84e9de9fbd2006874c8bff211c27e5`.
 
 The [v5 receipt](v5/a975aeca154ea2b882ef85c6f719e2340abcc841.json) includes the ambiguous STEP file, plate, policy and five owned package files. Both EXP-0003 and EXP-0221 require every bearing input. The earlier [v4 receipt](v4/a975aeca154ea2b882ef85c6f719e2340abcc841.json) at research commit `ccd63eb3ea4791e88d54218c11c6f7e49c688e90` missed the package dependency for EXP-0221 and remains historical evidence only. Both the machine reader and the dependency inventory changed. All 108 experiments ran afresh in the pinned environment. None of the stable outcomes changed.
 

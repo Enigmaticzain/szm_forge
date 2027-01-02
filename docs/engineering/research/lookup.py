@@ -20,7 +20,7 @@ from docs.engineering.research import annual, evidence, library, register as reg
 index = import_module("docs.reports.ops-planning-2027.reconstruction.index")
 require = reg.check
 ISSUED = "f6b546021c9867f46e2c7caabcc4b21e1a46ddd8"
-CONTROL = "a975aeca154ea2b882ef85c6f719e2340abcc841"
+CONTROL = "fd7b0af6e0d18a51817e7f49275c2eb738b3c6b3"
 PRIORITY = ("W01-12", "W01-18", "W03-02", "W03-08")
 RULES = {
     "rights": "Comparison only. HOLD all unverified uses, including copying, dependencies, "

@@ -34,6 +34,12 @@ The [v6 receipt](../../engineering/research/trials/products/v6/a975aeca154ea2b88
 
 A GitHub `--filter=tree:0 --no-checkout` rehearsal started without the historical trees. Setup fetched the selected metadata and checked all 388 blobs. Supplying another repository’s Git directory, worktree and object directory left its refs untouched. The offline repeat matched. The architecture check uses slash-separated paths even with Windows path objects. The isolated reader resolves a symlinked scratch root. Probe and skill examples select Python 3.12.
 
+## Refresh after #254
+
+Forge-R256 independently passed research revision `b53384860fd3507f3e67728ddcaba0b50ee402d1` against a975aeca1. All 20 product input changes or removals prevented replay without breaking metadata. A further review showed that an exception target could delete the kernel sketch binding after the handler. A source-only test reproduced this before the correction. The selector now rejects that input, wildcard imports and three forms of pattern capture. No mutated module was executed.
+
+[Main after #254](https://github.com/Enigmaticzain/szm_forge/commit/fd7b0af6e0d18a51817e7f49275c2eb738b3c6b3) changed delivery and planner controls. The [new receipt](../../engineering/research/trials/products/v4/fd7b0af6e0d18a51817e7f49275c2eb738b3c6b3.json) has identical product inputs to the previous v6 comparison. The only changed research input was profiles.py. All 108 outcomes matched with zero carry. Prior receipts remain available with their original runner revisions. Review of this refreshed submission is recorded on #256.
+
 ## Assignment evidence
 
 `scripts/plan.py --context` on main gives `f6b546021c9867f46e2c7caabcc4b21e1a46ddd8` for all four workers. Compared Git blobs of the [callers and example tests](../../engineering/research/batch14.json) on both revisions. All matched. The two shared files are cad_service/standard_parts.py and webui/src/components/CadWorkbench.tsx. The three planned supplier paths are absent on both revisions. Only the fixture calls replay_local_package. It has one occurrence. No physical scene, paired instances, fitted bearing class, full thread, device build or numbered implementation is claimed.

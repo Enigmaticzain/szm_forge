@@ -118,5 +118,9 @@
     "v5_review": "Bind all six owned fixture inputs to EXP-0221 as well as EXP-0003. Verified 108 unchanged outcomes without carrying results from v4. Missing inputs invalidate affected comparisons independently of lookup.",
     "v6_digest": "f6f52f640cfcee0f3ffad8e3521f455bd1dfb8daa73e6eacfc5806a8b6372b55",
     "v6_review": "Track the permission validator, thermal linear solver and supporting modules. Check sketch bindings and apply a separate 1e-10 restart bound. All 108 replayed without carry, agreeing with v5 on stable outcomes. No new permissions or product credit."
+  },
+  "fd7b0af6e0d18a51817e7f49275c2eb738b3c6b3": {
+    "review": "Main after #254. The same product inputs as a975aeca1. Reject exception and pattern targets that can replace sketch bindings. All 108 replayed with zero carry and unchanged stable outcomes. Preserve both counterexamples and all rights holds.",
+    "digest": "6d7e1b64097598432911f6df036af882eb24a6af98d0b5a85989ae1e19b00859"
   }
 }
