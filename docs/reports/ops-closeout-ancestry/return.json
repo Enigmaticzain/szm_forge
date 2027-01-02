@@ -2,13 +2,13 @@
   "task": "ops-closeout-ancestry",
   "status": "ready",
   "base": "fd7b0af6e0d18a51817e7f49275c2eb738b3c6b3",
-  "tested": "039bcf9386eae1e02c8ea0bde11e51b614b43a4e",
+  "tested": "2697db84bfd4f9ed8fefc67625bcd7b56c55e2b5",
   "owner": "Codex maintenance integrator",
   "summary": "Follow-up to #254. Allow retirement of a verified temporary branch when unrelated work inherited its commits only through main. Preserve direct forks and dependencies.",
   "skills": "Used the Forge debugging procedure. Reproduced the live refusal with a disposable Git DAG, checked every boundary of the unpublished history against main and repeated the negative cases.",
   "sources_and_rights": "Existing repository tools, Git objects and public GitHub PR metadata only. No new dependencies, redistribution or supplier materials.",
-  "decisions": "Keep every protection, active claim, exact tip, archive and PR dependency check. Require a merged tip and inspect all paths into main. Keep the reviewed #254 control profile and pin the new one separately.",
-  "defects": "After successful #254 build 53265762673 and delivery 53267788182, the old ancestry test treated #257 based on main and #256 refreshed from main as forks of the temporary branch. Both target main. The same refusal reproduced before the fix on synthetic history.",
+  "decisions": "Keep every protection, active claim, exact tip, archive and PR dependency check. Check each boundary against the topic history introduced since the previous first-parent main and off-trunk descendants of the submitted head. Keep the reviewed #254 control profile and pin the new one separately.",
+  "defects": "After successful #254 build 53265762673 and delivery 53267788182, the old ancestry test treated #257 based on main and #256 refreshed from main as forks of the temporary branch. Both target main. The same refusal reproduced before the fix on synthetic history. Review of 8650cc6 found a missed fork of an intermediate commit. The added test failed on both a plain and a refreshed fork before the correction.",
   "remaining": "Obtain independent exact-head replay and verify receiving checks and delivery. Recheck all branch dependencies. Close out #254 and this follow-up on clean main. Preserve #255, #256, #257 and the archived receipt. Numbered work stays paused. No qualification, activation, protections change or release.",
   "next_owner": "Independent AI reviewer then authorized maintenance integrator",
   "resume": "gh pr view fix/closeout-ancestry --json number,state,headRefOid,mergeCommit",
@@ -17,7 +17,7 @@
     {
       "command": "python3 -B -m unittest scripts.test_finish scripts.test_annual_transition scripts.test_annual_runtime scripts.test_set_cycle",
       "expected": "Allow only main inheritance and preserve direct forks, including a fork refreshed from main. Block unreadable and unmerged history.",
-      "observed": "84 tests passed. Synthetic 14B and repair cleanup both preserved the unrelated tip, stopped on the dependent branch and completed on retry.",
+      "observed": "84 tests passed, including intermediate forks with and without a main refresh and an unrelated earlier topic. Synthetic 14B and repair cleanup both preserved the unrelated tip, stopped on the dependent branch and completed on retry.",
       "result": "pass"
     },
     {
