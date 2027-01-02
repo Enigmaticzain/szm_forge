@@ -880,6 +880,8 @@ class ClaimManager:
             if existing is not None and not mine and self._is_active(existing, now):
                 raise ClaimConflict(f"{assignment} is actively claimed by {self._describe(existing)}")
             keep = mine and not _is_expired(existing, now)
+            if mine and (existing["branch"] != branch or existing["base_sha"] != base_sha):
+                raise ClaimConflict(f"Resume {assignment} on {existing['branch']} at {existing['base_sha']}")
             wanted = sorted(set(scope) | set(existing["files"])) if keep else scope
             if keep and wanted == existing["files"]:
                 return existing, False
@@ -963,6 +965,8 @@ class ClaimManager:
             if claim["branch"] != branch:
                 raise ClaimError(f"{assignment} is claimed for branch {claim['branch']}, not {branch}. Submit from the "
                                  "claimed branch, or release it and claim it for this one")
+            if claim["base_sha"] and claim["base_sha"] != base:
+                raise ClaimConflict(f"Replay {assignment} on claimed base {claim['base_sha']}")
             prior = state["receipts"].get(assignment)
             wanted = {"assignment": assignment, "session_id": session_id, "holder": claim["holder"],
                       "branch": branch, "base": base, "tested": tested}
@@ -1057,6 +1061,32 @@ class ClaimManager:
         if wanted and wanted != session:
             return None
         return session if self._owns(claim, session, self.keyring.get(assignment, session)) else None
+
+    def retire(self, evidence):
+        """Atomically retire only the submitted sessions after verified receipt on main."""
+        now = _now(self.clock)
+
+        def change(state):
+            retired = []
+            for key, row in evidence.items():
+                receipt = row["ownership"]
+                if state["receipts"].get(key) != receipt:
+                    raise ClaimConflict(f"Changed submission for {key}")
+                claim = state["claims"].get(key)
+                if claim is None:
+                    continue
+                if (claim["session_id"] != receipt["session_id"] or claim["branch"] != receipt["branch"]
+                        or (self._is_active(claim, now) and not self._owns(
+                            claim, claim["session_id"], self.keyring.get(key, claim["session_id"])))):
+                    raise ClaimConflict(f"Preserve changed or active claim for {key}")
+                retired.append(key)
+            for key in retired:
+                del state["claims"][key]
+            return retired, bool(retired)
+
+        self._transact("reconcile", ",".join(sorted(evidence)), "reconcile", now, change, part="receipts")
+        for key, row in evidence.items():
+            self.keyring.drop(key, row["ownership"]["session_id"])
 
     def reconcile(self, *, published=(), known_branches=(), known_prs=(), now=None):
         """Close claims for published work. Report, but never delete, anything else.
@@ -1216,6 +1246,8 @@ def main(argv=None):
         if not store.shared:
             print(notice(store), file=sys.stderr)
         if args.mode == "claim":
+            if store.shared and re.fullmatch(r"(?:1[4-9]|[2-9]\d|\d{3,})B?\.\d{3}", args.assignment):
+                raise ClaimError("Use plan.py --launch for issued work. Annual work requires its protected dispatcher.")
             planned, exclusive = _planned_terms(args.assignment)
             root = getattr(store, "repo", None)
             files = repository_scope(args.files or planned, root)
@@ -1249,6 +1281,9 @@ def main(argv=None):
         elif args.mode == "show":
             show(manager.get(args.assignment))
         elif args.mode == "reconcile":
+            if store.shared and any(re.fullmatch(r"(?:1[4-9]|[2-9]\d|\d{3,})B?\.\d{3}", key)
+                                    for key in args.published):
+                raise ClaimError("Reconcile received assignments with finish.py NUMBER --closeout HEAD")
             show(manager.reconcile(published=_published(args.published)))
         elif args.mode == "doctor":
             show(store.diagnose() if store.shared else {"store": store.label, "production": False})

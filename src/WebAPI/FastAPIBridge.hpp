@@ -69,9 +69,9 @@ namespace SZM::WebAPI {
 
     private:
         uint16_t m_Port;
-        bool m_IsRunning = false;
+        std::atomic<bool> m_IsRunning{false};
         uint32_t m_QueuedJobs = 0;
-        uint32_t m_RunningJobs = 0;
+        std::atomic<uint32_t> m_RunningJobs{0};
         std::unordered_map<std::string, JobResult> m_Jobs;
         std::vector<std::thread> m_JobThreads;
         std::mutex m_JobMutex;

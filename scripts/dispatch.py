@@ -42,6 +42,8 @@ def base_accepted(issued, base, repo=None, *, task=None):
     """
     # The known 12B publication has a narrower receiving policy than the
     # general discovery rule. Apply it to both local and remote worker rows.
+    if task and int(task.split(".")[0].rstrip("B")) >= 14:
+        return issued == base
     if issued == returns.SET13_INPUT or base == returns.SET13_PUBLICATION:
         return returns.worker_input({"base": base, "task": task}, issued, repo)
     if issued == base:
@@ -77,7 +79,8 @@ def working(root, batches, git_ok, *, published=True):
                         and git_ok("merge-base", "--is-ancestor", tested, tip),
                         f"{task} needs a new tested descendant on {tip}. Keep the return working during repairs.")
         returns.require_batch(root, n, batches[n], previous, published)
-        products[n] = tested
+        products[n] = (returns.working_revision(root, task, tested, published=published)
+                       if n >= 14 else tested)
     return products
 
 
@@ -145,6 +148,16 @@ def remote_status(item, receipts=None, pr=None, repo=None):
         return Status("inspect", exc)
 
 
+RETIRED_231 = "arena/b1ec391e-szm-forge"
+TIP_231 = "1ad0b1000a9409bcf02dd4f646f1e47403fc5b5b"
+
+
+def retired_231(key, receipt):
+    return (key == "24.001" and receipt.get("branch") == RETIRED_231
+            and receipt.get("tested") == "9d909c3a299a37ff79669778cdf8983f76009897"
+            and receipt.get("receipt") == "75fe92a5f56442dab69a7d610a4a83ab")
+
+
 def snapshot(root, n, keys, base, *, live=False, receipts=None, repo=None):
     """A submitted blocker goes to the integrator for recovery. It never passes the work.
 
@@ -157,6 +170,8 @@ def snapshot(root, n, keys, base, *, live=False, receipts=None, repo=None):
         try:
             found = returns.pull_requests()
         except (OSError, ValueError, subprocess.SubprocessError):
+            if int(str(n).rstrip("B")) >= 14:
+                raise ValueError("GitHub unavailable. Restore access before issuing work.")
             print("GitHub unavailable. Local preview only. Verify live PRs before claiming or publishing.", file=sys.stderr)
     if repo is None and (Path(root) / ".git").exists():
         repo = root
@@ -182,7 +197,10 @@ def snapshot(root, n, keys, base, *, live=False, receipts=None, repo=None):
     recorded = receipts() if live and outstanding and receipts else None
     for key in outstanding:
         if recorded and key in recorded:
-            rows[key]["submission"] = {name: recorded[key][name] for name in ("branch", "tested", "holder")}
+            if retired_231(key, recorded[key]):
+                rows[key]["archived"] = 231
+            else:
+                rows[key]["submission"] = {name: recorded[key][name] for name in ("branch", "tested", "holder")}
     with ThreadPoolExecutor(max_workers=4) as workers:
         for (key, _, _), status in zip(pending, workers.map(
                 lambda item: remote_status((item[0], item[1].head, item[2]), recorded, item[1], repo), pending)):
@@ -325,7 +343,7 @@ def summary(label, keys, rows, product, warning=""):
         lines.extend(f"- {text}" for text in held)
     queue = [(key, p["number"]) for key, row in rows.items() if row["state"] == "ready" for p in row["prs"]]
     if queue:
-        lines.extend(["", "## Keep these PRs with their current owners through review and merge", ""])
+        lines.extend(["", "## Preserve submitted PRs for review and the combined B merge", ""])
         for key, number in queue:
             lines.append(f"- {key} · [#{number}]({LINK}/pull/{number}) · `python3 -B scripts/finish.py {number}`")
     lines.extend(["", "Download the assignment packet from this run. It contains one prompt per active ID "

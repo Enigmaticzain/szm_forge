@@ -597,6 +597,10 @@ if(BUILD_TESTING)
     endif()
 
     if(SZM_BUILD_FULL_DESKTOP)
+        if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
+            add_test(NAME installed_machine_samples
+                COMMAND python3 -B ${CMAKE_SOURCE_DIR}/tests/check_installed_samples.py $<TARGET_FILE:SZM_Forge>)
+        endif()
         add_executable(main_test tests/main_test.cpp)
         target_include_directories(main_test PRIVATE ${CMAKE_SOURCE_DIR}/src)
         target_link_libraries(main_test PRIVATE

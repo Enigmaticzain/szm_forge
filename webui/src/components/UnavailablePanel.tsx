@@ -8,7 +8,7 @@ interface UnavailablePanelProps {
 export default function UnavailablePanel({ title, detail, testId }: UnavailablePanelProps) {
   return (
     <div
-      className="h-full flex flex-col bg-forge-surface overflow-hidden"
+      className="h-full flex flex-col bg-forge-surface overflow-y-auto"
       data-testid={testId}
       role="status"
     >
