@@ -463,9 +463,12 @@ class DeliveryRehearsal(unittest.TestCase):
             prior = commit('previous merge', base, unrelated)
             earlier = commit('draft submission', prior)
             worker = commit('submission', earlier)
-            gate = commit('combined', prior, worker)
+            sibling = commit('other worker based on draft', earlier)
+            gate = commit('combined', prior, worker, sibling)
             received = commit('receiving merge', prior, gate)
-            main = commit('newer main', received)
+            later = commit('later independent topic', received)
+            mixed = commit('later topic with a separate path to draft', received, sibling)
+            main = commit('newer main', received, later, mixed)
             intermediate = commit('fork of draft submission', earlier)
             direct = commit('fork of worker', worker)
             ordinary = commit('unrelated work', base)
@@ -487,6 +490,14 @@ class DeliveryRehearsal(unittest.TestCase):
                 with self.subTest(child=git('show', '-s', '--format=%s', child)):
                     with self.assertRaisesRegex(ValueError, 'dependent branch child'):
                         closeout.safe_ref(api, 'topic', worker, {}, {}, remote | dict(child=child))
+
+            for upstream, parent, expected in (
+                    (worker, sibling, True), (gate, sibling, True), (worker, mixed, True),
+                    (worker, later, False), (gate, later, False), (later, later, True)):
+                fork = commit('indirect fork', parent)
+                for child in (fork, commit('refreshed indirect fork', fork, main)):
+                    with self.subTest(upstream=upstream, parent=parent, tip=child):
+                        self.assertEqual(closeout.depends_on_topic(upstream, child, main), expected)
 
     def test_batch_to_verified_successor(self):
         self.rehearse(correction=False)

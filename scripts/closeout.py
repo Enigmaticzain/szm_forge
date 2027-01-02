@@ -110,7 +110,20 @@ def depends_on_topic(sha, tip, main):
     prior = next((commit for commit in trunk if commit not in descendants), None)
     require(prior, f'Cannot prove the previous main revision for {sha}')
     topic = set(git('rev-list', sha, '--not', prior).splitlines())
-    return bool(boundary & (topic | descendants.difference(trunk)))
+    # Walk published side histories from every boundary, stopping at main.
+    # A sibling may share only a draft. A later topic may include the entire
+    # submission solely via main. Topological order visits children first.
+    trunk = set(trunk)
+    reachable = set(boundary)
+    for line in git('rev-list', '--parents', '--topo-order', main, '--not', prior).splitlines():
+        commit, *parents = line.split()
+        if commit not in reachable:
+            continue
+        if commit in topic:
+            return True
+        if commit not in trunk:
+            reachable.update(parents)
+    return False
 
 
 def safe_ref(api, branch, sha, opened, active, remote):
