@@ -2,7 +2,7 @@
   "task": "ops-verified-set-delivery",
   "status": "ready",
   "base": "a975aeca154ea2b882ef85c6f719e2340abcc841",
-  "tested": "5dfdbf1a62fc0869de284e838140a79e73401292",
+  "tested": "1400032862bd7eb216450db615f3f6233ae33e0c",
   "owner": "Codex maintenance integrator",
   "summary": "Repair three successive Linux smoke failures and coordinate a single reviewed B merge, verified cleanup and explicit user selection. Preserve #216 and the four Set 14 recoveries. Reconcile the disabled annual board against actual history.",
   "skills": "Traced the failing probe from job 164102048118 to b28ce1578 with git history and caller searches. Reproduced the obsolete log check, followed the next 503 to the disabled stress placeholder and measured the obscured CAD viewport in Chromium. Used the Forge debugging and reconstruction guidance.",
@@ -33,9 +33,9 @@
       "result": "pass"
     },
     {
-      "command": "python3 -B -m unittest scripts.test_finish scripts.test_annual_runtime.Operator.test_correction_never_consumes_an_extra_annual_set scripts.test_annual_transition.OwnerCheckpointTests.test_receipt_retirement_requires_the_actual_archive_and_inventory",
+      "command": "python3 -B -m unittest scripts.test_finish scripts.test_annual_runtime scripts.test_annual_index scripts.test_annual_transition",
       "expected": "Synthetic 14 to 14B to 15. Reject stale input, changed heads, failed checks, missing or own review, archive drift and interrupted cleanup.",
-      "observed": "30 tests passed. Synthetic 14B rejected stale or changed inputs, conflicts, missing or own review and byte drift. It waited for security, preserved dependencies, verified cleanup on retry and issued prompts only. The second rehearsal kept the failed receiving result, rejected stale replay and failed delivery on the linked repair, then selected the corrected tested base. Each fixture merged B once. Bot identity, changed tips and annual correction sequence were checked separately. No live assignments issued.",
+      "observed": "87 tests passed. Synthetic 14B rejected stale or changed inputs, conflicts, missing or own review and byte drift. It waited for security, preserved dependencies, verified cleanup on retry and issued prompts only. The second rehearsal kept the failed receiving result, rejected stale replay and failed delivery on the linked repair, then selected the corrected tested base. Each fixture merged B once. Bot identity, changed tips and annual correction sequence were checked separately. No live assignments issued. The existing index replayed a correction without changing the original lineage. A successful latest delivery retry passed. Pending, failed and unrelated jobs did not. Separately the live workflow and job lookup accepted #216 and refused #255.",
       "result": "pass"
     },
     {
