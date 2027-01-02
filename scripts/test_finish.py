@@ -393,13 +393,17 @@ class DeliveryRehearsal(unittest.TestCase):
             self.assertFalse(dispatch.retired_231('24.001', receipt | {key: "changed"}))
         self.assertFalse(dispatch.retired_231('14.001', receipt))
 
-    def test_paginated_delivery_reads_check_runs(self):
+    def test_delivery_matches_upstream_attempt_after_main_advances(self):
         from scripts import closeout
-        def workflow(number, result, status='completed'):
-            return [HEAD,'main','workflow_run','2027-01-02T00:00:00Z',number,1,number,status,result]
+        title = f'delivery {HEAD} build 7 attempt 2'
+        build = [HEAD,'main','push','fixture',7,2,'batch','completed','success']
 
-        def job(suite, number, result, status='completed'):
-            return [HEAD,'delivery','github-actions',suite,number,status,result]
+        def workflow(number, result, status='completed', name=title):
+            return [MAIN,'main','workflow_run','fixture',number,1,name,status,result]
+
+        def job(run, result, status='completed', steps=None):
+            return [MAIN,run,1,'delivery',status,result,
+                    [f'Verified assignment {HEAD}'] if steps is None else steps]
 
         def pages(*rows):
             return '\n'.join(map(json.dumps, rows))
@@ -407,17 +411,23 @@ class DeliveryRehearsal(unittest.TestCase):
         with patch.object(closeout.subprocess, 'check_output') as call:
             passed = workflow(2,'success')
             for previous in ('success','failure'):
-                call.side_effect = [pages(passed,workflow(1,previous)),
-                                    pages(job(2,4,'success'),job(1,1,previous),job(2,3,'failure'))]
+                call.side_effect = [pages(build),pages(passed,workflow(1,previous)),pages(job(2,'success'))]
                 closeout.verify_delivery(HEAD)
-                self.assertIn('.workflow_runs[]',call.call_args_list[-2].args[0][-1])
-                self.assertIn('.check_runs[]',call.call_args.args[0][-1])
+                self.assertNotIn('head_sha=',call.call_args_list[-2].args[0][3])
+                self.assertIn('/runs/2/attempts/1/jobs',call.call_args.args[0][3])
+                self.assertIn('.jobs[]',call.call_args.args[0][-1])
             for newer in (workflow(3,'failure'),workflow(3,None,'in_progress')):
-                call.side_effect = [pages(passed,newer)]
+                call.side_effect = [pages(build), pages(passed,newer)]
                 with self.assertRaisesRegex(ValueError,'Await successful delivery'):
                     closeout.verify_delivery(HEAD)
-            for latest in (job(2,5,'failure'), job(2,5,None,'queued'), job(3,5,'success')):
-                call.side_effect = [pages(passed), pages(job(1,4,'success'),latest)]
+            for latest in (job(2,'failure'),job(2,None,'queued'),job(3,'success'),job(2,'success',steps=[])):
+                call.side_effect = [pages(build),pages(passed),pages(job(1,'success'),latest)]
+                with self.assertRaisesRegex(ValueError,'Await successful delivery'):
+                    closeout.verify_delivery(HEAD)
+            for name in (title.replace(HEAD,MAIN),title.replace('attempt 2','attempt 1'),'Verify delivery on main'):
+                other = workflow(3,'success',name=name)
+                other[0] = HEAD  # Same default-branch tip, but a different upstream build.
+                call.side_effect = [pages(build),pages(other)]
                 with self.assertRaisesRegex(ValueError,'Await successful delivery'):
                     closeout.verify_delivery(HEAD)
 
@@ -487,12 +497,18 @@ class DeliveryRehearsal(unittest.TestCase):
                     return []
                 if path.startswith('issues/'):
                     return comments.get(path, [])
-                if path.startswith('actions/workflows/verify-delivery.yml/'):
+                if path.startswith('actions/workflows/full-build-release.yml/'):
                     sha = path.split('head_sha=')[1].split('&')[0]
-                    return [[sha,'main','workflow_run','fixture',1,1,2,'completed',delivery.get(sha,'success')]]
-                if path.startswith('commits/'):
-                    sha = path.split('/')[1]
-                    return [[sha,'delivery','github-actions',2,3,'completed',delivery.get(sha,'success')]]
+                    return [[sha,'main','push','fixture',7,1,'build','completed','success']]
+                if path.startswith('actions/workflows/verify-delivery.yml/'):
+                    return [[MAIN,'main','workflow_run','fixture',n,1,
+                             f"delivery {p['mergeCommit']['oid']} build 7 attempt 1",
+                             'completed',delivery.get(p['mergeCommit']['oid'],'success')]
+                            for n,p in prs.items() if p.get('mergeCommit')]
+                if path.startswith('actions/runs/'):
+                    n = int(path.split('/')[2])
+                    sha = prs[n]['mergeCommit']['oid']
+                    return [[MAIN,n,1,'delivery','completed','success',[f'Verified assignment {sha}']]]
                 raise AssertionError(path)
 
             def api(*args):

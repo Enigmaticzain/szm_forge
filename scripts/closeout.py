@@ -19,7 +19,9 @@ OWNER = REPO.split('/')[0]
 
 
 def pages(path, expression):
-    rows = {'commits': '.check_runs[]', 'actions': '.workflow_runs[]'}.get(path.split('/')[0], '.[]')
+    rows = '.[]'
+    if path.startswith('actions/'):
+        rows = '.jobs[]' if path.startswith('actions/runs/') else '.workflow_runs[]'
     raw = subprocess.check_output(['gh', 'api', '--paginate', f'repos/{REPO}/{path}',
                                    '--jq', rows + ' | ' + expression + ' | @json'], text=True, timeout=900)
     return [json.loads(line) for line in raw.splitlines()]
@@ -111,21 +113,29 @@ def safe_ref(api, branch, sha, opened, active, remote):
 
 
 def verify_delivery(merge):
-    # Rerunning the build can produce a new delivery suite on the same commit.
-    # Match the workflow first so an unrelated job named delivery cannot count.
-    runs = pages(f'actions/workflows/verify-delivery.yml/runs?head_sha={merge}&per_page=100',
-                 '[.head_sha,.head_branch,.event,.created_at,.id,.run_attempt,.check_suite_id,.status,.conclusion]')
-    latest = max(((created, run, attempt, suite, status, result)
-                  for sha, branch, event, created, run, attempt, suite, status, result in runs
-                  if sha == merge and branch == 'main' and event == 'workflow_run'), default=None)
+    """Match a delivery to the exact main push and latest build attempt, even after main moves."""
+    require(returns.SHA.fullmatch(merge), 'Expected the receiving merge SHA')
     hold = f'Await successful delivery on {merge}'
-    require(latest and latest[-2:] == ('completed', 'success'), hold)
-    checks = pages(f'commits/{merge}/check-runs?filter=all&per_page=100',
-                   '[.head_sha,.name,.app.slug,.check_suite.id,.id,.status,.conclusion]')
-    job = max(((job_id, status, result) for sha, name, app, suite, job_id, status, result in checks
-               if sha == merge and name == 'delivery' and app == 'github-actions' and suite == latest[3]),
-              default=None)
-    require(job and job[1:] == ('completed', 'success'), hold)
+    fields = '[.head_sha,.head_branch,.event,.created_at,.id,.run_attempt,.display_title,.status,.conclusion]'
+    builds = pages(f'actions/workflows/full-build-release.yml/runs?head_sha={merge}&per_page=100', fields)
+    build = max((row for row in builds if row[:3] == [merge, 'main', 'push']),
+                key=lambda row: row[3:6], default=None)
+    require(build and build[-2:] == ['completed', 'success'], hold)
+    title = f'delivery {merge} build {build[4]} attempt {build[5]}'
+    # GitHub assigns the downstream run the default-branch tip at trigger
+    # time. Its title records the upstream event, its own SHA identifies the job.
+    runs = pages('actions/workflows/verify-delivery.yml/runs?per_page=100', fields)
+    latest = max((row for row in runs if row[1:3] == ['main', 'workflow_run'] and row[6] == title),
+                 key=lambda row: row[3:6], default=None)
+    require(latest and latest[-2:] == ['completed', 'success'], hold)
+    run, attempt = latest[4:6]
+    jobs = pages(f'actions/runs/{run}/attempts/{attempt}/jobs?per_page=100',
+                 '[.head_sha,.run_id,.run_attempt,.name,.status,.conclusion,'
+                 '[.steps[]? | select(.conclusion == "success") | .name]]')
+    matching = [row for row in jobs if row[:4] == [latest[0], run, attempt, 'delivery']]
+    # No-PR and dependency-only exits leave the assignment marker skipped.
+    require(len(matching) == 1 and matching[0][4:6] == ['completed', 'success']
+            and f'Verified assignment {merge}' in matching[0][6], hold)
 
 
 def check_correction(gate, original, row, head):
