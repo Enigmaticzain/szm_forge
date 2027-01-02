@@ -1,0 +1,29 @@
+[
+  {
+    "id": "SRC-1239",
+    "case": "W03-01",
+    "version": "cab9d3fdb5c2160a022ee94361700697094c0686a56c298564dbaaf157d7464d",
+    "links": [
+      "SKL-0016"
+    ],
+    "return_sha256": "533d8aa0f5c5850284a7652d14b47622933a26592db07b8fa442cf27e88f9f2a"
+  },
+  {
+    "id": "SRC-1240",
+    "case": "W03-10",
+    "version": "baf9e96be164c746b063f02bfb8264fe393d44ae224710256d6d69e1185d8cae",
+    "links": [
+      "SKL-0022"
+    ],
+    "return_sha256": "e13fb2ec4af97e03c1979d2136e0a17defce03a5ccb18b6862fd922522ac0804"
+  },
+  {
+    "id": "SRC-1241",
+    "case": "W03-16",
+    "version": "3720b65db8c64d9f942de6ad01589f9248259012816a5028ec003ba08729ed03",
+    "links": [
+      "SKL-0022"
+    ],
+    "return_sha256": "a89c8de2e75b2af9832e8907510c935c734c5b1d2c0cb750a0f8a6e69780d09e"
+  }
+]

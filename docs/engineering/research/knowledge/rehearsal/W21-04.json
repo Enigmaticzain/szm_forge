@@ -1,0 +1,64 @@
+{
+  "case": "W21-04",
+  "version": "c3b0b128c1130830f879a0ebd583cb1423a53649886586cbee5df9a721fbe454",
+  "worker": "sigma",
+  "attempt": 1,
+  "reviewer": "catalogue",
+  "report": {
+    "case": "W21-04",
+    "comparison": "Exact fractions give NTU = 0.75/(1−0.75) = 3. Equal 15 K approaches and 90 kW duty independently give UA = 6 kW/K.",
+    "decision": "accept",
+    "independent_replay": true,
+    "limits": "Ideal steady balanced counterflow only. No vendor execution, hardware or physical qualification.",
+    "negative": "Rejected effectiveness 1 before division. A zero approach requires unbounded UA.",
+    "negative_passed": true,
+    "observed": 6.0,
+    "provenance": "Matched the packet and SRC-1242. The pinned ht/hx.py lines 547–548 give the balanced inverse.",
+    "rights": "Retain the MIT notice. Compiled and numerical dependency terms remain open.",
+    "unit": "kW/K",
+    "version": "c3b0b128c1130830f879a0ebd583cb1423a53649886586cbee5df9a721fbe454"
+  },
+  "submission": {
+    "evidence": {
+      "assignment": "f8c9ca1385476d9d1204372bf8aeaa148e4921b43038b90dd2efacccfcda0787",
+      "benchmark": {
+        "control": "Rejected effectiveness 1 at finite UA because zero terminal approach cannot sustain positive heat flow.",
+        "method": "For ideal steady single-phase balanced counterflow with rates 2 kW/K and 360/300 K inlets, target duty 90 kW fixes cold outlet 345 K. Bisect UA while marching both temperatures along the hot stream from that end. Each cell exchanges (UA/n) times the local temperature difference. At 8, 16 and 64 cells the cold inlet residual vanished, hot outlet was 315 K, UA was 6 kW/K and NTU was 3. The 0.9 test gave NTU 9. Inspected five CalebBell/ht files at 85e0ee686ec91b35919925fd31d73d140a9de135, including hx.py lines 547–548. MIT notice and dependency review required. Independent balance only, no upstream execution, device validation or fouling model.",
+        "observed": 6.0,
+        "unit": "kW/K"
+      },
+      "case": "W21-04",
+      "cost": {
+        "bytes": 0,
+        "failures": 0,
+        "requests": 0
+      },
+      "source": "SRC-1242"
+    },
+    "points": {
+      "analytical_replay": 0,
+      "bound_case": 15,
+      "five_roles": 0,
+      "observed_control": 10,
+      "traceable_reference": 15
+    },
+    "quality": 40,
+    "result": {
+      "automatic_agreement": false,
+      "mode": "manual"
+    },
+    "rules": {
+      "benchmarks.py": "cf1af78267bdf90380bebfb9d4c5314a39c32274ce5f1d32381ee80960e448ad",
+      "ledger.py": "1c31698c93b0a603a6c785d03eae60302bbc1e494a92b2ee0eb533b22d75003a",
+      "review.py": "e634114a462e2dbf6ad2b88902383bb56b76980ed67d167575fcaaeba0f5a5ea",
+      "sources.py": "a21ba1aabc53fb66b45c8de09e77ad37b344b0b1ee906784e7136e586f5404d0"
+    },
+    "verification": {
+      "evidence_level": "R2",
+      "fingerprint": "65747df14b6b63d069dd8c9a0698a5d1551400854550b5977e039db638a3e7cc",
+      "id": "SRC-1242"
+    }
+  },
+  "quality": 60,
+  "scope": "advisory research only"
+}

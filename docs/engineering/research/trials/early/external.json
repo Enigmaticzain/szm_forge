@@ -1,0 +1,96 @@
+[
+  {
+    "id": "DAT-0019",
+    "name": "NIST probability-of-detection simulation tables",
+    "domain": "H",
+    "source": "https://github.com/usnistgov/exp_and_sim_pod/blob/584045383e9bc7c2375a4f7bab8f0030dfbf6deb/data/simulation0.csv",
+    "blob": "6ff960daba0093320826dfddec8c7d1971cc53ec",
+    "bytes": 571,
+    "sha256": "a124c08e60a4c0563882051e5c3ef1c825b19c333cbe0b584ca305b43652223c",
+    "terms": "https://github.com/usnistgov/exp_and_sim_pod/blob/584045383e9bc7c2375a4f7bab8f0030dfbf6deb/LICENSE.md",
+    "terms_blob": "62c55da1a7e03bf4923ecf88100b98cef29a56f8",
+    "license": "NIST data terms at pinned LICENSE.md",
+    "rights": "Acknowledge NIST and accept the agreement before use. Mark changed data with the nature and date of each modification. No warranty. Check third-party and foreign rights separately.",
+    "classification": "simulation records, uncalibrated here",
+    "verified": "2026-12-27",
+    "required_inputs": "Headerless simulation run ID, row index, third column and nullable columns 6 to 8. Use one-based column numbers.",
+    "outputs": "Nominal volume a in mm^3 and three voxel counts. Preserve missingness and run ID.",
+    "method": "Inspected simulation0 and simulation11 as text. Each has 20 rows and five missing voxel fields. Their widths differ at 11 versus 8 columns. Follow the independent loader check in refresh.py. Third column times 0.00004 gives 0.028 mm^3 for the first row of simulation0. Compare by run, never random pooled row.",
+    "dependencies": "Read only CSV with a fixed dialect. Full comparison requires all twelve runs and the separate experimental workbook. The upstream loader uses pandas, NumPy and legacy np.float. No model run.",
+    "limits": "Two small simulation tables only. Do not treat omitted counts as zero or infer measured detectability, safety factors or equipment calibration.",
+    "integration": "Join on run, specimen and threshold in a detached inspection study. Keep simulated and measured channels distinct. Reject missing identifiers or unknown conventions.",
+    "supporting_files": [
+      {
+        "source": "https://github.com/usnistgov/exp_and_sim_pod/blob/584045383e9bc7c2375a4f7bab8f0030dfbf6deb/data/simulation11.csv",
+        "blob": "7f1baa2b219b2bf0508870813cc0bdf27fc517c8",
+        "bytes": 510,
+        "sha256": "1c004b6bedf89e2f0f7c673bc7c147171a7868b15758d27c6aa2561e697efb61"
+      },
+      {
+        "source": "https://github.com/usnistgov/exp_and_sim_pod/blob/584045383e9bc7c2375a4f7bab8f0030dfbf6deb/model/run_model_with_sim_neg_binom_quad.py",
+        "blob": "c7194ac39d77fe4f6eeaf913dbcd7ddf33f0380b",
+        "bytes": 5050,
+        "sha256": "890e3e2f97cc435349b9feebdb20850696bdbd887f1ea1002eed9e183a5b45df"
+      },
+      {
+        "source": "https://github.com/usnistgov/exp_and_sim_pod/blob/584045383e9bc7c2375a4f7bab8f0030dfbf6deb/README.md",
+        "blob": "2ba142cf6f7308ab4f6389d4c2cb5fa8009b823d",
+        "bytes": 2587,
+        "sha256": "a146ae41fb31dbd9067b3d412660c5cbfc0925ab5de6e64ce7da6d613812d1c9"
+      },
+      {
+        "source": "https://github.com/usnistgov/exp_and_sim_pod/blob/584045383e9bc7c2375a4f7bab8f0030dfbf6deb/LICENSE.md",
+        "blob": "62c55da1a7e03bf4923ecf88100b98cef29a56f8",
+        "bytes": 2322,
+        "sha256": "4a3ef0edc8374288594e43da74ebf0eb15d594ef06d7701a42259c5b51392a9f"
+      }
+    ]
+  },
+  {
+    "id": "MOD-0009",
+    "name": "NASA hybrid Bayesian Li-ion battery prognosis family",
+    "domain": "F",
+    "maturity": "R0",
+    "origin": "NASA source read 2026-12-27. Nascimento et al., Scientific Reports (2023), DOI 10.1038/s41598-023-33018-0.",
+    "revision": "418d800a307c0c2f1ad6827ad434e56b6fc08ffc",
+    "url": "https://github.com/nasa/Li-ion-Battery-Prognosis-Based-on-Hybrid-Bayesian-PINN/blob/418d800a307c0c2f1ad6827ad434e56b6fc08ffc/TF/BatteryRNNCell_mlp.py#L173",
+    "source": "https://github.com/nasa/Li-ion-Battery-Prognosis-Based-on-Hybrid-Bayesian-PINN/blob/418d800a307c0c2f1ad6827ad434e56b6fc08ffc/TF/BatteryRNNCell_mlp.py",
+    "blob": "ac817165156447ba1f501aa509873356c8c6a9b2",
+    "symbol": "BatteryRNNCell.call, getNextState and getNextOutput",
+    "terms_reported": "No repository license in inspected tree. NASA equation sections reserve other rights. Check code, data and weights independently.",
+    "commercial": "review",
+    "required_inputs": "Current in A per time step, time step in seconds, calibrated eight-state vector and matching parameters. Verify sign and scaling against training metadata before comparison.",
+    "outputs": "Next temperature, polarization voltages and charge states, then predicted terminal voltage in V.",
+    "method": "Explicit state increment by dt followed by electrode potential difference less voltage drops. The MLP supplies potential corrections. No inference or training performed.",
+    "dependencies": "Private TensorFlow Keras interfaces, NumPy, learned parameters, aging inputs and matching battery histories. The constructor references a local weights path. The training data loader permits pickle.",
+    "integration": "Offline advisory predicted channel only. Bind cell identity, parameter revision, sample clock and discharge profile before comparing against measured voltage.",
+    "limits": "Blocked for execution. No verified weight origin, runtime lock, data permission or validation across unseen cells. Never load pickle-enabled arrays.",
+    "intended_check": "After obtaining authorized non-executable data and parameters, split by battery identity. Compare voltage error and uncertainty coverage against a constant-parameter cell. Reject out-of-domain current or negative time increments.",
+    "supporting_files": [
+      {
+        "source": "https://github.com/nasa/Li-ion-Battery-Prognosis-Based-on-Hybrid-Bayesian-PINN/blob/418d800a307c0c2f1ad6827ad434e56b6fc08ffc/TF/BatteryRNNCell_mlp.py",
+        "blob": "ac817165156447ba1f501aa509873356c8c6a9b2",
+        "bytes": 20454,
+        "sha256": "ecb8e66590af3b1b69ddcc37308943a6358b6b638678df5e8b32a24c6dabaf4c"
+      },
+      {
+        "source": "https://github.com/nasa/Li-ion-Battery-Prognosis-Based-on-Hybrid-Bayesian-PINN/blob/418d800a307c0c2f1ad6827ad434e56b6fc08ffc/README.md",
+        "blob": "ee2095d284cbf199dcd772b2479eb2727f7dd521",
+        "bytes": 2956,
+        "sha256": "12f3bf11e9f3556120c96284ee346efbc1102b0ce542bf6d3c2993ca0c9d544e"
+      },
+      {
+        "source": "https://github.com/nasa/Li-ion-Battery-Prognosis-Based-on-Hybrid-Bayesian-PINN/blob/418d800a307c0c2f1ad6827ad434e56b6fc08ffc/TF/aging_model_data.py",
+        "blob": "14a1bec05f70159748c5a363a8319a146684db1c",
+        "bytes": 6229,
+        "sha256": "8d9241918ec27d3d20fb8089df1a75b18b5a99a2d09ea71de5b5131b94bc39ad"
+      },
+      {
+        "source": "https://github.com/nasa/Li-ion-Battery-Prognosis-Based-on-Hybrid-Bayesian-PINN/blob/418d800a307c0c2f1ad6827ad434e56b6fc08ffc/TF/aging_model_train.py",
+        "blob": "d62f964b90b05e42f539e93988031775caa38dc6",
+        "bytes": 7927,
+        "sha256": "38a3c40b3ef3685f40a4f78951b3cbc2adfb0aa59e7eb3f22229b0eb82fdaf2d"
+      }
+    ]
+  }
+]

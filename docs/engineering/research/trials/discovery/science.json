@@ -1,0 +1,374 @@
+{
+  "command": "python -B -m docs.engineering.research.trials.discovery.compare",
+  "environment": "bb0105dc759cba9add016a165e61c363dd7fb8835b549cc91e1ecf5bf88a1f90",
+  "runner": "7479a18549890bdd9a2ee656eff3b95f86fff679ab57949b739ea6370425f446",
+  "verified": "2026-12-25",
+  "seconds": 3.805025637993822,
+  "python_peak_bytes": 55228858,
+  "cases": {
+    "W14-01": {
+      "repository_id": "SRC-0202",
+      "version": "8c75ae75176236f233824e9a0483c26a69e6dfec",
+      "source": "https://github.com/scipy/scipy/blob/8c75ae75176236f233824e9a0483c26a69e6dfec/scipy/linalg/_basic.py#L96",
+      "blob": "cbb8a28db0518be61543b9fb72e29723c5194a8f",
+      "symbol": "solve",
+      "tests": "https://github.com/scipy/scipy/blob/8c75ae75176236f233824e9a0483c26a69e6dfec/scipy/linalg/tests/test_basic.py#L542",
+      "test_blob": "fa1485a98fb6fa8373d3ee5ff515f0194828dac6",
+      "installed_source_matches": true,
+      "method": "Pivoted general solve. Normalize ||Ax−b|| by ||A|| ||x|| + ||b|| and reject inconsistent proportional rows.",
+      "limits": "Small dense CPU comparator. Precheck finite values and scale the equations before a production solve.",
+      "observed": {
+        "residual": 0.0,
+        "x": 2.0,
+        "y": 1.0
+      }
+    },
+    "W14-02": {
+      "repository_id": "SRC-0202",
+      "version": "8c75ae75176236f233824e9a0483c26a69e6dfec",
+      "source": "https://github.com/scipy/scipy/blob/8c75ae75176236f233824e9a0483c26a69e6dfec/scipy/linalg/_decomp_svd.py#L183",
+      "blob": "4f8a9a2ccdedbba642df8966cf91235db6805863",
+      "symbol": "svdvals",
+      "tests": "https://github.com/scipy/scipy/blob/8c75ae75176236f233824e9a0483c26a69e6dfec/scipy/linalg/tests/test_decomp.py#L1235",
+      "test_blob": "31080a6d1c1520d4fce7c09f866418fa4adb236b",
+      "installed_source_matches": true,
+      "method": "Compute the ratio of largest to smallest singular value. Report singular status on a zero denominator.",
+      "limits": "The 1e8 warning threshold belongs to this fixture. Full SVD scales cubically for a dense square matrix.",
+      "observed": {
+        "condition": 10000000000.0
+      }
+    },
+    "W14-03": {
+      "repository_id": "SRC-0202",
+      "version": "8c75ae75176236f233824e9a0483c26a69e6dfec",
+      "source": "https://github.com/scipy/scipy/blob/8c75ae75176236f233824e9a0483c26a69e6dfec/scipy/sparse/linalg/_dsolve/linsolve.py#L134",
+      "blob": "86191a7f29bd50cac52bd80f49b38d13761ea7bb",
+      "symbol": "spsolve",
+      "tests": "https://github.com/scipy/scipy/blob/8c75ae75176236f233824e9a0483c26a69e6dfec/scipy/sparse/linalg/_dsolve/tests/test_linsolve.py#L201",
+      "test_blob": "4cdeaf14ad68d3a38778b7dcb99c6d0b67bb3fbe",
+      "installed_source_matches": true,
+      "method": "Check symmetry and positive definiteness on a small dense copy. Solve the CSC system directly for a reference.",
+      "limits": "Direct reference for conjugate gradients only. The dense preflight cannot scale to a production sparse mesh. Treat rank warnings and nonfinite results as failures.",
+      "observed": {
+        "max_error": 2.220446049250313e-16
+      }
+    },
+    "W14-04": {
+      "repository_id": "SRC-0202",
+      "version": "8c75ae75176236f233824e9a0483c26a69e6dfec",
+      "source": "https://github.com/scipy/scipy/blob/8c75ae75176236f233824e9a0483c26a69e6dfec/scipy/optimize/_zeros_py.py#L496",
+      "blob": "6f2ad0b67887b136341e085fef64296ecbdbcee6",
+      "symbol": "bisect",
+      "tests": "https://github.com/scipy/scipy/blob/8c75ae75176236f233824e9a0483c26a69e6dfec/scipy/optimize/tests/test_zeros.py#L27",
+      "test_blob": "5dd8bdae65dbaaf3af41d702ef301424e45ae477",
+      "installed_source_matches": true,
+      "method": "Record the last negative and positive evaluation of the increasing residual x³−2 independently of the returned root.",
+      "limits": "Assumes a continuous increasing function on the stated interval. A sign change alone does not prove continuity.",
+      "observed": {
+        "root": 1.2599210498738103,
+        "bracket_width": 5.820766091346741e-11
+      }
+    },
+    "W14-05": {
+      "repository_id": "SRC-0202",
+      "version": "8c75ae75176236f233824e9a0483c26a69e6dfec",
+      "source": "https://github.com/scipy/scipy/blob/8c75ae75176236f233824e9a0483c26a69e6dfec/scipy/linalg/_basic.py#L96",
+      "blob": "cbb8a28db0518be61543b9fb72e29723c5194a8f",
+      "symbol": "solve",
+      "tests": "https://github.com/scipy/scipy/blob/8c75ae75176236f233824e9a0483c26a69e6dfec/scipy/linalg/tests/test_basic.py#L542",
+      "test_blob": "fa1485a98fb6fa8373d3ee5ff515f0194828dac6",
+      "installed_source_matches": true,
+      "method": "Solve the analytical two-row Jacobian against the negated residual. Halve the correction until the norm drops.",
+      "limits": "Positive seed and simple root only. One iteration must exhaust the budget.",
+      "observed": {
+        "x": 4.000000000002482,
+        "y": 3.0000000000024816,
+        "iterations": 4.0
+      }
+    },
+    "W14-06": {
+      "repository_id": "SRC-0202",
+      "version": "8c75ae75176236f233824e9a0483c26a69e6dfec",
+      "source": "https://github.com/scipy/scipy/blob/8c75ae75176236f233824e9a0483c26a69e6dfec/scipy/integrate/_quadpack_py.py#L23",
+      "blob": "11c900f7966e2448f4ccede5f6466d5df7c08a12",
+      "symbol": "quad",
+      "tests": "https://github.com/scipy/scipy/blob/8c75ae75176236f233824e9a0483c26a69e6dfec/scipy/integrate/tests/test_quadpack.py#L134",
+      "test_blob": "af55e1af7cea85dbd54302dc612017cff1abd7bb",
+      "installed_source_matches": true,
+      "method": "Compare the analytical integral of sin(x) with a QUADPACK evaluation and reject nonfinite samples.",
+      "limits": "Independent comparator for adaptive Simpson. Error estimates are numerical, not rigorous bounds.",
+      "observed": {
+        "integral": 2.0,
+        "error_estimate": 2.220446049250313e-14
+      }
+    },
+    "W14-08": {
+      "repository_id": "SRC-0202",
+      "version": "8c75ae75176236f233824e9a0483c26a69e6dfec",
+      "source": "https://github.com/scipy/scipy/blob/8c75ae75176236f233824e9a0483c26a69e6dfec/scipy/linalg/_basic.py#L96",
+      "blob": "cbb8a28db0518be61543b9fb72e29723c5194a8f",
+      "symbol": "solve",
+      "tests": "https://github.com/scipy/scipy/blob/8c75ae75176236f233824e9a0483c26a69e6dfec/scipy/linalg/tests/test_basic.py#L542",
+      "test_blob": "fa1485a98fb6fa8373d3ee5ff515f0194828dac6",
+      "installed_source_matches": true,
+      "method": "Solve (1+100h)y_next=y for two h=0.1 s steps. Compare 1/121 with exp(−20).",
+      "limits": "Backward Euler decays monotonically but misses the fast transient. Never infer accuracy from stability.",
+      "observed": {
+        "state": 0.008264462809917356,
+        "absolute_error": 0.008264460748763733
+      }
+    },
+    "W14-09": {
+      "repository_id": "SRC-0202",
+      "version": "8c75ae75176236f233824e9a0483c26a69e6dfec",
+      "source": "https://github.com/scipy/scipy/blob/8c75ae75176236f233824e9a0483c26a69e6dfec/scipy/optimize/_minimize.py#L831",
+      "blob": "f0930e2b742b3dca9957a7190828d1aef9799853",
+      "symbol": "minimize_scalar",
+      "tests": "https://github.com/scipy/scipy/blob/8c75ae75176236f233824e9a0483c26a69e6dfec/scipy/optimize/tests/test_optimize.py#L1927",
+      "test_blob": "80e0198068d17ee98f14302040c478e4c4812625",
+      "installed_source_matches": true,
+      "method": "Choose the least cost of both feasible endpoints and the bounded interior solution. Reject reversed bounds.",
+      "limits": "A monotone convex quadratic has a boundary minimum here. No global claim for multimodal or discrete costs.",
+      "observed": {
+        "optimum": 3.0,
+        "cost": 1.0
+      }
+    },
+    "W32-02": {
+      "repository_id": "SRC-0202",
+      "version": "8c75ae75176236f233824e9a0483c26a69e6dfec",
+      "source": "https://github.com/scipy/scipy/blob/8c75ae75176236f233824e9a0483c26a69e6dfec/scipy/optimize/_minimize.py#L831",
+      "blob": "f0930e2b742b3dca9957a7190828d1aef9799853",
+      "symbol": "minimize_scalar",
+      "tests": "https://github.com/scipy/scipy/blob/8c75ae75176236f233824e9a0483c26a69e6dfec/scipy/optimize/tests/test_optimize.py#L1927",
+      "test_blob": "80e0198068d17ee98f14302040c478e4c4812625",
+      "installed_source_matches": true,
+      "method": "Choose the least cost of both feasible endpoints and the bounded interior solution. Reject reversed bounds.",
+      "limits": "A monotone convex quadratic has a boundary minimum here. No global claim for multimodal or discrete costs.",
+      "observed": {
+        "optimum": 10.0,
+        "cost": 4.0
+      }
+    },
+    "W14-11": {
+      "repository_id": "SRC-0202",
+      "version": "8c75ae75176236f233824e9a0483c26a69e6dfec",
+      "source": "https://github.com/scipy/scipy/blob/8c75ae75176236f233824e9a0483c26a69e6dfec/scipy/interpolate/_cubic.py#L179",
+      "blob": "13b5dd1b9f565f3179a16483eb5dedadedbf3eda",
+      "symbol": "PchipInterpolator",
+      "tests": "https://github.com/scipy/scipy/blob/8c75ae75176236f233824e9a0483c26a69e6dfec/scipy/interpolate/tests/test_polyint.py#L542",
+      "test_blob": "ac4c530db83c649c9c1b614be86260891eee050f",
+      "installed_source_matches": true,
+      "method": "Set slopes to zero around flats or changes of slope sign. Else use a weighted harmonic mean. Check monotonicity at 301 stations.",
+      "limits": "Interpolation only. Repeated abscissae fail and extrapolation is disabled.",
+      "observed": {
+        "stations": 301.0,
+        "plateau_error": 0.0
+      }
+    },
+    "W33-05": {
+      "repository_id": "SRC-0202",
+      "version": "8c75ae75176236f233824e9a0483c26a69e6dfec",
+      "source": "https://github.com/scipy/scipy/blob/8c75ae75176236f233824e9a0483c26a69e6dfec/scipy/stats/_qmc.py#L1286",
+      "blob": "32f06ad171142503a8743aa16c647eb1d0af3f07",
+      "symbol": "LatinHypercube",
+      "tests": "https://github.com/scipy/scipy/blob/8c75ae75176236f233824e9a0483c26a69e6dfec/scipy/stats/tests/test_qmc.py#L727",
+      "test_blob": "b5ecbec9a1acbbbffe8b89de72073c648f56789c",
+      "installed_source_matches": true,
+      "method": "Check each column visits integer strata floor(10x)=0…9 exactly once before rounding.",
+      "limits": "No independence or projection-quality guarantee after rounding, filtering or dependent transformations.",
+      "observed": {
+        "occupied_cells": 10.0,
+        "dimensions": 3.0
+      }
+    },
+    "W33-08": {
+      "repository_id": "SRC-0202",
+      "version": "8c75ae75176236f233824e9a0483c26a69e6dfec",
+      "source": "https://github.com/scipy/scipy/blob/8c75ae75176236f233824e9a0483c26a69e6dfec/scipy/stats/_binomtest.py#L130",
+      "blob": "a6a13a6b5aa86009f9d04238c308beaa34cee606",
+      "symbol": "BinomTestResult.proportion_ci and _binom_exact_conf_int",
+      "tests": "https://github.com/scipy/scipy/blob/8c75ae75176236f233824e9a0483c26a69e6dfec/scipy/stats/tests/test_morestats.py#L1092",
+      "test_blob": "020b9374185ec68f1eeb27a3446fa456cb6d43c5",
+      "installed_source_matches": true,
+      "method": "Use the one-sided upper Clopper–Pearson limit. Zero failures gives 1−0.05^(1/100).",
+      "limits": "Independent trials and constant event probability only. Shared causes invalidate this bound.",
+      "observed": {
+        "upper": 0.02951304960715664
+      }
+    },
+    "W33-11": {
+      "repository_id": "SRC-0202",
+      "version": "8c75ae75176236f233824e9a0483c26a69e6dfec",
+      "source": "https://github.com/scipy/scipy/blob/8c75ae75176236f233824e9a0483c26a69e6dfec/scipy/stats/_sensitivity_analysis.py#L243",
+      "blob": "93850ffb586b96f351839897e20cfd70c558d452",
+      "symbol": "sobol_indices",
+      "tests": "https://github.com/scipy/scipy/blob/8c75ae75176236f233824e9a0483c26a69e6dfec/scipy/stats/tests/test_sensitivity_analysis.py#L48",
+      "test_blob": "9c8d53040380808c03358b905878cc4a8b9b9679",
+      "installed_source_matches": true,
+      "method": "Check additive variance fractions 1/5,4/5 and compare with a zero-mean product having zero main effects and unit totals.",
+      "limits": "Seeded 4096-point base sample. Reject linked inputs. Total indices include interactions.",
+      "observed": {
+        "first_x": 0.1999999839067462,
+        "first_z": 0.8000000071525557,
+        "total_x": 0.19999999284744222,
+        "total_z": 0.800000007152558
+      }
+    },
+    "W33-12": {
+      "repository_id": "SRC-0202",
+      "version": "8c75ae75176236f233824e9a0483c26a69e6dfec",
+      "source": "https://github.com/scipy/scipy/blob/8c75ae75176236f233824e9a0483c26a69e6dfec/scipy/stats/_sensitivity_analysis.py#L243",
+      "blob": "93850ffb586b96f351839897e20cfd70c558d452",
+      "symbol": "sobol_indices",
+      "tests": "https://github.com/scipy/scipy/blob/8c75ae75176236f233824e9a0483c26a69e6dfec/scipy/stats/tests/test_sensitivity_analysis.py#L48",
+      "test_blob": "9c8d53040380808c03358b905878cc4a8b9b9679",
+      "installed_source_matches": true,
+      "method": "Check additive variance fractions 1/5,4/5 and compare with a zero-mean product having zero main effects and unit totals.",
+      "limits": "Seeded 4096-point base sample. Reject linked inputs. Total indices include interactions.",
+      "observed": {
+        "first_x": 3.6591087714189255e-07,
+        "first_z": 0.0001389537923318001,
+        "total_x": 1.0002731825112894,
+        "total_z": 1.0000663129160832
+      }
+    },
+    "W34-05": {
+      "repository_id": "SRC-0202",
+      "version": "8c75ae75176236f233824e9a0483c26a69e6dfec",
+      "source": "https://github.com/scipy/scipy/blob/8c75ae75176236f233824e9a0483c26a69e6dfec/scipy/interpolate/_rbfinterp.py#L69",
+      "blob": "f6df4f4dea3b674787d48fd736dd9dc72dc4fc76",
+      "symbol": "RBFInterpolator",
+      "tests": "https://github.com/scipy/scipy/blob/8c75ae75176236f233824e9a0483c26a69e6dfec/scipy/interpolate/tests/test_rbfinterp.py#L465",
+      "test_blob": "0abc8d638f8838cdded1062e9971165b8eabf614",
+      "installed_source_matches": true,
+      "method": "Solve a two-site Gaussian kernel with epsilon=1 and degree=−1. Compare the symmetric midpoint against 2exp(−1)/(1+exp(−4)).",
+      "limits": "Default polynomial augmentation changes the reference. Coincident sites make the zero-smoothing solve singular.",
+      "observed": {
+        "midpoint": 0.7225253686035916
+      }
+    },
+    "W36-12": {
+      "repository_id": "SRC-0202",
+      "version": "8c75ae75176236f233824e9a0483c26a69e6dfec",
+      "source": "https://github.com/scipy/scipy/blob/8c75ae75176236f233824e9a0483c26a69e6dfec/scipy/signal/_signaltools.py#L5193",
+      "blob": "dc4f986059cd522ff0bcd19dfbd7d1ab9c84971c",
+      "symbol": "decimate",
+      "tests": "https://github.com/scipy/scipy/blob/8c75ae75176236f233824e9a0483c26a69e6dfec/scipy/signal/tests/test_signaltools.py#L3097",
+      "test_blob": "fc9ea2b62687c205d792332a8e2a3ea0a79fe501",
+      "installed_source_matches": true,
+      "method": "Compare FIR zero-phase decimation by ten with raw subsampling. Measure the 10 Hz and aliased 40 Hz amplitudes after discarding one second at each end.",
+      "limits": "Offline centered FIR. A streaming design must account for delay, filter history and edge effects.",
+      "observed": {
+        "gain": 0.999957900468261,
+        "folded_amplitude": 8.808356183429567e-05
+      }
+    },
+    "W37-02": {
+      "repository_id": "SRC-0202",
+      "version": "8c75ae75176236f233824e9a0483c26a69e6dfec",
+      "source": "https://github.com/scipy/scipy/blob/8c75ae75176236f233824e9a0483c26a69e6dfec/scipy/stats/_stats_py.py#L10398",
+      "blob": "c0e4cc9cb467fca29d67e4adbc582f6e2a631bca",
+      "symbol": "linregress",
+      "tests": "https://github.com/scipy/scipy/blob/8c75ae75176236f233824e9a0483c26a69e6dfec/scipy/stats/tests/test_stats.py#L2245",
+      "test_blob": "f6cb95c0014092f7f9ee2aad80b09b74f1134e6b",
+      "installed_source_matches": true,
+      "method": "Fit bar against volts, including an intercept. Evaluate the withheld 1.5 V and reject zero voltage range.",
+      "limits": "No extrapolation, measurement errors in voltage or uncertainty calibration.",
+      "observed": {
+        "bar": 5.5
+      }
+    },
+    "W37-07": {
+      "repository_id": "SRC-0202",
+      "version": "8c75ae75176236f233824e9a0483c26a69e6dfec",
+      "source": "https://github.com/scipy/scipy/blob/8c75ae75176236f233824e9a0483c26a69e6dfec/scipy/signal/_signaltools.py#L104",
+      "blob": "dc4f986059cd522ff0bcd19dfbd7d1ab9c84971c",
+      "symbol": "correlate",
+      "tests": "https://github.com/scipy/scipy/blob/8c75ae75176236f233824e9a0483c26a69e6dfec/scipy/signal/tests/test_signaltools.py#L2354",
+      "test_blob": "fc9ea2b62687c205d792332a8e2a3ea0a79fe501",
+      "installed_source_matches": true,
+      "method": "Cross-correlate sensor against reference. Subtract the reference length minus one from the unique full-mode peak index.",
+      "limits": "Equal sampling and isolated events. Refuse tied peaks without selecting an arbitrary delay.",
+      "observed": {
+        "lag_ms": 4.0
+      }
+    },
+    "W37-08": {
+      "repository_id": "SRC-0202",
+      "version": "8c75ae75176236f233824e9a0483c26a69e6dfec",
+      "source": "https://github.com/scipy/scipy/blob/8c75ae75176236f233824e9a0483c26a69e6dfec/scipy/stats/_stats_py.py#L3239",
+      "blob": "c0e4cc9cb467fca29d67e4adbc582f6e2a631bca",
+      "symbol": "median_abs_deviation",
+      "tests": "https://github.com/scipy/scipy/blob/8c75ae75176236f233824e9a0483c26a69e6dfec/scipy/stats/tests/test_stats.py#L3194",
+      "test_blob": "f6cb95c0014092f7f9ee2aad80b09b74f1134e6b",
+      "installed_source_matches": true,
+      "method": "Divide 0.67448975 times the centered observations by raw MAD. Flag absolute scores above 3.5 without replacing readings.",
+      "limits": "Refuse zero spread. A flag needs a sensor diagnosis before exclusion.",
+      "observed": {
+        "flagged_index": 4.0
+      }
+    },
+    "W38-14": {
+      "repository_id": "SRC-0202",
+      "version": "8c75ae75176236f233824e9a0483c26a69e6dfec",
+      "source": "https://github.com/scipy/scipy/blob/8c75ae75176236f233824e9a0483c26a69e6dfec/scipy/stats/_survival.py#L431",
+      "blob": "70a84806a95ae82b2968bb9cf5ee37f48808c59c",
+      "symbol": "ecdf and _ecdf_right_censored",
+      "tests": "https://github.com/scipy/scipy/blob/8c75ae75176236f233824e9a0483c26a69e6dfec/scipy/stats/tests/test_survival.py#L167",
+      "test_blob": "60a5fef27ae281c028ade8af523bdf1f62f8f664",
+      "installed_source_matches": true,
+      "method": "Multiply conditional survival (n−d)/n at each unique time. Include subjects censored at that time in the risk set.",
+      "limits": "One terminal record per subject. Use independent right censoring. The inter-failure data in DAT-0018 lack the required subject and censor information.",
+      "observed": {
+        "at_2h": 0.6666666666666666,
+        "at_4h": 0.0
+      }
+    },
+    "W38-15": {
+      "repository_id": "SRC-0202",
+      "version": "8c75ae75176236f233824e9a0483c26a69e6dfec",
+      "source": "https://github.com/scipy/scipy/blob/8c75ae75176236f233824e9a0483c26a69e6dfec/scipy/stats/_continuous_distns.py#L2710",
+      "blob": "5c6292a77637727c88caa1789d32588225a083dc",
+      "symbol": "weibull_min_gen",
+      "tests": "https://github.com/scipy/scipy/blob/8c75ae75176236f233824e9a0483c26a69e6dfec/scipy/stats/tests/test_distributions.py#L7538",
+      "test_blob": "74713e932ba89815f5546882af72c598581d4f41",
+      "installed_source_matches": true,
+      "method": "Compare the inverse failure CDF with 1000√(−log(1−p)) h for p=0.1 and zero location.",
+      "limits": "Assumes known shape and scale. This percentile gives no validated service interval.",
+      "observed": {
+        "hours": 324.5928459745013
+      }
+    },
+    "W39-01": {
+      "repository_id": "SRC-0202",
+      "version": "8c75ae75176236f233824e9a0483c26a69e6dfec",
+      "source": "https://github.com/scipy/scipy/blob/8c75ae75176236f233824e9a0483c26a69e6dfec/scipy/signal/_spectral_py.py#L365",
+      "blob": "47b1e4d7cfc869e0f931fb3b5fa462ee957056aa",
+      "symbol": "periodogram",
+      "tests": "https://github.com/scipy/scipy/blob/8c75ae75176236f233824e9a0483c26a69e6dfec/scipy/signal/tests/test_spectral.py#L25",
+      "test_blob": "3e1c2284a98ddcf7909a2f8398d7d014cdb7c6b6",
+      "installed_source_matches": true,
+      "method": "Express sample rate as 64 samples per revolution. A constant 1800 rpm maps 60 Hz to order two.",
+      "limits": "Requires tach reference. Variable-speed records must be resampled by angle first.",
+      "observed": {
+        "order": 2.0
+      }
+    },
+    "W39-03": {
+      "repository_id": "SRC-0202",
+      "version": "8c75ae75176236f233824e9a0483c26a69e6dfec",
+      "source": "https://github.com/scipy/scipy/blob/8c75ae75176236f233824e9a0483c26a69e6dfec/scipy/signal/_signaltools.py#L2410",
+      "blob": "dc4f986059cd522ff0bcd19dfbd7d1ab9c84971c",
+      "symbol": "hilbert",
+      "tests": "https://github.com/scipy/scipy/blob/8c75ae75176236f233824e9a0483c26a69e6dfec/scipy/signal/tests/test_signaltools.py#L3290",
+      "test_blob": "fc9ea2b62687c205d792332a8e2a3ea0a79fe501",
+      "installed_source_matches": true,
+      "method": "Select the 1800–2200 Hz band in a periodic record. Compute analytic magnitude and the dominant non-DC envelope frequency.",
+      "limits": "Integer cycles and no leakage in this fixture. Reject an aliased sideband and assess bandpass edges before using field data.",
+      "observed": {
+        "envelope_hz": 96.0
+      }
+    }
+  }
+}

@@ -1,0 +1,13 @@
+# Compute and deployment choices
+
+The [current resource policy](../../RESOURCE_BUDGET.md) defines three profiles and records a software-rendered CI baseline. The i5-4210U, 12 GB RAM, HD 4400 and Ubuntu are a candidate profile. Confirm the specific CPU flags, driver, supported OpenGL level, available memory, disk and cooling on a named machine. The cloud CPU results cannot establish laptop fit. Read [the repository workflow](../../../../AGENTS.md) before using service environments. The optional research wheels alone occupied about 1.1 GiB installed here.
+
+| Profile | First job | Decision gate |
+|---|---|---|
+| Lightweight local | SQLite FTS5, single plate, analytical controls and a small read-only project. Start with standard Python and one worker. | Measure cold and warm latency, peak RSS and available RAM. Check the actual display backend. Disable optional inference when the project needs the memory. |
+| Standard engineering | Moderate meshes, exact CAD in its own process and an optional small local model. | Estimate sparse factorization fill and native allocations. Benchmark a resolution ladder. Include tokenizer, cache and workspace overhead with weight size. Test cancellation and reopen before scaling. |
+| Advanced optional | Mesh refinement, repeated parameter sweeps, large data or video inference on approved CPU/GPU resources. | Run a small accuracy control first. Establish a time, memory, cost and transfer cap. Save portable checkpoints and a reference output. Reject increases without measured improvement. |
+
+Cache solver comparisons by dependency digests, source revision, boundary conditions, frame, tolerances and precision. Change any input and reject the old result. Split independent cases across authorized workers only after checking serial parity. For reduced-order models charge training and projection costs to the same total as direct evaluation. See [the held-out fin experiment](advanced.md).
+
+Use GitHub Actions for short offline checks within the repository's allocation. Colab and Kaggle sessions can expire or lack accelerators. Use only permitted public fixtures, check current quotas and stop on allocation refusal. Verify academic eligibility and sharing conditions before institutional use. For Hugging Face read card and file metadata before explicit small-file selection. Stream deterministic shards and record revision, digest, split IDs and cursor. Resume training only with matching model, tokenizer, adapter, optimizer, scheduler, RNG and sample order. Re-evaluate before and after quantization and check a simple baseline. No free tier is guaranteed. No paid resources, external training or private uploads were used.

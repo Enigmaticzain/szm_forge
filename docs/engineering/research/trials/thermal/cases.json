@@ -1,0 +1,131 @@
+[
+  {
+    "id": "EXP-0211",
+    "name": "Persisted 1D fin against DOP853 and exact heat flow",
+    "domain": "D",
+    "fixture": "compare",
+    "architecture": "ARC-SOLVER-001 and ARC-RESULTS-001 at 0b025df5. Detached comparison only. No production publication.",
+    "forge": [
+      "ai_service/solvers/jobs.py",
+      "ai_service/solvers/domains.py",
+      "ai_service/solvers/thermal.py",
+      "ai_service/tests/test_plan04_solvers.py",
+      "ai_service/tests/test_plan04_jobs.py"
+    ],
+    "links": [
+      "SRC-0202",
+      "SKL-0010",
+      "ALG-0211"
+    ],
+    "command": "python -B -m docs.engineering.research.trials.run EXP-0211",
+    "prototype": "PRT-0211",
+    "inputs": {
+      "length_m": 0.1,
+      "area_m2": 0.0001,
+      "perimeter_m": 0.04,
+      "conductivity_W_m_K": 20,
+      "base_K": 360,
+      "ambient_K": 300,
+      "tip": "adiabatic",
+      "generation_W_m3": 0,
+      "side_h_W_m2_K": 83,
+      "mesh": [
+        25,
+        50,
+        100,
+        200,
+        400
+      ],
+      "rtol": 1e-12,
+      "atol": 1e-13
+    },
+    "formula": "u″=(hPL²/kA)u with u(1)=1 and u′(1)=0 on s=x/L. T=Ta+(Tb−Ta)u/u(0), Q(0)=−kA(Tb−Ta)u′(0)/(Lu(0)).",
+    "expected": {
+      "tip_K": 302.03988389669405,
+      "power_W": 4.88634527241868,
+      "fv_power_W": 4.886408542278443,
+      "fv_max_error_K": 9.663315467e-05,
+      "min_order": 1.9974019402865593
+    },
+    "units": {
+      "tip_K": "K",
+      "power_W": "W",
+      "fv_power_W": "W",
+      "fv_max_error_K": "K",
+      "min_order": "1"
+    },
+    "tolerance": 1e-08,
+    "reference": "m=√(hP/kA), T(x)=Ta+(Tb−Ta)cosh(m(L−x))/cosh(mL), base power kAm(Tb−Ta)tanh(mL). FV values are frozen numerical observations.",
+    "hypothesis": "All profile points and power from DOP853 match the closed form within 1e-9 K and W. At 400 elements FV agrees with DOP853 within 0.0002 K and 0.0001 W. Require imbalance under 1e-8 W and successive observed orders between 1.95 and 2.05.",
+    "negative": "Reject a successful terminal event at s=0.5, an unanchored fin, and a persisted result requested at a changed revision.",
+    "failure": "Inspect orientation, heat signs, half-cell boundary terms, event status, mesh convergence, solver snapshot and source revision before reuse.",
+    "limits": "Single steady uniform fin with constant properties, no generation or radiation and an insulated tip. No experimental validation, high mL or nonlinear extension."
+  },
+  {
+    "id": "EXP-0212",
+    "name": "Predict five unseen convection cases with a reduced heat balance",
+    "domain": "M",
+    "fixture": "reduced",
+    "architecture": "ARC-SOLVER-001 and ARC-RESULTS-001 at 0b025df5. Detached comparison only. No production publication.",
+    "forge": [
+      "ai_service/solvers/jobs.py",
+      "ai_service/solvers/domains.py",
+      "ai_service/solvers/thermal.py",
+      "ai_service/tests/test_plan04_solvers.py",
+      "ai_service/tests/test_plan04_jobs.py"
+    ],
+    "links": [
+      "SRC-0202",
+      "SKL-0010",
+      "ALG-0212"
+    ],
+    "command": "python -B -m docs.engineering.research.trials.run EXP-0212",
+    "inputs": {
+      "length_m": 0.1,
+      "area_m2": 0.0001,
+      "perimeter_m": 0.04,
+      "conductivity_W_m_K": 20,
+      "base_K": 360,
+      "ambient_K": 300,
+      "tip": "adiabatic",
+      "generation_W_m3": 0,
+      "training_h_W_m2_K": [
+        5,
+        15,
+        25,
+        35,
+        45,
+        55,
+        65,
+        75,
+        85
+      ],
+      "holdout_h_W_m2_K": [
+        7,
+        27,
+        47,
+        67,
+        83
+      ],
+      "elements": 100,
+      "rank": 4
+    },
+    "formula": "For modes V from free-node snapshots T−Tb and edge differences DV with zero base, solve [(kA/dx)(DV)ᵀDV + hVᵀWV]a = −h(Tb−Ta)VᵀW1. W weights the side areas. Predict T=Tb+Va.",
+    "expected": {
+      "max_error_K": 0.0015458790841194059,
+      "max_relative_imbalance": 5.966238804726585e-06,
+      "rank_one_error_K": 3.4460034596356195
+    },
+    "units": {
+      "max_error_K": "K",
+      "max_relative_imbalance": "1",
+      "rank_one_error_K": "K"
+    },
+    "tolerance": 1e-08,
+    "reference": "Evaluate every predicted node against the independent hyperbolic solution from EXP-0211. Compare the discrete half-cell base input with integrated side convection independently. Expected error values are numerical replay anchors.",
+    "hypothesis": "Max error under 0.1 K and relative imbalance below 0.001 at the five unseen values. Runtime adoption is a separate timing decision.",
+    "negative": "Reject h=86 W/(m² K) outside the training interval. A one-mode baseline must exceed 0.1 K error.",
+    "failure": "Do not deploy. Check train/test overlap, Dirichlet lift, tip half-cell, modal rank and residual before a new independent holdout.",
+    "limits": "Same geometry, mesh, material model and end conditions as training. Five synthetic interpolation cases. No proof of generalization or speedup."
+  }
+]

@@ -1,0 +1,22 @@
+[
+  {
+    "id": "ALG-0211",
+    "name": "Normalized tip-to-base fin integration",
+    "domain": "D",
+    "formula": "u″=(hPL²/kA)u with u(1)=1 and u′(1)=0 on s=x/L. T=Ta+(Tb−Ta)u/u(0), Q(0)=−kA(Tb−Ta)u′(0)/(Lu(0)).",
+    "units": "Distances in m, T in K, k in W/(m K), h in W/(m² K), heat input in W, normalized coordinate dimensionless.",
+    "limits": "Single steady uniform fin with constant properties, no generation or radiation and an insulated tip. No experimental validation, high mL or nonlinear extension.",
+    "complexity": "Two states with adaptive function evaluations, O(n) storage for n samples.",
+    "experiment": "EXP-0211"
+  },
+  {
+    "id": "ALG-0212",
+    "name": "Lifted Galerkin fin predictor",
+    "domain": "M",
+    "formula": "For modes V from free-node snapshots T−Tb and edge differences DV with zero base, solve [(kA/dx)(DV)ᵀDV + hVᵀWV]a = −h(Tb−Ta)VᵀW1. W weights the side areas. Predict T=Tb+Va.",
+    "units": "Distances in m, T in K, k in W/(m K), h in W/(m² K), heat input in W, normalized coordinate dimensionless.",
+    "limits": "Same geometry, mesh, material model and end conditions as training. Five synthetic interpolation cases. No proof of generalization or speedup.",
+    "complexity": "Training SVD O(np²) for p snapshots at n≥p nodes. Each query O(r³+nr) with r retained modes.",
+    "experiment": "EXP-0212"
+  }
+]

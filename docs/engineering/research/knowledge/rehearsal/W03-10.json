@@ -1,0 +1,173 @@
+{
+  "case": "W03-10",
+  "version": "baf9e96be164c746b063f02bfb8264fe393d44ae224710256d6d69e1185d8cae",
+  "worker": "axes",
+  "attempt": 1,
+  "reviewer": "catalogue",
+  "report": {
+    "case": "W03-10",
+    "comparison": "Using principal compliance in inverse GPa, 1/Ex = c^4/120 + s^4/10 + c²s²(1/5 − 0.6/120) for the two material-axis X projections c and s. Independent evaluation returned 120, 13.186813 and 10 GPa at 0, 45 and 90 degrees. Error at 90 degrees was zero within 0.01 GPa.",
+    "decision": "accept",
+    "limits": "R2 advisory for one centered synthetic ply in plane stress with free lateral contraction. Axis validation belongs to the adapter. No compiled execution, physical qualification, device evidence or material provenance established.",
+    "negative": "Before evaluating compliance the reviewer rejected a normalized skew pair with dot product 0.6, a reflection of determinant −1 and a nonfinite component.",
+    "observed": 10.0,
+    "provenance": "Verified all five Git blobs against independent files for saullocastro/composites at 91a09d8c226c987e83ff1c9290674eff73ee25ab. core.pyx lines 2830 and 2986 derive the modulus from inverse ABD and thickness. test_core.py lines 666 and 827 exercise a quasi-isotropic stack and stress rotation.",
+    "rights": "BSD-3-Clause terms retain the notice, conditions and disclaimer for source and binaries and prohibit unauthorized endorsement. NumPy, Cython, setuptools and conditional tomli are declared. Compiled wheel and transitive distribution rights remain open.",
+    "unit": "GPa",
+    "version": "baf9e96be164c746b063f02bfb8264fe393d44ae224710256d6d69e1185d8cae"
+  },
+  "submission": {
+    "evidence": {
+      "assignment": "0ff056b4dddcd53d43c929cbdbb908c89b3d6f75508a35a982811492f4d20c78",
+      "benchmark": {
+        "control": "nonorthogonal basis rejected",
+        "method": "Project 1 Pa global X stress into a plane-stress ply with E1 = 120 GPa, E2 = 10 GPa, G12 = 5 GPa and ν12 = 0.3. Apply compliance then project strain back. Ex at 0, 45 and 90 degrees was 120, 13.186813 and 10 GPa. The 90 degree error was zero within 0.01 GPa. Reject unit axes (0,1) and (−0.8,0.6) with dot product 0.6, reflections and nonfinite input. The shear and Poisson values are synthetic controls.",
+        "observed": 10.0,
+        "unit": "GPa"
+      },
+      "case": "W03-10",
+      "cost": {
+        "bytes": 270589,
+        "failures": 0,
+        "requests": 7
+      },
+      "source": {
+        "alternatives": "For one ply project the stress into the principal axes, apply engineering compliance and project strain back. Keep laminate coupling outside this scalar model.",
+        "benefit": "Expose a material-axis swap before a stiffness result reaches structural analysis.",
+        "blob": "a802774d9336e2faa5566968ac691197505af01e",
+        "capabilities": [
+          "Recover directional in-plane Young modulus under uniaxial stress from oriented ply data."
+        ],
+        "check": "test_example_laminated_plate compares the equal in-plane Young moduli and isotropic shear relation of a symmetric quasi-isotropic stack. test_transf_matrix_stress_order at line 827 compares a 30 degree stress transform against tensor rotation. Neither test executes the 90 degree coupon here. Inspected only.",
+        "commercial": "review",
+        "dependencies": "composites 0.10.7 declares Python >=3.10 and NumPy. Native build needs setuptools >=77, Cython, compiler and tomli on Python <3.11. Pin the wheel, NumPy and native linear algebra dependencies and review their terms before use.",
+        "dependency_manifest": "https://github.com/saullocastro/composites/blob/91a09d8c226c987e83ff1c9290674eff73ee25ab/pyproject.toml",
+        "dependency_manifest_blob": "ca6995240cbbeb09c56e854ab32dabb16670636e",
+        "docs": "https://github.com/saullocastro/composites/blob/91a09d8c226c987e83ff1c9290674eff73ee25ab/README.md",
+        "docs_blob": "b07fdf025c80222db6a89f4ea279986a952add84",
+        "domain": "E",
+        "forge": [
+          "cad_service/material_trace.py",
+          "cad_service/documents.py"
+        ],
+        "github_repository_id": 137315685,
+        "hardware": "Local Python 3.12 CPU fixture uses constant storage and peaked at 1,688 traced bytes for the controls. A double 6×6 ABD matrix alone uses 288 bytes. Native workspace and target-device costs remain unknown.",
+        "install": "Only read source and tests as text. Before an upstream comparison, verify a reviewed compiled wheel and a locked numerical stack in isolation.",
+        "integration": "W03-10, ARC-MATERIAL-001. The material owner should retain grade, treatment, revision, original basis and the load definition with material_snapshot. The current snapshot carries density only as a property. Validate handedness and orthogonality before deriving a ply angle in degrees. Route Pa through a typed property boundary and invalidate the projected modulus on any frame or material edit.",
+        "license": "BSD-3-Clause",
+        "limits": "Single homogeneous centered ply, small-strain plane stress and free transverse contraction. Elastic constants are synthetic. No strength, multidirectional stack, environmental or specimen qualification.",
+        "maintenance": "2026-12-01T13:50:35Z",
+        "maturity": "R2",
+        "method": "Lamina.rebuild rotates reduced plane-stress stiffness. Laminate.calc_equivalent_properties checks positive diagonals, a finite inverse and scaled mid-surface condition number at most 1e12. For a centered single ply of thickness h, Ex = 1 / (h (ABD inverse)11). With material axis 2 along global X this gives E2. The constrained stiffness Q22 = E2/(1 − ν12 ν21) answers a different loading condition.",
+        "name": "Composites single-ply directional compliance",
+        "next": "Under independent review compare upstream and direct compliance at 0, 45 and 90 degrees with pinned material inputs. Reject skewed axes before conversion and verify persistence after a frame edit.",
+        "obligations": "Preserve Saullo G. P. Castro's 2012–2026 notice, conditions and disclaimer in source and reproduce them in binary distribution materials. No endorsement without permission. Review compiled dependencies separately.",
+        "outputs": {
+          "Ex": {
+            "type": "Young modulus for free lateral contraction under global X uniaxial stress",
+            "unit": "Pa"
+          }
+        },
+        "provider_license": "BSD-3-Clause",
+        "required_inputs": {
+          "basis": {
+            "type": "two ordered planar unit axes in the global XY frame, right-handed about +Z",
+            "unit": "1"
+          },
+          "in_plane_moduli": {
+            "type": "positive E1, E2 and G12 in a stable plane-stress material",
+            "unit": "Pa"
+          },
+          "poisson": {
+            "type": "ν12 with reciprocal ν21 = ν12 E2/E1",
+            "unit": "1"
+          },
+          "thickness": {
+            "type": "positive ply thickness for a laminate comparison",
+            "unit": "m"
+          }
+        },
+        "risks": "Using rotated stiffness directly overstates the 90 degree result by 0.07557 GPa at ν12 = 0.3. Accepting an improper basis or stale material revision can hide a direction error.",
+        "source": "https://github.com/saullocastro/composites/blob/91a09d8c226c987e83ff1c9290674eff73ee25ab/composites/core.pyx#L2830",
+        "symbol": "calc_equivalent_properties",
+        "terms": "https://github.com/saullocastro/composites/blob/91a09d8c226c987e83ff1c9290674eff73ee25ab/LICENSE",
+        "terms_blob": "0e4c7367e1c111643a733f7089a941da8608979b",
+        "test_blob": "dc0f64b7c4cdd0ccd2d287f8c2fd988ea4c19816",
+        "tests": "https://github.com/saullocastro/composites/blob/91a09d8c226c987e83ff1c9290674eff73ee25ab/tests/test_core.py#L666",
+        "tree": "2a90cc34fc0dc1b8271df4cc5eaa3484648a856d",
+        "verified": "2026-12-28",
+        "version": "91a09d8c226c987e83ff1c9290674eff73ee25ab",
+        "week": 3
+      }
+    },
+    "points": {
+      "analytical_replay": 20,
+      "bound_case": 15,
+      "five_roles": 20,
+      "observed_control": 10,
+      "traceable_reference": 15
+    },
+    "quality": 80,
+    "result": {
+      "automatic_agreement": true,
+      "control": "nonorthogonal basis rejected",
+      "mode": "analytical",
+      "observed": 10.0,
+      "reference": 10.0,
+      "tolerance": 0.01,
+      "unit": "GPa"
+    },
+    "rules": {
+      "benchmarks.py": "cf1af78267bdf90380bebfb9d4c5314a39c32274ce5f1d32381ee80960e448ad",
+      "ledger.py": "d104f88e5675630b4b13b0c8b420b86ca445b217de9cc93ca25ede06966d5b2e",
+      "review.py": "efdd942ac7209ec9c14c4c5d163eecba4e476562ea12623b664b99667506a5a3",
+      "sources.py": "88c85b4bd4034b86582ce015c160eabb36b2083d1abe58773cd256ca4d8d3844"
+    },
+    "verification": {
+      "declaration_scope": "direct only, no installation or transitive approval",
+      "files": {
+        "dependency_manifest": {
+          "bytes": 2160,
+          "declared": {
+            "build": [
+              "setuptools>=77",
+              "cython",
+              "tomli; python_version < '3.11'"
+            ],
+            "dynamic": [],
+            "license": "BSD-3-Clause",
+            "optional": [],
+            "runtime": [
+              "numpy"
+            ]
+          },
+          "path": "pyproject.toml",
+          "sha256": "a276f0d5ee6b1540ec38c12ee3303e91940c50aaa32cdeeace78602247c2134d"
+        },
+        "docs": {
+          "bytes": 6062,
+          "path": "README.md",
+          "sha256": "d2463bcc45ef6b58dcaad9165759a4bbcd5d9e32440b83c93375f64cd6c55ba1"
+        },
+        "source": {
+          "bytes": 179944,
+          "path": "composites/core.pyx",
+          "sha256": "0c6357962e12ceee92d2f562489607603a1f73bb120653f7dc1873a8cbc82edc"
+        },
+        "terms": {
+          "bytes": 1522,
+          "path": "LICENSE",
+          "sha256": "d475e456a758ad7212de77051fd390b9070beca09c1fff86f71fbc92870c4907"
+        },
+        "tests": {
+          "bytes": 44293,
+          "path": "tests/test_core.py",
+          "sha256": "1b9db94cce733a6eb253a39dfea87741e539a7e1a04a70b55596ac5973c4ace5"
+        }
+      },
+      "license_action": "check attribution, notices and transitive terms"
+    }
+  },
+  "quality": 100,
+  "scope": "advisory research only"
+}

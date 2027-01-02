@@ -1,5 +1,7 @@
 # SZM Forge source and reuse guide
 
+Use the [assignment lookup](REUSE.md) to find existing Forge callers, [case evidence](research/README.md), [alternatives and source decisions](research/TECHNOLOGIES.md) and rejections. Unresolved rights stay on hold.
+
 Start a job with its linked Forge fixture. Record what it does at the pinned commit and again through the receiving application's normal entry point. An upstream package earns a place in the release when it improves that comparison and the packaged app can use it on the advertised hardware. Commit links below preserve discovery snapshots. Pick a supported release, compatible dependencies and an immutable build input when integrating.
 
 See the [pinned source files and inspection results](REUSE.md) and [Forge feature reconstruction skill](../../.agents/skills/szm-feature-reconstruction/SKILL.md). Assign work only through the [current set](../../agent_plans/README.md).

@@ -1,0 +1,337 @@
+[
+  {
+    "id": "SRC-0301",
+    "name": "PEFT",
+    "domain": "F",
+    "version": "173dca9bd48a9252f56030a3e0e8763608b93b86",
+    "source": "https://github.com/huggingface/peft/blob/173dca9bd48a9252f56030a3e0e8763608b93b86/src/peft/tuners/lora/config.py#L514",
+    "terms": "https://github.com/huggingface/peft/blob/173dca9bd48a9252f56030a3e0e8763608b93b86/LICENSE",
+    "blob": "6a3c1c3e0c9581f6859b34f6c1fdcbc33c6a7c31",
+    "symbol": "LoraConfig",
+    "docs": "https://huggingface.co/docs/peft/package_reference/lora",
+    "tests": "https://github.com/huggingface/peft/blob/173dca9bd48a9252f56030a3e0e8763608b93b86/tests/test_config.py",
+    "check": "test_regex_with_layer_indexing_lora",
+    "test_blob": "df5f63ef502b5058ffca5ff17c0c916edf625850",
+    "terms_blob": "261eeb9e9f8b2b4b0d119366dda99c6fd7d35c64",
+    "capabilities": [
+      "LoRA adapter configuration",
+      "rank control"
+    ],
+    "limits": "Config validity gives no base or tokenizer equivalence.",
+    "method": "Select linear modules and rank r for a low-rank update BA. A regex target and layer patterns conflict and raise ValueError.",
+    "hardware": "Linux CPU for metadata inspection. GPU optional only after a separate training budget.",
+    "install": "Optional training environment only, install peft after matching Torch and Transformers.",
+    "dependencies": "Torch, Transformers, Accelerate, safetensors",
+    "maintenance": "Pinned commit 2026-12-08. Recheck compatibility before adoption.",
+    "license": "Apache-2.0",
+    "obligations": "Retain licensing, attribution and relevant NOTICE, mark modifications, check patent scope. No inference about data or weights.",
+    "commercial": "conditional",
+    "integration": "Gate the provider before loading weights. Match target modules, base family and tokenizer revision.",
+    "forge": [
+      "training/colab_finetune_workflow.py",
+      "ai_service/ai/llm_provider.py"
+    ],
+    "benefit": "Reduce trained parameter count.",
+    "risks": "Wrong target shapes or silently mismatched prompts.",
+    "alternatives": "Constrained retrieval with no adapter.",
+    "next": "Reject the default SmolLM2/Qwen mismatch in EXP-0011.",
+    "verified": "2026-12-23",
+    "maturity": "R2",
+    "required_inputs": {
+      "targets": {
+        "type": "string array",
+        "unit": null
+      },
+      "rank": {
+        "type": "positive int",
+        "unit": "1"
+      }
+    },
+    "outputs": {
+      "config": {
+        "type": "adapter metadata",
+        "unit": null
+      }
+    }
+  },
+  {
+    "id": "SRC-0302",
+    "name": "Safetensors",
+    "domain": "F",
+    "version": "38c2808543cf871efc347b97ea11076170a3cc42",
+    "source": "https://github.com/huggingface/safetensors/blob/38c2808543cf871efc347b97ea11076170a3cc42/safetensors/src/tensor.rs#L464",
+    "terms": "https://github.com/huggingface/safetensors/blob/38c2808543cf871efc347b97ea11076170a3cc42/LICENSE",
+    "blob": "bd71419e288d4a5881b1d4f055df9e61e77843ac",
+    "symbol": "SafeTensors::read_metadata",
+    "docs": "https://huggingface.co/docs/safetensors/",
+    "tests": "https://github.com/huggingface/safetensors/blob/38c2808543cf871efc347b97ea11076170a3cc42/safetensors/src/tensor.rs",
+    "check": "test_metadata_incomplete_buffer",
+    "test_blob": "bd71419e288d4a5881b1d4f055df9e61e77843ac",
+    "terms_blob": "261eeb9e9f8b2b4b0d119366dda99c6fd7d35c64",
+    "capabilities": [
+      "tensor header inspection",
+      "shape inventory"
+    ],
+    "limits": "Header validity does not grant weight rights or runtime compatibility.",
+    "method": "Validate little-endian header length, UTF-8 metadata, offsets and data length before materializing tensors. Returns typed errors for a truncated buffer.",
+    "hardware": "Linux CPU for metadata inspection. GPU optional only after a separate training budget.",
+    "install": "Use the safetensors wheel in an isolated model reader.",
+    "dependencies": "Rust core, serde_json and optional framework bindings",
+    "maintenance": "Pinned commit 2026-12-15. Recheck compatibility before adoption.",
+    "license": "Apache-2.0",
+    "obligations": "Retain licensing, attribution and relevant NOTICE, mark modifications, check patent scope. No inference about data or weights.",
+    "commercial": "conditional",
+    "integration": "Inspect a reviewed local file before allocating a model. Compare shape and dtype against a pinned adapter export.",
+    "forge": [
+      "ai_service/ai/llm_provider.py"
+    ],
+    "benefit": "Catch incompatible storage early.",
+    "risks": "Large buffers and mixed shards can exceed memory.",
+    "alternatives": "Plain JSON shape manifest for preflight.",
+    "next": "Try a tiny synthetic tensor and a mismatched shape.",
+    "verified": "2026-12-23",
+    "maturity": "R2",
+    "required_inputs": {
+      "header": {
+        "type": "bounded bytes",
+        "unit": null
+      }
+    },
+    "outputs": {
+      "layout": {
+        "type": "dtype and shape map",
+        "unit": null
+      },
+      "offsets": {
+        "type": "byte ranges",
+        "unit": "byte"
+      }
+    }
+  },
+  {
+    "id": "SRC-0303",
+    "name": "Hugging Face Datasets",
+    "domain": "F",
+    "version": "47755a1fb06c03c385e97484f0cc32faeeb8a483",
+    "source": "https://github.com/huggingface/datasets/blob/47755a1fb06c03c385e97484f0cc32faeeb8a483/src/datasets/arrow_dataset.py#L5075",
+    "terms": "https://github.com/huggingface/datasets/blob/47755a1fb06c03c385e97484f0cc32faeeb8a483/LICENSE",
+    "blob": "efe857291710cbbc5b04ea2c8b4349e92620b67b",
+    "symbol": "Dataset.train_test_split",
+    "docs": "https://huggingface.co/docs/datasets/",
+    "tests": "https://github.com/huggingface/datasets/blob/47755a1fb06c03c385e97484f0cc32faeeb8a483/tests/test_arrow_dataset.py",
+    "check": "test_errors_train_test_split_stratify",
+    "test_blob": "9f348d917794395131d15c772974aedbc3cfbe74",
+    "terms_blob": "d645695673349e3947e8e5ae42332d0ac3164cd7",
+    "capabilities": [
+      "Arrow row splitting",
+      "training data evaluation"
+    ],
+    "limits": "Random row splits can leak machine identity and future labels.",
+    "method": "A seeded permutation or stratified selection assigns indices into train and test tables. Incompatible sizes and invalid stratification can fail.",
+    "hardware": "Linux CPU for metadata inspection. GPU optional only after a separate training budget.",
+    "install": "Install datasets in the training environment only.",
+    "dependencies": "Arrow, NumPy, file cache and Hub clients",
+    "maintenance": "Pinned commit 2026-12-08. Recheck compatibility before adoption.",
+    "license": "Apache-2.0",
+    "obligations": "Retain licensing, attribution and relevant NOTICE, mark modifications, check patent scope. No inference about data or weights.",
+    "commercial": "conditional",
+    "integration": "Partition on machine serial and cutoff first. Apply row selection only inside a training partition.",
+    "forge": [
+      "training/colab_finetune_workflow.py"
+    ],
+    "benefit": "Avoid copying source rows during indexing.",
+    "risks": "Cache fingerprints can invalidate reproducibility if input lineage is missing.",
+    "alternatives": "Small grouped CSV iterators.",
+    "next": "Replay the invalid split in EXP-0006 before any model selection.",
+    "verified": "2026-12-23",
+    "maturity": "R2",
+    "required_inputs": {
+      "rows": {
+        "type": "typed table",
+        "unit": null
+      },
+      "fraction": {
+        "type": "float",
+        "unit": "1"
+      },
+      "seed": {
+        "type": "int",
+        "unit": "1"
+      }
+    },
+    "outputs": {
+      "splits": {
+        "type": "row index sets",
+        "unit": "1"
+      }
+    }
+  },
+  {
+    "id": "SRC-0304",
+    "name": "SQLite FTS5",
+    "domain": "L",
+    "version": "b0bd9841a570a7548fe027cecb06ade67664dafd",
+    "source": "https://github.com/sqlite/sqlite/blob/b0bd9841a570a7548fe027cecb06ade67664dafd/ext/fts5/fts5_main.c#L1490",
+    "terms": "https://github.com/sqlite/sqlite/blob/b0bd9841a570a7548fe027cecb06ade67664dafd/LICENSE.md",
+    "blob": "9ff5505029509ec05c8ef67b7bffc1eb22e49538",
+    "symbol": "fts5FilterMethod",
+    "docs": "https://sqlite.org/fts5.html",
+    "tests": "https://github.com/sqlite/sqlite/blob/b0bd9841a570a7548fe027cecb06ade67664dafd/ext/fts5/test/fts5simple.test",
+    "check": "FTS5 simple table match and ranking suite",
+    "test_blob": "c52e00d06e9a9d530f9f7f52a84b89237c2a831b",
+    "terms_blob": "aa439fce58d0cfc4d21f0bdfbb48e09d3eda3a67",
+    "capabilities": [
+      "offline search",
+      "revision-aware retrieval"
+    ],
+    "limits": "Rank alone cannot distinguish stale revisions.",
+    "method": "The virtual table uses MATCH arguments, row bounds and rank order on a cursor. Recursive content resolution reports an error.",
+    "hardware": "Linux CPU for metadata inspection. No GPU for this trial.",
+    "install": "Check Python sqlite3 by creating an FTS5 table in memory.",
+    "dependencies": "sqlite3 with FTS5 enabled",
+    "maintenance": "Pinned commit 2026-12-16. Recheck compatibility before adoption.",
+    "license": "LicenseRef-Public-Domain",
+    "obligations": "Core public domain per SQLite. Confirm jurisdiction, packaging and any separately licensed extensions.",
+    "commercial": "conditional",
+    "integration": "Filter revision and part before ranking and never authorize a change from a match.",
+    "forge": [
+      "ai_service/evidence/evidence_store.py",
+      "docs/engineering/research/catalog.py"
+    ],
+    "benefit": "Small, rebuildable offline index.",
+    "risks": "Missing extension or stale materialization.",
+    "alternatives": "Deterministic token scan on very small inputs.",
+    "next": "Run EXP-0013 and force an unmatched revision.",
+    "verified": "2026-12-23",
+    "maturity": "R2",
+    "required_inputs": {
+      "query": {
+        "type": "string",
+        "unit": null
+      },
+      "revision": {
+        "type": "string",
+        "unit": null
+      }
+    },
+    "outputs": {
+      "hits": {
+        "type": "ordered research IDs",
+        "unit": null
+      }
+    }
+  },
+  {
+    "id": "SRC-0305",
+    "name": "Hugging Face Hub",
+    "domain": "G",
+    "version": "c47d4698b21bee382c627a752344884298804dff",
+    "source": "https://github.com/huggingface/huggingface_hub/blob/c47d4698b21bee382c627a752344884298804dff/src/huggingface_hub/_snapshot_download.py#L49",
+    "terms": "https://github.com/huggingface/huggingface_hub/blob/c47d4698b21bee382c627a752344884298804dff/LICENSE",
+    "blob": "4461b27666da14a32c9b6284c106f403a0faacd6",
+    "symbol": "snapshot_download",
+    "docs": "https://huggingface.co/docs/huggingface_hub/",
+    "tests": "https://github.com/huggingface/huggingface_hub/blob/c47d4698b21bee382c627a752344884298804dff/tests/test_snapshot_download.py",
+    "check": "test_pinned_revision_offline_without_cached_tree",
+    "test_blob": "cf6fd77e71836e756af40dbcf90d7f76bbe4e9d5",
+    "terms_blob": "261eeb9e9f8b2b4b0d119366dda99c6fd7d35c64",
+    "capabilities": [
+      "selective download",
+      "dataset streaming preflight"
+    ],
+    "limits": "A matching name alone cannot prove a closed dependency graph.",
+    "method": "Filter files using allow and ignore patterns before scheduling concurrent transfers. A dry run returns file metadata. Offline lookup still needs a cached snapshot.",
+    "hardware": "Linux CPU for metadata inspection. No GPU for this trial.",
+    "install": "Use an optional huggingface_hub client. Never install in the core just to list names.",
+    "dependencies": "HTTP client, local cache and platform-specific Xet path",
+    "maintenance": "Pinned commit 2026-12-15. Recheck compatibility before adoption.",
+    "license": "Apache-2.0",
+    "obligations": "Retain licensing, attribution and relevant NOTICE, mark modifications, check patent scope. No inference about data or weights.",
+    "commercial": "conditional",
+    "integration": "Prefer the single pinned packaging JSON using the existing resolver. Inventory required subfiles before approval.",
+    "forge": [
+      "ai_service/assets/simready.py"
+    ],
+    "benefit": "Bound storage and transfer.",
+    "risks": "Broad patterns can fetch unrelated payloads.",
+    "alternatives": "Parse the public metadata index offline.",
+    "next": "Use a one-file allowlist and simulate offline cache miss.",
+    "verified": "2026-12-23",
+    "maturity": "R2",
+    "required_inputs": {
+      "repository": {
+        "type": "string",
+        "unit": null
+      },
+      "revision": {
+        "type": "commit",
+        "unit": null
+      },
+      "allowlist": {
+        "type": "paths",
+        "unit": null
+      }
+    },
+    "outputs": {
+      "snapshot": {
+        "type": "local directory",
+        "unit": null
+      }
+    }
+  },
+  {
+    "id": "SRC-0306",
+    "name": "Pydantic",
+    "domain": "L",
+    "version": "42b926def1c5980216035d0144c5f365fbd8791b",
+    "source": "https://github.com/pydantic/pydantic/blob/42b926def1c5980216035d0144c5f365fbd8791b/pydantic/type_adapter.py#L362",
+    "terms": "https://github.com/pydantic/pydantic/blob/42b926def1c5980216035d0144c5f365fbd8791b/LICENSE",
+    "blob": "dc82a4539027bd57d99c396b643b03dd4087c0b9",
+    "symbol": "TypeAdapter.validate_python",
+    "docs": "https://docs.pydantic.dev/latest/api/type_adapter/",
+    "tests": "https://github.com/pydantic/pydantic/blob/42b926def1c5980216035d0144c5f365fbd8791b/tests/test_type_adapter.py",
+    "check": "test_types",
+    "test_blob": "1038a82912ff28891eacd78702053b8af3f30ff7",
+    "terms_blob": "488c6260c10f2e88fa1fae58a63fccec8d600cd1",
+    "capabilities": [
+      "typed command validation",
+      "strict data boundaries"
+    ],
+    "limits": "Valid types do not imply units or physical validity.",
+    "method": "Schema-driven validation maps Python objects to a declared type. Set strict mode, forbid extras and reject partial input. Report only safe locations from ValidationError.",
+    "hardware": "Linux CPU for metadata inspection. No GPU for this trial.",
+    "install": "Reuse the service environment with Pydantic v2.",
+    "dependencies": "pydantic-core native wheel, annotated-types and typing helpers",
+    "maintenance": "Pinned commit 2026-12-14. Recheck compatibility before adoption.",
+    "license": "MIT",
+    "obligations": "Keep copyright and permission notice in substantial copies. Audit native core separately.",
+    "commercial": "conditional",
+    "integration": "At an existing request boundary validate literal types then apply domain bounds before touching geometry.",
+    "forge": [
+      "cad_service/main.py",
+      "cad_service/standard_parts.py"
+    ],
+    "benefit": "Reject invalid shapes at the API boundary.",
+    "risks": "Coercion of strings or booleans, version-dependent defaults.",
+    "alternatives": "Explicit finite-number checks for a small fixture.",
+    "next": "Check strings, bools and a missing pitch against a strict model.",
+    "verified": "2026-12-23",
+    "maturity": "R2",
+    "required_inputs": {
+      "proposal": {
+        "type": "untrusted mapping",
+        "unit": null
+      },
+      "schema": {
+        "type": "reviewed type",
+        "unit": null
+      }
+    },
+    "outputs": {
+      "result": {
+        "type": "validated object or errors",
+        "unit": null
+      }
+    }
+  }
+]

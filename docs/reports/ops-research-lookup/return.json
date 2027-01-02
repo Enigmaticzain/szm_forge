@@ -1,0 +1,90 @@
+{
+  "task": "ops-research-lookup",
+  "status": "ready",
+  "base": "1a52b386e68365b6eeba50cd82beb95276691b5b",
+  "tested": "2e65a855bb15da871ea52c31ef8dcc7b3009fbaf",
+  "owner": "AI 1 · Forge research maintainer",
+  "summary": "PR #256, research/assignment-lookup → main. Recovered #158 and #120 with a read-only offline lookup in the research tree, linked from REUSE and SOURCES. See docs/reports/ops-research-lookup/README.md for exact commands, method, boundaries and proposed prompt for #254. No product, plan, workflow, reconstruction or REA edits.",
+  "skills": "Exploration and change review by Git, AST and tests in place of the optional graph. Applied szm-research-replay to pinned controls, negative cases and the historical integration intake. Separate static AI safety review preceded archived script execution.",
+  "sources_and_rights": "Verified #158 at 801bf36b86515243906c2b69841bfa2b20013f2d and #120 at 1b3172c70232afc8b42d8c09eb96dd4f125a2ad9 against archive tags. #234 is evidence only. No new rights or product dependencies. Owned fixture only for supplier replay. Retain incompatible, unknown and withdrawn decisions.",
+  "decisions": "Tested on 1a52b386e after #258. All reviewed inputs still match fd7b0af6e. Keep the revised selector and the fd7b0af6e v5 receipt with the route dependencies and STEP reader. Earlier records remain intact. Reject exception and pattern bindings. The a975aeca1 control adds the STEP and owned-bearing inputs to both bearing comparisons and the STEP pilot. Store an explicit list of affected experiments on lookup and require strict replay before credit. Keep EXP-0231 and EXP-0232 as counterexamples. Use exact owner and reviewer procedure.",
+  "defects": "The baseline lacked the library. See the report for archive and partial clone recovery. PR review caught stale product lookup failures, incomplete fixture tracking, interpreter drift, cache and repository ID issues. Added offline tests and fresh evidence. #254 merged its repair of the unrelated package smoke failure on a975aeca1. REUSE links and the prompt proposal were rechecked on 1a52b386e.",
+  "remaining": "645 planner decisions stay open. No hardware, product, adoption, annual or release qualification. Separate review of old product code required before historical execution. Await exact-head independent replay, required CI, authorized integration, main verification and safe cleanup.",
+  "next_owner": "Independent AI reviewer and owner-authorized maintenance integrator for #256",
+  "resume": "python3.12 -B scripts/finish.py 256",
+  "rollback": "Revert the reviewed #256 merge through a follow-up PR. Keep archive tags, planner evidence and separate decisions intact.",
+  "checks": [
+    {
+      "command": "git ls-tree 71da76675 docs/engineering/research .agents/skills/szm-research-replay",
+      "expected": "Reproduce missing research on main",
+      "observed": "Exit 0, no paths at 71da7667",
+      "result": "pass"
+    },
+    {
+      "command": "python3.12 -B docs/engineering/research/lookup.py --check",
+      "expected": "All current briefs, annual IDs and unresolved actions reconcile",
+      "observed": "Exit 0. 252 briefs, 1,040 cases, 10,400 core workers, 107 pins and 75 leads. 617 investigations, 10 replacements, 12 candidates and 6 later advisories. Zero approvals.",
+      "result": "pass"
+    },
+    {
+      "command": "Depth-one no-tag sparse clone with no alternates. Run lookup for batch 14, W01-12, 78.002, 436.011 and --queue, then compare bytes offline after history.py --fetch. See report.",
+      "expected": "Normal lookup before history, explicit refusal for missing inputs, identical results offline",
+      "observed": "Exit 0. No archive objects initially. Missing-history checks exited nonzero with setup instructions. Eight examples and all 645 queue rows compared byte for byte. 4 archive tags and 388 distinct blobs checked.",
+      "result": "pass"
+    },
+    {
+      "command": "python3.12 -B -m unittest docs.engineering.research.lookup_checks and ten specialist suites in README.md",
+      "expected": "Reject missing pins, changed bytes, unauthorized rights, wrong versions, no source, held and mismatched comparisons",
+      "observed": "Exit 0. 114 tests passed including 16 lookup, 4 supplier dependency and 94 specialist checks. Product edits keep metadata readable, invalidate observations and block strict replay. All 16 changed or missing fixture tests passed on a disposable copy. Alias, cache and CP1252 controls passed.",
+      "result": "pass"
+    },
+    {
+      "command": "scripts/plan.py --context and --prompt for 14.001, 14.002, 14.003, 15.001 and 14B.001. Try the proposed #254 sentence in memory.",
+      "expected": "Correct issued input, pins and execution grouping",
+      "observed": "Exit 0. The existing planner reads ownership from origin for --prompt. Its offline refusal was correct. From clean connected control at 1a52b386e all five matched f6b546021c9867f46e2c7caabcc4b21e1a46ddd8. Caller and test blobs match. Worker prompts link REUSE. B proposal selects all four workers. Lookup itself ran offline.",
+      "result": "pass"
+    },
+    {
+      "command": "Run report's batch 14 C++20 and pytest commands on issued and main input",
+      "expected": "Exact 10–50 µm limits and reversed refusal, unsupported size 422, owned frame 0.1 m and no access, M8 pitch 1.25 mm ±1e-6 mm",
+      "observed": "Exit 0. 145 C++ checks and 94 pytest passes per revision. 4 family, 5 supplier and 11 thread examples also selected individually per revision. Deprecation warnings only.",
+      "result": "pass"
+    },
+    {
+      "command": "history.py, library.py check --annual --workers, catalog.py --architecture, knowledge check-plan and trials.products.owner per offline guide",
+      "expected": "Matches frozen inputs, owner observations and all phase packets",
+      "observed": "Exit 0. 538 records. 10,400 worker packets. 8 shared inputs, 12 original proposals, 10 holds. #234 matched 112 blobs, 83 inputs and 100 observations.",
+      "result": "pass"
+    },
+    {
+      "command": "trials/environment.py --check and trials.revalidate --check. Capture and isolated replay at 71da76675 on the initial runner and on the extended runners for a975aeca1 and fd7b0af6e. See trials/products/README.md.",
+      "expected": "Complete fresh numerical replay and exact stable outcomes on reviewed main",
+      "observed": "Exit 0. CPython 3.12.14 Linux x86-64. 46 package manifests. Each capture replayed 108 with zero carried and matched in isolation. Old repair candidate code excluded.",
+      "result": "pass"
+    },
+    {
+      "command": "Run remaining controls in README.md, including probe.py, science, lab, trials, knowledge, pilots, materials, viewport and solver checks",
+      "expected": "Reproduce owned controls, preserve failed cases",
+      "observed": "Exit 0. Four #120 controls, 23 supplemental CPU comparisons, 19 lab receipts and 16 integration controls. 40 research/material and 12 solver pytest passes. Guide checks passed.",
+      "result": "pass"
+    },
+    {
+      "command": "Run reconstruction index.py --check with and without --history, register.py --check, resolve.py --check and test_index.py, test_register.py, test_resolve.py",
+      "expected": "Existing historical intake and resolver remain valid",
+      "observed": "Exit 0. 17 tests. 307 records, 3,070 actions, 348 research locations and 258 annual comparisons. 720 cases lack a selected research source in this intake.",
+      "result": "pass"
+    },
+    {
+      "command": "python3.12 -B scripts/plan.py --check && python3.12 -B scripts/plan.py --annual verify",
+      "expected": "No change to planner or annual output",
+      "observed": "Exit 0. 252 assignments across 105 sets. 10,980 records, 532 gates, 19,424,869 generated bytes and zero changed files.",
+      "result": "pass"
+    },
+    {
+      "command": "python3.12 -B scripts/security/security_check.py scan --fail-on error and scoped repo_guard.py per AGENTS.md",
+      "expected": "No security errors or unowned paths",
+      "observed": "Exit 0. {'errors': 0, 'warnings': 19, 'info': 35, 'worst': 'warning'}. Scoped guard clean. CI and independent review tracked on #256.",
+      "result": "pass"
+    }
+  ]
+}

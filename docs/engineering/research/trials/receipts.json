@@ -1,0 +1,239 @@
+{
+  "python": "3.12.14",
+  "system": "Linux",
+  "machine": "x86_64",
+  "hashes": {
+    "ai_service/assets/permissions.py": "1f4b5bc71b60e17641ebc5ca8ceffb57380c93a2f2deefcd6cc16497a6d82de0",
+    "ai_service/assets/sdf.py": "48d5262be6a510b50f962f67d38007f5a2ab18cab381fa52b64eac4a5a1e5c2d",
+    "ai_service/assets/simready.py": "cea6700acb6815d8811908aa8c2163eb282a5289d2e5949b85efbd592288855f",
+    "ai_service/solvers/beam.py": "f238a8a0a681f13a4e0ba3847efda517decb00a856affb1962cfa8aa409154de",
+    "ai_service/solvers/contracts.py": "d5f37e12f149b506b54c22bd4b52ee27a7cf59df46f8cc8f55b1c919055ab442",
+    "ai_service/solvers/domains.py": "9a68b14efe2252cc87da53e62283680d404287d7978b45ff714f7691573d6b8f",
+    "ai_service/solvers/fluids.py": "5d08b675e6bfd55de634047666a15bbd566eace6e67069e7cf6cd6413e574676",
+    "ai_service/solvers/jobs.py": "9f2bdfe73a41a8c897bf5cebb8772a523ff9d8ccdc4d12f77df9f598d7ea9055",
+    "ai_service/solvers/linalg.py": "fe3c36eeac0ff2c276057d5cfc4756adc0982eddb908b174175c26dac54180c0",
+    "ai_service/solvers/thermal.py": "c695e70df2bda4f01094d1e6b79bb6816f9958e68d498ee7a1b4e22744cc248a",
+    "ai_service/tests/test_plan04_jobs.py": "e640c9d6ccdad23cd82af40b41dd7f4ce600475c3c78edfe32cfa95adca7e0e5",
+    "ai_service/tests/test_plan04_solvers.py": "d34cdabbd93cc51b4181dff5bd64e1af89c9f456e327ae146e3fd9633b534a8c",
+    "cad_kernel/constraints.py": "14c92535de34b5ac698a932cabc1b2d7098357ecab62d047c183c6603b70c5f9",
+    "cad_kernel/sketch.py": "3d763d48b9c9e886e4e35353a649dfa4f61ad395852ad37a684d3618f06c66c9",
+    "cad_service/main.py": "2e83a77906c8a206979345e8e8ab93999d38404ed1334683c340b85b7291dc0d",
+    "cad_service/material_trace.py": "f0d1402f5f3e2bdcad58f88b57394e0ae0cc4cf6aba1e36c00c6cbec52c34f11",
+    "cad_service/part_contract.py": "e9b7c5015c9397aca31df0163be3dfd60176272a18d28a7a04b623685863d2fa",
+    "cad_service/requirements.txt": "7c03a0e272b89041c0584a1b204c0686e01bba59186a2223bc22e1ca5c33bdef",
+    "cad_service/standard_parts.py": "ed51522bfb99341d488d54bbd79af4c71231edc0c63231f63f94d955c0a169f4",
+    "docs/engineering/research/requirements.txt": "f164e79b0ebe8592cb2b00a637c43d82cc97af946bb5d9fda222e7c0d245fac6",
+    "docs/engineering/research/trials/assets/cases.json": "0be6f6e12408da8c90a7b6c4d803de7542438bb4414c53c691fd9b8e9dd532fc",
+    "docs/engineering/research/trials/assets/run.py": "ca1814bade8dbc1fdd531730d513b8ffa94d8c74edc13a20c062ef284a7bad97",
+    "docs/engineering/research/trials/geometry/cases.json": "cc20695e9c446611d878e736f0c1e91d84b651ff625e7236222d86188b8f41b9",
+    "docs/engineering/research/trials/geometry/run.py": "fda65d9b9a24d0ddb5e88e5d583c77e63359adcddb4bae50169288159ce40e0f",
+    "docs/engineering/research/trials/geometry/src.json": "c2cf74b6ad8ef7b2bf7c596e3a98abf87c97bdf3a47a9fcedb3fa47e0bb91003",
+    "docs/engineering/research/trials/mechanics/cases.json": "655e0a23ddecb2ad7dc0ed7ce27e745e272c863f20f056ef5ecf33e7e179ca85",
+    "docs/engineering/research/trials/mechanics/run.py": "bf1db69fd2caeee77ed461aa85a49248a3215e81c2c0d4ce3ba081cc39d2c16b",
+    "docs/engineering/research/trials/run.py": "89259a9fe1a1f764a395579a0cfb8b46b45973159106fa764dd2653b5d5292d3",
+    "docs/engineering/research/trials/thermal/cases.json": "cbe6f17c0aa64665d8b78fc74bf097daa0b84e347cea559583a7fd0f49809c50",
+    "docs/engineering/research/trials/thermal/run.py": "6c7ab90b8ac2ba96d443561727cc396afe99253f5384224d68634a8e5253e94b",
+    "docs/engineering/research/trials/thermal/src.json": "41b3384eba8506b46d272e77c9db3cd5dc409cd0d0e3bb52e4e115fec493d96f",
+    "docs/engineering/research/trials/verification/cases.json": "12454e3e7fde5fa41b004ecae8f063137cd28c915411701350c7ef7ad645da72",
+    "docs/engineering/research/trials/verification/run.py": "937c901c7685d60471a07684d8a12956a44da5d762346d15c13f507f02d302e5",
+    "src/DigitalTwin/DigitalTwinManager.cpp": "dff70080e7bcc6e774c1633945d4f1f7b3f2342997be52e1038c037884480829",
+    "src/DigitalTwin/SensorTelemetry.cpp": "5eaaad27bfc0972f2f84f549f22464952ecc33a049ea2b22190ca4f56276f106",
+    "src/Physics/PhysicsEngine.cpp": "b41b17bafb55c7b7dd9833183e97438fb2cdcd55f91022a3330bac3930723ea3",
+    "tests/fixtures/simready_manifest/policy.json": "274dc2601a5262ccb8e398372efff2383c4f85ec8ba942a8da20a330c306ed84",
+    "tests/fixtures/step_replay/manifest.json": "3d9ef45e2cfbe34475135cd259e82021577e61f320f6ce0750844b9b9cff0638",
+    "tests/fixtures/step_replay/plate_100x60x6_h9.step": "3f04745a86fff677b6ab900d5ca47b0f7a918cfd9f6a79323fc5e6541ab09fd8",
+    "tests/test_sdf_scene.py": "0ff8c046f9181b7a890fedba2d44d700f475da72da67379bfcd5ce0df57ec570",
+    "tests/test_simready_manifest.py": "4c4617dab6e59ff9967f6f9cc5b99272b84c4cb7ef8304ce2ba4a1f68aeb29c0",
+    "tests/test_step_two_pass.py": "cc5c9db688450a40299c4bb593d34236b6a22577a6b6c272ace477c76986c449"
+  },
+  "results": {
+    "EXP-0201": {
+      "actual": {
+        "step_mm3": 35618.29649258884,
+        "service_mm3": 35618.9094,
+        "n64_mm3": 35618.90935839867,
+        "n128_mm3": 35618.44976443,
+        "n256_mm3": 35618.334814011665,
+        "n512_mm3": 35618.306073160966,
+        "n1024_mm3": 35618.2988877454
+      },
+      "status": "pass",
+      "negative_passed": true,
+      "duration_ns": 8486755173,
+      "python_peak_bytes": 61002515
+    },
+    "EXP-0202": {
+      "actual": {
+        "unit_overlap_mm3": 0.5,
+        "overlap_mm3": 360.0,
+        "contact_mm": 0.0,
+        "gap_mm": 1.0,
+        "censored": "outside search"
+      },
+      "status": "pass",
+      "negative_passed": true,
+      "duration_ns": 124003667,
+      "python_peak_bytes": 3477107
+    },
+    "EXP-0203": {
+      "actual": {
+        "block_mm3": 1999.9999999999995
+      },
+      "status": "pass",
+      "negative_passed": true,
+      "duration_ns": 3424432711,
+      "python_peak_bytes": 7042097
+    },
+    "EXP-0211": {
+      "actual": {
+        "tip_K": 302.03988389669405,
+        "power_W": 4.88634527241868,
+        "fv_power_W": 4.886408542278443,
+        "fv_max_error_K": 9.66331546692345e-05,
+        "min_order": 1.9974019402865593
+      },
+      "status": "pass",
+      "negative_passed": true,
+      "duration_ns": 348187646,
+      "python_peak_bytes": 1473121
+    },
+    "EXP-0212": {
+      "actual": {
+        "max_error_K": 0.0015458790841194059,
+        "max_relative_imbalance": 5.966238804726585e-06,
+        "rank_one_error_K": 3.4460034596356195
+      },
+      "status": "pass",
+      "negative_passed": true,
+      "duration_ns": 127621522,
+      "python_peak_bytes": 100539
+    },
+    "EXP-0221": {
+      "actual": {
+        "verified_sidecars": 2,
+        "references": 1,
+        "payload_bytes": 450,
+        "package_bytes": 1568,
+        "width_m": 0.01,
+        "height_m": 0.01,
+        "thickness_m": 0.0,
+        "properties": 0,
+        "bundle_transfer": "unknown"
+      },
+      "status": "pass",
+      "negative_passed": true,
+      "duration_ns": 10444248,
+      "python_peak_bytes": 20034
+    },
+    "EXP-0222": {
+      "actual": {
+        "oblique_kg_m2": 0.000257696499375,
+        "projected_kg_m2": 0.0002576965087890625,
+        "unresolved": 3
+      },
+      "status": "pass",
+      "negative_passed": true,
+      "duration_ns": 4180515,
+      "python_peak_bytes": 22664
+    },
+    "EXP-0231": {
+      "actual": {
+        "installed_peak": 15.977103959655192,
+        "fixed_center_peak": 0.016137774838637178,
+        "odd_peak": 0.015994800661319364,
+        "refinement_delta": 0.00015944424378133704
+      },
+      "status": "pass",
+      "negative_passed": true,
+      "duration_ns": 1018377611,
+      "python_peak_bytes": 16451852
+    },
+    "EXP-0232": {
+      "actual": {
+        "free": 1,
+        "locked": 0,
+        "duplicate": 0,
+        "max_conflict": 1.3333333333334068,
+        "reported_redundant": 0
+      },
+      "status": "pass",
+      "negative_passed": true,
+      "duration_ns": 151066330,
+      "python_peak_bytes": 207412
+    },
+    "EXP-0233": {
+      "actual": {
+        "remaining": 0.33333333333333337,
+        "naive": 0.0
+      },
+      "status": "pass",
+      "negative_passed": true,
+      "duration_ns": 158245,
+      "python_peak_bytes": 1560
+    },
+    "EXP-0234": {
+      "actual": {
+        "beta": 0.24999999999999992,
+        "bulk": 0.35
+      },
+      "status": "pass",
+      "negative_passed": true,
+      "duration_ns": 24757,
+      "python_peak_bytes": 904
+    },
+    "EXP-0235": {
+      "actual": {
+        "same": 1.0,
+        "orthogonal": 0.0
+      },
+      "status": "pass",
+      "negative_passed": true,
+      "duration_ns": 115290,
+      "python_peak_bytes": 1136
+    },
+    "EXP-0236": {
+      "actual": {
+        "heldout_mae": 0.15000000000000568,
+        "wrong_sensor_error": 0.4999999999999886
+      },
+      "status": "pass",
+      "negative_passed": true,
+      "duration_ns": 905452,
+      "python_peak_bytes": 1176
+    },
+    "EXP-0241": {
+      "actual": {
+        "coarse_relative": 0.16666666666666652,
+        "fine_relative": 0.0006510416656042572,
+        "tip": 0.000703125,
+        "min_ratio": 3.9999999998281055
+      },
+      "status": "pass",
+      "negative_passed": true,
+      "duration_ns": 22011720,
+      "python_peak_bytes": 26712
+    },
+    "EXP-0242": {
+      "actual": {
+        "darcy": 0.025106645888418492,
+        "pressure": 15063.987533051095,
+        "power": 59.15614070950194
+      },
+      "status": "pass",
+      "negative_passed": true,
+      "duration_ns": 282058,
+      "python_peak_bytes": 2568
+    },
+    "EXP-0243": {
+      "actual": {
+        "thin": 28800.0,
+        "thick": 69120.0,
+        "residual": 1200.0
+      },
+      "status": "pass",
+      "negative_passed": true,
+      "duration_ns": 92688087,
+      "python_peak_bytes": 3477139
+    }
+  }
+}

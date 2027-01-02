@@ -1,0 +1,79 @@
+[
+  {
+    "id": "EXP-0221",
+    "name": "Check owned SimReady package closure and registry permissions",
+    "domain": "G",
+    "fixture": "owned",
+    "inputs": {
+      "package": "tests/fixtures/simready_manifest/owned_bearing",
+      "policy": "tests/fixtures/simready_manifest/policy.json",
+      "max_total_bytes": 450,
+      "registry_rights": "absent"
+    },
+    "expected": {
+      "verified_sidecars": 2,
+      "references": 1,
+      "payload_bytes": 450,
+      "package_bytes": 1568,
+      "width_m": 0.01,
+      "height_m": 0.01,
+      "thickness_m": 0,
+      "properties": 0,
+      "bundle_transfer": "unknown"
+    },
+    "units": {
+      "verified_sidecars": "1",
+      "references": "1",
+      "payload_bytes": "byte",
+      "package_bytes": "byte",
+      "width_m": "m",
+      "height_m": "m",
+      "thickness_m": "m",
+      "properties": "1",
+      "bundle_transfer": "1"
+    },
+    "tolerance": 1e-12,
+    "reference": "Owned manifest, root selection and BOM, one layer and one referenced quad. Verify byte counts and an analytically flat 1 × 1 source-unit panel at 0.01 m per unit. Unknown registry rights prevent bundle transfer.",
+    "formula": "Extent along each source axis is (max coordinate − min coordinate) × metres per unit. Intersect registry, package and dependency rights per action.",
+    "negative": "Unknown dependency view blocks all payload reads. Reject a substituted reference or unexpected nested asset. Dependency denial overrides an otherwise complete synthetic grant.",
+    "limits": "Two pinned text layers only. No authored USD composition, rendered view, physical measurements or supplier qualification.",
+    "links": ["DAT-0002", "DAT-0009", "SKL-0011"],
+    "forge": ["ai_service/assets/simready.py", "ai_service/assets/permissions.py", "tests/test_simready_manifest.py", "tests/fixtures/simready_manifest/policy.json"],
+    "architecture": "ARC-ASSET-001 compute_effective_permissions at PR 157. Keep asset revisions, file hashes and rights separate from ARC-COMPONENT-001 occurrences.",
+    "command": "python -B -m docs.engineering.research.trials.run EXP-0221",
+    "hypothesis": "All committed fixture files verify and the narrower package policy can pass while a joint registry decision remains unknown.",
+    "failure": "Withhold the package, check BOM parity, frame scale and the binding permission. Never use a fixture grant as supplier evidence.",
+    "prototype": "PRT-0221"
+  },
+  {
+    "id": "EXP-0222",
+    "name": "Check SDF collision inertia about an oblique axis and collect separate visual dependencies",
+    "domain": "G",
+    "fixture": "disc",
+    "inputs": {
+      "mass_kg": 0.5,
+      "radius_m": 0.0392125,
+      "height_m": 0.012,
+      "offset_z_m": 0.005875,
+      "axis_deg_from_x_toward_z": 30,
+      "display_scale": 0.25
+    },
+    "expected": {
+      "oblique_kg_m2": 0.0002576965087890625,
+      "projected_kg_m2": 0.0002576965087890625,
+      "unresolved": 3
+    },
+    "units": {"oblique_kg_m2": "kg*m^2", "projected_kg_m2": "kg*m^2", "unresolved": "1"},
+    "tolerance": 1e-11,
+    "reference": "Compare the projected tensor imported by Forge against the homogeneous cylinder formula using DAT-0005 numerical anchors from tests/test_sdf_scene.py. Bound coefficient truncation by 1e-11 kg m². Count one display and two material URIs in an empty local root.",
+    "formula": "I_axis = 0.75 m [(3r²+h²)/12+d²] + 0.25 mr²/2 for a centered axial cylinder shifted d along link Z, axis through link origin in the XZ plane.",
+    "negative": "Applying the quarter-scale visual factor to collision radius must differ by over 1e-4 kg m². Leaving out the origin shift must differ by over 1e-5 kg m².",
+    "limits": "Owned surrogate for offline regression. The separate provider inspection needs only the reviewed model.sdf. Neither establishes actual mass, gear teeth, complete scenes or rights to meshes.",
+    "links": ["DAT-0005", "ALG-0001", "SKL-0011"],
+    "forge": ["ai_service/assets/sdf.py", "tests/test_sdf_scene.py"],
+    "architecture": "ARC-ASSEMBLY-001 world inertia and ARC-ASSET-001 dependency tracking at PR 157.",
+    "command": "python -B -m docs.engineering.research.trials.run EXP-0222",
+    "hypothesis": "A declared tensor at the mass center agrees with an independently projected cylinder after translation and rotation.",
+    "failure": "Check the frame origin and numeric precision. Keep visual scale out of collision geometry and retain all unresolved references."
+  }
+]

@@ -1,0 +1,1551 @@
+{
+  "carried": [],
+  "from_product": null,
+  "hashes": {
+    "agent_plans/sets/1/1.023.md": "0582d52aeb6e08d1fb5b8790abff2d16019449478392ead972c411227f8a66fa",
+    "agent_plans/sets/10/10.013.md": "49df0b823c8832c1c3045e00a5f4d0ab24df12f731de8f230455e22f377075d3",
+    "agent_plans/sets/11/11.001.md": "f39e96b0f37b26e198ff17f78bc6134b074cff58df4d0f395d82adc4b194240a",
+    "agent_plans/sets/15/15.001.md": "1401b1d223fa75edfb210d99d0b90d77ec6e077fb02baf2cb6318340aea90341",
+    "agent_plans/sets/16/16.002.md": "b046d62810dd01bd1d021d9e20741a2255685b39e062ca0643a19c6e8de8afb2",
+    "agent_plans/sets/18/18.001.md": "4425014e93e630c6a4f5c5169a4bf1528113996150316a0a4aa33221a9ed9ee6",
+    "agent_plans/sets/19/19.003.md": "c64143fbe540b60202b099b4df448a6f91411290cfb1692f4f1494e9abe4c130",
+    "agent_plans/sets/20/20.001.md": "6cd80a45aacdaa1d7e824fa984af7f7950447411ed19898b57e00b5d59fb326b",
+    "agent_plans/sets/31/31.003.md": "82f4e4a94f5756fc23341f4f1af3899c4e22126db870ff5fbaffc126e62ff004",
+    "agent_plans/sets/31/31.004.md": "ed5b153d8222e3071cd108df687314564b52b56c0e8b0c0fe3a73345ab001f70",
+    "agent_plans/sets/33/33.003.md": "cc00a3e8a330084b6ed9e7232f42d1f370497e890c2794b8ba49b825041a9df7",
+    "agent_plans/sets/34/34.001.md": "ebd579b552fac59a36af48061723c512b20f55fdb0d13c3b3bb4ed520e999b44",
+    "agent_plans/sets/37/37.001.md": "0059ba84d3937907c1789e877da252eed1de75e8ee98241bb8219dc674082730",
+    "agent_plans/sets/40/40.002.md": "44d3426ba0c2d4d40f85e455619f50cecc478f0ca5f8469e7f8af620bf40484a",
+    "agent_plans/sets/46/46.004.md": "e15f45b5bb2080a01229f705df70c902ab258764317d15a5ac6e85eea7558039",
+    "agent_plans/sets/46/46.007.md": "9bd7bcb5bb364d19eb1c25c8f6acc757d8fd8b51e4f4d6df5a225198b68857b6",
+    "agent_plans/sets/51/51.001.md": "28cb477add4bebdf5e4a19da7264a2142d17fa89a11ed8f9bee96a4141fefcc3",
+    "agent_plans/sets/58/58.001.md": "f3c80d93786b20678393c4fd8eb7a362934ce6a5cf622c85c3e231f625d082a0",
+    "agent_plans/sets/6/6.003.md": "386875e7f9c193588915f23936c28d065dc67412db5c45473a539e80895bddff",
+    "ai_service/ai/llm_provider.py": "e97d8758a54e3b11ca4786523685d05ad88147643c3008b7b3aa16622ec72c10",
+    "ai_service/assets/__init__.py": "7da83dd55ef8213cc1e3036b7ecfaa2a95fa77244c9b1a8590d43c1da05d979d",
+    "ai_service/assets/mjcf.py": "0f19628a6180d8bffb62fcbda45d19b32f5eeba5008401f2fc9f8468ee15823b",
+    "ai_service/assets/permissions.py": "a7241d3d77b5722e35d62448d5ec418e61d8751d88000dc20e3fa37dc0e18466",
+    "ai_service/assets/sdf.py": "48d5262be6a510b50f962f67d38007f5a2ab18cab381fa52b64eac4a5a1e5c2d",
+    "ai_service/assets/simready.py": "7a2fb648f9ec4239dd3168cb7c508cdbfcaf48006c5b75cde48588bd81ca07b2",
+    "ai_service/assets/supplier_index.py": "60f7bca159ee31bd491d15623fda22b4b46ad0165c36843c6aff4d2de1970a19",
+    "ai_service/evidence/evidence_store.py": "af3d1e7b2d2a11a5382645cf844b0344bf50ed79534444f502e61bc007aba51c",
+    "ai_service/robotics_engine.py": "da6ef9d89718859f5e3d654bf800b5f468fadda59f34d0a7f007dace418f8fb2",
+    "ai_service/solvers/__init__.py": "565f76b78f34eb41b9e65bb172d1284c5fe7f77a0d5f8fbf0120847b41d3d2ca",
+    "ai_service/solvers/beam.py": "f238a8a0a681f13a4e0ba3847efda517decb00a856affb1962cfa8aa409154de",
+    "ai_service/solvers/benchmarks/__init__.py": "e54cf7b15fab12b226e436665d8f3fe5b61b620aab220e9da61a3d4bdec92169",
+    "ai_service/solvers/benchmarks/fixtures.py": "2bf275393a6732e135e389b5e424a46afb716aad643c69de2e26c033a77116d7",
+    "ai_service/solvers/cases.py": "aaabe1e9bb4aec14c378f389ca58bfa6403acf2eaae8309b163606d647028f0d",
+    "ai_service/solvers/contracts.py": "d5f37e12f149b506b54c22bd4b52ee27a7cf59df46f8cc8f55b1c919055ab442",
+    "ai_service/solvers/domains.py": "9a68b14efe2252cc87da53e62283680d404287d7978b45ff714f7691573d6b8f",
+    "ai_service/solvers/dynamics.py": "26638443d051a4b893d7b221afcf6f333377184f21cf93ad1e6c2ca8fb71b407",
+    "ai_service/solvers/electrical.py": "accbf98fc82a6120c72f76a7d37adc281269e7ff26c3427d2adf55b8c52e9e87",
+    "ai_service/solvers/errors.py": "dbe2a5021d0649508a659d27f171b63890c809b663242b3848318b43455308d5",
+    "ai_service/solvers/fluids.py": "5d08b675e6bfd55de634047666a15bbd566eace6e67069e7cf6cd6413e574676",
+    "ai_service/solvers/jobs.py": "9f2bdfe73a41a8c897bf5cebb8772a523ff9d8ccdc4d12f77df9f598d7ea9055",
+    "ai_service/solvers/linalg.py": "fe3c36eeac0ff2c276057d5cfc4756adc0982eddb908b174175c26dac54180c0",
+    "ai_service/solvers/mechanics.py": "619f0063f491bade26c9d45c1a2a2eb892d9829bd24235e4a1ad2ecd13e57a20",
+    "ai_service/solvers/registry.py": "b830a58b27d8d5329fdf20a495aeed7759a24fb64c20ef1709941ea72b2bb479",
+    "ai_service/solvers/service.py": "310b7f320d960d3a3457da3a96d9b36adb687336183c0d52adc8927703c71868",
+    "ai_service/solvers/thermal.py": "c695e70df2bda4f01094d1e6b79bb6816f9958e68d498ee7a1b4e22744cc248a",
+    "ai_service/solvers/units.py": "08781cdedc55908b700288d5eddae2f30bc86dabbb770013b516ffbb3b889e7b",
+    "ai_service/tests/test_group10_robotics.py": "3a6e2141e6bd84b667913f03c11a8fafb96eb84cc75a5689a4be2d5c52b332b0",
+    "ai_service/tests/test_plan04_jobs.py": "e640c9d6ccdad23cd82af40b41dd7f4ce600475c3c78edfe32cfa95adca7e0e5",
+    "ai_service/tests/test_plan04_solvers.py": "d34cdabbd93cc51b4181dff5bd64e1af89c9f456e327ae146e3fd9633b534a8c",
+    "cad_kernel/__init__.py": "d9c7d64f062f1a8b53784bb66562200d458cf6c1ccd8e358ab723a0824ae6730",
+    "cad_kernel/constraints.py": "14c92535de34b5ac698a932cabc1b2d7098357ecab62d047c183c6603b70c5f9",
+    "cad_kernel/errors.py": "ef19575289ff4866d878ee5b29340aaa49719eb9bafe54d53d059153f9a3dda2",
+    "cad_kernel/sketch.py": "3d763d48b9c9e886e4e35353a649dfa4f61ad395852ad37a684d3618f06c66c9",
+    "cad_service/__init__.py": "1402d274c94aad92c728038de99a1c1c224c88891c1818af88a5e35d1b757787",
+    "cad_service/assembly_report.py": "ce03fee775d682511b06cd8d10c131dae6a7e0e6561d0754e82efddaff79bc1c",
+    "cad_service/bounds.py": "b446e506efaf3964cf235416311dce82e854271355c23732bbc92e260c1f1be6",
+    "cad_service/capability.py": "18d244560e027b25e2bc067bd501278fb976408747d7c9732df1583df43b5aa1",
+    "cad_service/contact_classification.py": "965b7d418c69c09cd23dba762686b731b92d246a1e2bfb5f666390850320082d",
+    "cad_service/documents.py": "c1d3bc6ec5f14109aabeb9b1b29fba138f1ee5f534fdfac077b2d7c1bb7c5c1b",
+    "cad_service/family_records.py": "2c1c1bbd09dc3b9eac1151ef879e5c891e99cc545de06924681ab9b46974b8fe",
+    "cad_service/input_guard.py": "fe93d54e2b5f3907cef2214f37df831a6d20d07065c1565ab6f24ad30d7cb84f",
+    "cad_service/main.py": "af2b2828be515d5cf791d279480ef3adbacd0ebb8b87086ba42885c604b8d85b",
+    "cad_service/material_trace.py": "f0d1402f5f3e2bdcad58f88b57394e0ae0cc4cf6aba1e36c00c6cbec52c34f11",
+    "cad_service/part_contract.py": "e9b7c5015c9397aca31df0163be3dfd60176272a18d28a7a04b623685863d2fa",
+    "cad_service/plate.py": "590b6ac11409e9023931159a522fab8e96f0e293dc26df20c7be207cb05892f4",
+    "cad_service/requirements.txt": "95b355dc226e221c8355fd5b37928df509f318f6d4d0fe2342e1a7c4404fb22c",
+    "cad_service/result_validity.py": "1e3ed1d806e4b688f0860936f2bee5caa9040e5c87c7134015091821c2ea123f",
+    "cad_service/standard_parts.py": "11c3b62feffed4fcc6d1bcf70db671ee81173c63d9d8c46a15aa1d028aa55caa",
+    "cad_service/thread_records.py": "84e87de75eb827762645986eb047d071243f2d5d97edbad98b708ff6bfc2990e",
+    "data/knowledge/materials.json": "2d6b8c33281988eb20538912bd87401a68064a7b92db23ec23324ee2b9298c03",
+    "docs/architecture/gearbox-demonstrator.md": "3c4a6d7ffd17da4820b7a6d771232cd4cb9ae473e20a1e6a93f10c43f083c56f",
+    "docs/engineering/research/evidence.py": "e780884c7e05cca54d8f9d8b53c5ebcde439afc00d11c9654e87325a2074d80a",
+    "docs/engineering/research/fixtures.json": "d9c13bde650d36dc113af206483bbbebdf2c112be8b80124c1051dd7be458bd1",
+    "docs/engineering/research/inspect_assets.py": "87791a70dc7bf08701bf4553349ae534c5a7e648fa151310571d827b4cb45a6f",
+    "docs/engineering/research/lab/run.py": "01523d4210a181bb9f3b7e610b417dbec3781f0e2848fd83e75fc1ec74c1999d",
+    "docs/engineering/research/pilots.py": "9b79b2846ba92a1f047f829b23da379f19b924bb29d1dc2aca84bbefb84c5afa",
+    "docs/engineering/research/profiles.py": "7c6203bade6177f7d566d825d315f397cc798ca3271362ca1da3ff202ea2ad64",
+    "docs/engineering/research/replay.py": "d76ac5ee11ebbcaa99a7dda66e9df467b69ba1684ab3aae07e82d3a7b8bb7e11",
+    "docs/engineering/research/requirements.txt": "f164e79b0ebe8592cb2b00a637c43d82cc97af946bb5d9fda222e7c0d245fac6",
+    "docs/engineering/research/trials/assets/run.py": "fbc42c51220fc3f268609728995485147e4c37c9875f56a60e95a108e984b932",
+    "docs/engineering/research/trials/early/run.py": "910822a27b439d47433a269f192299fdbe98916dce12b8c45f29242ab45002fb",
+    "docs/engineering/research/trials/environment.json": "bb0105dc759cba9add016a165e61c363dd7fb8835b549cc91e1ecf5bf88a1f90",
+    "docs/engineering/research/trials/environment.py": "5cbf7255d9e3308f0801fb9215fa0f14aeedf2d7fe081c0bc6b75581a1812f20",
+    "docs/engineering/research/trials/geometry/run.py": "fda65d9b9a24d0ddb5e88e5d583c77e63359adcddb4bae50169288159ce40e0f",
+    "docs/engineering/research/trials/geometry/src.json": "c2cf74b6ad8ef7b2bf7c596e3a98abf87c97bdf3a47a9fcedb3fa47e0bb91003",
+    "docs/engineering/research/trials/lineage/run.py": "5725b036de78ae93f5babf4255aa999baf4861a469ca62159c4b5a5d3d34ddc1",
+    "docs/engineering/research/trials/mechanics/run.py": "bf1db69fd2caeee77ed461aa85a49248a3215e81c2c0d4ce3ba081cc39d2c16b",
+    "docs/engineering/research/trials/products/profiles.json": "c8c1f40fdd509d29cf1d3290be2cfd67e48eb64533ac9d729b85d64139e00093",
+    "docs/engineering/research/trials/revalidate.py": "8b11105b47562c4509e709af1b14531041632023a4fa3f82b244b58bd40f1444",
+    "docs/engineering/research/trials/rotation/run.py": "bbdab7e67d18d00654bd6f4e432315a80337f16daaa305ae8584373add36c363",
+    "docs/engineering/research/trials/run.py": "e1a26f91db2574e4b834c32371978b25cbedd84892e20b31a8c75e0bb76d34b4",
+    "docs/engineering/research/trials/supplier/run.py": "703128ab5c8c39596aa111d719757c98267256426b494e2e1ea0f4e64cee612c",
+    "docs/engineering/research/trials/thermal/run.py": "6c7ab90b8ac2ba96d443561727cc396afe99253f5384224d68634a8e5253e94b",
+    "docs/engineering/research/trials/thermal/src.json": "41b3384eba8506b46d272e77c9db3cd5dc409cd0d0e3bb52e4e115fec493d96f",
+    "docs/engineering/research/trials/transients/run.py": "441886f7b64a1aa1eabfde089665fc93fa2c0c276fc89484d0eb2b7eafc4fe11",
+    "docs/engineering/research/trials/verification/run.py": "937c901c7685d60471a07684d8a12956a44da5d762346d15c13f507f02d302e5",
+    "new ui/src/components/mechanical/gearTrainModel.ts": "f8b38917496830ae398ae06db09b513a1ffe68aeafa3a850512dde6f03f60cbb",
+    "new ui/src/components/mechanical/gearboxOperatingPoint.ts": "66b3257cdad1febc0e8bccd49735491102979fdde816cd208ceee36de7ee64ac",
+    "src/DigitalTwin/DigitalTwinManager.cpp": "dff70080e7bcc6e774c1633945d4f1f7b3f2342997be52e1038c037884480829",
+    "src/DigitalTwin/SensorTelemetry.cpp": "5eaaad27bfc0972f2f84f549f22464952ecc33a049ea2b22190ca4f56276f106",
+    "src/DigitalTwin/SensorTelemetry.hpp": "a833c483d8119c1c44c081378a3106bad3b6c461509de0493741ee65bb77be8a",
+    "src/Physics/PhysicsEngine.cpp": "b41b17bafb55c7b7dd9833183e97438fb2cdcd55f91022a3330bac3930723ea3",
+    "src/WebViewer/react-app/src/components/ManufacturingDashboard.tsx": "504d4205b4703955b2330fdc467a98945e97da95d473fe8e5f5334469a28e802",
+    "tests/fixtures/simready_manifest/owned_bearing/.metadata/com.nvidia.simready.packaging.bom.json": "4ad730324756e4ff01689bd6a36565aba30f0eaab07d4d6a81fd0ac86637b396",
+    "tests/fixtures/simready_manifest/owned_bearing/.metadata/com.nvidia.simready.root_usds.json": "1cb2a14dbba13d300192af7ed43cdc4c6dfd606282a6d60627e4114e23e58df4",
+    "tests/fixtures/simready_manifest/owned_bearing/com.nvidia.simready.packaging.json": "0d3cd7f915b2ca50c36d2e790fa04ba20e9cf49d0d7db1a576e5e030a32782a3",
+    "tests/fixtures/simready_manifest/owned_bearing/simready_usd/owned_bearing.usda": "2a9dcfa534d72bbbe39baade2b4559d20235a5dcd52f5b33426180a7d97fc4da",
+    "tests/fixtures/simready_manifest/owned_bearing/simready_usd/payloads/bearing.usda": "a531c4cf4e86f20ef90d21585afbabb4dbaa59b7b67de99628469ba118bc198b",
+    "tests/fixtures/simready_manifest/policy.json": "274dc2601a5262ccb8e398372efff2383c4f85ec8ba942a8da20a330c306ed84",
+    "tests/fixtures/step_replay/ambiguous_length_unit.step": "c4722b529dbba90cc02eb0428183f5b7b74c4e366819353f04cd8967278659d8",
+    "tests/fixtures/step_replay/manifest.json": "3d9ef45e2cfbe34475135cd259e82021577e61f320f6ce0750844b9b9cff0638",
+    "tests/fixtures/step_replay/plate_100x60x6_h9.step": "3f04745a86fff677b6ab900d5ca47b0f7a918cfd9f6a79323fc5e6541ab09fd8",
+    "tests/test_cad_plate_hole.py": "21f19b37c00edac9ef350c708686ca62dce35f5c701e50144eac4972ffa69507",
+    "tests/test_cad_thread_contract.py": "8f833e32b741e9774bded5618bf3832faf4e780dfe0dd1699b7f03ec41b07b5e",
+    "tests/test_contact_classification.py": "8570a8642f9d4228bb7d435f79e543f317258ab6ad8dd4c867f826d6513cfc34",
+    "tests/test_sdf_scene.py": "0ff8c046f9181b7a890fedba2d44d700f475da72da67379bfcd5ce0df57ec570",
+    "tests/test_simready_manifest.py": "4c4617dab6e59ff9967f6f9cc5b99272b84c4cb7ef8304ce2ba4a1f68aeb29c0",
+    "tests/test_step_two_pass.py": "cc5c9db688450a40299c4bb593d34236b6a22577a6b6c272ace477c76986c449",
+    "tests/test_thread_section.py": "8a65e0d3b41474f67e58f20a75fd9454ee38624e7c3c4b012db2d0e8c0ccc968",
+    "training/colab_finetune_workflow.py": "f609abef4829ba5239e1b4ab974efdc0150c0b9e21bb72dac17c79b58671d2f8"
+  },
+  "inputs": {
+    "EXP-0001": "2af030e7f02d3e75d586f08bb78ecde104a1e71655494164f4c96f4da55af2f0",
+    "EXP-0002": "beebfe7ceb4f1bce9e0c877821cdb12a10e3adf4a9a0959f3a42bbdd2574fe2c",
+    "EXP-0003": "d839ef694a70ac57a2f7eadcd1a8a14e8b178d271e460bcb47353a1b4bf07086",
+    "EXP-0004": "2c1ad69e1a02730822bc23cb46928734336e0fd136730507bd0eda62ef5f66ca",
+    "EXP-0005": "539c161a0e5d694eb09616b5b1239ab5cc572ce32ffbf7220446381b34283757",
+    "EXP-0006": "003cf7c148bee98436dc3399aa1587969a0fd45b76f728fa2501f12c1f4e040b",
+    "EXP-0007": "3ce4a728d26f1816a9d91cb4931e2df048c1dc464e1f6dfa96a82c81d44aa40b",
+    "EXP-0008": "b251834091709934e9fcf92a9b904f5c2b9401cea665c7584d7945a5599bd99c",
+    "EXP-0009": "e18bbbba1337afb3b1fd07fcd53500f651192cfda7435cf5edc298dbbca253de",
+    "EXP-0010": "25115078710ac08e367bce99e14dd606ee65ce4d86c2b19c8dd3b7d943ae4113",
+    "EXP-0011": "2ddcead1731969bc3d2d2da5282db6ed4fd98c8c503aa5327b4d057651b267c0",
+    "EXP-0012": "dfb93cc7116616159779d8371db14f850ca99f0211fba4a7526e77996045e53f",
+    "EXP-0013": "7d7b7050415141a672f550ecdbb9983103ae259adaa316caf423fdd5010ba26a",
+    "EXP-0014": "8726c1bc8cb3cf5e8f295f597a1239314ef0a72e45bcd3e954c25ac833d32bc4",
+    "EXP-0015": "64cf734ddae495c0352c0d1dc172227bf25f32184acdce7bc31ce3539c7febd4",
+    "EXP-0101": "4e700656f23e9ecc94bef00a48646db46404b814b8b4ecb03b6c6e7ff410fbd1",
+    "EXP-0102": "6a2944cf7bc64a3d1275fa3b51da401e2a1103d61dbfc6be7029cd2551d997f0",
+    "EXP-0103": "aae5f5b319e79cfbaa9b683df37893f600f1ff579adcb4e35c3cc84fb35ec013",
+    "EXP-0104": "765f092c111edf8794d9b7b600c88fe7fee8a9985e12b6f90450d41b011f9542",
+    "EXP-0105": "58b4a34aa9772ccb8f0a7eb4e197959abc93c1bf9d78f94c2f81d7c960cdcbee",
+    "EXP-0106": "e2a9f15abfef01329e9016e36950d4d5c3002e3fee5772b55caf49dcae0c82e5",
+    "EXP-0107": "7c36175c6ad236f7f83ff4bcd840429441b4b21f4518b3378fbf4ca08c6c23c4",
+    "EXP-0108": "492f3d5d23f9c706b32f39ded069500ffdd7a5e82c4383dd51e3f92611d2d90d",
+    "EXP-0109": "6ba2b1c2af21635c5fb9d49eae70092e45dc823dce99d061fab4da27d34e044d",
+    "EXP-0110": "fb9bd7467ead5ffa978910cd66af37d53b9996a24714bc75e7fd63818739868b",
+    "EXP-0111": "fceecd32206768bfa5e9162cc74f7034d3bc342faa0c9d857e761e84af0c9ded",
+    "EXP-0112": "2230382c87211a18e3d5a025127b619a2ebc5d32ba8d61f92b2a802e3cc89cf1",
+    "EXP-0113": "091853df5bd58c8876a146086b676c8bd94874245dcf2d306529e47fb8141300",
+    "EXP-0114": "9a4d586d276e3dc68f44aa6e1ca0470019a2fe424419e3f99d2bacb2ea9e7a8d",
+    "EXP-0115": "4ddb04346d9658dc8b5d981f7a908060c5b1af451fdf79b2ed28f677d9a885fe",
+    "EXP-0116": "151b1de6c1acbeb095b3a8723171dda4b8eac0def7a7fb6cb45cf6e599526f1d",
+    "EXP-0117": "cc21ca26c8ad8072a342a00c71b605861a25e6d21eb8d9a785a21e3e93a80686",
+    "EXP-0118": "91914703da8e817ea5de618d7b5ce9641ce36507d1e8b9d283fef50c1a524248",
+    "EXP-0119": "8cc563a7ac3827368bb935aa585e3ed84ff6fd25f43a4be6d038891b91d62cc7",
+    "EXP-0201": "da9be24c85ffd76252b6752c8fe928e9b5dbcce1e0c031aaf6425d47945ac929",
+    "EXP-0202": "95296fbf9704c8ecbc47a7693505a7dac1806400ad59e89f524e72c07af852a2",
+    "EXP-0203": "6edd20273cfe48e0719498d70b0e9910010c80c0f832b795ccde455f848df13d",
+    "EXP-0211": "ed2ebca5bccf2e9a4b64702c30d8cb1e8a58f7ba0d2494312a10a679a9097804",
+    "EXP-0212": "49c44437d33355fbd54c4a535c4fa021d490c20ffec4287249a14e42d908116b",
+    "EXP-0221": "faf3380917ddf997c7bffcd813a3e70d894d587a28a3399545033278c90da7b5",
+    "EXP-0222": "42fdce42ae65973399dc0c01727097ec36858b4ec4a4443d952a8be84c8f53b5",
+    "EXP-0231": "ad9692e9d36bd1dee46cc41d5f8c6757dcbe79a873d682ef7d04c1d20677a810",
+    "EXP-0232": "02e8e8f57a37aeddacc090eff4b76efee2c4217aeea290092aa1268379eb77f3",
+    "EXP-0233": "9f4d2b617a9b9d2f38774e9e8c4734301114aafe77592b8e7f09cf4966f77300",
+    "EXP-0234": "58366028ab558bf9f8b32f3b149db54844a2ff6c5f3fd9585c8eee99953e4241",
+    "EXP-0235": "a6eac1cac8d7c7159833c556a11b6e33c8551af42323a4072f7eacff24d31629",
+    "EXP-0236": "880d322d711d51d78d8ca28458c43e847311af6002c8fd21f4e3ca30bd3599c2",
+    "EXP-0241": "04bbd058f2f65b96b7a0640c5deea1351fdcf4f6d37ec18580e3eb5d4976d5d4",
+    "EXP-0242": "b18f274b51fdad473f9ae0e78ada0fba73ae52390b75ff3571949b887d0ab2ca",
+    "EXP-0243": "ab9dc988b47ad9ca53f43f8b40ff8d47fce87c300c10be522d5a30e26946fad9",
+    "EXP-0251": "da21a1fec5e80d6d2545af92854d575953c65e7a194ffb1d95d3fa9b2ca83ae3",
+    "EXP-0252": "9f788006020d2c15cc6afb86150caba928b5b9fbf1d1dc9ac7119287f5fee273",
+    "EXP-0253": "ac88586258ee6acc23c473a845315e17b454d04b6518cf7a39633c264b4fecf4",
+    "EXP-0254": "886607a4569a7e932f988fa0bcf4c129f11c67c00f3a4e37428b2823e6567238",
+    "EXP-0255": "ae8bc0247f169b82d56d7ea1f86e9145479a6dba8a3d9b6ad1c439d3d9637db9",
+    "EXP-0256": "dc5133ea2c23c74943d4ae78e4c299614da2015e6880e9bcc17d59ca6e306e83",
+    "EXP-0257": "fdc2df3c3d2a33602a6caf5cd14f9836c282aaeeb75cbc858472afccd3766f0f",
+    "EXP-0258": "2d29d17fb72ac0fbc40deac3409ebca614d8798921abffbccca90419d5540b04",
+    "EXP-0259": "22fbf5c463dd0d45db71673033e8eff8534add8720a1327dbe3e809aac4eb0b6",
+    "EXP-0261": "bf9ee16a2675fa1989751bc93823fb67dbc2fe01f30dbc367c19c89db3ffe6ec",
+    "EXP-0262": "3e183d72f2169b58b2e81084c3d7ac30df05fff56583af01392fdf9eba4fb24a",
+    "EXP-0263": "ee2030b43acce8b7db43774e724af870e29c5910bba62c59aad12e92b68d3441",
+    "EXP-0264": "3edbd854a294839b08106de8583a2089e868fce344b199ce165eaf6b77d700dc",
+    "EXP-0265": "abe29cf28f09e40bec7f919d6b0d8579af6f74293094e7cc72ec73fbb2a144f1",
+    "EXP-0266": "f6cce18b00b9829e9daba0f8d03dc5e1e022600db815396c1a5ff032b98912a9",
+    "EXP-0267": "fed783a17a6662f41c7cb661a493cadb7957947c12769a68fd592b4d6765b07e",
+    "EXP-0268": "ac186f4097759c9685d2d2d9d4882a703a85f02743888cb7a7b9da6f96e59fab",
+    "EXP-0271": "89a5ef491a00eb0aead08a92bb2505c675c04c38098aef440d4f874fb5e00f05",
+    "EXP-0272": "da1a7cc77a2c9d369fcceb833fe56858060ffcf5e77a7ee75bd6674d51e0e02c",
+    "EXP-0273": "3fc09cefaf8c26f2d3348b3f1af6e69df7d88744f160e89388773b73ec590278",
+    "EXP-0274": "290572274c9d6b0f02d941a8eb9f7b517d15d6e728e8dd856008c86b0ee6f0fa",
+    "EXP-0275": "2d3272e6f2f1a923e46402361d36f790f59111549afe653dc54551db9e4a6c77",
+    "EXP-0276": "043078d98613ed45dc2cb3d02aef570adcd21de1a1b0fc137b2ef46f276b355f",
+    "EXP-0277": "e0d50c3a1138b0b59e252eeb69f4b3e1035496433942a597708a537d2b1fcee7",
+    "EXP-0278": "4ee6037ceee32cc464910c877c34798a8a0d27dcf43581ac91f52ab532f4835c",
+    "EXP-0279": "0873e11794805c60ccba71ae1e69f3ffe7570f10efaa2adc8365885db9d07cf7",
+    "EXP-0281": "080a3b691b08d054ecb7286f4e29e79ceeaaf1278d26f7c83ffd777215acf17d",
+    "EXP-0282": "98b5bdf4adece82790fea424464ea956a4ec2b611a579d1daacc84247c2f2231",
+    "EXP-0283": "c741807a6c92b5b516df80581e4fdbb1e60e6678eb21827b3f8dfa5cac24edf7",
+    "EXP-0284": "d9859b23867d3872363d996758a6a7f4116998a7543b3e0ffe363d2b8e19486b",
+    "EXP-0285": "5d197b3fcb2f17b33741cdd6450a3c0720cf813dadda4353c07cb605e83d37b6",
+    "EXP-0286": "74caaa63604141d0c58a6a530088e1fc61ca4cdee2f755d08fdc477b986a96d9",
+    "EXP-0287": "8e15588a9dafc6c80c0fb8a2ecd508162924716753fad851289c28b3a1b59e7d",
+    "EXP-0288": "0827d198dbc404e47da4385b3777b6fd7822d480faf770a96453f4adf395a914",
+    "EXP-0289": "d93629dc75803af2484a961f0d10180f1680e95e34712cf8b5494fcabd9519fd",
+    "EXP-0290": "9eb9c33a7a2656efa58cb758003b2cebe0fbf8ecd729d7d0fe47784c730d2e20",
+    "EXP-0291": "64de15059daaba92d8e7daef6e504e5dd349710e9d627698d3955bacf1861276",
+    "EXP-0292": "fa6b6551f38a6ca2d50375ec6ec3ac581c81967d6a0582021c3e050e199e9149",
+    "EXP-0293": "5a613eda08bdfbc198e3d1009e1115de0c7fb466b96a0e1637e62953135fb200",
+    "EXP-0294": "a5e8dbe07391bd595dd51b2cf03846c13868116d98e77f2963ad8eaec27c2316",
+    "EXP-0295": "4caa36dbbf7b7e044735a1fafd2192421ff1ffe39c5ef44cd17e9e5384fd6509",
+    "EXP-0296": "77c0f619b0aa0790b577590f142683ee059201431c9ff7f1a4e44ea91b247b68",
+    "EXP-0297": "89d59d3555349d5e075cf0fdf795a5dd7af28bc6d03a55d1258b9e513abbd8a3",
+    "EXP-0298": "7689427b9aa943827a6f1e405fdbfd959e727739b866d89c67de23208fcd8169",
+    "EXP-0299": "30330035ba57c6876eaa400155c9e6a7f82f43375f3e3d9fa85804fb0f840cdc",
+    "EXP-0300": "cf5841ef86b4ca82492d0ee03840e0ca241a67b74077d9d7b81aa69733f3b7f8",
+    "EXP-0301": "b6e6759c01789832a15a460b23e6804db70c4ebb642a43616a497e231a502463",
+    "EXP-0302": "794dcf447cf2bb2e668d042c9803b7e2869c471e94b7ca03c125a5b63aa22fb2",
+    "EXP-0303": "1e75dee2be4dafe1573fe246f811a6c5a5c22711aa21d4187d8a119fb79c0de6",
+    "EXP-0304": "8a791395050721c32c14ca3255527271f45f2fb727bc1a54a49794213c017ebf",
+    "EXP-0311": "efc369e89ad5204e2daba31adb6493fd166b0c738a0e2601acd1b7bbaf78c9b8",
+    "EXP-0312": "142ec1649113282c59f45b3cae0eb1f78f5d611c4445c6d3c09f8588da6baea1",
+    "EXP-0313": "1d47eaedfea800fb715e67549b47467c4030baffc03734e0f233997dcdcfedda",
+    "EXP-0314": "ac141141e0c2339112deb2fa453611b6c669f7c0eeb4099a89630257688d1b1f",
+    "EXP-0315": "3feb2314df1eaf128428334c404a0e401bbca0c5c31d9212238f6a91840cc736",
+    "EXP-0316": "c4b888ae63a147811c4a91b8904737b9ea37822644f54ba67e0e946509b8cc7b",
+    "EXP-0317": "49f2e1da0a8eced2efad15ab0f8d09846213ea654332b67db1e7c2f8afe5f00d",
+    "EXP-0318": "4464c673a1ae7acfc885a4eefc03adf951c33fcee070c81ca69080208432748f"
+  },
+  "machine": "x86_64",
+  "product": "fd7b0af6e0d18a51817e7f49275c2eb738b3c6b3",
+  "python": "3.12.14",
+  "results": {
+    "EXP-0001": {
+      "actual": {
+        "constant_density_kg_m3": 2160.0,
+        "cp_J_kg_K": 715.3249134500257,
+        "temperature_K": 300
+      },
+      "duration_ns": 5082703,
+      "negative_passed": true,
+      "python_peak_bytes": 5018,
+      "status": "pass"
+    },
+    "EXP-0002": {
+      "actual": {
+        "radius_mm": 4.5,
+        "x_mm": 100.0,
+        "y_mm": 60.0,
+        "z_mm": 6.0
+      },
+      "duration_ns": 94786593,
+      "negative_passed": true,
+      "python_peak_bytes": 293962,
+      "status": "pass"
+    },
+    "EXP-0003": {
+      "actual": {
+        "properties": 0,
+        "tx_m": 0.1
+      },
+      "duration_ns": 13048487,
+      "negative_passed": true,
+      "python_peak_bytes": 8409003,
+      "status": "pass"
+    },
+    "EXP-0004": {
+      "actual": {
+        "mass_kg": 1.44,
+        "mesh_xy": -0.0034411844616523157,
+        "solid_xy": -0.0034411844616523174
+      },
+      "duration_ns": 4442276,
+      "negative_passed": true,
+      "python_peak_bytes": 18742,
+      "status": "pass"
+    },
+    "EXP-0005": {
+      "actual": {
+        "finite": 1.5,
+        "range_MPa": 100,
+        "repeated": 2
+      },
+      "duration_ns": 1391020,
+      "negative_passed": true,
+      "python_peak_bytes": 7493,
+      "status": "pass"
+    },
+    "EXP-0006": {
+      "actual": {
+        "age_only": 48.0,
+        "constant_rate": 0.0,
+        "ridge": 28.91534744145211
+      },
+      "duration_ns": 8441513,
+      "negative_passed": true,
+      "python_peak_bytes": 45384,
+      "status": "pass"
+    },
+    "EXP-0007": {
+      "actual": {
+        "coarse_mm": 5.0,
+        "fine_mm": 4.0
+      },
+      "duration_ns": 840743171,
+      "negative_passed": true,
+      "python_peak_bytes": 11443553,
+      "status": "pass"
+    },
+    "EXP-0008": {
+      "actual": {
+        "m": 0.0254,
+        "rad_s": 6.283185307179586
+      },
+      "duration_ns": 116305,
+      "negative_passed": true,
+      "python_peak_bytes": 2224,
+      "status": "pass"
+    },
+    "EXP-0009": {
+      "actual": {
+        "drop_Pa": 32.00000000000001
+      },
+      "duration_ns": 228846,
+      "negative_passed": true,
+      "python_peak_bytes": 5251,
+      "status": "pass"
+    },
+    "EXP-0010": {
+      "actual": {
+        "root_Pa": 3333333.333333334,
+        "tip_m": 9.259259259259262e-05
+      },
+      "duration_ns": 73231,
+      "negative_passed": true,
+      "python_peak_bytes": 2584,
+      "status": "pass"
+    },
+    "EXP-0011": {
+      "actual": {
+        "provider": "Qwen/Qwen2.5-1.5B-Instruct",
+        "trainer": "HuggingFaceTB/SmolLM2-1.7B-Instruct",
+        "verified_fields": 9
+      },
+      "duration_ns": 44417414,
+      "negative_passed": true,
+      "python_peak_bytes": 1641979,
+      "status": "pass"
+    },
+    "EXP-0012": {
+      "actual": {
+        "fixed": 10240,
+        "grouped": 6144,
+        "original": 7680
+      },
+      "duration_ns": 96045,
+      "negative_passed": true,
+      "python_peak_bytes": 1448,
+      "status": "pass"
+    },
+    "EXP-0013": {
+      "actual": {
+        "current": 2,
+        "unfiltered": 1
+      },
+      "duration_ns": 1379763,
+      "negative_passed": true,
+      "python_peak_bytes": 2102,
+      "status": "pass"
+    },
+    "EXP-0014": {
+      "actual": {
+        "revisions": 1,
+        "submissions": 256
+      },
+      "duration_ns": 20801182,
+      "negative_passed": true,
+      "python_peak_bytes": 138026,
+      "status": "pass"
+    },
+    "EXP-0015": {
+      "actual": {
+        "loss_J": 1.7999999999999994,
+        "momentum_kg_m_s": 4.0,
+        "v1_m_s": 0.19999999999999973,
+        "v2_m_s": 1.2000000000000002
+      },
+      "duration_ns": 88293,
+      "negative_passed": true,
+      "python_peak_bytes": 2068,
+      "status": "pass"
+    },
+    "EXP-0101": {
+      "actual": {
+        "lead_mm": 1.25,
+        "travel_mm": 5.0
+      },
+      "duration_ns": 191730,
+      "experiment": "EXP-0101",
+      "peak_bytes": 2221,
+      "rejection": "unmatched pitch",
+      "status": "pass",
+      "variants": {
+        "double_start_reverse": {
+          "actual": {
+            "lead_mm": 2.5,
+            "travel_mm": -10.0
+          }
+        },
+        "fine": {
+          "actual": {
+            "lead_mm": 1,
+            "travel_mm": 4
+          }
+        }
+      }
+    },
+    "EXP-0102": {
+      "actual": {
+        "head_mm3": 775.6989541697216,
+        "shank_mm3": 1507.9644737231006
+      },
+      "duration_ns": 107132,
+      "experiment": "EXP-0102",
+      "peak_bytes": 1926,
+      "rejection": "head narrower than shank",
+      "status": "pass",
+      "variants": {
+        "short": {
+          "actual": {
+            "head_mm3": 775.6989541697216,
+            "shank_mm3": 753.9822368615503
+          }
+        }
+      }
+    },
+    "EXP-0103": {
+      "actual": {
+        "bolt_N": 5200.0,
+        "clamp_N": 4200.0
+      },
+      "duration_ns": 75484,
+      "experiment": "EXP-0103",
+      "peak_bytes": 1629,
+      "rejection": "joint separated",
+      "status": "pass"
+    },
+    "EXP-0104": {
+      "actual": {
+        "bearing_Pa": 10000000.0,
+        "net_Pa": 2000000.0000000002
+      },
+      "duration_ns": 61202,
+      "experiment": "EXP-0104",
+      "peak_bytes": 1612,
+      "rejection": "no net section",
+      "status": "pass"
+    },
+    "EXP-0105": {
+      "actual": {
+        "index_A": 27.0,
+        "index_B": 64.0,
+        "left_N": 600.0,
+        "right_N": 300.0
+      },
+      "duration_ns": 73011,
+      "experiment": "EXP-0105",
+      "peak_bytes": 1655,
+      "rejection": "load outside span",
+      "status": "pass"
+    },
+    "EXP-0106": {
+      "actual": {
+        "surface_Pa": 6366197.723675814,
+        "twist_rad": 0.00238732414637843
+      },
+      "duration_ns": 83035,
+      "experiment": "EXP-0106",
+      "peak_bytes": 2182,
+      "rejection": "positive inputs required",
+      "status": "pass",
+      "variants": {
+        "reverse": {
+          "actual": {
+            "surface_Pa": 6366197.723675814,
+            "twist_rad": -0.00238732414637843
+          }
+        }
+      }
+    },
+    "EXP-0107": {
+      "actual": {
+        "base_mm": 37.58770483143634,
+        "base_pitch_mm": 5.904262868187098,
+        "centers_mm": 80.0,
+        "pitch_mm": 40
+      },
+      "duration_ns": 69134,
+      "experiment": "EXP-0107",
+      "peak_bytes": 1655,
+      "rejection": "unmatched modules",
+      "status": "pass"
+    },
+    "EXP-0108": {
+      "actual": {
+        "input_W": 1256.6370614359173,
+        "intermediate_rpm": -400.0,
+        "loss_W": 0.0,
+        "output_W": 1256.6370614359173,
+        "output_rpm": 100.0,
+        "reduction": 12.0,
+        "torque_Nm": 119.99999999999999
+      },
+      "duration_ns": 22767831,
+      "experiment": "EXP-0108",
+      "peak_bytes": 1038918,
+      "prototype": {
+        "input_W": 1256.6370614359173,
+        "loss_W": 0.0,
+        "output_W": 1256.6370614359173,
+        "output_rpm": 100.0,
+        "reduction": 12.0,
+        "torque_Nm": 120.0
+      },
+      "rejection": "invalid tooth count",
+      "status": "pass",
+      "variants": {
+        "geometry": {
+          "actual": {
+            "input_W": 1256.6370614359173,
+            "intermediate_rpm": -400.0,
+            "loss_W": 0.0,
+            "output_W": 1256.6370614359173,
+            "output_rpm": 133.33333333333334,
+            "reduction": 9.0,
+            "torque_Nm": 89.99999999999999
+          },
+          "prototype": {
+            "input_W": 1256.6370614359173,
+            "loss_W": 0.0,
+            "output_W": 1256.6370614359173,
+            "output_rpm": 133.33333333333331,
+            "reduction": 9.0,
+            "torque_Nm": 90.0
+          }
+        },
+        "load": {
+          "actual": {
+            "input_W": 1884.9555921538756,
+            "intermediate_rpm": -400.0,
+            "loss_W": 0.0,
+            "output_W": 1884.9555921538756,
+            "output_rpm": 100.0,
+            "reduction": 12.0,
+            "torque_Nm": 179.99999999999997
+          },
+          "prototype": {
+            "input_W": 1884.9555921538758,
+            "loss_W": 0.0,
+            "output_W": 1884.9555921538758,
+            "output_rpm": 100.0,
+            "reduction": 12.0,
+            "torque_Nm": 180.0
+          }
+        },
+        "loss": {
+          "actual": {
+            "input_W": 1256.6370614359173,
+            "intermediate_rpm": -400.0,
+            "loss_W": 182.21237390820806,
+            "output_W": 1074.4246875277092,
+            "output_rpm": 100.0,
+            "reduction": 12.0,
+            "torque_Nm": 102.6
+          },
+          "prototype": {
+            "input_W": 1256.6370614359173,
+            "loss_W": 182.21237390820806,
+            "output_W": 1074.4246875277092,
+            "output_rpm": 100.0,
+            "reduction": 12.0,
+            "torque_Nm": 102.60000000000001
+          }
+        }
+      }
+    },
+    "EXP-0109": {
+      "actual": {
+        "pinion": 20,
+        "total": 88,
+        "wheel": 68
+      },
+      "duration_ns": 3021652,
+      "experiment": "EXP-0109",
+      "peak_bytes": 2070,
+      "rejection": "no feasible mesh",
+      "status": "pass"
+    },
+    "EXP-0110": {
+      "actual": {
+        "electrical_W": 20.000000000000004,
+        "flow_m3_s": 0.1,
+        "pressure_Pa": 100.00000000000001
+      },
+      "duration_ns": 134843,
+      "experiment": "EXP-0110",
+      "peak_bytes": 1656,
+      "rejection": "invalid efficiency",
+      "status": "pass"
+    },
+    "EXP-0111": {
+      "actual": {
+        "drop_Pa": 32.00000000000001,
+        "flow_m3_s": 7.853981633974484e-06,
+        "reynolds": 1000.0
+      },
+      "duration_ns": 74683,
+      "experiment": "EXP-0111",
+      "peak_bytes": 1653,
+      "rejection": "outside laminar control",
+      "status": "pass"
+    },
+    "EXP-0112": {
+      "actual": {
+        "heat_W": 800.0,
+        "interface_K": 316.0
+      },
+      "duration_ns": 60962,
+      "experiment": "EXP-0112",
+      "peak_bytes": 1910,
+      "rejection": "positive inputs required",
+      "status": "pass"
+    },
+    "EXP-0113": {
+      "actual": {
+        "frequency_Hz": 4.774648340600943,
+        "period_s": 0.20943950814064327
+      },
+      "duration_ns": 44508862,
+      "experiment": "EXP-0113",
+      "peak_bytes": 1961,
+      "rejection": "outside underdamped control",
+      "status": "pass"
+    },
+    "EXP-0114": {
+      "actual": {
+        "convergence": 3.9999999999997686,
+        "peak_Pa": 2999999.9999999995,
+        "tip_m": 4.000000000000001e-05
+      },
+      "duration_ns": 138639,
+      "experiment": "EXP-0114",
+      "peak_bytes": 1850,
+      "rejection": "outside slender beam control",
+      "status": "pass"
+    },
+    "EXP-0115": {
+      "actual": {
+        "drift_um": 10.0,
+        "position_m": 0.00126
+      },
+      "duration_ns": 61263,
+      "experiment": "EXP-0115",
+      "peak_bytes": 1634,
+      "rejection": "outside stage stroke",
+      "status": "pass"
+    },
+    "EXP-0116": {
+      "actual": {
+        "final_K": 305.6424108840999,
+        "rejected_W": 6.321205442049944
+      },
+      "duration_ns": 2130276,
+      "experiment": "EXP-0116",
+      "peak_bytes": 1665,
+      "rejection": "time step too large",
+      "status": "pass"
+    },
+    "EXP-0117": {
+      "actual": {
+        "bias_K": 0.5,
+        "rms_K": 1.224744871391589
+      },
+      "duration_ns": 108685,
+      "experiment": "EXP-0117",
+      "peak_bytes": 1672,
+      "rejection": "nonmonotonic clock",
+      "status": "pass"
+    },
+    "EXP-0118": {
+      "actual": {
+        "radius_m": 0.5,
+        "x_m": 0.3,
+        "y_m": 0.4
+      },
+      "duration_ns": 88754,
+      "experiment": "EXP-0118",
+      "peak_bytes": 1978,
+      "rejection": "elbow limit exceeded",
+      "status": "pass",
+      "variants": {
+        "rotated": {
+          "actual": {
+            "radius_m": 0.5,
+            "x_m": -0.4,
+            "y_m": 0.30000000000000004
+          }
+        }
+      }
+    },
+    "EXP-0119": {
+      "actual": {
+        "force_N": 1000.0000000000001,
+        "stored_J": 0.04000000000000001
+      },
+      "duration_ns": 116746,
+      "experiment": "EXP-0119",
+      "peak_bytes": 2470,
+      "rejection": "positive inputs required",
+      "status": "pass",
+      "variants": {
+        "compressed": {
+          "actual": {
+            "force_N": 8000.000000000001,
+            "stored_J": 1.2800000000000002
+          }
+        },
+        "open": {
+          "actual": {
+            "force_N": 0.0,
+            "stored_J": 0.0
+          }
+        }
+      }
+    },
+    "EXP-0201": {
+      "actual": {
+        "n1024_mm3": 35618.2988877454,
+        "n128_mm3": 35618.44976443,
+        "n256_mm3": 35618.334814011665,
+        "n512_mm3": 35618.306073160966,
+        "n64_mm3": 35618.90935839867,
+        "service_mm3": 35618.9094,
+        "step_mm3": 35618.29649258884
+      },
+      "duration_ns": 1198121795,
+      "negative_passed": true,
+      "python_peak_bytes": 20866014,
+      "status": "pass"
+    },
+    "EXP-0202": {
+      "actual": {
+        "censored": "outside search",
+        "contact_mm": 0.0,
+        "gap_mm": 1.0,
+        "overlap_mm3": 360.0,
+        "unit_overlap_mm3": 0.5
+      },
+      "duration_ns": 58566373,
+      "negative_passed": true,
+      "python_peak_bytes": 3477079,
+      "status": "pass"
+    },
+    "EXP-0203": {
+      "actual": {
+        "block_mm3": 1999.9999999999995
+      },
+      "duration_ns": 2215735379,
+      "negative_passed": true,
+      "python_peak_bytes": 7032591,
+      "status": "pass"
+    },
+    "EXP-0211": {
+      "actual": {
+        "fv_max_error_K": 9.66331546692345e-05,
+        "fv_power_W": 4.886408542278443,
+        "min_order": 1.9974019402865593,
+        "power_W": 4.88634527241868,
+        "tip_K": 302.03988389669405
+      },
+      "duration_ns": 235116825,
+      "negative_passed": true,
+      "python_peak_bytes": 1460609,
+      "status": "pass"
+    },
+    "EXP-0212": {
+      "actual": {
+        "max_error_K": 0.0015458790841194059,
+        "max_relative_imbalance": 5.966238804726585e-06,
+        "rank_one_error_K": 3.4460034596356195
+      },
+      "duration_ns": 118840285,
+      "negative_passed": true,
+      "python_peak_bytes": 100469,
+      "status": "pass"
+    },
+    "EXP-0221": {
+      "actual": {
+        "bundle_transfer": "unknown",
+        "height_m": 0.01,
+        "package_bytes": 1568,
+        "payload_bytes": 450,
+        "properties": 0,
+        "references": 1,
+        "thickness_m": 0.0,
+        "verified_sidecars": 2,
+        "width_m": 0.01
+      },
+      "duration_ns": 11875207,
+      "negative_passed": true,
+      "python_peak_bytes": 36715,
+      "status": "pass"
+    },
+    "EXP-0222": {
+      "actual": {
+        "oblique_kg_m2": 0.000257696499375,
+        "projected_kg_m2": 0.0002576965087890625,
+        "unresolved": 3
+      },
+      "duration_ns": 4180932,
+      "negative_passed": true,
+      "python_peak_bytes": 22664,
+      "status": "pass"
+    },
+    "EXP-0231": {
+      "actual": {
+        "fixed_center_peak": 0.016137774838637178,
+        "installed_peak": 15.977103959655192,
+        "odd_peak": 0.015994800661319364,
+        "refinement_delta": 0.00015944424378133704
+      },
+      "duration_ns": 897620037,
+      "negative_passed": true,
+      "python_peak_bytes": 9617351,
+      "status": "pass"
+    },
+    "EXP-0232": {
+      "actual": {
+        "duplicate": 0,
+        "free": 1,
+        "locked": 0,
+        "max_conflict": 1.3333333333334068,
+        "reported_redundant": 0
+      },
+      "duration_ns": 238351159,
+      "negative_passed": true,
+      "python_peak_bytes": 203781,
+      "status": "pass"
+    },
+    "EXP-0233": {
+      "actual": {
+        "naive": 0.0,
+        "remaining": 0.33333333333333337
+      },
+      "duration_ns": 540045,
+      "negative_passed": true,
+      "python_peak_bytes": 1560,
+      "status": "pass"
+    },
+    "EXP-0234": {
+      "actual": {
+        "beta": 0.24999999999999992,
+        "bulk": 0.35
+      },
+      "duration_ns": 21783,
+      "negative_passed": true,
+      "python_peak_bytes": 904,
+      "status": "pass"
+    },
+    "EXP-0235": {
+      "actual": {
+        "orthogonal": 0.0,
+        "same": 1.0
+      },
+      "duration_ns": 92730,
+      "negative_passed": true,
+      "python_peak_bytes": 1136,
+      "status": "pass"
+    },
+    "EXP-0236": {
+      "actual": {
+        "heldout_mae": 0.15000000000000568,
+        "wrong_sensor_error": 0.4999999999999886
+      },
+      "duration_ns": 72399,
+      "negative_passed": true,
+      "python_peak_bytes": 1176,
+      "status": "pass"
+    },
+    "EXP-0241": {
+      "actual": {
+        "coarse_relative": 0.16666666666666652,
+        "fine_relative": 0.0006510416656042572,
+        "min_ratio": 3.9999999998281055,
+        "tip": 0.000703125
+      },
+      "duration_ns": 19550394,
+      "negative_passed": true,
+      "python_peak_bytes": 26808,
+      "status": "pass"
+    },
+    "EXP-0242": {
+      "actual": {
+        "darcy": 0.025106645888418492,
+        "power": 59.15614070950194,
+        "pressure": 15063.987533051095
+      },
+      "duration_ns": 529179,
+      "negative_passed": true,
+      "python_peak_bytes": 2568,
+      "status": "pass"
+    },
+    "EXP-0243": {
+      "actual": {
+        "residual": 1200.0,
+        "thick": 69120.0,
+        "thin": 28800.0
+      },
+      "duration_ns": 105737030,
+      "negative_passed": true,
+      "python_peak_bytes": 3481991,
+      "status": "pass"
+    },
+    "EXP-0251": {
+      "actual": {
+        "acceleration": 4.0,
+        "angle": 17.999999999999968,
+        "speed": 11.99999999999992,
+        "work": 35.999999999999936
+      },
+      "duration_ns": 6514494,
+      "negative_passed": true,
+      "python_peak_bytes": 1632,
+      "status": "pass"
+    },
+    "EXP-0252": {
+      "actual": {
+        "forecast": 12.500000016184432,
+        "max_step_error": 4.3740694177785144e-06,
+        "rate": 0.6931471805599453
+      },
+      "duration_ns": 1329808,
+      "negative_passed": true,
+      "python_peak_bytes": 1320,
+      "status": "pass"
+    },
+    "EXP-0253": {
+      "actual": {
+        "speed": 13.0,
+        "variance": 0.75
+      },
+      "duration_ns": 100611,
+      "negative_passed": true,
+      "python_peak_bytes": 1072,
+      "status": "pass"
+    },
+    "EXP-0254": {
+      "actual": {
+        "change": 0.0,
+        "nis": 9.0
+      },
+      "duration_ns": 124508,
+      "negative_passed": true,
+      "python_peak_bytes": 2138,
+      "status": "pass"
+    },
+    "EXP-0255": {
+      "actual": {
+        "angle_rank": 2,
+        "speed": 3.0,
+        "speed_rank": 1
+      },
+      "duration_ns": 311610,
+      "negative_passed": true,
+      "python_peak_bytes": 3151,
+      "status": "pass"
+    },
+    "EXP-0256": {
+      "actual": {
+        "largest": 5.0,
+        "null_error": 0.0,
+        "rank": 1
+      },
+      "duration_ns": 249947,
+      "negative_passed": true,
+      "python_peak_bytes": 2967,
+      "status": "pass"
+    },
+    "EXP-0257": {
+      "actual": {
+        "angle": 19.300000000000008,
+        "speed": 13.000000000000005,
+        "stale_delta": 1.3000000000000078
+      },
+      "duration_ns": 2777673,
+      "negative_passed": true,
+      "python_peak_bytes": 2121,
+      "status": "pass"
+    },
+    "EXP-0258": {
+      "actual": {
+        "ax": 1.9999999999999998,
+        "ay": 3.0
+      },
+      "duration_ns": 314905,
+      "negative_passed": true,
+      "python_peak_bytes": 2663,
+      "status": "pass"
+    },
+    "EXP-0259": {
+      "actual": {
+        "bias": 0.0,
+        "count": 3,
+        "rmse": 0.816496580927726
+      },
+      "duration_ns": 58578,
+      "negative_passed": true,
+      "python_peak_bytes": 1688,
+      "status": "pass"
+    },
+    "EXP-0261": {
+      "actual": {
+        "bore": 19.99999933141827,
+        "od": 47.0,
+        "violations": 2,
+        "width": 14.0
+      },
+      "duration_ns": 192563842,
+      "negative_passed": true,
+      "python_peak_bytes": 8492577,
+      "status": "pass"
+    },
+    "EXP-0262": {
+      "actual": {
+        "change_kg": -0.51,
+        "cube_kg": 0.0027000000000000006,
+        "rho": 2700.0
+      },
+      "duration_ns": 4097205,
+      "negative_passed": true,
+      "python_peak_bytes": 73274,
+      "status": "pass"
+    },
+    "EXP-0263": {
+      "actual": {
+        "new": 1,
+        "retained": 1,
+        "revised": 1,
+        "unchanged": 1
+      },
+      "duration_ns": 14091814,
+      "negative_passed": true,
+      "python_peak_bytes": 320923,
+      "status": "pass"
+    },
+    "EXP-0264": {
+      "actual": {
+        "blocked": 2,
+        "dependencies": 2
+      },
+      "duration_ns": 27802772,
+      "negative_passed": true,
+      "python_peak_bytes": 1471738,
+      "status": "pass"
+    },
+    "EXP-0265": {
+      "actual": {
+        "jitter": 0,
+        "missing": 2
+      },
+      "duration_ns": 75514,
+      "negative_passed": true,
+      "python_peak_bytes": 1360,
+      "status": "pass"
+    },
+    "EXP-0266": {
+      "actual": {
+        "admitted": 200,
+        "excluded": 100
+      },
+      "duration_ns": 4045517,
+      "negative_passed": true,
+      "python_peak_bytes": 35275,
+      "status": "pass"
+    },
+    "EXP-0267": {
+      "actual": {
+        "excess_mm_min": 100.0,
+        "requested_mm_min": 600.0
+      },
+      "duration_ns": 3108849,
+      "negative_passed": true,
+      "python_peak_bytes": 1440,
+      "status": "pass"
+    },
+    "EXP-0268": {
+      "actual": {
+        "kept": 2,
+        "sum_K": 600
+      },
+      "duration_ns": 45579,
+      "negative_passed": true,
+      "python_peak_bytes": 1632,
+      "status": "pass"
+    },
+    "EXP-0271": {
+      "actual": {
+        "definitions": 1,
+        "ids": 4,
+        "moved_revision": 2
+      },
+      "duration_ns": 257215903,
+      "negative_passed": true,
+      "python_peak_bytes": 73176,
+      "status": "pass"
+    },
+    "EXP-0272": {
+      "actual": {
+        "draft_separation": 5,
+        "revision": 14,
+        "writes": 1
+      },
+      "duration_ns": 387760558,
+      "negative_passed": true,
+      "python_peak_bytes": 106725,
+      "status": "pass"
+    },
+    "EXP-0273": {
+      "actual": {
+        "commits": 1,
+        "diameter": 10.0,
+        "revision": 8
+      },
+      "duration_ns": 606701199,
+      "negative_passed": true,
+      "python_peak_bytes": 1043265,
+      "status": "pass"
+    },
+    "EXP-0274": {
+      "actual": {
+        "mesh_revision": 8,
+        "revision": 8,
+        "volume": 64000
+      },
+      "duration_ns": 50430081,
+      "negative_passed": true,
+      "python_peak_bytes": 88453,
+      "status": "pass"
+    },
+    "EXP-0275": {
+      "actual": {
+        "height": 14,
+        "input_revision": 1,
+        "sources": 2
+      },
+      "duration_ns": 18158573,
+      "negative_passed": true,
+      "python_peak_bytes": 71138,
+      "status": "pass"
+    },
+    "EXP-0276": {
+      "actual": {
+        "left": -5.0,
+        "minor_diameter": 6.917468245269453,
+        "pitch_diameter": 7.188101183952089,
+        "right": 5.0
+      },
+      "duration_ns": 2436828,
+      "negative_passed": true,
+      "python_peak_bytes": 25255,
+      "status": "pass"
+    },
+    "EXP-0277": {
+      "actual": {
+        "block_volume": 100000.0,
+        "cube_mass": 0.0027,
+        "density": 2700.0,
+        "mass_change": -0.51
+      },
+      "duration_ns": 247700598,
+      "negative_passed": true,
+      "python_peak_bytes": 253284,
+      "status": "pass"
+    },
+    "EXP-0278": {
+      "actual": {
+        "affected": 3,
+        "clearance": 0.05000000000000071,
+        "cycle_size": 3,
+        "drawing_paths": 3,
+        "rebuilds": 1
+      },
+      "duration_ns": 4012037,
+      "negative_passed": true,
+      "python_peak_bytes": 377019,
+      "status": "pass"
+    },
+    "EXP-0279": {
+      "actual": {
+        "original": 0.01,
+        "reopened": 0.01,
+        "revision": 7
+      },
+      "duration_ns": 208305106,
+      "negative_passed": true,
+      "python_peak_bytes": 68180,
+      "status": "pass"
+    },
+    "EXP-0281": {
+      "actual": {
+        "final": 0.1839398872062492,
+        "jumps": 1
+      },
+      "duration_ns": 444571,
+      "negative_passed": true,
+      "python_peak_bytes": 2232,
+      "status": "pass"
+    },
+    "EXP-0282": {
+      "actual": {
+        "accepted_error": 0.0050000000000000044,
+        "rejected_error": 0.019999999999999907,
+        "time": 0.1
+      },
+      "duration_ns": 19028,
+      "negative_passed": true,
+      "python_peak_bytes": 240,
+      "status": "pass"
+    },
+    "EXP-0283": {
+      "actual": {
+        "explicit": -9.0,
+        "first": 0.09090909090909091
+      },
+      "duration_ns": 1087832,
+      "negative_passed": true,
+      "python_peak_bytes": 1552,
+      "status": "pass"
+    },
+    "EXP-0284": {
+      "actual": {
+        "monotone": 0,
+        "ratio": -0.42857142857142855
+      },
+      "duration_ns": 4208222,
+      "negative_passed": true,
+      "python_peak_bytes": 1120,
+      "status": "pass"
+    },
+    "EXP-0285": {
+      "actual": {
+        "state": 0.04000000000000001
+      },
+      "duration_ns": 43997,
+      "negative_passed": true,
+      "python_peak_bytes": 2200,
+      "status": "pass"
+    },
+    "EXP-0286": {
+      "actual": {
+        "peak": 0.00031249999723620414
+      },
+      "duration_ns": 31063420,
+      "negative_passed": true,
+      "python_peak_bytes": 2248,
+      "status": "pass"
+    },
+    "EXP-0287": {
+      "actual": {
+        "displacement": 0.9801980198019802,
+        "energy": 1.9999999999999998
+      },
+      "duration_ns": 177718,
+      "negative_passed": true,
+      "python_peak_bytes": 2632,
+      "status": "pass"
+    },
+    "EXP-0288": {
+      "actual": {
+        "speed": 9.81,
+        "time": 1.0
+      },
+      "duration_ns": 374475,
+      "negative_passed": true,
+      "python_peak_bytes": 2408,
+      "status": "pass"
+    },
+    "EXP-0289": {
+      "actual": {
+        "loss": 7.0,
+        "speed": 3.0
+      },
+      "duration_ns": 29194,
+      "negative_passed": true,
+      "python_peak_bytes": 2488,
+      "status": "pass"
+    },
+    "EXP-0290": {
+      "actual": {
+        "sample": 0.125
+      },
+      "duration_ns": 23105,
+      "negative_passed": true,
+      "python_peak_bytes": 2208,
+      "status": "pass"
+    },
+    "EXP-0291": {
+      "actual": {
+        "increment": 0.5000000000000001
+      },
+      "duration_ns": 299662,
+      "negative_passed": true,
+      "python_peak_bytes": 952,
+      "status": "pass"
+    },
+    "EXP-0292": {
+      "actual": {
+        "tangency": 0.0,
+        "vx": 0.64,
+        "vy": -0.48,
+        "x": 1.2,
+        "y": 1.6
+      },
+      "duration_ns": 168164,
+      "negative_passed": true,
+      "python_peak_bytes": 2280,
+      "status": "pass"
+    },
+    "EXP-0293": {
+      "actual": {
+        "residual": 0.0,
+        "state": 1.0
+      },
+      "duration_ns": 707388,
+      "negative_passed": true,
+      "python_peak_bytes": 3056,
+      "status": "pass"
+    },
+    "EXP-0294": {
+      "actual": {
+        "xx": 3.000000000064062,
+        "xy": 2.0000000000131024,
+        "yx": 4.000000000026205,
+        "yy": 0.9999999999621422
+      },
+      "duration_ns": 33100,
+      "negative_passed": true,
+      "python_peak_bytes": 496,
+      "status": "pass"
+    },
+    "EXP-0295": {
+      "actual": {
+        "bad": -1.4000000000000004,
+        "bound": 0.049999999999999996
+      },
+      "duration_ns": 11878,
+      "negative_passed": true,
+      "python_peak_bytes": 256,
+      "status": "pass"
+    },
+    "EXP-0296": {
+      "actual": {
+        "error": 0.0025000000000000456,
+        "order": 1.9999999999999893
+      },
+      "duration_ns": 33190,
+      "negative_passed": true,
+      "python_peak_bytes": 2272,
+      "status": "pass"
+    },
+    "EXP-0297": {
+      "actual": {
+        "failed": 2,
+        "worst": 2.0
+      },
+      "duration_ns": 21272,
+      "negative_passed": true,
+      "python_peak_bytes": 240,
+      "status": "pass"
+    },
+    "EXP-0298": {
+      "actual": {
+        "last": 0.001000000000000112,
+        "previous": 0.040000000000000036
+      },
+      "duration_ns": 128464,
+      "negative_passed": true,
+      "python_peak_bytes": 2456,
+      "status": "pass"
+    },
+    "EXP-0299": {
+      "actual": {
+        "delta": 0.0,
+        "terminal": 0.18393973057376983
+      },
+      "duration_ns": 1812115,
+      "negative_passed": true,
+      "python_peak_bytes": 3798,
+      "status": "pass"
+    },
+    "EXP-0300": {
+      "actual": {
+        "peak": 2.0,
+        "time": 0.3500000000000001
+      },
+      "duration_ns": 19740,
+      "negative_passed": true,
+      "python_peak_bytes": 256,
+      "status": "pass"
+    },
+    "EXP-0301": {
+      "actual": {
+        "final": 0.13533529793420415
+      },
+      "duration_ns": 787008,
+      "negative_passed": true,
+      "python_peak_bytes": 744,
+      "status": "pass"
+    },
+    "EXP-0302": {
+      "actual": {
+        "left": 600.0,
+        "moment": 300.0,
+        "right": 600.0
+      },
+      "duration_ns": 228746,
+      "negative_passed": true,
+      "python_peak_bytes": 2848,
+      "status": "pass"
+    },
+    "EXP-0303": {
+      "actual": {
+        "bottom": -37.49999999999999,
+        "neutral": 0.0,
+        "top": 37.49999999999999
+      },
+      "duration_ns": 26210,
+      "negative_passed": true,
+      "python_peak_bytes": 240,
+      "status": "pass"
+    },
+    "EXP-0304": {
+      "actual": {
+        "factor": 0.0221745359445151,
+        "laminar": 0.08,
+        "residual": 3.552713678800501e-15
+      },
+      "duration_ns": 912177,
+      "negative_passed": true,
+      "python_peak_bytes": 2088,
+      "status": "pass"
+    },
+    "EXP-0311": {
+      "actual": {
+        "advanced": 8,
+        "height": 6,
+        "parent": 7
+      },
+      "duration_ns": 56226782,
+      "negative_passed": true,
+      "python_peak_bytes": 91085,
+      "status": "pass"
+    },
+    "EXP-0312": {
+      "actual": {
+        "changed": 1,
+        "delta": -0.25,
+        "moves": 1
+      },
+      "duration_ns": 135365,
+      "negative_passed": true,
+      "python_peak_bytes": 1504,
+      "status": "pass"
+    },
+    "EXP-0313": {
+      "actual": {
+        "active": "C",
+        "branches": 2,
+        "retained": 4
+      },
+      "duration_ns": 29084,
+      "negative_passed": true,
+      "python_peak_bytes": 1000,
+      "status": "pass"
+    },
+    "EXP-0314": {
+      "actual": {
+        "after": 50331648,
+        "before": 58720256
+      },
+      "duration_ns": 58819,
+      "negative_passed": true,
+      "python_peak_bytes": 1224,
+      "status": "pass"
+    },
+    "EXP-0315": {
+      "actual": {
+        "floor": 1.0,
+        "shallower": 1.5
+      },
+      "duration_ns": 29076054,
+      "negative_passed": true,
+      "python_peak_bytes": 85672,
+      "status": "pass"
+    },
+    "EXP-0316": {
+      "actual": {
+        "decision": "indeterminate",
+        "lower": 7.13,
+        "upper": 7.17
+      },
+      "duration_ns": 113100,
+      "negative_passed": true,
+      "python_peak_bytes": 1320,
+      "status": "pass"
+    },
+    "EXP-0317": {
+      "actual": {
+        "bare": 7.999999999999999,
+        "coated": 8.024
+      },
+      "duration_ns": 3423157,
+      "negative_passed": true,
+      "python_peak_bytes": 936,
+      "status": "pass"
+    },
+    "EXP-0318": {
+      "actual": {
+        "callout": "M8x1",
+        "coarse": 3,
+        "fine": 1,
+        "mismatch": 1
+      },
+      "duration_ns": 1239481,
+      "negative_passed": true,
+      "python_peak_bytes": 10313,
+      "status": "pass"
+    }
+  },
+  "system": "Linux",
+  "variants": {
+    "EXP-0231": "historical-interference",
+    "EXP-0232": "historical-duplicate"
+  }
+}

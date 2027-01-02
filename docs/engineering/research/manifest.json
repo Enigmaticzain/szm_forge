@@ -1,0 +1,317 @@
+{
+  "format": "szm-research-v1",
+  "architecture_review": {
+    "status": "reviewed",
+    "manifest": "https://github.com/Enigmaticzain/szm_forge/blob/0b025df5bba1f5231579585f610ba5debab4b39b/docs/engineering/core-architecture/ARCHITECTURE_MANIFEST.json",
+    "sha256": "ac6a9841b0686fb125b3f447cebfd21ebcee3d26e0b8757662cccf00f8edb176",
+    "requests": "https://github.com/Enigmaticzain/szm_forge/blob/0b025df5bba1f5231579585f610ba5debab4b39b/docs/engineering/core-architecture/research.json",
+    "version": 1,
+    "baseline": "d460619d3b59452c34334a6e7846a3cb313b80fb",
+    "integration_status": "prototype reviewed, integration untested",
+    "responses": {
+      "Traceable material reference with validity range": ["EIL-MAT-001"],
+      "Independent STEP reader and allowed redistribution terms": ["EIL-STEP-001"]
+    },
+    "owners": {
+      "ARC-COMPONENT-001": {
+        "references": ["EIL-MAT-001", "EIL-STEP-001", "EIL-MASS-001", "EIL-ASSET-001"],
+        "constraint": "Keep definition-local mm distinct from world m. Preserve the definition and occurrence IDs, placement and separate material revision. No implicit density."
+      },
+      "ARC-PERSISTENCE-001": {
+        "references": ["EIL-ASSET-001", "EIL-STEP-001"],
+        "constraint": "STEP loses Forge identity. Require the owner's revision and digest sidecar. The research reader never writes a project."
+      },
+      "ARC-RESULTS-001": {
+        "references": ["EIL-MASS-001", "EIL-MASS-002", "EIL-MAT-001"],
+        "constraint": "Recheck geometry and material for mass. World tensors also depend on pose. The existing mass fingerprint alone cannot cover a world tensor."
+      },
+      "ARC-SOLVER-001": {
+        "references": ["EIL-CYCLE-001", "EIL-CYCLE-002", "EIL-LIFE-001", "EIL-MAT-001"],
+        "constraint": "Offline comparisons only. No v1 fatigue or life capability established. Graphite heat capacity supplies neither beam stiffness nor Poisson ratio. Require an owner-approved snapshot and stale-result rules before integration."
+      }
+    }
+  },
+  "assignments": {
+    "10.011": ["EIL-STEP-001"],
+    "13.002": ["EIL-MAT-001"],
+    "30.002": ["EIL-MAT-001"],
+    "14.003": ["EIL-ASSET-001"],
+    "19.002": ["EIL-MASS-001", "EIL-MASS-002"],
+    "30.007": ["EIL-CYCLE-001", "EIL-CYCLE-002"],
+    "42.003": ["EIL-LIFE-001"]
+  },
+  "datasets": {
+    "plate": {
+      "path": "tests/fixtures/step_replay/plate_100x60x6_h9.step",
+      "origin": "Owned AP214 plate from 10.011. Cross-check with a temporary 100 x 20 x 10 mm box written by OCCT."
+    },
+    "graphite": {
+      "path": "docs/engineering/research/replay.py",
+      "origin": "Read graphite.yaml from installed Cantera 3.2.0. NASA thermodynamic database, SP-273 and TM-4513 as cited by that file. No copied coefficient table."
+    },
+    "owned_bearing": {
+      "path": "tests/fixtures/simready_manifest/policy.json",
+      "origin": "Owned synthetic package in the adjacent owned_bearing directory. Rights in the policy apply only to the fixture."
+    },
+    "boxes": {
+      "path": "docs/engineering/research/fixtures.json",
+      "origin": "Synthetic uniform solids in a right-handed world frame. Positive yaw about +Z. No measured density."
+    },
+    "stress_segments_MPa": {
+      "path": "docs/engineering/research/fixtures.json",
+      "origin": "Synthetic signed uniaxial stress. Each inner array is an uninterrupted segment. No time scale or material curve."
+    },
+    "wear": {
+      "path": "docs/engineering/research/fixtures.json",
+      "origin": "Six synthetic machines. Wear in mm equals age in hours divided by event age in hours at a 1 mm threshold. No sensor or field data."
+    }
+  },
+  "records": {
+    "EIL-MAT-001": {
+      "technology": "Cantera graphite C(gr) NASA7 reference",
+      "source": {
+        "url": "https://github.com/Cantera/cantera/blob/4a8358eb80cfeb50474386b5f9ec0b3a83519889/data/graphite.yaml#L29",
+        "symbol": "C(gr)",
+        "git_blob": "a5855eb50f0be350e0fbf30a0bd0a3644965bc19"
+      },
+      "license": {
+        "id": "BSD-3-Clause",
+        "url": "https://github.com/Cantera/cantera/blob/4a8358eb80cfeb50474386b5f9ec0b3a83519889/License.txt",
+        "conditions": "Cantera software requires copyright notices, conditions, disclaimer and no endorsement. Reference the installed file. Review NASA database terms separately before copying data."
+      },
+      "required_inputs": {
+        "temperature": {"type": "absolute float", "unit": "K"},
+        "reference_pressure": {"type": "fixed float", "unit": "Pa"}
+      },
+      "validity": {
+        "property": "specific_heat_at_constant_pressure",
+        "temperature_K_inclusive": [200, 5000],
+        "breakpoint_K": 1000,
+        "tested_pressure_Pa": 101325,
+        "density_model": "constant-volume, 2.16 g/cm^3",
+        "uncertainty": null
+      },
+      "outputs": {
+        "cp": {"type": "float", "unit": "J/(kg*K)"},
+        "constant_density": {"type": "float", "unit": "kg/m^3"}
+      },
+      "dependencies": {"python": "3.12", "cantera": "3.2.0", "numpy": "2.3.5"},
+      "capabilities": ["bounded heat capacity lookup", "constant-density unit control"],
+      "limits": "Temperature bounds describe the heat capacity fit only. No guarantee of phase stability, temperature-dependent density, structural grade, elastic constants or design allowables.",
+      "example_boundary": "An offline check takes absolute K at 101325 Pa and rejects extrapolation. Supply the reference and state to a material reviewer. Never auto-select a part material.",
+      "dataset": "graphite",
+      "evidence": "graphite"
+    },
+    "EIL-STEP-001": {
+      "technology": "steputils ISO 10303-21 entity reader",
+      "source": {
+        "url": "https://github.com/mozman/steputils/blob/d1e158121b0f75b6bd5023481f420c696ea3abd7/src/steputils/p21.py#L1013",
+        "symbol": "loads",
+        "git_blob": "187d299f7947fb7d0d09387d9ad380e3b8c8cc6f",
+        "wheel_eol": "CRLF normalized to LF for source comparison"
+      },
+      "license": {
+        "id": "MIT",
+        "url": "https://github.com/mozman/steputils/blob/d1e158121b0f75b6bd5023481f420c696ea3abd7/LICENSE.txt",
+        "conditions": "MIT permits commercial copying, modification and distribution with copyright and permission notice. Preserve pyparsing MIT notices. Retain ANTLR BSD-3-Clause notices, terms and disclaimer, with no endorsement. Audit the shipped dependency closure and STEP file rights separately."
+      },
+      "required_inputs": {
+        "part21": {"type": "owned ISO 10303-21 text, one assigned length unit", "unit": "mm"}
+      },
+      "outputs": {
+        "vertex_extents": {"type": "float[3]", "unit": "mm"},
+        "cylinder_radii": {"type": "float[n]", "unit": "mm"}
+      },
+      "dependencies": {"python": "3.12", "steputils": "0.1", "pyparsing": "3.3.4", "antlr4-python3-runtime": "4.13.2"},
+      "capabilities": ["kernel-independent syntax and entity readback", "assigned length unit check", "axis-aligned fixture dimension comparison"],
+      "limits": "Only the two owned layouts. Vertex extrema do not bound general curved surfaces. No topological validation, exact volume, arbitrary file admission or production importer.",
+      "example_boundary": "Inspect disposable STEP bytes separately from the OCCT writer. Compare millimetre vertex spans and radius against the sidecar or known geometry. Reject ambiguous units before comparison.",
+      "dataset": "plate",
+      "evidence": "step"
+    },
+    "EIL-ASSET-001": {
+      "technology": "NVIDIA SimReady index and Forge package replay",
+      "source": {
+        "url": "https://github.com/NVIDIA-Omniverse/simready-central/blob/51f2dcfe905d62aa8a0e33fc4570df139e2e9de4/submissions/nvidia/simready-assets#L373",
+        "symbol": "consumable_bearing_ball_a01",
+        "git_blob": "55a772c5575f9c34fa1d5635a76f69ad5ea9a53f"
+      },
+      "license": {
+        "id": "Apache-2.0",
+        "url": "https://github.com/NVIDIA-Omniverse/simready-central/blob/51f2dcfe905d62aa8a0e33fc4570df139e2e9de4/LICENSE",
+        "conditions": "Index only. Preserve license, notices, applicable NOTICE and change attribution on redistribution. Review all payload and dependency terms separately."
+      },
+      "supplier": {
+        "url": "https://huggingface.co/datasets/nvidia/simready-assets/resolve/653d91e182011f357cf1644013cc94ddf194d349/consumable_bearing_ball_a01/com.nvidia.simready.packaging.json",
+        "status": "link-only",
+        "license": "unknown",
+        "prior_report": "https://github.com/Enigmaticzain/szm_forge/blob/9235474ba9ed46b4ebb498e1280dea40a8982bee/docs/reports/10B.001/progress.md",
+        "reported_manifest_sha256": "6aed0e20835b00224abee149ed629ed1ff318e72a51416d8a5f4addb3cc72e09",
+        "reason": "Dataset metadata and card returned HTTP 403. No package, payload, training or redistribution rights established."
+      },
+      "required_inputs": {
+        "package": {"type": "local package directory", "unit": null},
+        "submission": {"type": "pinned submission identity", "unit": null},
+        "rights": {"type": "package and dependency rights map", "unit": null},
+        "source_frame": {"type": "scale, up axis, handedness", "unit": "m/source-unit"},
+        "translation": {"type": "float[3]", "unit": "m"}
+      },
+      "outputs": {
+        "manifest_sha256": {"type": "hex string", "unit": null},
+        "eligible": {"type": "action to boolean map", "unit": null},
+        "translation": {"type": "float[3]", "unit": "m"}
+      },
+      "dependencies": {"python": "3.12", "ai_service/assets/simready.py": "d460619d3b59452c34334a6e7846a3cb313b80fb"},
+      "capabilities": ["pinned index discovery", "local file integrity checks", "dependency rights gating"],
+      "limits": "Owned replay only. Occurrences are supplied. No USD parsing, supplier clearance, density, inertia or collider inference.",
+      "example_boundary": "A catalog reviewer passes an owned package and explicit policy to replay_local_package. Return eligibility for review and leave missing properties unknown.",
+      "dataset": "owned_bearing",
+      "evidence": "owned"
+    },
+    "EIL-MASS-001": {
+      "technology": "Open CASCADE closed-solid volume integration",
+      "source": {
+        "url": "https://github.com/Open-Cascade-SAS/OCCT/blob/bd2a789f15235755ce4d1a3b07379a2e062fdc2e/src/BRepGProp/BRepGProp.cxx#L309",
+        "symbol": "BRepGProp::VolumeProperties",
+        "git_blob": "43c9d08129c913e1eb83963c53d889dc60582146"
+      },
+      "license": {
+        "id": "LGPL-2.1-only WITH OCCT-exception-1.0",
+        "url": "https://github.com/Open-Cascade-SAS/OCCT/blob/bd2a789f15235755ce4d1a3b07379a2e062fdc2e/LICENSE_LGPL_21.txt",
+        "exception": "https://github.com/Open-Cascade-SAS/OCCT/blob/bd2a789f15235755ce4d1a3b07379a2e062fdc2e/OCCT_LGPL_EXCEPTION.txt",
+        "conditions": "Provide prominent OCCT credit for the header exception. Review LGPL source, notice and relinking duties. Review Apache-2.0 binding and VTK notices separately before packaging."
+      },
+      "required_inputs": {
+        "closed_solid": {"type": "TopoDS_Shape", "unit": "m"},
+        "density": {"type": "positive float", "unit": "kg/m^3"},
+        "world_centers": {"type": "float[n,3]", "unit": "m"},
+        "yaw": {"type": "float", "unit": "rad"}
+      },
+      "outputs": {
+        "mass": {"type": "float", "unit": "kg"},
+        "world_center": {"type": "float[3]", "unit": "m"},
+        "centroidal_inertia_world_axes": {"type": "symmetric float[3,3]", "unit": "kg*m^2"}
+      },
+      "dependencies": {"python": "3.12", "cadquery-ocp": "7.8.1.1.post1", "vtk": "9.3.1", "numpy": "2.3.5"},
+      "capabilities": ["closed box volume integrals", "density-weighted assembly moments"],
+      "limits": "Two disjoint uniform boxes. OnlyClosed can skip open shells. Require geometry validity independently. Source is the upstream 7.8.1 reference, not a binary provenance claim.",
+      "example_boundary": "Pass a read-only, metre-scaled solid and a known density to a reference calculation. Attach results to a comparison report with the input revision, axes and centroid.",
+      "dataset": "boxes",
+      "evidence": "boxes"
+    },
+    "EIL-MASS-002": {
+      "technology": "trimesh inertia tensor transformation",
+      "source": {
+        "url": "https://github.com/mikedh/trimesh/blob/b185452cfbb1059bb17349df0f5f41c30d44d582/trimesh/inertia.py#L179",
+        "symbol": "transform_inertia",
+        "git_blob": "d7106208b9ee9ed1fd102904a91ccad000db28a3"
+      },
+      "license": {
+        "id": "MIT",
+        "url": "https://github.com/mikedh/trimesh/blob/b185452cfbb1059bb17349df0f5f41c30d44d582/LICENSE.md",
+        "conditions": "Retain copyright and permission notice in copies or substantial portions. Check optional backends independently."
+      },
+      "required_inputs": {
+        "centroidal_inertia_local_axes": {"type": "symmetric float[3,3]", "unit": "kg*m^2"},
+        "rotation": {"type": "proper rotation float[3,3]", "unit": "1"},
+        "offset_world": {"type": "float[3]", "unit": "m"},
+        "mass": {"type": "positive float", "unit": "kg"}
+      },
+      "outputs": {
+        "world_origin_inertia": {"type": "symmetric float[3,3]", "unit": "kg*m^2"}
+      },
+      "dependencies": {"python": "3.12", "trimesh": "5.2.2", "numpy": "2.3.5"},
+      "capabilities": ["centroidal rotation", "parallel-axis shift", "mesh comparison"],
+      "limits": "Closed box meshes. Origin and centroid coincide for the mirrored pair only. Display meshes do not establish engineering mass.",
+      "example_boundary": "An independent checker rotates a local centroidal tensor, then applies one pure translation with parallel_axis enabled. Compare only at a shared origin and in the same axes.",
+      "dataset": "boxes",
+      "evidence": "boxes"
+    },
+    "EIL-CYCLE-001": {
+      "technology": "rainflow finite-record cycle extraction",
+      "source": {
+        "url": "https://github.com/iamlikeme/rainflow/blob/b6a71a798bba766fd0a36de8978630551edb722c/src/rainflow.py#L64",
+        "symbol": "extract_cycles",
+        "git_blob": "cc0fcefe31920af8f422a84931b56323a2d6d9c3"
+      },
+      "license": {
+        "id": "MIT",
+        "url": "https://github.com/iamlikeme/rainflow/blob/b6a71a798bba766fd0a36de8978630551edb722c/LICENSE.txt",
+        "conditions": "Keep copyright and permission notice in copies or substantial portions. No standard text or certification included."
+      },
+      "required_inputs": {
+        "segments": {"type": "array of signed finite float arrays", "unit": "MPa"}
+      },
+      "outputs": {
+        "range": {"type": "float", "unit": "MPa"},
+        "mean": {"type": "float", "unit": "MPa"},
+        "cycle_weight": {"type": "0.5 or 1", "unit": "1"},
+        "segment_first_last": {"type": "integer[3]", "unit": "1"}
+      },
+      "dependencies": {"python": "3.12", "rainflow": "3.3.0"},
+      "capabilities": ["half cycles", "unbinned signed mean", "local reversal indices"],
+      "limits": "Segment boundaries supplied externally. Ignore zero ranges. No multiaxial damage or service-life claim.",
+      "example_boundary": "A durability reviewer splits at acquisition gaps, runs each segment separately and attaches indices and counts to the source trace. Convert range to amplitude only by explicit division by two.",
+      "dataset": "stress_segments_MPa",
+      "evidence": "finite"
+    },
+    "EIL-CYCLE-002": {
+      "technology": "fatpack repeating-block rainflow ranges",
+      "source": {
+        "url": "https://github.com/Gunnstein/fatpack/blob/9acb351e4ee53c80e0299fbdc4d99e48eaba35af/fatpack/rainflow.py#L465",
+        "symbol": "find_rainflow_ranges",
+        "git_blob": "7605d0d5321e9a483687a33db00d4a1c396bbe6f"
+      },
+      "license": {
+        "id": "ISC",
+        "url": "https://github.com/Gunnstein/fatpack/blob/9acb351e4ee53c80e0299fbdc4d99e48eaba35af/LICENSE",
+        "conditions": "Keep the copyright and permission notices in all copies."
+      },
+      "required_inputs": {
+        "repeating_block": {"type": "signed float[n]", "unit": "MPa"},
+        "bins": {"type": "positive integer", "unit": "1"}
+      },
+      "outputs": {
+        "ranges_and_means": {"type": "float[n,2]", "unit": "MPa"}
+      },
+      "dependencies": {"python": "3.12", "fatpack": "0.8.3", "numpy": "2.3.5"},
+      "capabilities": ["residue closure for repeated blocks", "load class sensitivity"],
+      "limits": "Closure and binning alter finite records. Do not use this function to report residual half cycles.",
+      "example_boundary": "Run on one explicitly repeating duty block and report the class count next to the ranges. Compare with unbinned results before selecting a resolution.",
+      "dataset": "stress_segments_MPa",
+      "evidence": "repeating_range_mean_MPa"
+    },
+    "EIL-LIFE-001": {
+      "technology": "scikit-learn Ridge with training-only standardization",
+      "source": {
+        "url": "https://github.com/scikit-learn/scikit-learn/blob/646da0f072a8afef6a980aa427a710311e67eb9d/sklearn/linear_model/_ridge.py#L1028",
+        "symbol": "Ridge",
+        "git_blob": "edc40e45e80900d12829ddf5f8f80e9172cb6a4f"
+      },
+      "license": {
+        "id": "BSD-3-Clause",
+        "url": "https://github.com/scikit-learn/scikit-learn/blob/646da0f072a8afef6a980aa427a710311e67eb9d/COPYING",
+        "conditions": "Preserve copyright, conditions and disclaimer for source and binary redistribution. No endorsement. Check numerical runtime notices separately."
+      },
+      "required_inputs": {
+        "serial": {"type": "unique string per machine", "unit": null},
+        "start_and_cutoff": {"type": "absolute times on one clock", "unit": "h"},
+        "age": {"type": "increasing float[n]", "unit": "h"},
+        "wear": {"type": "float[n]", "unit": "mm"},
+        "threshold": {"type": "positive float", "unit": "mm"},
+        "event_age": {"type": "float, training label or held-out scoring only", "unit": "h"}
+      },
+      "outputs": {
+        "held_out_mae": {"type": "map of model to float", "unit": "h"},
+        "machines": {"type": "integer", "unit": "1"},
+        "forecasts": {"type": "integer", "unit": "1"}
+      },
+      "dependencies": {"python": "3.12", "scikit-learn": "1.8.0", "numpy": "2.3.5", "scipy": "1.17.0", "joblib": "1.5.3", "threadpoolctl": "3.6.0"},
+      "capabilities": ["held-out machine comparison", "serial and time leakage controls"],
+      "limits": "Negative model comparison on deterministic linear wear. No measured data, uncertainty calibration, censored observations or maintenance recommendations.",
+      "example_boundary": "An offline evaluator freezes machines and time before fitting. Return aggregate errors against age-only and constant-rate controls. Do not promote weights or write forecasts to a project.",
+      "dataset": "wear",
+      "evidence": "wear"
+    }
+  }
+}

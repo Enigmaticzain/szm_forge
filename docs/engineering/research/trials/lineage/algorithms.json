@@ -1,0 +1,92 @@
+[
+  {
+    "id": "ALG-0271",
+    "name": "Identity after renaming and moving repeated bolts",
+    "domain": "B",
+    "formula": "Group by definition ID, address by unique instance ID and increment only the moved occurrence revision.",
+    "limits": "Fixture-authored placement and part contract only. No viewport selection, fit or solid geometry claim.",
+    "units": "ids in 1, definitions in 1, moved_revision in 1",
+    "complexity": "Linear scan over occurrences for one definition.",
+    "experiment": "EXP-0271"
+  },
+  {
+    "id": "ALG-0272",
+    "name": "Concurrent width edits with a shared base",
+    "domain": "L",
+    "formula": "Compare stored revision with the writer precondition under the document lock. Only one unequal edit at R13 may advance to R14.",
+    "limits": "Two threads on a local filesystem. Draft retention is in the comparison harness. No distributed merge, project branch or UI retry proof.",
+    "units": "revision in 1, writes in 1, draft_separation in mm",
+    "complexity": "Two writers with serialized full document writes. Work scales with document bytes.",
+    "experiment": "EXP-0272"
+  },
+  {
+    "id": "ALG-0273",
+    "name": "Atomic bore and bolt replacement under a failed save",
+    "domain": "A",
+    "formula": "Commit the combined geometry and hardware edit with one expected revision. Diameter equals twice the authored cutter radius.",
+    "limits": "Single CAD assembly with simplified fastener display. No hard power loss, multi-file recovery, three-generation autosave or fit proof.",
+    "units": "revision in 1, diameter in mm, commits in 1",
+    "complexity": "Three attempts with fixed geometry. Durable write cost scales with snapshot bytes.",
+    "experiment": "EXP-0273"
+  },
+  {
+    "id": "ALG-0274",
+    "name": "Refuse late volume and mesh publication",
+    "domain": "L",
+    "formula": "V=Lwh. Accept a publication only if the active request, document and revision still match.",
+    "limits": "Analytic fixture supplies both volumes. Only publication and mesh currency are exercised. No tessellator, viewport or client error indicator.",
+    "units": "volume in mm^3, revision in 1, mesh_revision in 1",
+    "complexity": "Two fixed requests with document reads and validation proportional to record size.",
+    "experiment": "EXP-0274"
+  },
+  {
+    "id": "ALG-0275",
+    "name": "Trace a clearance expression across a geometry edit",
+    "domain": "L",
+    "formula": "Required height equals the sum of plate thickness and clearance. Retain named contributions in the value, bind to the geometry projection and reevaluate validity after edits.",
+    "limits": "Two scalar inputs encoded by box heights in one authored document. No expression parser, navigation UI or independent source revision per operand.",
+    "units": "height in mm, sources in 1, input_revision in 1",
+    "complexity": "Linear in the number of contributors and input bytes.",
+    "experiment": "EXP-0275"
+  },
+  {
+    "id": "ALG-0276",
+    "name": "M8 nominal ports after pitch and hand changes",
+    "domain": "B",
+    "formula": "For positive rotation about +Z, signed advance = ±turns × lead. The ideal metric basic profile gives d2=d−0.64951905P and D1=D−1.08253175P.",
+    "limits": "Separate hand and class fields. No free-form LH parser, geometry section, real motion inhibition, gauge tolerance or manufactured limit.",
+    "units": "right in mm, left in mm, pitch_diameter in mm, minor_diameter in mm",
+    "complexity": "Four nominal part records and fixed port comparisons.",
+    "experiment": "EXP-0276"
+  },
+  {
+    "id": "ALG-0277",
+    "name": "Recompute mass but retain volume on a density change",
+    "domain": "E",
+    "formula": "Convert g/cm³ to kg/m³ by a factor of 1000. For fixed volume Δm=VΔρ in SI. Invalidate mass only when density changes at fixed geometry.",
+    "limits": "Explicit densities are assumptions. No measurement provenance, temperature acceptance, inertia solve or load propagation.",
+    "units": "density in kg/m^3, cube_mass in kg, block_volume in mm^3, mass_change in kg",
+    "complexity": "Fixed box geometry. History checks scan retained result records.",
+    "experiment": "EXP-0277"
+  },
+  {
+    "id": "ALG-0278",
+    "name": "Dependency closure, cycle isolation and one-time rebuild",
+    "domain": "L",
+    "formula": "Topologically propagate paths from pitch, release a child after all parents complete, and subtract the shaft from the bore for diametral clearance.",
+    "limits": "Standalone CPython reproduction. CycleError gives one witness, not a full decomposition of all strongly connected components. Explicit paths are bounded here to a tiny fixture. Forge scheduling remains untested.",
+    "units": "affected in 1, drawing_paths in 1, cycle_size in 1, clearance in mm, rebuilds in 1",
+    "complexity": "Topological ordering O(V+E). Materializing all causal paths can grow exponentially. Bound traversal before production integration.",
+    "experiment": "EXP-0278"
+  },
+  {
+    "id": "ALG-0279",
+    "name": "Preserve explicit millimetres through legacy migration",
+    "domain": "L",
+    "formula": "For an explicitly authored millimetre length, project metres as x/1000. Preserve the mm source and verify migration is idempotent.",
+    "limits": "Forge v1 defaults a missing unit to mm. Strict preflight and source retention belong to this experiment. The store persists mm, not an SI project schema.",
+    "units": "original in m, reopened in m, revision in 1",
+    "complexity": "Two document reads and one migration proportional to file size.",
+    "experiment": "EXP-0279"
+  }
+]

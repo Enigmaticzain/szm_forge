@@ -1,0 +1,46 @@
+[
+  {
+    "id": "DAT-0010",
+    "name": "OnRobot SimReady gripper submissions",
+    "domain": "G",
+    "source": "https://github.com/NVIDIA-Omniverse/simready-central/blob/51f2dcfe905d62aa8a0e33fc4570df139e2e9de4/submissions/onrobot/simready-grippers",
+    "terms": "https://github.com/NVIDIA-Omniverse/simready-central/blob/51f2dcfe905d62aa8a0e33fc4570df139e2e9de4/LICENSE",
+    "blob": "5830197da2333f5cf602d83a7a5a2db6a823a466",
+    "license": "Apache-2.0",
+    "rights": "Apache-2.0 covers the index only. Keep license, notices and change attribution with any approved redistribution. All gripper files, component rights and training uses remain unreviewed.",
+    "method": "Parse 776 bytes with simready.parse_submission_line. Group by repository, name and revision. Five distinct gripper names span two dataset revisions.",
+    "limits": "Locator metadata only. The RG2 and RG2-FT identifiers cannot establish jaw geometry, force, stroke, joint limits or payload ratings. Seek a dimensioned drawing and coordinate conventions before matching any specimen.",
+    "verified": "2026-12-24",
+    "asset_level": null,
+    "links": ["SRC-0003", "SKL-0011"],
+    "index": {
+      "bytes": 776,
+      "sha256": "6c49eee1a26524c3aa12fcfe8175ac8913670060d933fe947dac571065c58a52",
+      "submissions": 5,
+      "names": 5,
+      "revisions": 2
+    }
+  },
+  {
+    "id": "DAT-0011",
+    "name": "Franka Robotics SimReady submissions",
+    "domain": "G",
+    "source": "https://github.com/NVIDIA-Omniverse/simready-central/blob/51f2dcfe905d62aa8a0e33fc4570df139e2e9de4/submissions/frankarobotics/simready-assets",
+    "terms": "https://github.com/NVIDIA-Omniverse/simready-central/blob/51f2dcfe905d62aa8a0e33fc4570df139e2e9de4/LICENSE",
+    "blob": "f6f07626f4dbfbd30a9e74db16a5ecf320c2a3b9",
+    "license": "Apache-2.0",
+    "rights": "Apache-2.0 covers the index only. Preserve license, notices and changes. Access, training, composition and distribution of the referenced packages each need independent approval.",
+    "method": "Parse 648 bytes with simready.parse_submission_line. Four names each bind a separate revision. Preserve franka_hand as a separate locator.",
+    "limits": "No scene opened. The hand and FR3 labels do not establish compatible mount frames or articulation. Confirm physical identity, joint order and units independently of DAT-0004.",
+    "verified": "2026-12-24",
+    "asset_level": null,
+    "links": ["SRC-0003", "SKL-0011"],
+    "index": {
+      "bytes": 648,
+      "sha256": "fadd6bce7d9677f6083ee527debc94a9da1f223cfdece4d1d8b1ac2cdcc55538",
+      "submissions": 4,
+      "names": 4,
+      "revisions": 4
+    }
+  }
+]

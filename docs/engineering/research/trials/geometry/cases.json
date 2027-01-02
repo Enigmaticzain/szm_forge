@@ -1,0 +1,108 @@
+[
+  {
+    "id": "EXP-0201",
+    "prototype": "PRT-0201",
+    "name": "Through bore volume from the mesh service, analytical cutter and STEP solid",
+    "domain": "A",
+    "fixture": "bore",
+    "architecture": "ARC-GEOMETRY-001 at 0b025df5. Compare separate mesh and exact representations with explicit mm scale and fixed placements.",
+    "forge": ["cad_service/main.py", "cad_service/requirements.txt", "tests/fixtures/step_replay/plate_100x60x6_h9.step", "tests/fixtures/step_replay/manifest.json"],
+    "links": ["SRC-1038", "SRC-0004", "SKL-0009", "DAT-0001"],
+    "command": "python -B -m docs.engineering.research.trials.run EXP-0201",
+    "inputs": {
+      "plate_mm": [100, 60, 6],
+      "radius_mm": 4.5,
+      "cutter_height_mm": 10,
+      "centered_axis": "+Z",
+      "polygon_sides": [64, 128, 256, 512, 1024]
+    },
+    "formula": "V = LWH − πr²H. For an inscribed regular n-gon replace π by n sin(2π/n)/2.",
+    "expected": {
+      "step_mm3": 35618.29649258884,
+      "service_mm3": 35618.9094,
+      "n64_mm3": 35618.90935839867,
+      "n128_mm3": 35618.44976443,
+      "n256_mm3": 35618.334814011665,
+      "n512_mm3": 35618.306073160966,
+      "n1024_mm3": 35618.2988877454
+    },
+    "units": {
+      "step_mm3": "mm^3",
+      "service_mm3": "mm^3",
+      "n64_mm3": "mm^3",
+      "n128_mm3": "mm^3",
+      "n256_mm3": "mm^3",
+      "n512_mm3": "mm^3",
+      "n1024_mm3": "mm^3"
+    },
+    "tolerance": 0.000001,
+    "reference": "The closed-form cylinder and polygon volumes supply independent baselines. Service volume is a rounded regression observation. Check the exact plate center at (50,30,3) mm and centered service result at the origin.",
+    "hypothesis": "STEP and direct mesh at every refinement match their respective analytical values within 1e-6 mm³. The four-decimal Forge result matches the 64-sided calculation within 1e-4 mm³. Error decreases and first drops below 0.01 mm³ at 512 sides in this sequence.",
+    "negative": "Reject zero-radius cutter with 422. Reject exact or analysis-mesh status for this display result. The 64-sided bore must fail the 0.01 mm³ exact-volume criterion.",
+    "failure": "Check source digest, cutter axis, whether exact CadQuery mode replaced the reviewed mesh fallback, and the actual discretization before changing expected values.",
+    "limits": "Centered through cut in one watertight rectangular plate. Volume convergence alone cannot validate topology, tolerances, solver mesh or arbitrary Boolean geometry."
+  },
+  {
+    "id": "EXP-0202",
+    "name": "Distinguish overlap, contact, clearance and distance outside the search interval",
+    "domain": "B",
+    "fixture": "gap",
+    "architecture": "ARC-ASSEMBLY-001 and ARC-GEOMETRY-001 at 0b025df5. Recompute relative translation at a fixed shape revision.",
+    "forge": ["cad_service/main.py", "cad_service/requirements.txt"],
+    "links": ["SRC-1038", "SKL-0009"],
+    "command": "python -B -m docs.engineering.research.trials.run EXP-0202",
+    "inputs": {
+      "two_boxes_mm": [100, 60, 6],
+      "offsets_x_mm": [99, 100, 101, 103],
+      "search_mm": 2,
+      "unit_cube_offset_mm": 0.5
+    },
+    "formula": "For nonnegative offsets d along X, intersection volume = WH max(0,L−d). Geometric gap = max(0,d−L).",
+    "expected": {
+      "unit_overlap_mm3": 0.5,
+      "overlap_mm3": 360,
+      "contact_mm": 0,
+      "gap_mm": 1,
+      "censored": "outside search"
+    },
+    "units": {
+      "unit_overlap_mm3": "mm^3",
+      "overlap_mm3": "mm^3",
+      "contact_mm": "mm",
+      "gap_mm": "mm",
+      "censored": null
+    },
+    "tolerance": 0.000001,
+    "reference": "A 1 mm overlap across a 60 × 6 mm face gives 360 mm³. At 103 mm displacement the true 3 mm gap exceeds the 2 mm search.",
+    "hypothesis": "Only the first placement interferes. Face contact has a measured zero gap. The out-of-range response has null distance.",
+    "negative": "A single open triangle must return Error.NotManifold. Do not interpret a null minimum distance as contact.",
+    "failure": "Inspect placement transforms, mesh status and search radius. Preserve a separate state for an unresolved gap.",
+    "limits": "Axis-aligned, parallel planar faces at a fixed scale. Excludes near-degenerate overlaps, oblique faces and contact forces."
+  },
+  {
+    "id": "EXP-0203",
+    "prototype": "PRT-0203",
+    "name": "Independent closed STEP solid check with a revision-bound box",
+    "domain": "A",
+    "fixture": "block",
+    "architecture": "ARC-GEOMETRY-001 and ARC-COMPONENT-001 at 0b025df5. Match the reviewed sidecar fields on an isolated writer output.",
+    "forge": ["cad_service/part_contract.py", "tests/test_step_two_pass.py"],
+    "links": ["SRC-0004", "SKL-0009"],
+    "command": "python -B -m docs.engineering.research.trials.run EXP-0203",
+    "inputs": {
+      "dimensions_mm": [100, 10, 2],
+      "origin_mm": [0, 0, 0],
+      "revision": 1,
+      "frame": "definition-local"
+    },
+    "formula": "V = LWH. Require one closed shell, six planar faces, twelve edges and eight vertices.",
+    "expected": {"block_mm3": 2000},
+    "units": {"block_mm3": "mm^3"},
+    "tolerance": 0.000001,
+    "reference": "A 100 × 10 × 2 mm block has 2000 mm³ by direct multiplication. Forge's independent fixture reader reconstructs the volume from the STEP file.",
+    "hypothesis": "The single manifold solid passes the volume and axis checks within 1e-6 in mm³ and mm respectively. This is tighter than the 139.001 fixture threshold of 0.01 mm³.",
+    "negative": "Reject triangulated representation, stale shape revision, altered bytes, and a metre-unit mutation even with a recomputed digest.",
+    "failure": "Compare identity and exact representation before opening the file. Inspect length assignment, shell count and axes independently of the hash.",
+    "limits": "One owned axis-aligned block in a temporary directory. Does not execute the architecture branch, an assembly importer or a second re-export."
+  }
+]

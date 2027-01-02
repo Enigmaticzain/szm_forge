@@ -1,0 +1,128 @@
+{
+  "d460619d3b59452c34334a6e7846a3cb313b80fb": {
+    "digest": "c7b1d1a721fb3efe72d30448096456abfd083f6b0dfc338522988b0fe91d61d9",
+    "review": "Baseline. Original gear interference and unreported duplicate reproduced alongside fifty additions.",
+    "prior_digest": "44114f8609488b4aaf72fd1f4effc29ba055babda8417902daa621b4f9e4b792",
+    "previous_capture": {
+      "research": "5df0758ee3723fb2b50b3a34015e8a7478692863",
+      "digest": "082e14468c67b14cb832ea40cd57ec3d81d784377dfafbeb6c43d1ed85974834"
+    },
+    "archived_captures": [
+      {
+        "research": "80afc17e8bf43de77f68f2f21d8291bfdadf89e8",
+        "digest": "f28a920b346044822929e648db8365144315d69ff79cf275dd4c26ec0f3632a3"
+      }
+    ],
+    "v2_digest": "6853cd96d258555f77a6a9d5c1e4a86a5014d93bfcd6fb90ba5c121d38bbedbb",
+    "v3_digest": "f9a6649e5553c4f5352bec0cf29a2b7d259ce298e07f3be1f2a7596f953c6b46"
+  },
+  "a65c9ab12fd599aa3c3e505e8011b11e25c0b1e8": {
+    "digest": "60b1a27b710312a0f5e13b11db1d7db59b8a1c61a421ab8ebe5ef371b0dbf87f",
+    "review": "Jobs, CAD and telemetry changes. All observations unchanged from baseline. See separate spool, box and stream tests.",
+    "prior_digest": "73e6e1ec37f395e7065722b29a2d117975eff62010278109a95c20187b14d2ef",
+    "previous_capture": {
+      "research": "5df0758ee3723fb2b50b3a34015e8a7478692863",
+      "digest": "775196543cf8c971ac2f3fe353521914e56b0c3723dfb5b46ec037b6bd10b05e"
+    },
+    "archived_captures": [
+      {
+        "research": "80afc17e8bf43de77f68f2f21d8291bfdadf89e8",
+        "digest": "5a0ccd7ddf8845cf16a5cfc9b6230e0ef1d6c40f1e00ed2299ae3d7831e62d35"
+      }
+    ],
+    "v2_digest": "5a09bd89ab3e46094ac728e044e44783270e110e849b16b3775c3458be06a1ee",
+    "v3_digest": "bf21aa11e7e3f38270b661f487834ab315f592b19b17ea0752f37b84000655c4"
+  },
+  "0b1521e7ce6740aeac45c9090207a5701f830957": {
+    "digest": "6ce4844d4e70cd432250233ac4556628522f6eba9e096108e24c7fdf47e9a3f9",
+    "review": "Fixed shaft placement and duplicate reporting affect EXP-0231 and EXP-0232. Remaining 98 numerical observations unchanged. Product solver integrity checks still fail.",
+    "prior_digest": "59bdc5011da1e128769216b74655b4a98d23a78d6b946826992c07442f99378f",
+    "previous_capture": {
+      "research": "5df0758ee3723fb2b50b3a34015e8a7478692863",
+      "digest": "dcc3187899cd54b0d9279d1b812267dc9c3a772210e78223fb1bee315f218625"
+    },
+    "archived_captures": [
+      {
+        "research": "80afc17e8bf43de77f68f2f21d8291bfdadf89e8",
+        "digest": "6df00890fb80742e871ee93442957643fb92d401283934dd3d993cb002784ec4"
+      }
+    ],
+    "v2_digest": "256db6a8bf241ef54438b62d9c3fffae585dabb6260c55b24e113fd5955936cf",
+    "v3_digest": "6b82fe4c2099b91f50f7076287b59013a0a6200431bfccc502ece54d3b0db849"
+  },
+  "87d74bdfa2f33cd3582ba32a1b3a93b7569efb97": {
+    "digest": "5cfcca6b6841c8e4669998d85ab69fe19a390c0d0b7c0330b8b0a8aeaa12bf33",
+    "review": "Main requires attributable local evidence. Complete synthetic claims and reject absent evidence. All outcomes match the baseline.",
+    "previous_capture": {
+      "research": "5df0758ee3723fb2b50b3a34015e8a7478692863",
+      "digest": "80061181203688091a866ee57de7d4de0f306cb3b48c0393d4094164ff1a4d84"
+    },
+    "archived_captures": [
+      {
+        "research": "80afc17e8bf43de77f68f2f21d8291bfdadf89e8",
+        "digest": "2d05f9abc1cf4f91e80a2b5c9fee77a9c189f45000c8fac804c882412b67735c"
+      }
+    ],
+    "v2_digest": "a68fe8337787e0711c7a6b7729d6ca348068ebc29ccd044dff6995cdba9fbeb2",
+    "v3_digest": "b1a158f573490337db915ef30c33157dad8c31c6ff25027375e1a89d992b636b"
+  },
+  "5cc2c222dbda18180f8c05571dd58a9a0303f378": {
+    "review": "Main with semantic mate references. EXP-0273 validates a transient empty mate report separately from complete authored data. All 100 results agree with 87d74bdfa.",
+    "digest": "307951e3d4d9ce7fbe53e8fc1db952cc28c346f90f75bda6087c9e16d397bba9",
+    "archived_captures": [
+      {
+        "research": "80afc17e8bf43de77f68f2f21d8291bfdadf89e8",
+        "digest": "dfaad31ac0d4c0dd7d2bd11f326b1478c4439a90518c82ab7a7336a2e12ef634"
+      }
+    ],
+    "v2_digest": "ea5756975b5e6a0cad55723fa912b5c711ce6443ec3c7f8abcf00f96c89a1ff4",
+    "v3_digest": "5429b76682103214b2b9496a5880a348d36fa03c567b99e6e2c6fb49507b00cc"
+  },
+  "a32664bf323eac3d0cce969742111b00a366c751": {
+    "review": "Earlier authored unit validation changes the rejection reason for EXP-0279. All 100 observations agree with 0b1521e7. Its 34 solver failures now pass. The mesh path still fails a separate rejection test.",
+    "digest": "658391ac44447abcbf8a61e8f001ada40098f38326aca0b42835a9b8afe88c61",
+    "v2_digest": "482e1e4e64fc729cb7d784c3f469f3916f63746013993253c7f5094f0e3f7cec",
+    "v3_digest": "ff584bf5d8f167d0055705da79bd9f45a60fcc0c92ddd0bb3bbb7cb8cb55d185"
+  },
+  "ff73ca64526cb29b796ae9584efe8f7393f80638": {
+    "review": "CAD request guard and origin changes. All six refreshed observations match 5cc2c222d. Historical gear interference and missed duplicate remain counterexamples.",
+    "digest": "116a08efa9fc8ff78e1b4ff49dd16831a7850fa96b598e5e33dc849da0d5bea8",
+    "v3_digest": "174433bf856d2f263ff8f1f9e24547b2ecd4c47ebcc97b6b112d6026d962226f"
+  },
+  "691965f599d3b6839b78db01a04bebcb4a583ca1": {
+    "review": "Local combined Git tree. Two reviewed comparator profiles. All observations agree with a32664bf3. Independent owner integration remains open.",
+    "object_type": "tree",
+    "digest": "b6f2a717eb2fbcca79527cc3dd0b8b668eb6668a1f3fb8f2e1bb12b5625e577c",
+    "v3_digest": "f8083be353b13f5177a9a3a599a64c040af5a15bdd6ccd621b66592221998bbe"
+  },
+  "18867c4aeb29e6c5cf91f1c3c017e1b2154c5723": {
+    "review": "PR 160. All 108 observations agree with a32664bf3. Mesh and separate exact probes each reject three inconsistent inputs. Owner acceptance remains open.",
+    "digest": "c3e24744f5931f6dabb26c584331829caa4976e18064d37c248d223f88edb725"
+  },
+  "58975eff27ca11dc01a7a463d7f63740a73b70bb": {
+    "review": "PR 234. All 108 observations agree with 691965f59. Mesh and separate exact probes each reject three inconsistent inputs. Owner acceptance remains open.",
+    "digest": "73e34100249e156da9c34c34edf10a56c0129a134627690ec8accc0d93b0715b"
+  },
+  "20c50ff7546f9a5c2827d0c0a9fadb0d7f0a2d98": {
+    "review": "PR 234. All 108 observations agree with 58975eff2. Mesh and separate exact probes each reject three inconsistent inputs. Owner acceptance remains open.",
+    "digest": "9eae3cd990b5b016169c16a7b42303c35508117044ab01f1c31822970a569f60"
+  },
+  "71da76675ea926429ab34105c7ba4279c8820445": {
+    "review": "Main after #157. Full replay in the pinned research environment agrees with ff73ca645 on all 108 outcomes after five input changes. Historical gear overlap and duplicate constraints persist. This excludes #234 repairs, installed CAD qualification and deployment approval.",
+    "digest": "d943bf84999859de55a9f57d54b40eefef93b80c4626e278fb55a7658ed6093b"
+  },
+  "a975aeca154ea2b882ef85c6f719e2340abcc841": {
+    "review": "Main after #255. Pin both STEP inputs and all six owned bearing package inputs, and read the machine lab as UTF-8. Replayed all 108 without carrying results. Stable outcomes agree with 71da76675 including the two historical counterexamples. No supplier qualification.",
+    "digest": "c89d8351f90609ff361897489f7042f9760a73aaa9afe213e50a12c9b31f0cec",
+    "v5_digest": "6969632232ea4971ed83b1a25d564b62e8e84e676985bd0ab502a5714fed8a44",
+    "v5_review": "Bind all six owned fixture inputs to EXP-0221 as well as EXP-0003. Verified 108 unchanged outcomes without carrying results from v4. Missing inputs invalidate affected comparisons independently of lookup.",
+    "v6_digest": "f6f52f640cfcee0f3ffad8e3521f455bd1dfb8daa73e6eacfc5806a8b6372b55",
+    "v6_review": "Track the permission validator, thermal linear solver and supporting modules. Check sketch bindings and apply a separate 1e-10 restart bound. All 108 replayed without carry, agreeing with v5 on stable outcomes. No new permissions or product credit."
+  },
+  "fd7b0af6e0d18a51817e7f49275c2eb738b3c6b3": {
+    "review": "Main after #254. The same product inputs as a975aeca1. Reject exception and pattern targets that can replace sketch bindings. All 108 replayed with zero carry and unchanged stable outcomes. Preserve both counterexamples and all rights holds.",
+    "digest": "6d7e1b64097598432911f6df036af882eb24a6af98d0b5a85989ae1e19b00859",
+    "v5_digest": "a16d02b91d4bf395dedc49d2c7015f1d69bc0f665956c88c39c068d5ade25e87",
+    "v5_review": "Bind the route imports, CAD kernel and document helpers. Reject repeated STEP numbers using the pinned lexer. Replayed all 108 without carry. All stable results match this product's earlier receipt. Leave the frozen pilot and product inputs intact."
+  }
+}

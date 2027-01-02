@@ -1,0 +1,64 @@
+{
+  "case": "W21-05",
+  "version": "18afc3af233d3f322bda38b4458669b93098c468c42ca596a671e9e105b1a873",
+  "worker": "catalogue",
+  "attempt": 1,
+  "reviewer": "axes",
+  "report": {
+    "case": "W21-05",
+    "comparison": "Decimal evaluation at N = 1, r = 0.5 gave (1 − exp(−r(1 − exp(−N))))/r = 0.541968991569. The strip result differs by 9.146E-10, within ±0.001.",
+    "decision": "accept",
+    "independent_replay": true,
+    "limits": "Ideal steady one-stream-mixed fixture only. No upstream execution, measured fan load or physical qualification.",
+    "negative": "Rejected a Cmin switch with the Cmax law retained. The independent Cmin formula gives 0.544763712015, outside the accepted range.",
+    "negative_passed": true,
+    "observed": 0.5419689924835627,
+    "provenance": "Matched SRC-1242 and its recorded fingerprint. Checked both mixed crossflow branches at pinned ht/hx.py lines 355–358 as text.",
+    "rights": "Preserve Caleb Bell’s MIT copyright and permission notice. Review numerical dependencies before any reuse.",
+    "unit": "1",
+    "version": "18afc3af233d3f322bda38b4458669b93098c468c42ca596a671e9e105b1a873"
+  },
+  "submission": {
+    "evidence": {
+      "assignment": "5329b1e07ea4d568272f1f08834842fdd7f672bce4e92c5d537527e5709fc6d3",
+      "benchmark": {
+        "control": "Refused Cmin mixed with the Cmax law before marching. Corrected Cmin balance gave 0.544763716, outside tolerance.",
+        "method": "Used 2048 centered energy balances along the mixed stream. Fresh unmixed strips approach each local mixed temperature with UA = 1 kW/K, Cmax = 2 and Cmin = 1 kW/K at 330 and 300 K. From 512 strips the effectiveness changed by 1.37e-08. Both stream duties agreed within 1e-9 kW. Verified five files at 85e0ee686ec91b35919925fd31d73d140a9de135. The MIT code remained inert. Preserve attribution and review numerical dependencies. Single-phase constant properties only, no fan, saturation or device evidence.",
+        "observed": 0.5419689924835627,
+        "unit": "1"
+      },
+      "case": "W21-05",
+      "cost": {
+        "bytes": 0,
+        "failures": 0,
+        "requests": 0
+      },
+      "source": "SRC-1242"
+    },
+    "points": {
+      "analytical_replay": 0,
+      "bound_case": 15,
+      "five_roles": 0,
+      "observed_control": 10,
+      "traceable_reference": 15
+    },
+    "quality": 40,
+    "result": {
+      "automatic_agreement": false,
+      "mode": "manual"
+    },
+    "rules": {
+      "benchmarks.py": "cf1af78267bdf90380bebfb9d4c5314a39c32274ce5f1d32381ee80960e448ad",
+      "ledger.py": "1c31698c93b0a603a6c785d03eae60302bbc1e494a92b2ee0eb533b22d75003a",
+      "review.py": "e634114a462e2dbf6ad2b88902383bb56b76980ed67d167575fcaaeba0f5a5ea",
+      "sources.py": "a21ba1aabc53fb66b45c8de09e77ad37b344b0b1ee906784e7136e586f5404d0"
+    },
+    "verification": {
+      "evidence_level": "R2",
+      "fingerprint": "65747df14b6b63d069dd8c9a0698a5d1551400854550b5977e039db638a3e7cc",
+      "id": "SRC-1242"
+    }
+  },
+  "quality": 60,
+  "scope": "advisory research only"
+}
