@@ -1,0 +1,33 @@
+--- a/scripts/annual_runtime.py
++++ b/scripts/annual_runtime.py
+@@ -231,4 +231,21 @@
+
+
++def compare_reports(workers, tested, pulls):
++    """Batch immutable blob identities. Never share submission or review state."""
++    queries = []
++    for key in workers:
++        for revision in (pulls[key][0].head, tested):
++            require(returns.SHA.fullmatch(revision), 'Expected an exact commit')
++            queries.append(f'{revision}:{returns.path(key).as_posix()}')
++    proc = subprocess.run(['git','cat-file','--batch-check=%(objectname) %(objecttype)'],
++                          cwd=plan.ROOT, text=True, capture_output=True, timeout=60,
++                          input='\n'.join(queries)+'\n')
++    lines = proc.stdout.splitlines()
++    require(proc.returncode == 0 and len(lines) == len(queries), 'Incomplete return metadata')
++    for key, left, right in zip(workers, lines[::2], lines[1::2], strict=True):
++        require(left == right and left.endswith(' blob') and returns.SHA.fullmatch(left[:-5]),
++                f'Rewritten or missing return {key}')
++
++
+ def combined(group, base, pulls, receipts):
+     expected = bundle(group, base, pulls)
+@@ -241,7 +258,6 @@
+         submission(group, row, base, pr, receipts)
+         require(returns.contains(pr.head, data['tested'], cwd=plan.ROOT), f'Missing worker history {key}')
+-        require(git('rev-parse', f'{pr.head}:{returns.path(key)}') ==
+-                git('rev-parse', f"{data['tested']}:{returns.path(key)}"), f'Rewritten return {key}')
+         require(not git('diff','--name-only',pr.head,data['tested'],'--',*row['scope']),
+                 f'Replay {key} on its own branch before combining')
++    compare_reports(expected['workers'], data['tested'], pulls)
+     return data
