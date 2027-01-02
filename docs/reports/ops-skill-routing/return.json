@@ -1,0 +1,126 @@
+{
+  "task": "ops-skill-routing",
+  "status": "ready",
+  "base": "76be42d54cd29f91577619ed0ea250ae5970c87e",
+  "tested": "92cc583e363034b250fefab843b934ae8c4852e7",
+  "owner": "Codex AI, skill routing maintainer on feat/skill-routing",
+  "summary": "Draft PR #261, feat/skill-routing to main. Nine specialist guides and docs/engineering/research/brief_skills now select worker and independent review actions for 10400 core rows. Scope and per-phase results in docs/reports/ops-skill-routing/README.md. Only this return changes after testing. The PR body records the submitted SHA and CI.",
+  "skills": "Exploration traced annual.batch, specialist, enrich, worker, instruction and review. Debugging isolated the parser's Start at dependency and corrected the Gram matrix. Reconstruction reused existing controls and tested public identity comparison on a minimal owned build. Reviewed all nine guides and their offline controls, including thermal and drawing input refusals. Research replay separated lead, permission and evidence. HF CLI reference limited discovery to metadata. Secure development and diff review checked control imports, reject paths, trusted scope and security scans.",
+  "sources_and_rights": "First-party Forge at the recorded base. Python standard library, local C compiler and trusted Node. Explicit reuse of lab.run, guides.viewport, early and supplier trials, linalg and test_workshop_identity. Owned synthetic fixtures and inert ELF, static reader only. No third-party implementation copied, provider download, hosted work request, training or transfer. Original source holds remain in force.",
+  "decisions": "Apply row track and phase, then independent procedure specialist. No weekly substitution or second plan. Retain all four original steps, the published pages, immutable research and laptop exclusions. Keep a guide hunk for the shared owner only. No dependency on #257, #259, #260 or unfinished advice providers.",
+  "defects": "Reproduced missing import and 244 mixed cases. Initial assembly control used the wrong product of matrices. First guide edit lost the reconstruction parser marker, causing lookup exit 2 and five test errors. Guide link test caught an absent README before completion. Fixed all three and replayed. See README for limits and optional DXF failure.",
+  "remaining": "Independent final-head replay and CI review required. Keep draft. 810 partial routes preserve withdrawn comparisons. No physical or model evidence. Optional drawing_check exited 1 on missing trimesh. CAD, DXF, laptop, real installation, supplier and hardware qualification excluded. The optional REA CLI, HF CLI, pytest, Shapely and code-review-graph were unavailable. Static compatibility only for open neighbors. No plan or product work issued.",
+  "next_owner": "Independent AI reviewer outside the author group on the exact PR head. Return any failure to this branch's maintainer. No integration authority.",
+  "resume": "From a clean, inspected checkout of PR #261 with Python 3.12, Linux cc and trusted Node, run python3.12 -ISB docs/engineering/research/brief_skills/replay.py --check and independently falsify one routing and one physical assumption.",
+  "rollback": "Withhold the draft. To undo an integrated change, the authorized maintainer can revert its scoped commits after dependency review. No data migration or regenerated plan.",
+  "checks": [
+    {
+      "command": "python3.12 -B -c 'from docs.engineering.research.brief_skills import advise'",
+      "expected": "Baseline lacks the shared advice entry point.",
+      "observed": "Exit 1 ModuleNotFoundError on clean main.",
+      "result": "pass"
+    },
+    {
+      "command": "python3.12 -B -c 'from scripts import annual as a; print(sum(r[\"track\"] != g[-1][\"track\"] for g in a.generate() for r in g[:-1] if r[\"phase\"] == 1))'",
+      "expected": "Count mixed-week changes from generated phase-one records.",
+      "observed": "Exit 0, 244 of 1040.",
+      "result": "pass"
+    },
+    {
+      "command": "python3.12 -ISB docs/engineering/research/brief_skills/replay.py --check",
+      "expected": "Clean CONTROL replay, route integrity, substituted rows, missing files and tools, unit and permission refusals, all nine fresh-directory exercises and owned build.",
+      "observed": "Exit 0, seven route tests, 10400 routes, 9590 available and 810 partial, 13 laptop exclusions, nine cold exercises passed. Owned ELF matched forge-static 1.0.0 and rejected a wrong SHA. Package comparison returned 0/1/1/1 as predicted.",
+      "result": "pass"
+    },
+    {
+      "command": "python3.12 -ISB docs/engineering/research/brief_skills/replay.py --id W02-02",
+      "expected": "Reject a missing phase rather than infer from an ID.",
+      "observed": "Exit 2 as required. With --phase 6 and --phase 10 exit 0, diagnostic localization and blind report-only reproduction. --id 78.002 exit 0, geometric construction.",
+      "result": "pass"
+    },
+    {
+      "command": "python3 -B scripts/plan.py --check-plan",
+      "expected": "Unchanged single plan",
+      "observed": "Exit 0. 252 assignments verified.",
+      "result": "pass"
+    },
+    {
+      "command": "python3 -B scripts/plan.py --annual verify",
+      "expected": "Preserve canonical registry and generated files",
+      "observed": "Exit 0. 10980 records including 532 gates, 19424869 bytes and no changes.",
+      "result": "pass"
+    },
+    {
+      "command": "python3.12 -B docs/engineering/research/lookup.py --check",
+      "expected": "Resolve every assignment with original guides intact",
+      "observed": "Exit 0. 1040 cases, 10400 core workers, 645 pending, zero approvals.",
+      "result": "pass"
+    },
+    {
+      "command": "python3.12 -B -m unittest scripts.test_annual scripts.test_annual_semantics scripts.test_annual_handoff scripts.test_workshop_identity",
+      "expected": "Annual, semantic, handoff and identity regressions",
+      "observed": "Exit 0. 67 passed.",
+      "result": "pass"
+    },
+    {
+      "command": "python3.12 -B -m unittest docs.engineering.research.lookup_checks docs.engineering.research.lab.checks docs.engineering.research.trials.lineage.checks",
+      "expected": "Research lookup, machine lab and lineage",
+      "observed": "Exit 0. 26 passed.",
+      "result": "pass"
+    },
+    {
+      "command": "python3.12 -B -m unittest scripts.test_repo_guard scripts.test_repository_governance_check tests.security.test_szm_security",
+      "expected": "Repository guard, governance and defensive primitives",
+      "observed": "Exit 0. 69 passed.",
+      "result": "pass"
+    },
+    {
+      "command": "node --test .agents/skills/szm-feature-reconstruction/scripts/inspect-artifact.test.mjs",
+      "expected": "Original static reader suite",
+      "observed": "Exit 0. 5 passed.",
+      "result": "pass"
+    },
+    {
+      "command": "python3.12 -B docs/engineering/research/guides/model_checks.py",
+      "expected": "CPU-only training and serving identity check",
+      "observed": "Exit 0. Different defaults detected, no model loaded.",
+      "result": "pass"
+    },
+    {
+      "command": "python3.12 -B docs/engineering/research/lab/run.py --check",
+      "expected": "Original research controls",
+      "observed": "Exit 0. 19 receipts matched.",
+      "result": "pass"
+    },
+    {
+      "command": "python3 -B scripts/security/security_check.py scan --fail-on error",
+      "expected": "No security scan errors",
+      "observed": "Exit 0. 0 errors, 19 existing PY003 requirement pin warnings outside scope.",
+      "result": "pass"
+    },
+    {
+      "command": "python3 -B scripts/security/security_check.py shai-hulud",
+      "expected": "Check local lockfiles against existing indicators",
+      "observed": "Exit 0. No matching evidence, limited to checked indicators.",
+      "result": "pass"
+    },
+    {
+      "command": "python3.12 -B docs/reports/ops-planning-2027/reconstruction/test_index.py",
+      "expected": "Original portable skill parser and reconstruction cases",
+      "observed": "Exit 0. 9 passed.",
+      "result": "pass"
+    },
+    {
+      "command": "python3.12 -B -m unittest scripts.test_plan scripts.test_returns",
+      "expected": "Original planner and return behavior",
+      "observed": "Exit 0. 41 passed.",
+      "result": "pass"
+    },
+    {
+      "command": "git diff --check \"$BASE\" HEAD && python3 -B \"$CONTROL/scripts/repo_guard.py\" --base \"$BASE\" --head HEAD --scope docs/reports/ops-skill-routing --scope docs/engineering/research/brief_skills $(printf -- '--scope %s ' .agents/skills/forge-{record,solid,assembly,solver,intelligence,signal,production,scene,delivery}/SKILL.md) && python3 -B \"$CONTROL/scripts/agent_handoff.py\" --task ops-skill-routing --base \"$BASE\" --target main",
+      "expected": "Clean diff under the exact allowed paths, base from the return, CONTROL on current main.",
+      "observed": "Exit 0, 18 paths, zero findings, clean worktree. Planner and protected input diff empty.",
+      "result": "pass"
+    }
+  ]
+}

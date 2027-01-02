@@ -1,0 +1,5 @@
+--- a/docs/engineering/research/README.md
++++ b/docs/engineering/research/README.md
+@@ -126 +126 @@
+-The [skill index](INDEX.md#skill-records) links fourteen portable SKILL.md workflows. Read them as Markdown when the host cannot load them. The native replay skill below covers the historical comparisons. Future skills should first close gaps in bearing duty, sketch and assembly constraint diagnosis, mesh quality, material selection, dataset split review, local inference, thermal calibration, drawing inspection and digital twin monitoring. Require a counterexample and owner boundary in each.
++The [skill index](INDEX.md#skill-records) links the portable research workflows. Read them as Markdown when the host cannot load them. For a core worker use the [specialist guide](brief_skills/README.md) and the issued brief. Run `python3.12 -ISB docs/engineering/research/brief_skills/replay.py --id W02-02 --phase 1` for an offline example. Keep the native replay skill below for historical comparisons. Require a counterexample, a clear owner boundary and separate review.
