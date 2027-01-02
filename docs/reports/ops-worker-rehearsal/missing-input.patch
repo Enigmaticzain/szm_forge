@@ -1,0 +1,16 @@
+--- a/scripts/plan.py
++++ b/scripts/plan.py
+@@ -483,6 +483,11 @@
+         note = "Run only the owner's selected set. Verify the listed inputs on the working commit before editing."
+         if not product:
+-            note = (f"PREVIEW ONLY. Run --next to continue the current batch. The {batch-1}B integrator "
+-                    "issues the next working revision through the normal reviewed PR.")
++            predecessor = f"{batch-1}B.001"
++            owner = "CONTROL maintainer" if batch == 11 else f"{predecessor} integrator"
++            note = (f"PREVIEW ONLY. Working input from {predecessor} is unverified. "
++                    f"Ask the {owner} to reconcile the source. On current main check "
++                    f"python3 -B scripts/plan.py --context {key}")
++            if batch == 11:
++                note += " Verify full ancestry of the pinned source. No separate 10B receipt is needed."
+         elif batch > active and job.group <= cycle.FIRST and base is None:
+             note += (" The recorded baseline may predate the preceding set. Use --base with its actual"
