@@ -142,6 +142,114 @@ class Operator(unittest.TestCase):
             rt.authorize(self.gate,88,'d'*40,self.base)
             replay.assert_called_once()
 
+    def test_protected_closeout_never_issues_the_next_group(self):
+        from contextlib import ExitStack
+        from scripts import closeout
+        with ExitStack() as stack:
+            def mock(obj, name, result):
+                return stack.enter_context(patch.object(obj, name, return_value=result))
+            main = 'f'*40
+            bridge = 'a'*40
+            mock(rt, 'protection', main)
+            mock(plan, 'load', ({}, {}))
+            mock(rt.annual, 'generate', [self.group])
+            mock(rt.transition, 'read', {'bridge':bridge})
+            mock(rt.transition, 'published', ({57:bridge}, {57:bridge}))
+            mock(rt, 'verify_policy', None)
+            mock(plan, 'current', (58,bridge))
+            mock(rt, 'activation', main)
+            mock(plan.ownership, 'open_manager', Mock(store=Mock(inactive=False),
+                 receipts=Mock(return_value={}), active_claims=Mock(return_value={})))
+            mock(rt.returns, 'pull_requests', {})
+            history = mock(rt, 'indexed_history', (None, {'batches':1}))
+            ready = mock(closeout, 'confirm', None)
+            mock(rt, 'load_at', {'tested':main})
+            self.assertEqual(rt.resolve(closing=self.gate), self.keys)
+            ready.assert_not_called()
+            with self.assertRaisesRegex(ValueError,'latest verified'):
+                rt.resolve(closing='69B.001')
+            self.assertIsNone(rt.resolve())
+            ready.assert_called_once()
+            history.return_value = self.group, {'batches':0}
+            mock(plan.cycle, 'execution_batches', {57:['67.001']})
+            check = mock(plan, 'confirm_previous', None)
+            check.side_effect = ValueError('Unfinished 57B')
+            with self.assertRaisesRegex(ValueError, 'Unfinished 57B'):
+                rt.resolve()
+
+    def test_correction_never_consumes_an_extra_annual_set(self):
+        from scripts import closeout
+        gate, fix, after = '1'*40, '2'*40, '3'*40
+        task = 'ops-repair-68b'
+        groups = list(annual.generate())[:2]
+        check = Mock(inspect=Mock(return_value=({}, {'mergeCommit':{'oid':gate}}, self.gate, None)))
+        def git(*args):
+            return '\n'.join((gate,fix,after)) if args[0]=='rev-list' else str(returns.path(task))
+        with patch.object(rt, 'git', side_effect=git), patch.object(rt, 'load_at', return_value={'number':1}), \
+                patch.object(closeout, 'inventory', return_value=({2:()}, {})), \
+                patch.object(closeout, 'verified_correction', return_value=({},fix,'d'*40)) as verify:
+            self.assertEqual(rt.receiving_chain(groups,self.base,after,check), ([gate,after],{gate:fix}))
+            verify.assert_called_once()
+            verify.return_value = ({},after,'d'*40)
+            with self.assertRaisesRegex(ValueError,'direct successor'):
+                rt.receiving_chain(groups,self.base,after,check)
+            verify.side_effect = ValueError('unapproved')
+            with self.assertRaisesRegex(ValueError,'unapproved'):
+                rt.receiving_chain(groups,self.base,after,check)
+
+    def test_existing_index_replays_correction_without_rewriting_lineage(self):
+        original, fixed = '1'*40, '2'*40
+        saved = rt.bundle(self.group,self.base,self.all_prs | {self.gate:[pr()]})
+        keys = [r['id'] for r in self.group]
+        receipts = {k:{} for k in keys}
+        def fresh(repo, main, numbers, *args, **kwargs):
+            for key, number in zip(keys, numbers, strict=True):
+                yield dict(title=f'[{key}] fixture',number=number,state='CLOSED'), {}
+        def replay(*args, correction=None):
+            return correction or original
+        def control(*args):
+            if args[0] == 'rev-parse':
+                return directory + '/info/grafts' if args[-1]=='info/grafts' else directory
+            return ''
+        with tempfile.TemporaryDirectory() as directory, \
+                patch.object(rt, 'git', side_effect=control), \
+                patch.object(rt, 'receiving_chain', return_value=([original],{})) as chain, \
+                patch.object(rt, 'bundles', return_value=[saved]), patch.object(rt.index,'fresh',fresh), \
+                patch.object(rt, 'verify_batch', side_effect=replay) as verify:
+            def run(main, rebuild=False):
+                return rt.indexed_history([self.group],self.base,main,receipts,Mock(),{},rebuild=rebuild)[1]
+            self.assertEqual(run(original)['checked'],len(keys))
+            chain.return_value = ([original],{original:fixed})
+            self.assertEqual(run(fixed)['causes'],['correction'])
+            self.assertEqual(verify.call_args.kwargs['correction'],fixed)
+            self.assertEqual(run(fixed)['reused'],len(keys))
+            self.assertEqual(run(fixed,True)['checked'],len(keys))
+            chain.return_value = ([fixed],{})
+            with self.assertRaisesRegex(ValueError, 'history rewritten'):
+                run(fixed,True)
+
+    def test_every_gate_from_68_to_599_and_no_successor(self):
+        groups = list(annual.generate())
+        self.assertEqual([g[-1]['id'] for g in groups], [f'{n}B.001' for n in range(68,600)])
+        self.assertTrue(all(r['inputs'] == ['57B.001'] for r in groups[0][:-1]))
+        chain = [f'{n:040x}' for n in range(68,600)]
+        verified = []
+        def replay(group, base, sha):
+            self.assertEqual(base, verified[-1] if verified else self.base)
+            self.assertEqual(sha, chain[len(verified)])
+            verified.append(sha)
+            return sha
+        with patch.object(rt, 'git', return_value=''):
+            self.assertIs(rt.history(groups, self.base, self.base, replay), groups[0])
+        with patch.object(rt, 'git', return_value='\n'.join(chain)):
+            self.assertIsNone(rt.history(groups, self.base, chain[-1], replay))
+        self.assertEqual(verified, chain)
+        self.assertEqual(rt.board(None, Namespace(launch=False))['eligible'], [])
+        with self.assertRaises(ValueError):
+            rt.board(None, Namespace(launch=True))
+        with patch.object(rt, 'git', return_value='\n'.join(chain + ['f'*40])), self.assertRaises(ValueError):
+            rt.history(groups, self.base, 'f'*40, replay)
+
     def test_progress_counts_only_received_batches(self):
         groups = list(annual.generate())
         self.assertEqual(rt.progress(groups,0)['core'],0)

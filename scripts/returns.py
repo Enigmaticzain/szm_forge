@@ -94,6 +94,22 @@ def pending_review(data):
     return [REVIEWER_ROW.match(r["expected"])[1] for r in data["checks"] if awaits_review(data["task"], r)]
 
 
+def batch_gate(task):
+    return bool(re.fullmatch(r"(?:1[4-9]|[2-4]\d|5[0-7])B\.001", task))
+
+
+def repair_gate(task):
+    """Reserved ops IDs link an owner-authorized requalification to exactly one B."""
+    match = re.fullmatch(r"ops-repair-(1[4-9]|[2-4]\d|5[0-7]|6[89]|[7-9]\d|[1-5]\d\d)b", task)
+    return match[1] + "B.001" if match else None
+
+
+def repair_task(gate):
+    task = "ops-repair-" + gate.split(".")[0].lower()
+    require(repair_gate(task) == gate, "No correction route for this assignment")
+    return task
+
+
 def review_tags(data):
     """Every mandatory independent-reviewer tag in a return, pass or not-run.
 
@@ -102,6 +118,16 @@ def review_tags(data):
     self-filled C2 row from a real replay, so integration requires
     evidence covering every reviewer row, not only the not-run ones.
     """
+    if batch_gate(data["task"]) or repair_gate(data["task"]):
+        # Worker C2 labels collide. Bind each row to its worker and the exact B submission.
+        tags = []
+        for tag in checklist(data["task"]):
+            key = tag[1:-1]
+            if "." in key:
+                tags.extend(f"{key}/{item[1:-1]}" for item in checklist(key))
+            else:
+                tags.append(key)
+        return tags
     tags = []
     for row in data.get("checks", []):
         match = REVIEWER_ROW.match(row.get("expected", ""))
@@ -244,11 +270,91 @@ def requirements(task, brief):
     return {f"[{key}]": text for key, text in items}
 
 
+def verify_result(data, criteria, read):
+    """Check one structured return against its tested tree. Also embedded in the offline CI adapter."""
+    import json
+    import re
+
+    task = data['task']
+
+    def need(ok, reason):
+        if not ok:
+            raise ValueError(f'{task} reuse evidence: {reason}')
+
+    def unique_fields(pairs):
+        need(len(dict(pairs))==len(pairs), 'duplicate field')
+        return dict(pairs)
+
+    def concrete(text):
+        return (isinstance(text,str) and bool(text.strip()) and len(text)<=1500 and
+                text.strip().casefold() not in {'...', 'n/a', 'na', 'none', 'todo', 'tbd', 'pass', 'passed',
+                                               'ok', 'unknown', 'pending', 'placeholder', 'not run', 'skip'})
+
+    spec = criteria.get('[reuse]', '')
+    rows = [c for c in data['checks'] if c['expected'].strip().startswith('[reuse]')]
+    need(isinstance(spec,str) and spec.strip() and len(rows)==1 and rows[0]['expected']=='[reuse] '+spec and rows[0]['result']=='pass',
+         'supply exactly one passing [reuse] row from the trusted issue')
+    check = rows[0]
+    need(concrete(check['command']) and '--annual probe' not in check['command'], 'supply the product replay command')
+    need(all(concrete(data[k]) for k in ('sources_and_rights','decisions')), 'record provenance and alternatives')
+    try:
+        result = json.loads(check['observed'], object_pairs_hook=unique_fields)
+    except (TypeError,json.JSONDecodeError) as exc:
+        raise ValueError(f'{task} needs a structured reuse result') from exc
+    fields = {'mode','technology','version','entry','alternative','before','after','rejection','artifact','blob'}
+    need(isinstance(result,dict) and set(result)==fields and all(concrete(v) for v in result.values()),
+         'missing or empty result field')
+    modes = {'implementation':('extend','api','adapt','reconstruct','custom'),
+             'integration':('integration',), 'review':('review',)}
+    need(result['mode'] in modes.get(spec.split()[0], ()), 'wrong role or unsupported route')
+    need(result['alternative'].strip().casefold()!=result['technology'].strip().casefold(),
+         'identify a distinct approach considered')
+    need(result['after'].strip().casefold()!=result['rejection'].strip().casefold(), 'report the adverse result separately')
+    name = result['artifact']
+    need(re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9._-]{0,119}',name)
+         and name not in {'return.json','bundle.json','handoff.json'}, 'use a dedicated evidence file in the task report')
+    path = f'docs/reports/{task}/{name}'
+    need(re.fullmatch('[0-9a-f]{40}',data['tested']) and re.fullmatch('[0-9a-f]{40}',result['blob']), 'invalid Git ID')
+    line = read('ls-tree','-l',data['tested'],'--',path)
+    need(re.fullmatch(r'100644 blob '+result['blob']+r' +[1-9][0-9]*\t'+re.escape(path),line),
+         'artifact absent, empty, changed or unsafe at tested commit')
+    return result
+
+
+
+# Adapted from the isolated 2027 adoption rehearsal. Keep the base-only CI
+# validator self-contained (it cannot import a PR's proposed annual_tools).
+def annual_criteria(task, read):
+    # Self-contained for the isolated agent-return job. Only read the trusted base.
+    from hashlib import sha256
+    if task.startswith("ops-") or int(task.split(".")[0].rstrip("B")) < 68:
+        return None
+    root = "docs/engineering/annual"
+    try:
+        policy = json.loads(read(root + "/activation.json"), object_pairs_hook=unique)
+    except ValueError as exc:
+        raise ValueError(f"No trusted annual issue for {task}.md") from exc
+    require(68 <= int(task.split(".")[0].rstrip("B")) <= 599, "Outside annual sequence")
+    require(policy["enabled"] is True and policy["repository"] == REPO, "Annual issue disabled")
+    name = task.split(".")[0].rstrip("B") + ".json"
+    raw = read(root + "/issued/" + name).rstrip(chr(10)) + chr(10)
+    require(sha256(raw.encode()).hexdigest() == policy["issues"][name], "Untrusted issue")
+    checks = json.loads(raw, object_pairs_hook=unique).get(task)
+    require(checks and "[negative]" in checks, f"Missing annual assignment {task}")
+    return checks
+
+
 def checklist(task):
+    task = repair_gate(task) or task
     if task.startswith("ops-"):
         return {}
     # Local tools come from CONTROL even when the product branch predates the plan.
     root = Path(__file__).resolve().parents[1]
+    # Delivery checks out only scripts and cards from the trusted main push.
+    # The activation and signed criteria must come from that same commit.
+    annual = annual_criteria(task, lambda path: git("show", f"HEAD:{path}", cwd=root))
+    if annual:
+        return annual
     file = root / "agent_plans/sets" / task.split(".")[0] / (task + ".md")
     return requirements(task, file.read_text(encoding="utf-8"))
 
@@ -396,6 +502,36 @@ def carried(data, row, cwd=None):
         require(contains(parent, child, cwd), f"Keep the tested history for {key} in the combined product.")
 
 
+def batch_evidence(gate, workers, head, control, *, receipts=None, cwd=None):
+    """Read the complete worker matrix from the tested tree, including unchanged reports."""
+    require(contains(gate["base"], gate["tested"], cwd) and gate["tested"] != gate["base"],
+            "Test a new combined revision on the issued base")
+    verify_git(gate, head, cwd)
+    if receipts is None:
+        receipts = ownership().open_manager(cwd).receipts()
+    for key in workers:
+        file = str(path(key))
+        require(git("ls-tree", gate["tested"], "--", file, cwd=cwd).startswith("100644 blob "),
+                f"Missing tested return for {key}")
+        row = validate(parse(git("show", f"{gate['tested']}:{file}", cwd=cwd)), key, ready=True)
+        carried(gate, row, cwd)
+        check_ownership(row, receipts=receipts, cwd=cwd)
+        criteria = git("show", f"{control}:agent_plans/sets/{key.split('.')[0]}/{key}.md", cwd=cwd)
+        coverage(row, requirements(key, criteria))
+
+
+# #223 was published before Set 15 on a different input. Preserve this exact
+# original alongside its replay. No other ready return can be replaced.
+CATALOGUE = "af5992cfeaa3f0ab4842802abadc387b6b449f3f"
+
+
+def archived_catalogue(key, base, head, read):
+    if key != "21.001" or read("rev-parse", f"{base}:{path(key)}") != CATALOGUE:
+        return False
+    saved = "docs/reports/21.001/pr-223.json"
+    return read("ls-tree", head, "--", saved) == f"100644 blob {CATALOGUE}\t{saved}"
+
+
 def inspect_pr(base, head, title, draft, branch=None, *, source=None, target=None, receipts=None, cwd=None):
     """The one rule for a submission. The PR check, dispatch and finish.py all decide with it.
 
@@ -409,7 +545,11 @@ def inspect_pr(base, head, title, draft, branch=None, *, source=None, target=Non
     m = TITLE.match(title)
     require(m, "Start the PR title with [ID] or [ops-name] followed by a description")
     task = m[1]
-    if not task.startswith("ops-"):
+
+    def trusted(key):
+        return annual_criteria(key, lambda path: read("show", f"{base}:{path}"))
+
+    if not task.startswith("ops-") and not trusted(task):
         folder = task.split(".")[0]
         brief = f"agent_plans/sets/{folder}/{task}.md"
         heading = read("show", f"{base}:{brief}").splitlines()[0]
@@ -426,14 +566,21 @@ def inspect_pr(base, head, title, draft, branch=None, *, source=None, target=Non
         key = match[1]
         if not key.startswith("ops-") and read("ls-tree", base, "--", file):
             prior = parse(read("show", f"{base}:{file}"))
-            require(prior.get("status") != "ready",
+            if key == "14.002" and read("rev-parse", f"{base}:{file}") == "b1b744544a843005044c9ed7e29e118c3a78ed47":
+                saved = "docs/reports/14.002/pr-217.json"
+                require(read("rev-parse", f"{head}:{saved}") == read("rev-parse", f"{base}:{file}"),
+                        "Preserve the working #217 evidence as pr-217.json")
+            require(prior.get("status") != "ready" or archived_catalogue(key, base, head, read),
                     f"Keep published {key} stable. Use a linked ops PR for later evidence.")
         entry = read("ls-tree", head, "--", file)
         require(entry.startswith("100644 blob "), f"Missing or non-regular report {file}")
         data = found[key] = validate(parse(read("show", f"{head}:{file}")), key, ready=not draft)
         if not key.startswith("ops-") and data["status"] == "ready":
             criteria = f"agent_plans/sets/{key.split('.')[0]}/{key}.md"
-            coverage(data, requirements(key, read("show", f"{base}:{criteria}")))
+            annual_checks = trusted(key)
+            coverage(data, annual_checks or requirements(key, read("show", f"{base}:{criteria}")))
+            if annual_checks:
+                verify_result(data, annual_checks, read)
         if key == task:
             if owned_work(task) and data["status"] == "ready":
                 check_source(task, source, target)
@@ -445,10 +592,23 @@ def inspect_pr(base, head, title, draft, branch=None, *, source=None, target=Non
             if not (task.endswith("B.001") or task.startswith("ops-")):
                 raise ValueError(f"{task} must leave {key}'s return to its owner")
     own = found[task]
+    repaired = repair_gate(task)
+    if repaired and own["status"] == "ready":
+        criteria = f"agent_plans/sets/{repaired.split('.')[0]}/{repaired}.md"
+        annual_checks = trusted(repaired)
+        coverage(own, annual_checks or requirements(repaired, read("show", f"{base}:{criteria}")))
+        if annual_checks:
+            verify_result(own, annual_checks, read)
+        require(own["base"] == base and set(found) == {task}, "Keep the original batch and repair only its merge")
     if task.endswith("B.001") and own["status"] == "ready":
         for key, row in found.items():
             if key != task and owned_work(key):
                 carried(own, row, cwd)
+        if batch_gate(task):
+            workers = [tag[1:-1] for tag in requirements(task, read("show", f"{base}:{brief}")) if "." in tag]
+            require(set(found) <= {task, *workers}, "Unrelated return in combined PR")
+            require(contains(base, own["tested"], cwd), "Integrate current main into the tested product and replay")
+            batch_evidence(own, workers, head, base, receipts=receipts, cwd=cwd)
     return own
 
 
@@ -542,6 +702,24 @@ def main_blobs(root, files):
     return blobs
 
 
+def working_revision(root, gate, original, *, published=True):
+    """Resolve only committed corrections. Live dispatch separately proves review, CI and cleanup."""
+    task = repair_task(gate)
+    file = path(task)
+    if not (root / file).exists():
+        return original
+    require(not (root / file).is_symlink(), f"Use a regular report for {task}")
+    tip = "origin/main" if published else "HEAD"
+    require(git("ls-tree", tip, "--", str(file), cwd=root).startswith("100644 blob ")
+            and git("rev-parse", f"{tip}:{file}", cwd=root) ==
+            git("hash-object", str((root / file).resolve()), cwd=root), f"Unpublished {task}")
+    row = validate(parse((root / file).read_bytes()), task, ready=True)
+    require(contains(original, row["base"], root) and contains(row["base"], row["tested"], root)
+            and contains(row["tested"], tip, root) and row["base"] != row["tested"],
+            f"Invalid correction history for {gate}")
+    return row["tested"]
+
+
 def require_batch(root, n, workers, previous, published):
     # Workers through 10 predate returns. Their 24 rows remain mandatory in the receipt.
     tasks = [f"{n}B.001"] + (list(workers) if n > 10 else [])
@@ -561,6 +739,10 @@ def require_batch(root, n, workers, previous, published):
             carried(gate, data, root)
             if key == "13.001":
                 require(raw == main_blobs(root, [path(key)])[0], "Keep published 13.001 unchanged")
+        elif n >= 14:
+            carried(gate, data, root)
+            require(git("rev-parse", f"{gate['tested']}:{path(key)}", cwd=root) ==
+                    git("hash-object", str(file.resolve()), cwd=root), f"Changed tested report for {key}")
         elif key in workers:
             require(data["base"] == previous, f"{key} report does not use the batch input")
         if published:

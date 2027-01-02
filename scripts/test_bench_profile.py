@@ -39,6 +39,28 @@ def test_bench_explicit_output_is_preserved(tmp_path, capsys, monkeypatch):
     assert str(custom) in capsys.readouterr().out
 
 
+def test_desktop_exec_isolates_loader_and_data_paths(tmp_path, monkeypatch):
+    source = BENCH.read_text()
+    wrapper = source[source.index("desktop_exec() {"):source.index("launch_app() {")]
+    for key in ("GIO_MODULE_DIR", "SNAP", "LD_LIBRARY_PATH", "SZM_MACHINE_DATA_DIR",
+                "SZM_FORGE_ROOT", "SZM_UI_DIST"):
+        monkeypatch.setenv(key, "/host")
+    monkeypatch.setenv("APPIMAGE_EXTRACT_AND_RUN", "1")
+    result = subprocess.run(["bash", "-eu", "-c", wrapper + """
+        work_dir=$1
+        profile_dir=$1/profile
+        api_port=1234
+        export LD_PRELOAD=
+        desktop_exec env
+    """, "fixture", str(tmp_path)], capture_output=True, text=True, check=True)
+    env = dict(line.split("=", 1) for line in result.stdout.splitlines() if "=" in line)
+    assert env["HOME"] == env["SZM_FORGE_PROFILE_DIR"] == str(tmp_path / "profile")
+    assert env["PWD"] == str(tmp_path)
+    assert env["APPIMAGE_EXTRACT_AND_RUN"] == "1"
+    assert not {"GIO_MODULE_DIR", "SNAP", "LD_LIBRARY_PATH", "LD_PRELOAD",
+                "SZM_MACHINE_DATA_DIR", "SZM_FORGE_ROOT", "SZM_UI_DIST"}.intersection(env)
+
+
 def sample_receipt(*, restore=True, isolation="netns", include_frame=True):
     return {
         "schema": "szm-forge.bench/1",

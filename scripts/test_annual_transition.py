@@ -1,6 +1,6 @@
 """Use disposable reports and local Git objects. No remote, claim or owner edits."""
 from collections import Counter
-from contextlib import chdir, ExitStack
+from contextlib import chdir, ExitStack, nullcontext
 import copy
 import csv
 import json
@@ -70,7 +70,7 @@ class TransitionTests(unittest.TestCase):
         for task in ['68.001', '68B.001', '68.999']:
             with self.assertRaises(ValueError):
                 plan.context_packet(task, self.jobs, self.record, base='a'*40, products={})
-            with self.assertRaises(FileNotFoundError):
+            with self.assertRaisesRegex(ValueError, "No trusted annual issue"):
                 returns.checklist(task)
 
     def test_pr_cannot_supply_its_own_annual_authorization(self):
@@ -132,6 +132,10 @@ class TransitionTests(unittest.TestCase):
                     receipt['jobs'][key].update(source=tested, evidence=link, passed=True, observed='5 mm')
                     if n > 10:
                         write(returns.path(key), sample(key, previous, tested))
+                if n >= 14:
+                    git('add', 'docs/reports')
+                    tested = git('commit-tree', git('write-tree'), '-p', tested, '-m', f'{n}B combined')
+                    receipt['product'] = tested
                 if n == 13:
                     # Model the actual two steps. Worker results precede a
                     # combined tested commit carrying their exact report bytes.
@@ -171,8 +175,22 @@ class TransitionTests(unittest.TestCase):
                         returns.require_batch(root, 13, gate, issued_12, True)
                 # Also replay the committed tree from a branch with a missing local worker.
                 (root / returns.path('11.001')).unlink()
-                committed = transition.control_evidence(self.jobs, tip)
-                self.assertIsNone(committed['current'])
+                with patch.object(transition, 'reviewed_control'), \
+                        patch.object(transition, 'current_tools', return_value=nullcontext(dispatch)):
+                    committed = transition.control_evidence(
+                        self.jobs, tip, remote=dict(claims={}, receipts={}, pulls={}))
+                self.assertEqual((committed['current'], committed['current_ids'], committed['dispatch']),
+                                 (None, [], {}))
+                completed = dict(committed, read_utc='fixture', receiving={})
+                with patch.object(transition, 'verify_ledger', return_value=Counter()), \
+                        patch.object(transition, 'latest', return_value=completed), \
+                        patch.object(plan, 'load', return_value=(self.jobs, self.record)), \
+                        patch('sys.argv', ['annual_transition.py']), patch('builtins.print') as output:
+                    transition.main()
+                    self.assertIsNone(json.loads(output.call_args.args[0])['development'])
+                    completed['current'] = '57B'
+                    with self.assertRaisesRegex(ValueError, 'changed development stage'):
+                        transition.main()
                 self.assertEqual(len(committed['handoffs']), 48)
                 self.assertEqual(committed['working_products']['57'], previous)
                 with self.assertRaisesRegex(ValueError, 'Refresh origin/main'):
@@ -424,6 +442,42 @@ class OwnerCheckpointTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, 'changed main policy'):
                 transition.profile(transition.PLANNING)
 
+    def test_receipt_retirement_requires_the_actual_archive_and_inventory(self):
+        # Synthetic history only. Keep the audited source immutable.
+        from hashlib import sha256
+        rows = {str(i): dict(branch=f'fixture/{i}', head=f'{i:040x}', merged_at='fixture')
+                for i in range(5, 254)}
+        rows['231'].update(merged_at=None, task='24.001')
+        snapshot = {'pulls': {k:v for k,v in rows.items() if k != '231'}}
+        main = 'a'*40
+        new = dict(branch='fixture/maintenance', head='b'*40, state='open', target='main',
+                   task='ops-fixture', merged_at=None)
+        fresh = dict(pulls=rows | {'254':new}, heads={'main':main, new['branch']:new['head']}, main=main)
+        digest = sha256(json.dumps(rows, sort_keys=True).encode()).hexdigest()
+        tag = b'\trefs/tags/archive/2026-12-31/fixture/231\n'
+        with patch.object(transition,'JAN_PULLS',digest), patch.object(plan,'git_ok',return_value=True), \
+                patch.object(transition,'control_git',return_value=rows['231']['head'].encode()+tag) as git:
+            transition.continued_inventory(snapshot, fresh)
+            bot = new | dict(task=None, branch='dependabot/pip/upgrade', dependabot=True)
+            future = fresh | dict(pulls=rows | {'255':bot}, heads={'main':main, bot['branch']:bot['head']})
+            transition.continued_inventory(snapshot, future)
+            with patch.dict(bot, dependabot=False), self.assertRaisesRegex(ValueError, 'new PR #255'):
+                transition.continued_inventory(snapshot, future)
+            with patch.dict(bot, head='c'*40), self.assertRaisesRegex(ValueError, 'branch tips'):
+                transition.continued_inventory(snapshot, future)
+            with patch.dict(bot, state='closed', merged_at='fixture'):
+                transition.continued_inventory(snapshot, future | dict(heads={'main':main}))
+            for wrong in ('231', '232'):
+                changed = copy.deepcopy(fresh)
+                changed['pulls'][wrong]['head'] = 'c'*40
+                with self.assertRaisesRegex(ValueError,'historical'):
+                    transition.continued_inventory(snapshot, changed)
+            with self.assertRaisesRegex(ValueError,'branch tips'):
+                transition.continued_inventory(snapshot, fresh | {'heads':{'main':main}})
+            git.return_value = b'd'*40 + tag
+            with self.assertRaisesRegex(ValueError,'archived tip #231'):
+                transition.continued_inventory(snapshot, fresh)
+
     def test_unassigned_refresh_is_only_an_inventory_entry(self):
         pr = dict(head='b28ce1578163cd89cdf601f87626339147411d80', branch='arena/5da39437-szm-forge',
                   target='main', draft=False, state='open', task=None, closed_at=None, merged_at=None)
@@ -519,6 +573,7 @@ class OwnerCheckpointTests(unittest.TestCase):
 
     def test_gate_needs_the_worker_criterion_not_just_its_tag(self):
         expected = returns.rows_for(returns.checklist('13.003'))
+        self.assertEqual(returns.review_tags(dict(task='13.003', checks=expected)), ['C2'])
         row = next(row for row in expected if row['expected'].startswith('[C2]'))
         complete = row | dict(result='pass')
         transition.verify_combined_rows(returns, expected, dict(checks=[complete]))

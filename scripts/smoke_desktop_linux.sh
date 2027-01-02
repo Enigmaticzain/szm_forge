@@ -784,47 +784,55 @@ stop_sampler() {
 # ---------------------------------------------------------------------------
 # App lifecycle
 # ---------------------------------------------------------------------------
+# Use only from a subshell. Both the main process and the installed-data
+# probe must run in the same isolated profile without host loader overrides.
+desktop_exec() {
+    cd "$work_dir"
+    exec env -u GSETTINGS_SCHEMA_DIR \
+        -u GTK_EXE_PREFIX \
+        -u GTK_IM_MODULE_FILE \
+        -u GTK_MODULES \
+        -u GTK_PATH \
+        -u GDK_PIXBUF_MODULEDIR \
+        -u GDK_PIXBUF_MODULE_FILE \
+        -u GIO_MODULE_DIR \
+        -u GIO_EXTRA_MODULES \
+        -u SNAP \
+        -u SNAP_LIBRARY_PATH \
+        -u SNAP_NAME \
+        -u SNAP_INSTANCE_NAME \
+        -u SNAP_DATA \
+        -u SNAP_COMMON \
+        -u SNAP_USER_DATA \
+        -u SNAP_USER_COMMON \
+        -u SNAP_REAL_HOME \
+        -u SNAP_UID \
+        -u SNAP_EUID \
+        -u LD_LIBRARY_PATH \
+        -u LD_PRELOAD \
+        -u SZM_MACHINE_DATA_DIR \
+        -u SZM_FORGE_ROOT \
+        -u SZM_UI_DIST \
+        HOME="$profile_dir" \
+        SZM_FORGE_PROFILE_DIR="$profile_dir" \
+        XDG_CONFIG_HOME="$profile_dir/.config" \
+        XDG_CACHE_HOME="$profile_dir/.cache" \
+        XDG_DATA_HOME="$profile_dir/.local/share" \
+        SZM_FORGE_DATA_DIR="$profile_dir/.local/share/szm-forge" \
+        SZM_BENCH_STRUCTURAL_SWEEP=1 \
+        SZM_API_PORT="$api_port" \
+        XDG_CONFIG_DIRS=/etc/xdg \
+        XDG_DATA_DIRS=/usr/local/share:/usr/share \
+        GSETTINGS_BACKEND=memory \
+        GDK_BACKEND=x11 \
+        "$@"
+}
+
 launch_app() {
     local log_file="$1"
     (
-        cd "$work_dir"
-        exec env -u GSETTINGS_SCHEMA_DIR \
-            -u GTK_EXE_PREFIX \
-            -u GTK_IM_MODULE_FILE \
-            -u GTK_MODULES \
-            -u GTK_PATH \
-            -u GDK_PIXBUF_MODULEDIR \
-            -u GDK_PIXBUF_MODULE_FILE \
-            -u GIO_MODULE_DIR \
-            -u GIO_EXTRA_MODULES \
-            -u SNAP \
-            -u SNAP_LIBRARY_PATH \
-            -u SNAP_NAME \
-            -u SNAP_INSTANCE_NAME \
-            -u SNAP_DATA \
-            -u SNAP_COMMON \
-            -u SNAP_USER_DATA \
-            -u SNAP_USER_COMMON \
-            -u SNAP_REAL_HOME \
-            -u SNAP_UID \
-            -u SNAP_EUID \
-            -u LD_LIBRARY_PATH \
-            -u LD_PRELOAD \
-            -u SZM_MACHINE_DATA_DIR \
-            -u SZM_FORGE_ROOT \
-            -u SZM_UI_DIST \
-            HOME="$profile_dir" \
-            SZM_FORGE_PROFILE_DIR="$profile_dir" \
-            XDG_CONFIG_HOME="$profile_dir/.config" \
-            XDG_CACHE_HOME="$profile_dir/.cache" \
-            XDG_DATA_HOME="$profile_dir/.local/share" \
-            SZM_FORGE_DATA_DIR="$profile_dir/.local/share/szm-forge" \
-            SZM_API_PORT="$api_port" \
-            XDG_CONFIG_DIRS=/etc/xdg \
-            XDG_DATA_DIRS=/usr/local/share:/usr/share \
-            GSETTINGS_BACKEND=memory \
-            GDK_BACKEND=x11 \
-            timeout --signal=TERM --kill-after="${teardown_grace_seconds}s" "${app_timeout_seconds}s" "${app_command[@]}"
+        desktop_exec timeout --signal=TERM --kill-after="${teardown_grace_seconds}s" \
+            "${app_timeout_seconds}s" "${app_command[@]}"
     ) >"$log_file" 2>&1 &
     app_pid=$!
 }
@@ -981,22 +989,13 @@ if (
     raise SystemExit(f"Desktop native/UI build identity is inconsistent: {build!r}")
 PY
 
-machine_data_ready=0
-for _ in $(seq 1 "$data_timeout_seconds"); do
-    if grep -Fq '[MachineLearningSystem] Ingesting dataset with 3 files' "$app_log" \
-        && grep -Fq '[MachineLearningSystem] Ingested machine: Standard CNC Mill' "$app_log" \
-        && grep -Fq '[MachineLearningSystem] Ingested machine: Compact CNC Mill' "$app_log" \
-        && grep -Fq '[MachineLearningSystem] Ingested machine: Standard Robot Arm' "$app_log"; then
-        machine_data_ready=1
-        break
-    fi
-    if ! kill -0 "$app_pid" 2>/dev/null; then break; fi
-    sleep 1
-done
-if [[ "$machine_data_ready" -ne 1 ]]; then
-    echo "Packaged/runtime machine sample data was not loaded from the executable layout." >&2
-    exit 1
-fi
+# The desktop intentionally does no learning at startup. Exercise the same
+# executable and installed parser inside the isolated namespace after cold start.
+(
+    desktop_exec timeout --kill-after="${teardown_grace_seconds}s" "${data_timeout_seconds}s" \
+        "$binary" --verify-machine-samples > "$work_dir/samples.json"
+)
+python3 "$repo_root/scripts/check_machine_samples.py" "$work_dir/samples.json"
 
 curl --fail --silent --show-error --max-time 5 "$api_url/" -o "$work_dir/index.html"
 grep -q '<div id="root"></div>' "$work_dir/index.html"
@@ -1432,15 +1431,34 @@ pattern = {
 }
 write("pattern.json", pattern)
 
-# --- Cancellation latency of an in-flight optional simulation job -----------
+def verify_sweep_isolation():
+    _, snapshot, _ = get("/api/simulation/status")
+    if any(item["name"] == "SZM benchmark beam" for item in snapshot["components"]):
+        raise SystemExit("Benchmark work leaked into live component telemetry")
+
+
+# The unconfigured stress backend must keep failing closed. Exercise the same
+# native queue and cancel API with an explicitly enabled, finite beam sweep.
+try:
+    post("/api/simulation/submit", {"componentId": 1, "simulationType": "stress"})
+except urllib.error.HTTPError as error:
+    refusal = json.loads(error.read())
+    if error.code != 503 or refusal.get("status") != "unavailable" or refusal.get("ok") is not False:
+        raise SystemExit(f"Unexpected stress refusal: {error.code} {refusal!r}")
+else:
+    raise SystemExit("Unconfigured stress solver accepted a job")
+
 code, submitted, submit_ms = post(
-    "/api/simulation/submit",
-    {"componentId": 1, "simulationType": "stress", "priority": "normal"},
+    "/api/simulation/submit", {"simulationType": "benchmark-structural-sweep"},
 )
 if code != 200 or not submitted.get("ok") or not submitted.get("jobId"):
-    raise SystemExit(f"simulation submit failed HTTP {code}: {submitted!r}")
+    raise SystemExit(f"benchmark submit failed HTTP {code}: {submitted!r}")
 job_id = submitted["jobId"]
-time.sleep(0.25)  # let the900 ms simulated job start running
+time.sleep(0.25)
+_, running, _ = get(f"/api/simulation/job/{job_id}")
+if running.get("status") != "running" or not 0 < running.get("progress", 0) < 1:
+    raise SystemExit(f"No active structural sweep to cancel: {running!r}")
+verify_sweep_isolation()
 cancel_start = time.perf_counter()
 code, cancelled, cancel_ms = post(
     "/api/simulation/cancel", {"jobId": job_id}
@@ -1466,10 +1484,13 @@ if status != "cancelled" or (progress or 0) != 0:
 time.sleep(1.0)
 _, final_body, _ = get(f"/api/simulation/job/{job_id}")
 final_status = final_body.get("status")
+verify_sweep_isolation()
 if final_status != "cancelled":
     raise SystemExit(f"job {job_id} left the cancelled state: {final_status!r}")
 cancel = {
     "name": "cancellation",
+    "workload": "structural load sweep",
+    "progress_before_cancel": running["progress"],
     "job_id": job_id,
     "submit_ms": round(submit_ms, 2),
     "accept_ms": round(accept_ms, 2),

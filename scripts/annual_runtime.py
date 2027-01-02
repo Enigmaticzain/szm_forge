@@ -127,6 +127,10 @@ def milestones(groups, count):
 
 def legacy(snapshot, task=None, *, live=False):
     products = {int(k):v for k,v in snapshot['working_products'].items()}
+    if max(products) == 57:
+        return dict(mode='disabled', eligible=[], current='57B', product_sha=products[57],
+                    handoffs=len(snapshot['handoffs']), control=snapshot['main'],
+                    next='Stop for verified 57B qualification, protected reviews and separate owner migration to 68.')
     n = max(products)+1
     current = snapshot['current']
     require(current in (str(n), f'{n}B'), 'Reconcile the published sequence')
@@ -156,6 +160,8 @@ def legacy(snapshot, task=None, *, live=False):
                   retained=sorted(rows), package_source=snapshot['package_source'],
                   next=f'{n+1} only after reconciliation and a verified {n}B return. All 48 signed handoffs and separate activation precede 68.',
                   history='docs/reports/ops-planning-2027/legacy/transition.csv')
+    if n == 57:
+        result['next'] = '57B completes development. Await qualification, protected reviews and owner migration to 68.'
     result.update(accepted=progress([],0),receiving=snapshot.get('receiving'))
     if snapshot['pulls']['216']['head']==transition.FAILED_13B:
         result.update(failed_review=transition.REVIEW_13B,
@@ -232,9 +238,10 @@ def combined(group, base, pulls, receipts):
     for row in group[:-1]:
         key = row['id']
         pr = pulls[key][0]
-        worker = submission(group, row, base, pr, receipts)
+        submission(group, row, base, pr, receipts)
         require(returns.contains(pr.head, data['tested'], cwd=plan.ROOT), f'Missing worker history {key}')
-        require(worker == load_at(data['tested'], returns.path(key)), f'Rewritten return {key}')
+        require(git('rev-parse', f'{pr.head}:{returns.path(key)}') ==
+                git('rev-parse', f"{data['tested']}:{returns.path(key)}"), f'Rewritten return {key}')
         require(not git('diff','--name-only',pr.head,data['tested'],'--',*row['scope']),
                 f'Replay {key} on its own branch before combining')
     return data
@@ -297,6 +304,12 @@ def state(group, base, pulls, active, receipts, review):
 
 def reserve(manager, group, key, base, pulls, stages, holder, branch):
     row = next(r for r in group if r['id']==key)
+    if stages[key] == 'writing':
+        session = manager.held_here(key)
+        held = manager.get(key)
+        require(session and held['branch'] == branch and held['base_sha'] == base
+                and held['holder'] == holder, 'Resume or transfer the same annual assignment')
+        return {field: held[field] for field in ('holder','branch','session_id','files','base_sha')}
     require(stages[key] in ('repair','ready'), 'Only a free current assignment can start')
     prs = pulls.get(key, [])
     require(not prs or len(prs)==1 and prs[0].branch == branch, 'Continue the same PR branch')
@@ -315,14 +328,20 @@ def reserve(manager, group, key, base, pulls, stages, holder, branch):
     return {field: held[field] for field in ('holder','branch','session_id','files','base_sha')}
 
 
-def receive(group, base, sha, pulls, receipts, done):
-    """A gate is a non-squashed merge. Require byte parity, reviewed heads and receiving CI."""
+def receiving_tree(group, base, sha, pulls, receipts):
+    """A gate is a non-squashed merge, even if a correction follows it."""
     gate = group[-1]['id']
     pr = pulls[gate][0]
     require(git('show','-s','--format=%P',sha).split() == [base, pr.head]
             and git('rev-parse',sha+'^{tree}') == git('rev-parse',pr.head+'^{tree}'),
             'Receiving history or tree differs. Stop at this gate')
     combined(group, base, pulls, receipts)
+
+
+def receive(group, base, sha, pulls, receipts, done):
+    receiving_tree(group, base, sha, pulls, receipts)
+    gate = group[-1]['id']
+    pr = pulls[gate][0]
     verdict, reason = done(pr.number, expected=pr.head)
     require(verdict=='DONE', f'{gate} {verdict} {reason}')
     return sha
@@ -401,7 +420,7 @@ def activation(finish, policy):
     return start
 
 
-def verify_batch(group,previous,sha,saved,receipts,finish,observed=None):
+def verify_batch(group,previous,sha,saved,receipts,finish,observed=None,*,correction=None):
     key = group[-1]['id']
     pulls = {}
     for row in group:
@@ -427,6 +446,11 @@ def verify_batch(group,previous,sha,saved,receipts,finish,observed=None):
                 and finish.approval(pr,head,task=k,owner=report['owner'],
                                     review_tags=returns.review_tags(report), **kwargs) is None,
                 f'Reconcile CI and approval for {k}')
+    if correction:
+        # The corrected CI, delivery, exact parents and both independent
+        # reviews were rechecked before consulting the index on this read.
+        receiving_tree(group, previous, sha, pulls, receipts)
+        return correction
     return receive(group, previous, sha, pulls, receipts, finish.follow)
 
 
@@ -455,6 +479,39 @@ def bundles(groups, chain):
     require(pos==len(raw),'Trailing bundle data')
 
 
+def receiving_chain(groups, start, main, finish):
+    """Pair an owner-approved repair only with the immediately preceding failed gate."""
+    if __package__:
+        from . import closeout
+    else:
+        import closeout
+    chain = git('rev-list','--first-parent','--reverse',start+'..'+main).splitlines()
+    paths = set(git('ls-tree','-r','--name-only',main,'--','docs/reports').splitlines())
+    original, corrected = [], {}
+    pos = 0
+    for group in groups:
+        if pos == len(chain):
+            break
+        gate = group[-1]['id']
+        sha = chain[pos]
+        original.append(sha)
+        pos += 1
+        task = returns.repair_task(gate)
+        if str(returns.path(task)) not in paths:
+            continue
+        related, _ = closeout.inventory({task})
+        require(len(related) == 1 and pos < len(chain), f'Reconcile {task} before issuing work')
+        number = load_at(sha, bundle_path(gate))['number']
+        _, pr, key, _ = finish.inspect(number)
+        require(key == gate and pr['mergeCommit']['oid'] == sha, 'Check the original annual gate')
+        _, merge, _ = closeout.verified_correction(finish,gate,number,pr,next(iter(related)),main)
+        require(merge == chain[pos], 'Correction is not the direct successor')
+        corrected[sha] = merge
+        pos += 1
+    require(pos == len(chain) and (chain[-1] if chain else start) == main, 'Unexpected receiving history')
+    return original, corrected
+
+
 def indexed_history(groups,start,main,receipts,finish,opened,*,rebuild=False):
     """Acquire all volatile evidence again, replay only the changed suffix."""
     control = Path(git('rev-parse','--absolute-git-dir'))
@@ -462,9 +519,7 @@ def indexed_history(groups,start,main,receipts,finish,opened,*,rebuild=False):
             '--git-path','info/grafts')).exists(), 'Require original Git ancestry')
 
     def observe(stats):
-        chain = git('rev-list','--first-parent','--reverse',start+'..'+main).splitlines()
-        require(len(chain)<=len(groups) and (chain[-1] if chain else start)==main,
-                'Unexpected receiving history')
+        chain, corrected = receiving_chain(groups, start, main, finish)
         tree = git('ls-tree',main,'scripts','agent_plans/annual','docs/engineering/annual')
         rules = index.digest([start,tree,index.WIDTH,index.FIELDS,index.CHECKS])
         blocks, numbers = [], []
@@ -476,7 +531,7 @@ def indexed_history(groups,start,main,receipts,finish,opened,*,rebuild=False):
             ids = [saved['workers'][r['id']][0] for r in group[:-1]]+[saved['number']]
             blocks.append((group,base,sha,saved,ids))
             numbers.extend(ids)
-            base = sha
+            base = corrected.get(sha, sha)
         remote = index.fresh(REPO,main,numbers,finish.api,stats,workers=3)
         for group,base,sha,saved,ids in blocks:
             observed, owners = {}, {}
@@ -491,11 +546,14 @@ def indexed_history(groups,start,main,receipts,finish,opened,*,rebuild=False):
                 require(k in receipts,f'Missing receipt {k}')
                 owners[k] = receipts[k]
                 observed[number] = (pr,k,rights)
-            inputs = dict(rules=rules,receiving=sha,dependencies=index.digest(group),
+            received = corrected.get(sha, sha)
+            # A correction invalidates the replay without rewriting the original merge.
+            inputs = dict(rules=rules,receiving=sha,correction=corrected.get(sha),dependencies=index.digest(group),
                           ownership=index.digest(owners),reviews_and_ci=index.digest(observed))
 
             def replay():
-                require(verify_batch(group,base,sha,saved,receipts,finish,observed)==sha,
+                require(verify_batch(group,base,sha,saved,receipts,finish,observed,
+                                     correction=corrected.get(sha)) == received,
                         'Unverified receiving revision')
 
             yield index.Batch(group[-1]['id'],len(group),inputs,replay)
@@ -512,7 +570,7 @@ def progress(groups,count):
                 last_verified=done[-1][-1]['id'] if done else None)
 
 
-def resolve(*,rebuild=False,report=None):
+def resolve(*,rebuild=False,report=None,closing=None):
     if __package__:
         from . import finish
     else:
@@ -523,7 +581,8 @@ def resolve(*,rebuild=False,report=None):
     jobs, record = plan.load()
     groups = list(annual.generate())
     policy = transition.read(plan.ROOT/POLICY)
-    verify_policy(policy, *transition.published(jobs), jobs, groups)
+    products, qualified = transition.published(jobs)
+    verify_policy(policy, products, qualified, jobs, groups)
     require(plan.current(jobs,record)==(58,policy['bridge']),
             'Legacy owner decisions through 57 must match the approved product')
     start = activation(finish,policy)
@@ -539,6 +598,24 @@ def resolve(*,rebuild=False,report=None):
     if report is not None:
         report.update(history=stats,accepted=progress(groups,stats['batches']),verified_main=main,
                       milestones=milestones(groups,stats['batches']))
+    if closing is not None:
+        # A receiving merge must pass the full protected history check before
+        # cleanup. This path returns no next stage, even for a repeated call.
+        require(stats['batches'] and groups[stats['batches']-1][-1]['id'] == closing
+                and protection(finish) == main, 'Only close the latest verified annual gate')
+        return [row['id'] for row in groups[stats['batches']-1][:-1]]
+    if not stats['batches']:
+        plan.confirm_previous(products, plan.cycle.execution_batches(jobs))
+    else:
+        if __package__:
+            from . import closeout
+        else:
+            import closeout
+        previous = groups[stats['batches']-1]
+        lead = previous[-1]['id']
+        tested = returns.working_revision(plan.ROOT, lead, load_at(main, returns.path(lead))['tested'])
+        closeout.confirm(finish, previous[-1]['set'], tested,
+                         [row['id'] for row in previous[:-1]])
     if group is None:
         require(protection(finish)==main and all(k.startswith('ops-') for k in active),'Reconcile final claims')
         return None
@@ -595,7 +672,9 @@ def board(context, args):
                   environment={r['id']:r['environment'] for r in group},
                   next=(n+1 if n<599 else 'close') if queue['set'].endswith('B') else gate.split('.')[0],
                   recovery='Preserve branch and report. Transfer ownership, retest the failed control and restamp.',
-                  route='Independent review per worker. Combine exact released heads. Only the reviewed B may merge.')
+                  route='Independently review workers and the combined B. Merge only B once. Verify receiving CI '
+                        'and delivery, refresh CONTROL, run finish.py NUMBER --closeout HEAD and re-read this board. '
+                        'Wait for explicit selection. Stop at 599B.')
     if args.task:
         require(args.task in stages, 'Outside current batch')
         row = next(r for r in group if r['id']==args.task)
@@ -606,7 +685,7 @@ def board(context, args):
         if args.task==gate and stages[gate]!='hold' and pulls.get(gate):
             result.update(bundle=bundle(group,base,pulls),bundle_path=str(bundle_path(gate)))
         if args.launch:
-            require(args.task in queue['write'], 'Wait for a free lane and reconcile existing work')
+            require(args.task in queue['write'] or stages[args.task] == 'writing', 'Wait for a free lane and reconcile existing work')
             result.update(reservation=reserve(manager,group,args.task,base,pulls,stages,args.holder,args.branch))
     return result
 

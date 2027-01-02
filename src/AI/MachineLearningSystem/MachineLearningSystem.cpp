@@ -222,10 +222,10 @@ MachineLearningSystem& MachineLearningSystem::GetInstance() {
     return instance;
 }
 
-std::string MachineLearningSystem::ResolveMachineDataDirectory() {
+std::string MachineLearningSystem::ResolveMachineDataDirectory(bool installedOnly) {
     namespace fs = std::filesystem;
     std::vector<fs::path> candidates;
-    if (const char* overridePath = std::getenv("SZM_MACHINE_DATA_DIR"); overridePath && *overridePath) {
+    if (const char* overridePath = std::getenv("SZM_MACHINE_DATA_DIR"); !installedOnly && overridePath && *overridePath) {
         candidates.emplace_back(overridePath);
     }
     fs::path executableDirectory;
@@ -241,7 +241,7 @@ std::string MachineLearningSystem::ResolveMachineDataDirectory() {
     }
     std::error_code cwdError;
     const auto cwd = fs::current_path(cwdError);
-    if (!cwdError) candidates.push_back(cwd / "machine_data");
+    if (!installedOnly && !cwdError) candidates.push_back(cwd / "machine_data");
     for (const auto& candidate : candidates) {
         std::error_code existsError;
         if (fs::is_directory(candidate, existsError)) {

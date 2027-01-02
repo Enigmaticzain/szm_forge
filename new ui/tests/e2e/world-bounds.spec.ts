@@ -18,6 +18,11 @@ async function workbench(page: Page) {
   await page.goto(dashboard!);
   await page.getByRole('button', { name: /CAD WORKBENCH/ }).click();
   await expect(page.getByRole('heading', { name: 'CAD WORKBENCH' })).toBeVisible();
+  // The empty simulation timeline must leave room for real pointer clicks.
+  const library = page.getByRole('button', { name: 'Std library' });
+  await library.scrollIntoViewIfNeeded();
+  await expect(library).toBeInViewport({ ratio: 1 });
+  await library.click({ trial: true, timeout: 5000 });
 }
 
 async function measure(page: Page) {
@@ -31,6 +36,15 @@ async function measure(page: Page) {
 
 test.describe('installed CAD dashboard', () => {
   test.skip(!dashboard, 'Set SZM_DASHBOARD_URL for the packaged dashboard. The Workshop dev server has no CAD workbench.');
+
+  test('keeps the timeline status readable on a short screen', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 400 });
+    await workbench(page);
+    const timeline = page.getByTestId('simulation-timeline-unavailable');
+    await expect(timeline).toHaveCSS('overflow-y', 'auto');
+    await timeline.evaluate(element => { element.scrollTop = element.scrollHeight; });
+    await expect(timeline.locator('p')).toBeInViewport({ ratio: 1 });
+  });
 
   test('preserves both 10 mm local sizes across a world move in either insertion order', async ({ page, request }) => {
     const cube = (id: string, x: number) => ({

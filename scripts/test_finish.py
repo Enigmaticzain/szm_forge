@@ -134,7 +134,10 @@ class FinishTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "return changed"):
                 CANDIDATE("ops-example", 7, self.pr, MAIN, self.data)
             submitted.return_value = self.data
-            CANDIDATE("ops-example", 7, self.pr, MAIN, self.data)
+            with patch.object(returns, "contains", return_value=False), self.assertRaisesRegex(ValueError, "retest"):
+                CANDIDATE("ops-example", 7, self.pr, MAIN, self.data)
+            with patch.object(returns, "contains", return_value=True):
+                CANDIDATE("ops-example", 7, self.pr, MAIN, self.data)
             submitted.assert_called_with(MAIN, self.pr)
 
     def test_draft_failure_missing_and_pending_cannot_write(self):
@@ -376,6 +379,385 @@ class CoverageTests(unittest.TestCase):
         old = sample(TASK, dispatch.SOURCE, HEAD)
         with patch.object(subprocess, "run", return_value=subprocess.CompletedProcess([], 0, json.dumps(old))):
             self.assertEqual(dispatch.remote_status((TASK, HEAD, dispatch.SOURCE)), "refresh-evidence")
+
+
+
+class DeliveryRehearsal(unittest.TestCase):
+    """Synthetic GitHub only. Real local Git objects, leases, receipts and CLI policies."""
+
+    def test_only_original_archived_231_receipt_can_move(self):
+        receipt = dict(branch=dispatch.RETIRED_231, tested="9d909c3a299a37ff79669778cdf8983f76009897",
+                       receipt="75fe92a5f56442dab69a7d610a4a83ab")
+        self.assertTrue(dispatch.retired_231('24.001', receipt))
+        for key in receipt:
+            self.assertFalse(dispatch.retired_231('24.001', receipt | {key: "changed"}))
+        self.assertFalse(dispatch.retired_231('14.001', receipt))
+
+    def test_delivery_matches_upstream_attempt_after_main_advances(self):
+        from scripts import closeout
+        title = f'delivery {HEAD} build 7 attempt 2'
+        build = [HEAD,'main','push','fixture',7,2,'batch','completed','success']
+
+        def workflow(number, result, status='completed', name=title):
+            return [MAIN,'main','workflow_run','fixture',number,1,name,status,result]
+
+        def job(run, result, status='completed', steps=None):
+            return [MAIN,run,1,'delivery',status,result,
+                    [f'Verified assignment {HEAD}'] if steps is None else steps]
+
+        def pages(*rows):
+            return '\n'.join(map(json.dumps, rows))
+
+        with patch.object(closeout.subprocess, 'check_output') as call:
+            passed = workflow(2,'success')
+            for previous in ('success','failure'):
+                call.side_effect = [pages(build),pages(passed,workflow(1,previous)),pages(job(2,'success'))]
+                closeout.verify_delivery(HEAD)
+                self.assertNotIn('head_sha=',call.call_args_list[-2].args[0][3])
+                self.assertIn('/runs/2/attempts/1/jobs',call.call_args.args[0][3])
+                self.assertIn('.jobs[]',call.call_args.args[0][-1])
+            for newer in (workflow(3,'failure'),workflow(3,None,'in_progress')):
+                call.side_effect = [pages(build), pages(passed,newer)]
+                with self.assertRaisesRegex(ValueError,'Await successful delivery'):
+                    closeout.verify_delivery(HEAD)
+            for latest in (job(2,'failure'),job(2,None,'queued'),job(3,'success'),job(2,'success',steps=[])):
+                call.side_effect = [pages(build),pages(passed),pages(job(1,'success'),latest)]
+                with self.assertRaisesRegex(ValueError,'Await successful delivery'):
+                    closeout.verify_delivery(HEAD)
+            for name in (title.replace(HEAD,MAIN),title.replace('attempt 2','attempt 1'),'Verify delivery on main'):
+                other = workflow(3,'success',name=name)
+                other[0] = HEAD  # Same default-branch tip, but a different upstream build.
+                call.side_effect = [pages(build),pages(other)]
+                with self.assertRaisesRegex(ValueError,'Await successful delivery'):
+                    closeout.verify_delivery(HEAD)
+
+    def test_preserve_changed_protected_and_dependent_branches(self):
+        from scripts import closeout
+        remote = {'main': MAIN, 'topic': HEAD}
+        for delta, opened, active, protected in [
+                ({'topic': MERGE}, {}, {}, False),
+                ({}, {1: ('child', 'topic')}, {}, False),
+                ({}, {1: ('topic', 'main')}, {}, False),
+                ({}, {}, {'other': {'branch': 'topic'}}, False),
+                ({}, {}, {}, True)]:
+            with self.subTest(delta=delta, opened=opened, active=active), self.assertRaises(ValueError):
+                closeout.safe_ref(lambda _: dict(protected=protected, commit=dict(sha=HEAD)),
+                                  'topic', HEAD, opened, active, remote | delta)
+
+    def test_batch_to_verified_successor(self):
+        self.rehearse(correction=False)
+
+    def test_failed_receiving_build_needs_verified_linked_correction(self):
+        self.rehearse(correction=True)
+
+    def rehearse(self, *, correction):
+        from contextlib import chdir, ExitStack
+        import shutil
+        from types import SimpleNamespace
+        from scripts import claims, closeout
+        jobs, record = plan.load()
+        batches = plan.cycle.execution_batches(jobs)
+        workers, gate = list(batches[14]), '14B.001'
+        keys = workers + [gate]
+        repo = Path(__file__).resolve().parents[1]
+        with tempfile.TemporaryDirectory() as tmp, ExitStack() as stack:
+            root = Path(tmp) / 'control'
+            root.mkdir()
+            stack.enter_context(chdir(root))
+            git = returns.git
+            git('init', '-q', '-b', 'main')
+            git('config', 'user.email', 'test@example.invalid')
+            git('config', 'user.name', 'Fixture')
+            git('init', '--bare', '-q', '../remote')
+            git('remote', 'add', 'origin', '../remote')
+
+            def save(message):
+                git('add', '--', '.')
+                git('commit', '-qm', message)
+                return git('rev-parse', 'HEAD')
+
+            for key in keys:
+                brief = Path('agent_plans/sets') / key.split('.')[0] / (key + '.md')
+                brief.parent.mkdir(exist_ok=True, parents=True)
+                shutil.copy(repo / brief, brief)
+            base = save('synthetic issued product')
+            git('push', '-q', 'origin', 'main')
+            manager = claims.ClaimManager(claims.MemoryStore(), keyring=claims.MemoryKeyring())
+            comments, prs, delivery = {}, {}, {}
+            calls = []
+            repository = dict(ref={'target': {'oid': base}}, viewerPermission='ADMIN')
+            source = {13: base}
+
+            def respond(path, expression):
+                if path.startswith('pulls?'):
+                    return [[num, pr['title'], pr['state'].lower(), returns.REPO, pr['headRefName'],
+                             pr['headRefOid'], 'main', pr['state'] == 'MERGED'] for num, pr in prs.items()
+                            if 'state=all' in path or pr['state'] == 'OPEN']
+                if path.startswith('issues?'):
+                    return []
+                if path.startswith('issues/'):
+                    return comments.get(path, [])
+                if path.startswith('actions/workflows/full-build-release.yml/'):
+                    sha = path.split('head_sha=')[1].split('&')[0]
+                    return [[sha,'main','push','fixture',7,1,'build','completed','success']]
+                if path.startswith('actions/workflows/verify-delivery.yml/'):
+                    return [[MAIN,'main','workflow_run','fixture',n,1,
+                             f"delivery {p['mergeCommit']['oid']} build 7 attempt 1",
+                             'completed',delivery.get(p['mergeCommit']['oid'],'success')]
+                            for n,p in prs.items() if p.get('mergeCommit')]
+                if path.startswith('actions/runs/'):
+                    n = int(path.split('/')[2])
+                    sha = prs[n]['mergeCommit']['oid']
+                    return [[MAIN,n,1,'delivery','completed','success',[f'Verified assignment {sha}']]]
+                raise AssertionError(path)
+
+            def api(*args):
+                if args[0].endswith('ref/heads/main'):
+                    return dict(object={'sha': git('rev-parse', 'origin/main')})
+                if '/branches/' in args[0]:
+                    return dict(protected=False, commit=dict(sha=git('rev-parse', args[0].split('/')[-1])))
+                verb, path = args[1], args[2].split(returns.REPO + '/')[1]
+                num = int(path.split('/')[1])
+                if verb == 'POST':
+                    comments.setdefault(path + '?per_page=100', []).append([LOGIN, args[-1][5:]])
+                    return {}
+                if verb == 'PATCH':
+                    prs[num]['state'] = 'CLOSED'
+                    return {}
+                self.assertEqual(verb, 'PUT')
+                calls.append(num)
+                self.assertEqual(args[4], 'sha=' + head)
+                git('merge', '--no-ff', '-qm', 'fixture merge', head)
+                git('push', '-q', 'origin', 'main')
+                sha = git('rev-parse', 'HEAD')
+                repository['ref']['target']['oid'] = sha
+                prs[num].update(state='MERGED', mergeCommit=checks(sha, True) |
+                                dict(messageBody=args[-1].removeprefix('commit_message=')))
+                return dict(merged=True, sha=sha)
+
+            def checks(sha, main=False):
+                result = commit(main)
+                result['oid'] = sha
+                for name, workflow in finish.OPS_CHECKS.items():
+                    if main and not name.startswith(('Repository', 'Security')):
+                        continue
+                    item = run(name, main=main)
+                    item['checkSuite']['workflowRun']['workflow']['name'] = workflow
+                    result['statusCheckRollup']['contexts']['nodes'].append(item)
+                return result
+
+            def inspect(num):
+                return repository, prs[num], keys[num-1], LOGIN
+
+            def report(key, sha, submission=None):
+                if submission:
+                    return finish.submitted(repository['ref']['target']['oid'], submission)
+                return returns.parse(git('show', f'{sha}:{returns.path(key)}'))
+
+            def pulls():
+                return {keys[n-1]: [returns.PullRequest(n, pr['headRefOid'], 'fixture', pr['headRefName'],
+                        returns.REPO, 'main', False, pr['title'])] for n, pr in prs.items() if pr['state']=='OPEN'}
+
+            def status(item, receipts, pr, cwd):
+                row = finish.submitted(base, prs[pr.number])
+                return 'ready' if row['base'] == item[2] else 'wrong-base'
+
+            for mod, name, fn in [(claims, 'open_manager', lambda *a: manager),
+                                  (returns, 'pull_requests', pulls), (returns, 'ownership', lambda: claims),
+                                  (dispatch, 'remote_status', status), (closeout, 'pages', respond),
+                                  (finish, 'inspect', inspect), (finish, 'api', api),
+                                  (finish, 'report', report), (finish, 'on_main', returns.contains),
+                                  (plan, 'working_products', lambda jobs: source),
+                                  (plan, 'load', lambda: (jobs, record))]:
+                stack.enter_context(patch.object(mod, name, fn))
+            stack.enter_context(patch.object(plan, 'ROOT', root))
+            stack.enter_context(patch.object(plan, 'CHECKOUT', root))
+            self.assertEqual(dispatch.next_work(root, batches, source, live=True)[:2], ('14', workers))
+            for num, key in enumerate(keys, 1):
+                branch = 'fixture' + str(num)
+                holder = 'writer' + str(num)
+                args = SimpleNamespace(launch=key, holder=holder, branch=branch, session_id=None)
+                if key == gate:
+                    self.assertEqual(dispatch.next_work(root, batches, source, live=True)[:2], ('14B', [gate]))
+                plan.launch(args, jobs, record, source, manager, {})
+                session = manager.held_here(key)
+                plan.launch(args, jobs, record, source, manager, manager.active_claims())
+                self.assertEqual(session, manager.held_here(key))
+                git('switch', '-qc', branch, base)
+                if key == gate:
+                    for worker in range(1, num):
+                        git('merge', '-q', '--no-ff', '-m', 'combine worker', 'fixture'+str(worker))
+                Path(key).write_text('synthetic change')
+                tested = save('synthetic tested revision')
+                row = sample(key, base, tested)
+                row.update(owner=holder, checks=[dict(c, command='synthetic check', observed='fixture',
+                           result='pass') for c in returns.rows_for(returns.checklist(key))])
+                with self.assertRaises(claims.ClaimConflict):
+                    returns.submit(row | dict(base='f'*40), manager, session)
+                returns.submit(row, manager, session)
+                file = returns.path(key)
+                file.parent.mkdir(exist_ok=True, parents=True)
+                file.write_text(json.dumps(row))
+                head = save('return only')
+                git('push', '-q', 'origin', branch)
+                prs[num] = dict(title=f'[{key}] fixture', headRefOid=head, isDraft=False,
+                    headRefName=branch, baseRefName='main', headRepository=dict(nameWithOwner=returns.REPO),
+                    author=dict(login=LOGIN), mergedBy=dict(login=LOGIN), reviewDecision=None,
+                    reviewThreads=connection([]), latestOpinionatedReviews=connection([]),
+                    mergeable='MERGEABLE', mergeStateStatus='CLEAN', state='OPEN',
+                    commits=dict(nodes=[dict(commit=checks(head))]))
+                git('switch', '-q', 'main')
+                manager.release(key, session_id=session)
+
+            replay = dict(task=gate, reviewer='synthetic reviewer', head=head, verdict='pass',
+                          negative='fixture rejected wrong input', scope='synthetic test only',
+                          criteria=[dict(tag=t, procedure='synthetic fixture replay', expected='fixture expected',
+                                         observed='fixture measured', verdict='pass') for t in returns.review_tags(row)])
+            # Even a JSON-equivalent rewrite would invalidate cleanup after the merge.
+            git('switch', '-q', '--detach', tested)
+            original_file = returns.path(workers[0])
+            original_file.write_text(json.dumps(json.loads(original_file.read_text()), indent=2))
+            rewritten = save('synthetic formatting change')
+            git('switch', '-q', 'main')
+            with self.assertRaisesRegex(ValueError, 'Repair and replay'):
+                finish.require_submissions(workers, row | dict(tested=rewritten))
+            self.assertEqual(finish.follow(num)[0], 'REVIEW')
+            own_work = replay | dict(reviewer="Writer1")
+            with self.assertRaisesRegex(ValueError, 'independent of'):
+                finish.follow(num, head, own_work)
+            self.assertFalse(finish._review_body_evidence(
+                {'body': finish.PREFIX + json.dumps(own_work)}, gate, head, holder, returns.review_tags(row)))
+            failed = prs[1]['commits']['nodes'][0]['commit']['statusCheckRollup']['contexts']['nodes'][0]
+            failed['conclusion'] = 'FAILURE'
+            with self.assertRaisesRegex(ValueError, 'Resolve checks'):
+                finish.follow(num, head, replay)
+            repair = SimpleNamespace(launch=workers[0], holder='writer1', branch='other', session_id=None)
+            with self.assertRaises(ValueError):
+                plan.launch(repair, jobs, record, source, manager, {})
+            repair.branch = 'fixture1'
+            plan.launch(args, jobs, record, source, manager, {})
+            with self.assertRaises(claims.ClaimConflict):
+                plan.launch(repair, jobs, record, source, manager, manager.active_claims())
+            manager.release(gate, session_id=manager.held_here(gate))
+            plan.launch(repair, jobs, record, source, manager, {})
+            self.assertEqual(manager.get(workers[0])['pr_number'], 1)
+            manager.release(workers[0], session_id=manager.held_here(workers[0]))
+            failed['conclusion'] = 'SUCCESS'
+            with self.assertRaises(ValueError):
+                finish.follow(num, head, replay | dict(reviewer=holder))
+            with self.assertRaises(ValueError):
+                finish.follow(num, head, replay | dict(criteria=replay['criteria'][:-1]))
+            with self.assertRaises(ValueError):
+                finish.follow(num, 'f'*40, replay)
+            prs[num]['mergeable'] = 'CONFLICTING'
+            self.assertEqual(finish.follow(num, head, replay)[0], 'REPAIR')
+            prs[num]['mergeable'] = 'MERGEABLE'
+            failing = prs[num]['commits']['nodes'][0]['commit']['statusCheckRollup']['contexts']['nodes'][0]
+            failing['conclusion'] = 'FAILURE'
+            self.assertEqual(finish.follow(num, head, replay)[0], 'REPAIR')
+            failing['conclusion'] = 'SUCCESS'
+            original = prs[1]['headRefOid']
+            prs[1]['headRefOid'] = 'b'*40
+            with self.assertRaises(ValueError):
+                finish.follow(num, head, replay)
+            prs[1]['headRefOid'] = original
+            self.assertFalse(calls)
+            self.assertEqual(finish.follow(num, head, replay)[0], 'VERIFY_MAIN')
+            contexts = prs[num]['mergeCommit']['statusCheckRollup']['contexts']['nodes']
+            security = contexts.pop()
+            self.assertIn(security['name'], {'Security regression tests', 'Repository security policy'})
+            self.assertEqual(finish.follow(num, head, replay)[0], 'VERIFY_MAIN')
+            contexts.append(security)
+            security['status'] = 'IN_PROGRESS'
+            self.assertEqual(finish.follow(num, head, replay)[0], 'VERIFY_MAIN')
+            security.update(status='COMPLETED', conclusion='FAILURE')
+            self.assertEqual(finish.follow(num, head, replay)[0], 'REPAIR')
+            security['conclusion'] = 'SUCCESS'
+            self.assertEqual(finish.follow(num, head, replay)[0], 'DONE')
+            self.assertEqual(calls, [num])
+            source[14] = tested
+            if correction:
+                import copy
+                original = git('rev-parse', 'HEAD')
+                full = next(c for c in contexts if c['name'] == finish.FULL)
+                full['conclusion'] = 'FAILURE'
+                delivery[original] = 'failure'
+                self.assertEqual(finish.follow(num)[0], 'REPAIR')
+                with self.assertRaisesRegex(ValueError, 'Inspect logs'):
+                    closeout.reconcile(finish, num, head, tested, workers, write=True)
+                self.assertIn('fixture1', closeout.heads())
+                fix = num + 1
+                task = returns.repair_task(gate)
+                keys.append(task)
+                branch = 'fixture' + str(fix)
+                git('switch', '-qc', branch)
+                Path('bugfix').write_text('synthetic corrected implementation')
+                repaired = save('synthetic corrected product')
+                new = sample(task, original, repaired)
+                new.update(owner='repair writer', checks=row['checks'])
+                evidence = returns.path(task)
+                evidence.parent.mkdir()
+                evidence.write_text(json.dumps(new))
+                tip = save('repair return')
+                git('push', '-q', 'origin', branch)
+                git('switch', '-q', 'main')
+                corrected = prs[fix] = copy.deepcopy(prs[num])
+                corrected.update(title=f'[{task}] linked to #{num}', state='OPEN', headRefName=branch,
+                                 headRefOid=tip, mergeCommit=None, commits=dict(nodes=[dict(commit=checks(tip))]))
+                repair_replay = replay | dict(task=task, head=tip)
+                with self.assertRaisesRegex(ValueError, 'independent'):
+                    finish.replay_record(repair_replay | dict(reviewer=holder), task, tip, new['owner'],
+                                         returns.review_tags(new))
+                with self.assertRaisesRegex(ValueError, 'original receiving'):
+                    closeout.check_correction(gate, original, new | dict(base=base), tip)
+                with self.assertRaisesRegex(ValueError, 'single ops-repair'):
+                    closeout.reconcile(finish, num, head, tested, workers, write=True)
+                self.assertEqual(finish.follow(fix, replay=repair_replay, owner_authorized=tip)[0], 'ELIGIBLE')
+                finish.candidate(task, fix, corrected, original, new)
+                # Model a second, owner-authorized ops merge. Never retry the B merge.
+                git('merge', '--no-ff', '-qm', 'synthetic approved repair', tip)
+                git('push', '-q', 'origin', 'main')
+                new_main = git('rev-parse', 'HEAD')
+                repository['ref']['target']['oid'] = new_main
+                message = finish.replay_record(repair_replay, task, tip, new['owner'], returns.review_tags(new))
+                corrected.update(state='MERGED', mergeCommit=checks(new_main, True) | dict(messageBody=message))
+                with self.assertRaisesRegex(ValueError, 'corrected product'):
+                    closeout.reconcile(finish, num, head, tested, workers, write=True)
+                source[14] = tested = returns.working_revision(root, gate, tested)
+                self.assertEqual(tested, repaired)
+                with patch.dict(corrected['mergeCommit'], messageBody=finish.PREFIX + json.dumps(replay)), \
+                        self.assertRaisesRegex(ValueError, 'exact ID'):
+                    closeout.reconcile(finish, num, head, tested, workers, write=True)
+                delivery[new_main] = 'failure'
+                with self.assertRaisesRegex(ValueError, 'Await successful delivery'):
+                    closeout.reconcile(finish, num, head, tested, workers, write=True)
+                delivery[new_main] = 'success'
+                self.assertEqual(finish.follow(num)[0], 'REPAIR')
+                self.assertEqual(finish.follow(fix)[0], 'DONE')
+            with self.assertRaises(ValueError):
+                plan.next_stage(jobs, source, live=True, claims={})
+            git('worktree', 'add', '-q', '../clean', 'fixture1')
+            git('switch', '-qc', 'dependent', 'fixture2')
+            Path('work').write_text('dependent')
+            save('unrelated work')
+            git('push', '-q', 'origin', 'dependent')
+            git('switch', '-q', 'main')
+            with self.assertRaisesRegex(ValueError, 'dependent'):
+                closeout.reconcile(finish, num, head, tested, workers, write=True)
+            self.assertNotIn('fixture1', closeout.heads())
+            self.assertFalse((root.parent / 'clean').exists())
+            self.assertIn('fixture2', closeout.heads())
+            with self.assertRaises(ValueError):
+                plan.next_stage(jobs, source, live=True, claims={})
+            git('push', '-q', 'origin', ':dependent')  # test owner removes the synthetic dependency
+            closeout.reconcile(finish, num, head, tested, workers, write=True)
+            closeout.reconcile(finish, num, head, tested, workers, write=True)
+            self.assertEqual(set(closeout.heads()), {'main'})
+            stage, issued, _ = plan.next_stage(jobs, source, live=True, claims={})
+            self.assertEqual((stage, issued), ('15', list(batches[15])))
+            self.assertTrue(all(tested in plan.prompt(k, jobs, record, products=source) for k in issued))
+            self.assertFalse(manager.active_claims())
+            self.assertEqual(calls, [num])
 
 
 if __name__ == "__main__":

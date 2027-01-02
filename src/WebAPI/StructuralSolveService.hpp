@@ -9,7 +9,8 @@ namespace SZM::WebAPI {
  */
 class StructuralSolveService {
 public:
-    static nlohmann::json Solve(const nlohmann::json& body);
+    enum class Telemetry { Publish, Isolated };
+    static nlohmann::json Solve(const nlohmann::json& body, Telemetry telemetry = Telemetry::Publish);
 };
 
 } // namespace SZM::WebAPI

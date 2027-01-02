@@ -75,6 +75,19 @@ class CycleTests(unittest.TestCase):
             row["device_tests"][key] = link
         return row
 
+    def test_live_instructions_stop_at_each_requested_stage(self):
+        for n in range(14, 58):
+            key = f"{n}B.001"
+            gate = plan.prompt(key, self.jobs, self.record, "a"*40)
+            self.assertIn("--closeout HEAD", gate)
+            self.assertIn("Formal qualification is separate", gate)
+            self.assertNotIn("After all worker returns run", gate)
+            self.assertNotIn("Report `DONE`", gate)
+            for worker in self.batches[n]:
+                brief = plan.prompt(worker, self.jobs, self.record, "a"*40)
+                self.assertIn("Never independently merge a worker", brief)
+                self.assertNotIn("--integrate REVIEWED_HEAD", brief)
+
     def test_order_and_all_physical_links(self):
         self.assertEqual(len(self.batches), 48)
         self.assertLessEqual(cycle.LOCAL, set(self.jobs))
@@ -166,12 +179,14 @@ class CycleTests(unittest.TestCase):
                 self.assertIn("working commit " + "e"*40, self.issue("--prompt", "11.002", "--base", "e"*40))
         final = {max(self.batches): "f"*40}
         with isolated_reports(), patch.object(plan, "working_products", return_value=final):
-            with patch.object(plan, "handoffs", return_value={}):
-                self.assertIn("57B.001", self.issue("--next"))
-            with patch.object(plan, "handoffs", return_value={max(self.batches): "a"*40}):
-                self.assertIn("57B.001", self.issue("--next"))
-            with patch.object(plan, "handoffs", return_value=final):
-                self.assertIn("End of plan", self.issue("--next"))
+            with self.assertRaisesRegex(ValueError, "verified cleanup"):
+                self.issue("--next")
+            with patch.object(plan, "confirm_previous"):
+                for incomplete in ({}, {max(self.batches): "a"*40}):
+                    with patch.object(plan, "handoffs", return_value=incomplete):
+                        self.assertIn("Stop for outstanding qualification", self.issue("--next", "--live"))
+                with patch.object(plan, "handoffs", return_value=final):
+                    self.assertIn("End of plan", self.issue("--next", "--live"))
         for bad in ("0", "010B", "9B", "11b", "68B", "11B.001", "11.001"):
             with self.assertRaises(ValueError):
                 self.issue("--set", bad)
