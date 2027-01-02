@@ -1,0 +1,24 @@
+{
+  "task": "ops-worker-rehearsal",
+  "status": "working",
+  "base": "76be42d54cd29f91577619ed0ea250ae5970c87e",
+  "tested": "28112b5560e68e72295a81cea4c412e19d3e8266",
+  "owner": "Codex AI, independent rehearsal tooling",
+  "summary": "Partial checkpoint. Read-only diagnosis of historical missing handoff and Set 14 dependencies. Scope scripts/worker_rehearsal and this report only.",
+  "skills": "Reconstruction, explore and debug traced plan.context_packet and dispatch.anchor. Checked #256 lookup and #254 recovery. No installed artifact to inspect.",
+  "sources_and_rights": "Forge control code at the recorded base and synthetic observations. No supplier content or external code.",
+  "decisions": "Keep the Set 11 source exception and laptop holds. No new operating authority.",
+  "defects": "With products={} the 11.001 preview omits the direct source verification command. 14B.001 lacks lookup.py.",
+  "remaining": "Bundle preflight, timing, adversarial replay and reviewed companion combinations outstanding. Independent final review required.",
+  "next_owner": "Same Codex writer on test/worker-rehearsal",
+  "resume": "python3.12 -B -m unittest scripts.worker_rehearsal.test_legacy",
+  "rollback": "Withdraw this scoped proposal. No shared code changed.",
+  "checks": [
+    {
+      "command": "python3.12 -B -m unittest scripts.worker_rehearsal.test_legacy",
+      "expected": "Historical missing source and current recovery stay separate",
+      "observed": "Exit 0, two tests passed on Python 3.12",
+      "result": "pass"
+    }
+  ]
+}
