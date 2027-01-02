@@ -499,6 +499,26 @@ class DeliveryRehearsal(unittest.TestCase):
                     with self.subTest(upstream=upstream, parent=parent, tip=child):
                         self.assertEqual(closeout.depends_on_topic(upstream, child, main), expected)
 
+            # A clock-skewed merge history where a date-ordered exclusion
+            # walk can omit the separate edge back to the draft.
+            import os
+
+            def skew(seconds, *parents):
+                with patch.dict(os.environ, GIT_COMMITTER_DATE=f'@{1690000000 + seconds} +0000'):
+                    return commit(str(seconds), *parents)
+
+            root = skew(887376)
+            with self.assertRaisesRegex(ValueError, 'Cannot prove branch ancestry'):
+                closeout.depends_on_topic(worker, root, main)
+            before = skew(657229, root, skew(566069, skew(301337, skew(105481, root))))
+            draft = skew(709571, before)
+            submission = skew(589918, draft)
+            merged = skew(28483, before, submission)
+            current = skew(545861, merged, skew(822773, skew(481359, skew(447505, merged))))
+            refreshed = skew(848414, skew(820326, draft), current)
+            self.assertTrue(closeout.depends_on_topic(submission, refreshed, current))
+            self.assertFalse(closeout.depends_on_topic(submission, skew(840000, current), current))
+
     def test_batch_to_verified_successor(self):
         self.rehearse(correction=False)
 

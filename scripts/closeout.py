@@ -97,33 +97,39 @@ def local_cleanup(branch, sha, write):
 
 def depends_on_topic(sha, tip, main):
     """Distinguish direct forks of a submission from work inheriting it through main."""
-    # Inspect every edge into published history. A later refresh from main
-    # must not hide a fork of an intermediate commit, submission or B head.
-    boundary = {line[1:] for line in git('rev-list', '--boundary', tip, '--not', main).splitlines()
-                if line.startswith('-')}
-    require(boundary, f'Cannot prove branch ancestry at {tip}')
-    trunk = git('rev-list', '--first-parent', main).splitlines()
-    # Follow all parents here: workers can be several merges below the B head.
-    descendants = set(git('rev-list', '--ancestry-path', f'{sha}..{main}').splitlines()) | {sha}
-    require(main in descendants, f'Cannot prove receipt of {sha}')
-    # Exclude older topics already published before this one reached main.
-    prior = next((commit for commit in trunk if commit not in descendants), None)
-    require(prior, f'Cannot prove the previous main revision for {sha}')
-    topic = set(git('rev-list', sha, '--not', prior).splitlines())
-    # Walk published side histories from every boundary, stopping at main.
-    # A sibling may share only a draft. A later topic may include the entire
-    # submission solely via main. Topological order visits children first.
-    trunk = set(trunk)
-    reachable = set(boundary)
-    for line in git('rev-list', '--parents', '--topo-order', main, '--not', prior).splitlines():
-        commit, *parents = line.split()
-        if commit not in reachable:
-            continue
-        if commit in topic:
-            return True
-        if commit not in trunk:
-            reachable.update(parents)
-    return False
+    # Read the complete graph without revision exclusions. A date-ordered
+    # exclusion walk can hide a draft fork when commit clocks disagree.
+    rows = git('rev-list', '--parents', '--topo-order', main, tip).splitlines()
+    parents = {commit: edges for commit, *edges in map(str.split, rows)}
+
+    def ancestors(start, stop=frozenset()):
+        seen, pending = set(), [start]
+        while pending:
+            node = pending.pop()
+            if node not in seen and node not in stop:
+                seen.add(node)
+                pending.extend(parents[node])
+        return seen
+
+    # Traverse parents before children to find the first main revision
+    # containing this submission, even when several merges sit below B.
+    received = {sha}
+    for node in reversed(parents):
+        if any(parent in received for parent in parents[node]):
+            received.add(node)
+    require(main in received, f'Cannot prove receipt of {sha}')
+    trunk = set()
+    node = main
+    while node in received:
+        trunk.add(node)
+        require(parents[node], f'Cannot prove the previous main revision for {sha}')
+        node = parents[node][0]
+    previous = ancestors(node)
+    topic = ancestors(sha) - previous
+    require(not ancestors(tip).isdisjoint(ancestors(main)), f'Cannot prove branch ancestry at {tip}')
+    # Stop each path at main. A sibling can share only an early draft.
+    # A later refresh from main must not conceal that separate path.
+    return not ancestors(tip, trunk | previous).isdisjoint(topic)
 
 
 def safe_ref(api, branch, sha, opened, active, remote):
