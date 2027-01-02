@@ -287,6 +287,22 @@ class AnnualTests(unittest.TestCase):
         self.assertIn('Supporting check', a.worker(self.groups[0][0]))
         self.assertIn('Replay all 20 cases', a.integrate(self.groups[0]))
 
+    def test_analytic_cases_do_not_require_fabricated_measurements(self):
+        examples = {'W03-16': 'For propagated uncertainty', 'W18-01': 'If an independent node exists',
+                    'W20-02': 'For inlet scaling', 'W47-13': 'If a solver reports',
+                    'W52-10': 'For repeated sweeps'}
+        for group in self.groups:
+            if group[0]['phase'] == 1:
+                for r in group[:-1]:
+                    if r['requirement'] in examples:
+                        expected = examples.pop(r['requirement'])
+                        checks = a.returns.requirements(r['id'], a.worker(r))
+                        self.assertIn(expected, checks['[C3]'])
+                        self.assertIn('original target and challenge mandatory', checks['[C3]'])
+                        self.assertIn(r['target'], checks['[C1]'])
+                        self.assertIn(r['negative'], checks['[C4]'])
+        self.assertFalse(examples)
+
     def test_output_drift_and_repair(self):
         # The initial contiguous pair exercises real pages, calendar and registry.
         groups = self.groups[:2]

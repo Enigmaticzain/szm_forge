@@ -14,27 +14,27 @@ PILOT = {'W01-05', 'W02-14', 'W03-16', 'W04-04', 'W05-02', 'W05-15', 'W06-09', '
 # The operator must be able to find the result again. These are observation
 # points, not instructions to add 1,040 screens or to expand worker scopes.
 VIEW = {
-    'record': 'Compare saved fields by stable ID and identify which values stayed unchanged.',
-    'units': 'Show the original expression beside its normalized value and unit.',
-    'evidence': 'Open the cited revision from the decision and identify expired evidence.',
-    'graph': 'Follow one affected path and identify a node that did not need rebuilding.',
-    'access': 'Show which operation was allowed or refused and check the actual write count.',
+    'record': 'Compare the relevant saved fields by stable ID and identify any values that stayed unchanged.',
+    'units': 'Show the original notation and normalized value and unit when conversion is valid. Explain any incompatible scales.',
+    'evidence': 'Trace the result to its source or missing evidence. Identify stale revisions where present.',
+    'graph': 'Trace an affected path or connection. If an independent node exists, show it stayed unaffected.',
+    'access': 'Show the permitted or refused effect. For a mutation, check the actual write count.',
     'event': 'Show the first decisive event and the state immediately before and after it.',
-    'budget': 'Display measured use against the limit, including abandoned attempts.',
+    'budget': 'Display the measured or calculated resource use and its assumptions. Include failed attempts when applicable.',
     'exchange': 'Compare source and reopened fields and identify every loss or substitution.',
-    'package': 'Match the resolved files to their source versions and locate a changed member.',
+    'package': 'Match artifacts to their source versions and identify any missing or changed member.',
     'shape': 'Select the feature and show a measured section or invariant beside its dimensions.',
-    'frame': 'Locate the same witness in both frames and label axes and scale.',
-    'dof': 'Show remaining motion or the constraint that removes it at the test pose.',
+    'frame': 'Locate the witness in its declared frame, with scale and axes. For transforms show the corresponding point or direction.',
+    'dof': 'Show the affected geometric relationship and, where motion is modeled, the remaining freedom or blocking constraint.',
     'drawing': 'Locate the affected mark on the sheet and match it to the model or source.',
     'number': 'Show the value, units or dimensionless convention, and governing assumptions together.',
-    'balance': 'Show the signed contributions, residual and allowed imbalance together.',
-    'limits': 'Show the controlling bound and why the decision passes, fails or stays unresolved.',
-    'numeric': 'Plot or tabulate solution error separately from the solver residual.',
-    'mesh': 'Locate affected cells and show a conservation or connectivity check after the edit.',
-    'time': 'Mark the requested instant and compare the saved state with the reference trace.',
-    'stats': 'Expose the sample count, denominator and assumption behind the estimate.',
-    'search': 'Compare the selected alternative with a rejected one and show the deciding constraint.',
+    'balance': 'Show the signed terms in the balance. When a residual limit is specified compare it with the measured imbalance.',
+    'limits': 'Show the controlling bound or interval and how it determines the reported quantity or verdict.',
+    'numeric': 'Compare the computed value with the reference. If a solver reports a residual, show it separately from solution error.',
+    'mesh': 'Locate the affected region or boundary. For a grid show cell connectivity or conservation. For inlet scaling show the dimensions and scale factors.',
+    'time': 'Identify the relevant time or step and compare the resulting state against the reference.',
+    'stats': 'Show inputs and assumptions. For sampled estimates include count and denominator. For propagated uncertainty show sensitivities and correlations.',
+    'search': 'Show the alternatives and selection rule. Explain any rejection. For repeated sweeps compare inputs and results by run.',
     'signal': 'Align raw and derived traces on one time base and mark missing or excluded samples.',
     'rule': 'Show the decisive inputs and the rule that changed the verdict.',
 }
@@ -90,7 +90,8 @@ def evidence(row, ends):
         return (f"Cover W{weeks.start:02}–W{weeks.stop-1:02} on the same candidate. "
                 "Link each week's result or explicit hold for this review role.")
     d = semantics.decision(row)
-    return VIEW[d['procedure']]
+    return (VIEW[d['procedure']] + ' Explain any undefined quantity and show the stated control instead. '
+            'Keep the original target and challenge mandatory.')
 
 
 def guide(row, ends):
