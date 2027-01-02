@@ -2,12 +2,12 @@
   "task": "ops-annual-outcomes",
   "status": "ready",
   "base": "fd7b0af6e0d18a51817e7f49275c2eb738b3c6b3",
-  "tested": "26c556c31cebffeb6cc5c31f2d78ed47e223e3e0",
+  "tested": "7bcab01d0115b7242f27b540769cb681768fd445",
   "owner": "Codex planning maintenance",
   "summary": "Give all 10,980 annual records visible evidence instructions. Add weekly walkthroughs, full monthly coverage, an API comparison index and a capacity view. Correct superseded 13B guidance.",
   "skills": "Rebuilt the reviewed annual inputs and checked the graph, symbols, prompts, registry and generated pages.",
   "sources_and_rights": "Existing Forge plan, approved source register and trial records. No new third-party code, assets or authority.",
-  "decisions": "Keep all published pages, IDs, scopes and dependencies. Put current instructions in the full prompts and C3 checks. Count completed ten-stage cases separately from individual stages. Keep partial, missing and held evidence distinct. No progression, policy or product edits.",
+  "decisions": "Keep all published pages, IDs, scopes and dependencies. Put current instructions in the full prompts and C3 checks. Count completed ten-stage cases separately from individual stages. Keep partial, missing and held evidence distinct. No progression, policy or product edits. Require applicable measurements. Keep all original controls mandatory when a quantity is undefined.",
   "defects": "The operator guide points at the superseded 13B hold. Monthly checks name only the final weekly demo. The worker path needs a way to distinguish a useful outcome from another operation trial.",
   "remaining": "Independent review and full repository CI on the submitted head. All eight synthetic examples passed with version drift in CadQuery, OCP and NumPy. Replay on the pinned environment before product claims. No annual work has been launched.",
   "next_owner": "Independent planning reviewer for #257, then authorized maintenance integrator.",
@@ -29,7 +29,7 @@
     {
       "command": "python3 -B -m unittest scripts.test_annual scripts.test_annual_semantics scripts.test_annual_runtime scripts.test_annual_schedule",
       "expected": "Reject invalid controls, missing weeks and invalid capacity without changing eligibility.",
-      "observed": "67 tests passed in the local planning subset.",
+      "observed": "68 tests passed in the local planning subset, including the conditional measurement regression.",
       "result": "pass"
     },
     {
