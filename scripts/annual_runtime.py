@@ -238,9 +238,10 @@ def combined(group, base, pulls, receipts):
     for row in group[:-1]:
         key = row['id']
         pr = pulls[key][0]
-        worker = submission(group, row, base, pr, receipts)
+        submission(group, row, base, pr, receipts)
         require(returns.contains(pr.head, data['tested'], cwd=plan.ROOT), f'Missing worker history {key}')
-        require(worker == load_at(data['tested'], returns.path(key)), f'Rewritten return {key}')
+        require(git('rev-parse', f'{pr.head}:{returns.path(key)}') ==
+                git('rev-parse', f"{data['tested']}:{returns.path(key)}"), f'Rewritten return {key}')
         require(not git('diff','--name-only',pr.head,data['tested'],'--',*row['scope']),
                 f'Replay {key} on its own branch before combining')
     return data

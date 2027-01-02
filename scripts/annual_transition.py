@@ -311,7 +311,7 @@ PLAN_MERGE = 'cc3f4ad2a81a39ab42796f22281ff00fe148c69d'
 JAN_MAIN = '71da76675ea926429ab34105c7ba4279c8820445'
 JAN_PULLS = 'bdbef8f6177adc34eba7d98e8effa3db791887b6d7625681f653666acc0e2027'
 PROFILES = {
-    '91193db64af22bca41ecd0c51dd146da5d91b6af7acc20ad39fe3da2978a56b5': PLANNING,  # verified batch delivery
+    'e022f0acc103fa9727003602f81a3efa0f7341f010534aaa77a4424169f409fc': PLANNING,  # verified batch delivery
     'eaf1c46889a38d82cd675ad1a6754c1f1beac782f48037dde2fb2f1cadecbfb0': PLANNING,
     'f1607d0cc5f79a05c696077795c3123a12510a300c746fb85bafb3ad2efa8761': OWNER_CONTROL,
     'b5551d29499199ad13333f505e38943476b198247dd6cd47b66f41f68c2051d2': PLANNING,
@@ -433,7 +433,8 @@ def control_evidence(jobs, main, *, remote=None, recorded=None):
             # The legacy dispatcher tolerates a failed open-PR read by falling back
             # to files. Refuse any missing or divergent open heads in this audit.
             stage, ids, rows = dispatcher.next_work(root, batches, products, live=True, repo=plan.ROOT,
-                                                    claims=remote['claims'], receipts=lambda: recorded if recorded is not None else remote['receipts'])
+                                                    signed=stage is None, claims=remote['claims'],
+                                                    receipts=lambda: recorded if recorded is not None else remote['receipts'])
             replay = dict(current_ids=ids, dispatch={k: v['state'] for k, v in rows.items()})
             for key, item in rows.items():
                 expected = {(int(num),p['head']) for num,p in remote['pulls'].items()
@@ -1218,7 +1219,9 @@ def main():
     qualifications = {int(n): sha for n, sha in snapshot['handoffs'].items()}
     with TemporaryDirectory() as empty:
         state = boundary(jobs, products, qualifications, root=Path(empty))
-    require(snapshot['current'] in (state['development'], state['development'] + 'B'), 'Review changed development stage')
+    stage = state['development']
+    require(snapshot['current'] == stage or (stage is not None and snapshot['current'] == stage + 'B'),
+            'Review changed development stage')
     state['development'] = snapshot['current']
     print(json.dumps(dict(snapshot=snapshot['read_utc'], baseline_decisions=decisions,
                           working_products=products, recovery=snapshot['dispatch'], receiving=snapshot['receiving'],

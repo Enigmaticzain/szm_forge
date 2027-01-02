@@ -176,7 +176,7 @@ def ci(commit, merged, *, maintenance=False):
     return None
 
 
-def require_security(commit):
+def missing_security(commit):
     required = {"Security regression tests", "Repository security policy"}
     for row in nodes(commit["statusCheckRollup"]["contexts"]):
         suite = row.get("checkSuite") or {}
@@ -185,6 +185,11 @@ def require_security(commit):
                 and (run.get("workflow") or {}).get("name") == "Security gate"
                 and row.get("status") == "COMPLETED" and row.get("conclusion") == "SUCCESS"):
             required.discard(row["name"])
+    return required
+
+
+def require_security(commit):
+    required = missing_security(commit)
     returns.require(not required, "Await main security checks: " + ", ".join(sorted(required)))
 
 
@@ -329,9 +334,10 @@ def require_submissions(workers, gate):
         head = pr["headRefOid"]
         returns.require(task == key and pr["state"] == "OPEN" and not pr["isDraft"]
                         and head == submission.head and returns.contains(head, gate["tested"])
-                        and submitted("origin/main", pr) == returns.parse(
-                            returns.git("show", f"{gate['tested']}:{returns.path(key)}")),
+                        and returns.git("rev-parse", f"{head}:{returns.path(key)}")
+                        == returns.git("rev-parse", f"{gate['tested']}:{returns.path(key)}"),
                         f"Repair and replay {key} on its current PR")
+        submitted("origin/main", pr)
         commit = pr["commits"]["nodes"][0]["commit"]
         returns.require(commit["oid"] == head and ci(commit, False) is None
                         and feedback(pr) is None,
@@ -379,7 +385,9 @@ def follow(number, integrate=None, replay=None, *, expected=None, owner_authoriz
             return "VERIFY_MAIN", "Confirm merge ancestry on main. Never repeat the merge."
         result = ci(commit, True)
         if returns.batch_gate(task) and not result:
-            require_security(commit)
+            missing = missing_security(commit)
+            if missing:
+                return "VERIFY_MAIN", "Await main security checks: " + ", ".join(sorted(missing))
         if result:
             return result[0], f"Merge {commit['oid']}. {result[1]}. Keep the same owner for any linked fix."
         try:

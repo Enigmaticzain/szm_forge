@@ -570,6 +570,14 @@ class DeliveryRehearsal(unittest.TestCase):
                           negative='fixture rejected wrong input', scope='synthetic test only',
                           criteria=[dict(tag=t, procedure='synthetic fixture replay', expected='fixture expected',
                                          observed='fixture measured', verdict='pass') for t in returns.review_tags(row)])
+            # Even a JSON-equivalent rewrite would invalidate cleanup after the merge.
+            git('switch', '-q', '--detach', tested)
+            original_file = returns.path(workers[0])
+            original_file.write_text(json.dumps(json.loads(original_file.read_text()), indent=2))
+            rewritten = save('synthetic formatting change')
+            git('switch', '-q', 'main')
+            with self.assertRaisesRegex(ValueError, 'Repair and replay'):
+                finish.require_submissions(workers, row | dict(tested=rewritten))
             self.assertEqual(finish.follow(num)[0], 'REVIEW')
             own_work = replay | dict(reviewer="Writer1")
             with self.assertRaisesRegex(ValueError, 'independent of'):
@@ -612,6 +620,16 @@ class DeliveryRehearsal(unittest.TestCase):
             prs[1]['headRefOid'] = original
             self.assertFalse(calls)
             self.assertEqual(finish.follow(num, head, replay)[0], 'VERIFY_MAIN')
+            contexts = prs[num]['mergeCommit']['statusCheckRollup']['contexts']['nodes']
+            security = contexts.pop()
+            self.assertIn(security['name'], {'Security regression tests', 'Repository security policy'})
+            self.assertEqual(finish.follow(num, head, replay)[0], 'VERIFY_MAIN')
+            contexts.append(security)
+            security['status'] = 'IN_PROGRESS'
+            self.assertEqual(finish.follow(num, head, replay)[0], 'VERIFY_MAIN')
+            security.update(status='COMPLETED', conclusion='FAILURE')
+            self.assertEqual(finish.follow(num, head, replay)[0], 'REPAIR')
+            security['conclusion'] = 'SUCCESS'
             self.assertEqual(finish.follow(num, head, replay)[0], 'DONE')
             self.assertEqual(calls, [num])
             source[14] = tested

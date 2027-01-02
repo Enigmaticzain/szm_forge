@@ -12,6 +12,7 @@
 #include <httplib.h>
 #include <nlohmann/json.hpp>
 #include <thread>
+#include <utility>
 #include <memory>
 #include <mutex>
 #include <unordered_map>
@@ -143,11 +144,7 @@ std::string SimulationAPI::SubmitJob(const JobRequest& request) {
         const std::string id = "benchmark-structural-sweep";
         std::lock_guard<std::mutex> lock(m_JobMutex);
         if (m_Shutdown || !m_Jobs.empty()) return "";
-        auto& job = m_Jobs[id];
-        job.jobId = id;
-        job.status = "running";
-        ++m_RunningJobs;
-        m_JobThreads.emplace_back([this, id] {
+        auto sweep = [this, id] {
             try {
                 nlohmann::json beam = {
                     {"materialId", "MAT-STEEL-STRUCT"},
@@ -182,7 +179,19 @@ std::string SimulationAPI::SubmitJob(const JobRequest& request) {
                 m_Jobs.at(id).errorMessage = error.what();
             }
             --m_RunningJobs;
-        });
+        };
+        JobResult job;
+        job.jobId = id;
+        job.status = "running";
+        m_Jobs.emplace(id, std::move(job));
+        ++m_RunningJobs;
+        try {
+            m_JobThreads.emplace_back(std::move(sweep));
+        } catch (...) {
+            m_Jobs.erase(id);
+            --m_RunningJobs;
+            throw;
+        }
         return id;
     }
 

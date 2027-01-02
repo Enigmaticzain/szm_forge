@@ -1,6 +1,6 @@
 """Use disposable reports and local Git objects. No remote, claim or owner edits."""
 from collections import Counter
-from contextlib import chdir, ExitStack
+from contextlib import chdir, ExitStack, nullcontext
 import copy
 import csv
 import json
@@ -175,8 +175,22 @@ class TransitionTests(unittest.TestCase):
                         returns.require_batch(root, 13, gate, issued_12, True)
                 # Also replay the committed tree from a branch with a missing local worker.
                 (root / returns.path('11.001')).unlink()
-                committed = transition.control_evidence(self.jobs, tip)
-                self.assertIsNone(committed['current'])
+                with patch.object(transition, 'reviewed_control'), \
+                        patch.object(transition, 'current_tools', return_value=nullcontext(dispatch)):
+                    committed = transition.control_evidence(
+                        self.jobs, tip, remote=dict(claims={}, receipts={}, pulls={}))
+                self.assertEqual((committed['current'], committed['current_ids'], committed['dispatch']),
+                                 (None, [], {}))
+                completed = dict(committed, read_utc='fixture', receiving={})
+                with patch.object(transition, 'verify_ledger', return_value=Counter()), \
+                        patch.object(transition, 'latest', return_value=completed), \
+                        patch.object(plan, 'load', return_value=(self.jobs, self.record)), \
+                        patch('sys.argv', ['annual_transition.py']), patch('builtins.print') as output:
+                    transition.main()
+                    self.assertIsNone(json.loads(output.call_args.args[0])['development'])
+                    completed['current'] = '57B'
+                    with self.assertRaisesRegex(ValueError, 'changed development stage'):
+                        transition.main()
                 self.assertEqual(len(committed['handoffs']), 48)
                 self.assertEqual(committed['working_products']['57'], previous)
                 with self.assertRaisesRegex(ValueError, 'Refresh origin/main'):

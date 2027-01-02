@@ -784,48 +784,55 @@ stop_sampler() {
 # ---------------------------------------------------------------------------
 # App lifecycle
 # ---------------------------------------------------------------------------
+# Use only from a subshell. Both the main process and the installed-data
+# probe must run in the same isolated profile without host loader overrides.
+desktop_exec() {
+    cd "$work_dir"
+    exec env -u GSETTINGS_SCHEMA_DIR \
+        -u GTK_EXE_PREFIX \
+        -u GTK_IM_MODULE_FILE \
+        -u GTK_MODULES \
+        -u GTK_PATH \
+        -u GDK_PIXBUF_MODULEDIR \
+        -u GDK_PIXBUF_MODULE_FILE \
+        -u GIO_MODULE_DIR \
+        -u GIO_EXTRA_MODULES \
+        -u SNAP \
+        -u SNAP_LIBRARY_PATH \
+        -u SNAP_NAME \
+        -u SNAP_INSTANCE_NAME \
+        -u SNAP_DATA \
+        -u SNAP_COMMON \
+        -u SNAP_USER_DATA \
+        -u SNAP_USER_COMMON \
+        -u SNAP_REAL_HOME \
+        -u SNAP_UID \
+        -u SNAP_EUID \
+        -u LD_LIBRARY_PATH \
+        -u LD_PRELOAD \
+        -u SZM_MACHINE_DATA_DIR \
+        -u SZM_FORGE_ROOT \
+        -u SZM_UI_DIST \
+        HOME="$profile_dir" \
+        SZM_FORGE_PROFILE_DIR="$profile_dir" \
+        XDG_CONFIG_HOME="$profile_dir/.config" \
+        XDG_CACHE_HOME="$profile_dir/.cache" \
+        XDG_DATA_HOME="$profile_dir/.local/share" \
+        SZM_FORGE_DATA_DIR="$profile_dir/.local/share/szm-forge" \
+        SZM_BENCH_STRUCTURAL_SWEEP=1 \
+        SZM_API_PORT="$api_port" \
+        XDG_CONFIG_DIRS=/etc/xdg \
+        XDG_DATA_DIRS=/usr/local/share:/usr/share \
+        GSETTINGS_BACKEND=memory \
+        GDK_BACKEND=x11 \
+        "$@"
+}
+
 launch_app() {
     local log_file="$1"
     (
-        cd "$work_dir"
-        exec env -u GSETTINGS_SCHEMA_DIR \
-            -u GTK_EXE_PREFIX \
-            -u GTK_IM_MODULE_FILE \
-            -u GTK_MODULES \
-            -u GTK_PATH \
-            -u GDK_PIXBUF_MODULEDIR \
-            -u GDK_PIXBUF_MODULE_FILE \
-            -u GIO_MODULE_DIR \
-            -u GIO_EXTRA_MODULES \
-            -u SNAP \
-            -u SNAP_LIBRARY_PATH \
-            -u SNAP_NAME \
-            -u SNAP_INSTANCE_NAME \
-            -u SNAP_DATA \
-            -u SNAP_COMMON \
-            -u SNAP_USER_DATA \
-            -u SNAP_USER_COMMON \
-            -u SNAP_REAL_HOME \
-            -u SNAP_UID \
-            -u SNAP_EUID \
-            -u LD_LIBRARY_PATH \
-            -u LD_PRELOAD \
-            -u SZM_MACHINE_DATA_DIR \
-            -u SZM_FORGE_ROOT \
-            -u SZM_UI_DIST \
-            HOME="$profile_dir" \
-            SZM_FORGE_PROFILE_DIR="$profile_dir" \
-            XDG_CONFIG_HOME="$profile_dir/.config" \
-            XDG_CACHE_HOME="$profile_dir/.cache" \
-            XDG_DATA_HOME="$profile_dir/.local/share" \
-            SZM_FORGE_DATA_DIR="$profile_dir/.local/share/szm-forge" \
-            SZM_BENCH_STRUCTURAL_SWEEP=1 \
-            SZM_API_PORT="$api_port" \
-            XDG_CONFIG_DIRS=/etc/xdg \
-            XDG_DATA_DIRS=/usr/local/share:/usr/share \
-            GSETTINGS_BACKEND=memory \
-            GDK_BACKEND=x11 \
-            timeout --signal=TERM --kill-after="${teardown_grace_seconds}s" "${app_timeout_seconds}s" "${app_command[@]}"
+        desktop_exec timeout --signal=TERM --kill-after="${teardown_grace_seconds}s" \
+            "${app_timeout_seconds}s" "${app_command[@]}"
     ) >"$log_file" 2>&1 &
     app_pid=$!
 }
@@ -985,9 +992,7 @@ PY
 # The desktop intentionally does no learning at startup. Exercise the same
 # executable and installed parser inside the isolated namespace after cold start.
 (
-    cd "$work_dir"
-    env -u SZM_MACHINE_DATA_DIR -u SZM_FORGE_ROOT HOME="$profile_dir" \
-        timeout --kill-after="${teardown_grace_seconds}s" "${data_timeout_seconds}s" \
+    desktop_exec timeout --kill-after="${teardown_grace_seconds}s" "${data_timeout_seconds}s" \
         "$binary" --verify-machine-samples > "$work_dir/samples.json"
 )
 python3 "$repo_root/scripts/check_machine_samples.py" "$work_dir/samples.json"

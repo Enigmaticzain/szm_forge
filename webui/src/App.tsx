@@ -182,7 +182,7 @@ export default function App() {
           
           {/* The unavailable timeline fills its parent. Bound that parent so
               the workbench keeps a scrollable, clickable viewport. */}
-          <div className="h-36 max-h-[25%] shrink-0 overflow-y-auto">
+          <div className="h-36 max-h-[25%] shrink-0">
             <BottomBar />
           </div>
         </div>
