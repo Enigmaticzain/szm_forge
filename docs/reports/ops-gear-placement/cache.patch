@@ -1,0 +1,99 @@
+diff --git a/cad_service/documents.py b/cad_service/documents.py
+index f816e09b..4ccfe8fd 100644
+--- a/cad_service/documents.py
++++ b/cad_service/documents.py
+@@ -66,7 +66,7 @@ from cad_service import family_records
+ from cad_service.material_trace import material_snapshot
+ from cad_service.result_validity import (
+     RESULT_VALIDITY_VERSION, ResultRequest, ResultRequestRegistry, ResultValidityError,
+-    StaleResultError, migrate_result_validity, result_is_current,
++    StaleResultError, gear_generator, migrate_result_validity, result_is_current,
+ )
+
+
+@@ -365,6 +365,12 @@ class DocumentStore:
+             raise DocumentError(f"invalid saved result metadata: {exc}") from exc
+         if "derived_results" not in checked:
+             checked["derived_results"] = legacy
++        if version := gear_generator(checked["spec"]):
++            for key in ("derived_mesh", "derived_results"):
++                stamp = checked.get(key)
++                if (isinstance(stamp, dict) and stamp.get("state") == "current"
++                        and stamp.get("gear_generator") != version):
++                    checked[key] = {**stamp, "state": "stale", "stale_reason": "gear_generator_changed"}
+         return checked
+
+     def _migrate(self, document: dict[str, Any], path: Path) -> tuple[dict[str, Any], bool]:
+@@ -789,6 +795,8 @@ class DocumentStore:
+                 "role": "surface_rendering_only",
+                 "valid_for_fea": False,
+             }
++            if version := gear_generator(document["spec"]):
++                document["derived_mesh"]["gear_generator"] = version
+             self._write(document)
+             return document
+
+@@ -811,6 +819,8 @@ class DocumentStore:
+                 "measured_at": self._now(),
+                 "summary": summary,
+             }
++            if version := gear_generator(document["spec"]):
++                document["derived_results"]["gear_generator"] = version
+             self._write(document)
+             return document
+
+diff --git a/cad_service/main.py b/cad_service/main.py
+index 6ea25e06..dec167bc 100644
+--- a/cad_service/main.py
++++ b/cad_service/main.py
+@@ -3589,6 +3589,8 @@ def _mesh_cache_key(req: ExportRequest, representation: Optional[str] = None) ->
+         "source_revision": _effective_source_revision(req.source_revision),
+         "tessellation": "linear=0.01;angular=0.1;mesh-fallback-sections=64",
+     }
++    if version := result_validity.gear_generator(parameters):
++        identity["gear_generator"] = version
+     canonical = json.dumps(identity, sort_keys=True, separators=(",", ":"))
+     return hashlib.sha256(canonical.encode()).hexdigest()
+
+diff --git a/cad_service/result_validity.py b/cad_service/result_validity.py
+index cadbdaca..f608ac2b 100644
+--- a/cad_service/result_validity.py
++++ b/cad_service/result_validity.py
+@@ -275,18 +275,36 @@ def _pose_spec_projection(value: Any, *, root: bool = False) -> Any:
+     return None
+
+
++def gear_generator(value: Any) -> Optional[str]:
++    """Version only geometry containing these generators, including nested specs."""
++    if isinstance(value, Mapping):
++        if value.get("kind") in ("gear", "gear_pair"):
++            return "involute-radial-root-v2"
++        value = value.values()
++    elif not isinstance(value, (list, tuple)):
++        return None
++    for child in value:
++        version = gear_generator(child)
++        if version:
++            return version
++    return None
++
++
+ def _domain_payload(document: Mapping[str, Any], domain: str) -> dict[str, Any]:
+     spec = document.get("spec")
+     if not isinstance(spec, Mapping):
+         raise ResultValidityError("document spec must be a JSON object")
+     if domain == "geometry":
+-        return {
++        payload = {
+             # v0–v2 service documents were authored in mm; schema 3 persists
+             # this default explicitly. Unknown explicit units remain distinct.
+             "unit": document.get("unit", document.get("model_unit", "mm")),
+             "coordinate_frame": document.get("coordinate_frame", "definition-local"),
+             "spec": _geometry_projection(spec, root=True),
+         }
++        if version := gear_generator(spec):
++            payload["gear_generator"] = version
++        return payload
+     if domain == "material":
+         document_material = {
+             key: _plain_json(document[key])

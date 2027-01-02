@@ -1,0 +1,9 @@
+--- a/cad_service/standard_parts.py
++++ b/cad_service/standard_parts.py
+@@ -2299,5 +2299,5 @@
+          ]},
+         {"part": "gear_pair", "spec_kind": "gear_pair", "label": "Meshing gear pair",
+-         "source": "phased involute pair — zero-interference mesh at centre distance",
++         "source": "sampled involute pair at pitch distance, clearance unverified",
+          "params": [
+              _s("module", "Module (mm)", ["1", "1.5", "2", "2.5", "3", "4", "5"], "2"),
