@@ -395,14 +395,31 @@ class DeliveryRehearsal(unittest.TestCase):
 
     def test_paginated_delivery_reads_check_runs(self):
         from scripts import closeout
+        def workflow(number, result, status='completed'):
+            return [HEAD,'main','workflow_run','2027-01-02T00:00:00Z',number,1,number,status,result]
+
+        def job(suite, number, result, status='completed'):
+            return [HEAD,'delivery','github-actions',suite,number,status,result]
+
+        def pages(*rows):
+            return '\n'.join(map(json.dumps, rows))
+
         with patch.object(closeout.subprocess, 'check_output') as call:
-            call.return_value = json.dumps([HEAD, 'delivery', 'github-actions', 'success'])
-            closeout.verify_delivery(HEAD)
-            self.assertEqual(call.call_args.args[0][-1],
-                             '.check_runs[] | [.head_sha,.name,.app.slug,.conclusion] | @json')
-            call.return_value = json.dumps([HEAD, 'delivery', 'github-actions', 'failure'])
-            with self.assertRaises(ValueError):
+            passed = workflow(2,'success')
+            for previous in ('success','failure'):
+                call.side_effect = [pages(passed,workflow(1,previous)),
+                                    pages(job(2,4,'success'),job(1,1,previous),job(2,3,'failure'))]
                 closeout.verify_delivery(HEAD)
+                self.assertIn('.workflow_runs[]',call.call_args_list[-2].args[0][-1])
+                self.assertIn('.check_runs[]',call.call_args.args[0][-1])
+            for newer in (workflow(3,'failure'),workflow(3,None,'in_progress')):
+                call.side_effect = [pages(passed,newer)]
+                with self.assertRaisesRegex(ValueError,'Await successful delivery'):
+                    closeout.verify_delivery(HEAD)
+            for latest in (job(2,5,'failure'), job(2,5,None,'queued'), job(3,5,'success')):
+                call.side_effect = [pages(passed), pages(job(1,4,'success'),latest)]
+                with self.assertRaisesRegex(ValueError,'Await successful delivery'):
+                    closeout.verify_delivery(HEAD)
 
     def test_preserve_changed_protected_and_dependent_branches(self):
         from scripts import closeout
@@ -470,9 +487,12 @@ class DeliveryRehearsal(unittest.TestCase):
                     return []
                 if path.startswith('issues/'):
                     return comments.get(path, [])
+                if path.startswith('actions/workflows/verify-delivery.yml/'):
+                    sha = path.split('head_sha=')[1].split('&')[0]
+                    return [[sha,'main','workflow_run','fixture',1,1,2,'completed',delivery.get(sha,'success')]]
                 if path.startswith('commits/'):
                     sha = path.split('/')[1]
-                    return [[sha, 'delivery', 'github-actions', delivery.get(sha, 'success')]]
+                    return [[sha,'delivery','github-actions',2,3,'completed',delivery.get(sha,'success')]]
                 raise AssertionError(path)
 
             def api(*args):

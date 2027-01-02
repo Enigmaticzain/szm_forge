@@ -547,7 +547,8 @@ def indexed_history(groups,start,main,receipts,finish,opened,*,rebuild=False):
                 owners[k] = receipts[k]
                 observed[number] = (pr,k,rights)
             received = corrected.get(sha, sha)
-            inputs = dict(rules=rules,receiving=received,dependencies=index.digest(group),
+            # A correction invalidates the replay without rewriting the original merge.
+            inputs = dict(rules=rules,receiving=sha,correction=corrected.get(sha),dependencies=index.digest(group),
                           ownership=index.digest(owners),reviews_and_ci=index.digest(observed))
 
             def replay():

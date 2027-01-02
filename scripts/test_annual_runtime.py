@@ -197,6 +197,37 @@ class Operator(unittest.TestCase):
             with self.assertRaisesRegex(ValueError,'unapproved'):
                 rt.receiving_chain(groups,self.base,after,check)
 
+    def test_existing_index_replays_correction_without_rewriting_lineage(self):
+        original, fixed = '1'*40, '2'*40
+        saved = rt.bundle(self.group,self.base,self.all_prs | {self.gate:[pr()]})
+        keys = [r['id'] for r in self.group]
+        receipts = {k:{} for k in keys}
+        def fresh(repo, main, numbers, *args, **kwargs):
+            for key, number in zip(keys, numbers, strict=True):
+                yield dict(title=f'[{key}] fixture',number=number,state='CLOSED'), {}
+        def replay(*args, correction=None):
+            return correction or original
+        def control(*args):
+            if args[0] == 'rev-parse':
+                return directory + '/info/grafts' if args[-1]=='info/grafts' else directory
+            return ''
+        with tempfile.TemporaryDirectory() as directory, \
+                patch.object(rt, 'git', side_effect=control), \
+                patch.object(rt, 'receiving_chain', return_value=([original],{})) as chain, \
+                patch.object(rt, 'bundles', return_value=[saved]), patch.object(rt.index,'fresh',fresh), \
+                patch.object(rt, 'verify_batch', side_effect=replay) as verify:
+            def run(main, rebuild=False):
+                return rt.indexed_history([self.group],self.base,main,receipts,Mock(),{},rebuild=rebuild)[1]
+            self.assertEqual(run(original)['checked'],len(keys))
+            chain.return_value = ([original],{original:fixed})
+            self.assertEqual(run(fixed)['causes'],['correction'])
+            self.assertEqual(verify.call_args.kwargs['correction'],fixed)
+            self.assertEqual(run(fixed)['reused'],len(keys))
+            self.assertEqual(run(fixed,True)['checked'],len(keys))
+            chain.return_value = ([fixed],{})
+            with self.assertRaisesRegex(ValueError, 'history rewritten'):
+                run(fixed,True)
+
     def test_every_gate_from_68_to_599_and_no_successor(self):
         groups = list(annual.generate())
         self.assertEqual([g[-1]['id'] for g in groups], [f'{n}B.001' for n in range(68,600)])

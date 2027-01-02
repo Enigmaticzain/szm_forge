@@ -19,7 +19,7 @@ OWNER = REPO.split('/')[0]
 
 
 def pages(path, expression):
-    rows = '.check_runs[]' if path.startswith('commits/') else '.[]'
+    rows = {'commits': '.check_runs[]', 'actions': '.workflow_runs[]'}.get(path.split('/')[0], '.[]')
     raw = subprocess.check_output(['gh', 'api', '--paginate', f'repos/{REPO}/{path}',
                                    '--jq', rows + ' | ' + expression + ' | @json'], text=True, timeout=900)
     return [json.loads(line) for line in raw.splitlines()]
@@ -111,9 +111,21 @@ def safe_ref(api, branch, sha, opened, active, remote):
 
 
 def verify_delivery(merge):
-    checks = pages(f'commits/{merge}/check-runs?per_page=100', '[.head_sha,.name,.app.slug,.conclusion]')
-    require([result for sha, name, app, result in checks if sha == merge and name == 'delivery'
-             and app == 'github-actions'] == ['success'], f'Await successful delivery on {merge}')
+    # Rerunning the build can produce a new delivery suite on the same commit.
+    # Match the workflow first so an unrelated job named delivery cannot count.
+    runs = pages(f'actions/workflows/verify-delivery.yml/runs?head_sha={merge}&per_page=100',
+                 '[.head_sha,.head_branch,.event,.created_at,.id,.run_attempt,.check_suite_id,.status,.conclusion]')
+    latest = max(((created, run, attempt, suite, status, result)
+                  for sha, branch, event, created, run, attempt, suite, status, result in runs
+                  if sha == merge and branch == 'main' and event == 'workflow_run'), default=None)
+    hold = f'Await successful delivery on {merge}'
+    require(latest and latest[-2:] == ('completed', 'success'), hold)
+    checks = pages(f'commits/{merge}/check-runs?filter=all&per_page=100',
+                   '[.head_sha,.name,.app.slug,.check_suite.id,.id,.status,.conclusion]')
+    job = max(((job_id, status, result) for sha, name, app, suite, job_id, status, result in checks
+               if sha == merge and name == 'delivery' and app == 'github-actions' and suite == latest[3]),
+              default=None)
+    require(job and job[1:] == ('completed', 'success'), hold)
 
 
 def check_correction(gate, original, row, head):
