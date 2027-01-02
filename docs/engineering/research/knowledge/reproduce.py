@@ -33,6 +33,7 @@ print(saved['product'], len(actual['results']), 'matched', flush=True)
 def unpack(base, root, paths):
     # git archive may prefetch unrelated blobs in partial clones. Limit reads
     # to ordinary files inside the reviewed product and research scopes.
+    root = root.resolve(strict=True)
     entries = history.git("ls-tree", "-rz", base, "--", *sorted(paths))
     files = []
     for entry in entries.split(b"\0"):

@@ -22,11 +22,23 @@ INTAKE = "694cb7d66c16deac635892aa600bacf23070368e"
 RESUME = "python3.12 -B docs/engineering/research/history.py --fetch"
 
 
-def git(*args, data=None):
+# Keep authentication and transport settings, but never inherit another
+# checkout's repository, index, object store or shallow boundary from a hook.
+LOCAL_GIT = {
+    "GIT_DIR", "GIT_COMMON_DIR", "GIT_WORK_TREE", "GIT_IMPLICIT_WORK_TREE",
+    "GIT_OBJECT_DIRECTORY", "GIT_ALTERNATE_OBJECT_DIRECTORIES", "GIT_INDEX_FILE",
+    "GIT_GRAFT_FILE", "GIT_REPLACE_REF_BASE", "GIT_PREFIX", "GIT_SHALLOW_FILE",
+    "GIT_QUARANTINE_PATH", "GIT_CEILING_DIRECTORIES",
+}
+
+
+def git(*args, data=None, fetch_trees=False):
+    env = {key: value for key, value in os.environ.items() if key not in LOCAL_GIT}
+    env["GIT_NO_LAZY_FETCH"] = "0" if fetch_trees else "1"
     try:
         return subprocess.check_output(
             ["git", "--no-replace-objects", *args], cwd=ROOT, input=data,
-            env=dict(os.environ, GIT_NO_LAZY_FETCH="1"), stderr=subprocess.PIPE)
+            env=env, stderr=subprocess.PIPE)
     except subprocess.CalledProcessError as exc:
         raise ValueError(f"Git failed for {' '.join(args)[:180]}: {exc.stderr.decode()[:300]}") from exc
 
@@ -77,7 +89,9 @@ def verify(fetch=False):
         git("merge-base", "--is-ancestor", pin, RESEARCH)
     blobs = {}
     for pin, paths in inputs():
-        raw = git("ls-tree", "-r", "-z", pin, "--", *paths)
+        # Only explicit setup may retrieve missing trees in a treeless clone.
+        # Read exactly the selected subtrees. Blobs are still fetched in a batch.
+        raw = git("ls-tree", "-r", "-z", pin, "--", *paths, fetch_trees=fetch)
         for entry in raw.decode().strip("\0").split("\0"):
             meta, path = entry.split("\t", 1)
             blobs[meta.split()[2]] = pin + ":" + path

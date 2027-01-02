@@ -24,7 +24,7 @@ Use an isolated Python 3.12 environment with the [research dependencies](../../r
 2. Run the analytical and geometry controls.
 
    ```sh
-   python3 -B docs/engineering/research/lab/run.py EXP-0101
+   python3.12 -B docs/engineering/research/lab/run.py EXP-0101
    python -B -m docs.engineering.research.pilots EXP-0007
    python -B -m pytest -q -p no:cacheprovider tests/test_thread_section.py tests/test_cad_thread_contract.py
    ```

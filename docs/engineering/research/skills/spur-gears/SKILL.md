@@ -23,7 +23,7 @@ Use Python 3.12 and Git from the repository root. The analytical runner needs th
 2. Run the bounded analytical control.
 
    ```sh
-   python3 -B docs/engineering/research/lab/run.py EXP-0107
+   python3.12 -B docs/engineering/research/lab/run.py EXP-0107
    ```
 
 3. With 20 and 60 teeth, module 2 mm and 20° pressure angle, calculate pitch diameters as module × teeth. Compute each base diameter as pitch diameter × cos(pressure angle), converting degrees to radians. The base pitch is the base circumference divided by teeth. For a positive pinion speed, the driven speed is −20/60 of that speed.

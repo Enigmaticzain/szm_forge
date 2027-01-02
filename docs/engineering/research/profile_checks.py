@@ -76,6 +76,26 @@ class ProfileSelection(unittest.TestCase):
                 self.path.write_text(bad)
                 self.assertEqual(self.choose(), "unqualified")
 
+    def test_sketch_route_rebinding(self):
+        key = "EXP-0232"
+        for name in [profiles.ROOTS[key][0], *profiles.REQUIRED[key], "cad_service/main.py"]:
+            path = self.root / name
+            path.parent.mkdir(exist_ok=True)
+            path.write_bytes((reg.ROOT / name).read_bytes())
+        clean = path.read_text(encoding="utf-8")
+
+        def choose(extra):
+            path.write_text(clean + "\n" + extra + "\n", encoding="utf-8")
+            return profiles.identify(self.root, key, reg.HERE, self.rules)
+
+        baseline = choose("")
+        self.assertIn(baseline, {"historical-duplicate", "duplicate-reported"})
+        self.assertEqual(choose("# unrelated comment"), baseline)
+        for extra in ("_HAS_KERNEL_SKETCH = False", "_solve_kernel_sketch = None",
+                      "del _KernelSketch", "import math as _InvalidProfile"):
+            with self.subTest(binding=extra):
+                self.assertEqual(choose(extra), "unqualified")
+
     def test_unknown_not_run_or_carried(self):
         prior = ev.select()
         (self.root / "cad_service/__init__.py").write_text("CONFIG=1\n")

@@ -115,6 +115,8 @@
     "review": "Main after #255. Pin both STEP inputs and all six owned bearing package inputs, and read the machine lab as UTF-8. Replayed all 108 without carrying results. Stable outcomes agree with 71da76675 including the two historical counterexamples. No supplier qualification.",
     "digest": "c89d8351f90609ff361897489f7042f9760a73aaa9afe213e50a12c9b31f0cec",
     "v5_digest": "6969632232ea4971ed83b1a25d564b62e8e84e676985bd0ab502a5714fed8a44",
-    "v5_review": "Bind all six owned fixture inputs to EXP-0221 as well as EXP-0003. Verified 108 unchanged outcomes without carrying results from v4. Missing inputs invalidate affected comparisons independently of lookup."
+    "v5_review": "Bind all six owned fixture inputs to EXP-0221 as well as EXP-0003. Verified 108 unchanged outcomes without carrying results from v4. Missing inputs invalidate affected comparisons independently of lookup.",
+    "v6_digest": "f6f52f640cfcee0f3ffad8e3521f455bd1dfb8daa73e6eacfc5806a8b6372b55",
+    "v6_review": "Track the permission validator, thermal linear solver and supporting modules. Check sketch bindings and apply a separate 1e-10 restart bound. All 108 replayed without carry, agreeing with v5 on stable outcomes. No new permissions or product credit."
   }
 }

@@ -5,7 +5,7 @@
 Run from the root of a trusted checkout containing this change. The probe uses Python's standard library and the existing Forge calculation modules. It does not read personal projects, download weights, install packages or start a service. It exits with an error for failed checks. A Python build without SQLite FTS5 explicitly skips that control.
 
 ```sh
-python3 -B docs/engineering/research/probe.py
+python3.12 -B docs/engineering/research/probe.py
 ```
 
 **Observed 20 December 2026.** Python 3.12.16 on Debian 13, SQLite 3.55.0. Source files for the affected paths were fetched at the recorded base and checked against their Git blob IDs. Direct Git transport failed certificate verification. This run covers the calculation functions and synthetic controls only. It establishes no UI, installed-device, real-world accuracy or AI speed claim.

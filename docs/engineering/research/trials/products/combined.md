@@ -8,6 +8,10 @@ At research revision d5606278c the combined tree passed 99 controls. EXP-0231 ra
 
 This is a conservative dispatch check for reviewed Python code, not a safety assessment of new code. Inspect changes before running. Each receipt still hashes the **entire** relevant files, selector, test definition, runners and package records. A recognized profile can select an experiment without authorizing reuse of an earlier result. Absent, ambiguous or unrecognized signatures cannot select a historical fallback. An incremental replay from a repair to a recognized historical fault reports regressed. Run the historical baseline explicitly for counterexample work. No result participates in dispatch. The index binds the original, v2 and v3 records where available and a v4 full capture per reviewed input set. New product evidence requires a separate review.
 
+## Historical runner
+
+The combined and owner comparisons below use research commit `e496d82018e3183c5b29e2b1a4a36f0edb0bd1c3`. All 26 recorded research input digests match that tree for the synthetic combination, PR 160 and both PR 234 inputs. The current runner uses a different input list. Preserve the recorded v4 observations. For read-only intake use the [historical checks](../../README.md#optional-historical-checks). Only use the following numerical procedures after independent review of the historical runner, product and dependencies in a full clone. Set P and X to absolute interpreter paths. Start each procedure in a new shell.
+
 ## Reconstruct the original conflict
 
 Main ff73ca64526cb29b796ae9584efe8f7393f80638 plus PR 160 at a32664bf323eac3d0cce969742111b00a366c751 includes PR 157 at 0b025df5bba1f5231579585f610ba5debab4b39b by ancestry. [Reconstruction](combine.py) uses a private Git index and writes only unreferenced objects. It verifies four conflict regions in cad_service/main.py before preserving the plate imports, mate diagnostics, validation and revision checks. It refuses a different conflict or resulting tree. This research fixture is neither a branch nor an owner-approved conflict resolution.
@@ -17,12 +21,14 @@ From a reviewed research checkout with those objects and history available, set 
 ```sh
 set -eu
 R=docs/engineering/research
-tree=$(python3 -B "$R/trials/products/combine.py")
+research=e496d82018e3183c5b29e2b1a4a36f0edb0bd1c3
+tree=$(python3.12 -B "$R/trials/products/combine.py")
 scratch=$(mktemp -d)
 mkdir "$scratch/product"
 git archive "$tree" agent_plans ai_service cad_kernel cad_service data docs/architecture 'new ui/src' src tests training | tar -xf - -C "$scratch/product"
 mkdir -p "$scratch/product/docs/engineering"
-cp -R "$R" "$scratch/product/docs/engineering/"
+git archive "$research" "$R" > "$scratch/research.tar"
+tar -xf "$scratch/research.tar" -C "$scratch/product"
 export GIT_DIR="$(git rev-parse --absolute-git-dir)" GIT_WORK_TREE="$scratch/product"
 export SZM_CAD_DOCUMENT_DIR="$scratch/documents" OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1
 cd "$scratch/product"
@@ -48,7 +54,16 @@ All 108 results in each fresh v4 comparison agreed with the corresponding increm
 
 Time sums come from concurrent host runs. The highest per-case traced Python peak at 58975eff2 was 21,014,152 bytes. Native allocations and device costs are outside that measure. The two 19-case reruns reflect assembly_report.py, main.py and measurement_validation.py. Each product's stored receipt is a full run with an empty carry list.
 
-With the [reviewed interpreters](README.md#exact-assembly-comparison), run these checks on each owner revision in a separate disposable product checkout after overlaying the research scope. Use the product pin itself for a new capture.
+With the [reviewed interpreters](README.md#exact-assembly-comparison), run these checks on each owner revision in a separate disposable product checkout after overlaying the research scope. Use the product pin itself for a new capture. From the root of each reviewed owner checkout, first verify that the research directory is absent and materialize only the matching historical research files from a full control clone. Set CONTROL to its absolute path.
+
+```sh
+set -eu
+research=e496d82018e3183c5b29e2b1a4a36f0edb0bd1c3
+test ! -e docs/engineering/research
+saved=$(mktemp -d)
+git -C "$CONTROL" archive "$research" docs/engineering/research > "$saved/research.tar"
+tar -xf "$saved/research.tar"
+```
 
 ```sh
 export PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1
@@ -80,8 +95,8 @@ This revision supersedes 58975eff2 for combined review. Codex 3 bound contact re
 From the research checkout fetch the immutable owner commit and compare Git records without running the owner's scripts. The comparison verifies the published manifest, replay and return file digests. It matches the 112 source blobs including the documented UI test lifecycle adjustment at the owner's replay, tested and published revisions. It verifies the current product files, the 83 owner input hashes and all 100 original observations. The research closure also tracks cad_service/input_guard.py, both CAD package initializers and cad_kernel/errors.py. A failed comparison requires review. No patch, provider code or repair runner is applied by this command.
 
 ```sh
-git fetch --no-tags origin 20c50ff7546f9a5c2827d0c0a9fadb0d7f0a2d98
-python3 -B -m docs.engineering.research.trials.products.owner
+python3.12 -B docs/engineering/research/history.py --fetch
+python3.12 -B -m docs.engineering.research.trials.products.owner
 ```
 
 With the owner product overlay repeat the commands above using 58975eff2 as prior. Include the following eight test files in both environments.

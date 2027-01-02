@@ -84,6 +84,8 @@ def dependencies(suite, case):
             files.append(f"trials/{suite}/src.json")
         if case["id"] == "EXP-0243":
             files += ["trials/geometry/src.json", "trials/geometry/run.py"]
+    if any(name.startswith("ai_service/assets/") for name in paths):
+        paths.update({"ai_service/assets/__init__.py", "ai_service/assets/permissions.py"})
     if case.get("id") in {"EXP-0003", "EXP-0221"}:
         folder = "tests/fixtures/simready_manifest/"
         paths.add(folder + "policy.json")
@@ -101,9 +103,9 @@ def dependencies(suite, case):
         files.append("trials/products/mesh.py")
     if suite == "lineage":
         paths.add("cad_service/result_validity.py")
-    if "ai_service/solvers/jobs.py" in paths:
-        paths.add("ai_service/solvers/domains.py")
-        paths.update({"ai_service/solvers/contracts.py", "ai_service/solvers/service.py"})
+    if paths.intersection({"ai_service/solvers/jobs.py", "ai_service/solvers/domains.py"}):
+        paths.update(f"ai_service/solvers/{name}.py" for name in
+                     ("domains", "beam", "dynamics", "electrical", "fluids", "mechanics", "thermal"))
     if "src/DigitalTwin/SensorTelemetry.cpp" in paths:
         paths.add("src/DigitalTwin/SensorTelemetry.hpp")
     if "cad_service/main.py" in paths:
@@ -151,12 +153,20 @@ def dependencies(suite, case):
             {
                 "ai_service/solvers/__init__.py",
                 "ai_service/solvers/registry.py",
+                "ai_service/solvers/cases.py",
+                "ai_service/solvers/jobs.py",
+                "ai_service/solvers/service.py",
+                "ai_service/solvers/benchmarks/__init__.py",
+                "ai_service/solvers/benchmarks/fixtures.py",
                 "ai_service/solvers/contracts.py",
                 "ai_service/solvers/errors.py",
                 "ai_service/solvers/units.py",
             }
         )
-    if paths.intersection({"ai_service/solvers/beam.py", "ai_service/solvers/dynamics.py"}):
+    if "ai_service/solvers/mechanics.py" in paths:
+        paths.add("ai_service/solvers/dynamics.py")
+    if paths.intersection({"ai_service/solvers/beam.py", "ai_service/solvers/dynamics.py",
+                           "ai_service/solvers/thermal.py"}):
         paths.add("ai_service/solvers/linalg.py")
     files += [
         "trials/environment.py",
@@ -253,10 +263,12 @@ def approved(product):
         check(reg.fingerprint(archived) == pins[product]["v3_digest"], "v3 digest " + product)
     file = PRODUCTS + "v4/" + product + ".json"
     check(reg.fingerprint(reg.HERE / file) == pins[product]["digest"], "receipt digest " + product)
-    if "v5_digest" in pins[product]:
-        file = PRODUCTS + "v5/" + product + ".json"
-        check(reg.fingerprint(reg.HERE / file) == pins[product]["v5_digest"],
-              "v5 receipt digest " + product)
+    for version in ("v5", "v6"):
+        if version + "_digest" in pins[product]:
+            file = f"{PRODUCTS}{version}/{product}.json"
+            check(reg.fingerprint(reg.HERE / file) == pins[product][version + "_digest"],
+                  version + " receipt digest " + product)
+            check(pins[product][version + "_review"].strip(), version + " product review")
     row = reg.read(file)
     check(row["product"] == product and pins[product]["review"].strip(), "product review")
     return row

@@ -133,6 +133,8 @@ def check_result(case, receipt, machine=False):
                     value, target, rel_tol=tol if machine else 0, abs_tol=1e-12 if machine else tol
                 )
             )
+        if key == "EXP-0299" and name == "delta":
+            ok = ok and 0 <= value <= 1e-10
         check(ok, f"{key} observation {name}")
 
 

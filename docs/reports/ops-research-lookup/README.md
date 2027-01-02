@@ -28,6 +28,12 @@ The first independent review passed `e496d82018e3183c5b29e2b1a4a36f0edb0bd1c3`. 
 
 Independent replay of `ccd63eb3ea4791e88d54218c11c6f7e49c688e90` then found that a second bearing comparison could still carry stale observations and removing the plate or policy interrupted unrelated lookups. The [v5 receipt](../../engineering/research/trials/products/v5/a975aeca154ea2b882ef85c6f719e2340abcc841.json) binds all six owned files to both bearing experiments. In a disposable copy, removing each of the eight files and changing its final byte in separate runs marked the affected controls incompatible and outdated respectively. Lookup for 14.001, 14.003 and 78.002 remained readable. Strict selection refused all 16 mutations. All 108 fresh numerical outcomes again matched. Earlier receipts remain intact.
 
+## Additional review of 534c826ee
+
+The [v6 receipt](../../engineering/research/trials/products/v6/a975aeca154ea2b882ef85c6f719e2340abcc841.json) keeps the v4 and v5 files intact. Changing permissions.py invalidates EXP-0003 and EXP-0221. Changing linalg.py invalidates both thermal controls. Sketch adapter reassignment or deletion stops selector dispatch. EXP-0299 rejects restart drift above 1e-10 even when terminal integration error fits 2e-8. All 108 stable outcomes matched v5 with zero carried. The earlier combined and owner v4 records match 26 research inputs at e496d8201 by digest. No archived product was executed.
+
+A GitHub `--filter=tree:0 --no-checkout` rehearsal started without the historical trees. Setup fetched the selected metadata and checked all 388 blobs. Supplying another repository’s Git directory, worktree and object directory left its refs untouched. The offline repeat matched. The architecture check uses slash-separated paths even with Windows path objects. The isolated reader resolves a symlinked scratch root. Probe and skill examples select Python 3.12.
+
 ## Assignment evidence
 
 `scripts/plan.py --context` on main gives `f6b546021c9867f46e2c7caabcc4b21e1a46ddd8` for all four workers. Compared Git blobs of the [callers and example tests](../../engineering/research/batch14.json) on both revisions. All matched. The two shared files are cad_service/standard_parts.py and webui/src/components/CadWorkbench.tsx. The three planned supplier paths are absent on both revisions. Only the fixture calls replay_local_package. It has one occurrence. No physical scene, paired instances, fitted bearing class, full thread, device build or numbered implementation is claimed.

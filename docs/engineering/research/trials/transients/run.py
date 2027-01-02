@@ -312,7 +312,9 @@ def checkpoint():
         advance(dict(mid, rate=2.0), 100)
     restored = advance(mid, 100)
     require(restored["steps"] == full["steps"] and restored["seen"] == [50], "restart lost memory")
-    return dict(delta=abs(restored["y"] - full["y"]), terminal=restored["y"])
+    delta = abs(restored["y"] - full["y"])
+    require(delta <= 1e-10, "checkpoint replay drift")
+    return dict(delta=delta, terminal=restored["y"])
 
 
 def maximum():

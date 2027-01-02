@@ -1,11 +1,13 @@
 """Offline evidence checks. Run with python3.12 -B -m unittest docs.engineering.research.lookup_checks."""
 from hashlib import sha1, sha256
-from pathlib import Path
+import json
+import os
+from pathlib import Path, PureWindowsPath
 from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import patch
 
-from . import history, lookup
+from . import catalog, history, lookup
 
 
 class AssignmentEvidence(unittest.TestCase):
@@ -178,3 +180,54 @@ class AssignmentEvidence(unittest.TestCase):
             book = lookup.Lookup()
             self.assertTrue(book.find("14.001")["callers"])
             self.assertEqual(len(book.find("14B.001")["workers"]), 4)
+
+    def test_shared_dependencies_invalidate_each_consumer(self):
+        ev = lookup.evidence
+        prior = ev.approved(lookup.CONTROL)
+        cases = ev.definitions()
+        for name, expected in (
+            ("ai_service/assets/permissions.py", {"EXP-0003", "EXP-0221"}),
+            ("ai_service/solvers/linalg.py", {"EXP-0211", "EXP-0212"}),
+        ):
+            original = lookup.reg.fingerprint
+            with patch.object(lookup.reg, "fingerprint", lambda p:
+                              "0" * 64 if p == lookup.ROOT / name else original(p)):
+                now = ev.inventory(cases)
+            for key in expected:
+                self.assertEqual(ev.classify(key, *cases[key], now, prior), "outdated")
+
+    def test_historical_git_environment_and_tree_access(self):
+        with (patch.dict(os.environ, dict.fromkeys(history.LOCAL_GIT, "/foreign")),
+              patch.object(history.subprocess, "check_output", return_value=b"") as call):
+            history.git("ls-tree", "HEAD")
+            env = call.call_args.kwargs["env"]
+            self.assertFalse(history.LOCAL_GIT.intersection(env))
+            self.assertEqual(env["GIT_NO_LAZY_FETCH"], "1")
+            history.git("ls-tree", "HEAD", fetch_trees=True)
+            self.assertEqual(call.call_args.kwargs["env"]["GIT_NO_LAZY_FETCH"], "0")
+
+    def test_architecture_urls_use_posix_paths_on_windows(self):
+        arc = lookup.reg.read("manifest.json")["architecture_review"]
+        with (patch.object(catalog, "Path", PureWindowsPath),
+              patch.object(catalog, "git_bytes", side_effect=RuntimeError("reached git")) as call,
+              self.assertRaisesRegex(RuntimeError, "reached git")):
+            catalog.check_architecture(arc)
+        self.assertNotIn(chr(92), call.call_args.args[1])
+
+    def test_checkpoint_restart_has_its_own_tolerance(self):
+        from .trials.transients import run
+        loads = json.loads
+
+        def rounded(text):
+            state = loads(text)
+            state["y"] = round(state["y"], 8)
+            return state
+
+        self.assertLessEqual(run.checkpoint()["delta"], 1e-10)
+        with patch.object(run.json, "loads", rounded), self.assertRaisesRegex(AssertionError, "replay drift"):
+            run.checkpoint()
+        ev = lookup.evidence
+        receipt = ev.approved(lookup.CONTROL)["results"]["EXP-0299"]
+        receipt["actual"]["delta"] = 2e-10
+        with self.assertRaisesRegex(ValueError, "observation delta"):
+            lookup.reg.check_result(ev.definitions()["EXP-0299"][1], receipt)

@@ -32,7 +32,7 @@ Other worker briefs return the plan's scope, reuse and proof instructions where 
 
 ## Optional historical checks
 
-Use a trusted Forge remote named `origin` and Git with `--no-lazy-fetch` support. A full-history checkout can omit the first command. A partial clone with full ancestry is also supported. The setup reads tags, verifies their exact IDs before fetching, checks the two older #158 commits and caches data for the existing tools. A conflicting tag must be investigated. Keep the archive unchanged.
+Use a trusted Forge remote named `origin` and Git with `--no-lazy-fetch` support. A full-history checkout can omit the first command. A partial clone with full ancestry is also supported. On a clone filtered with `tree:0`, setup may request missing tree metadata while listing historical paths. Keep the promisor remote pointed at the trusted Forge origin. The setup reads tags, verifies their exact IDs before fetching, checks the two older #158 commits and caches data for the existing tools. A conflicting tag must be investigated. Keep the archive unchanged.
 
 ```sh
 git fetch --no-tags --unshallow origin main:refs/remotes/origin/main   # shallow clones only
@@ -77,22 +77,22 @@ Run from the repository root with Python 3.12 and SQLite FTS5. Search builds in 
 
 ```sh
 R=docs/engineering/research
-python3 -B "$R/library.py" check
-python3 -B "$R/library.py" packet W15-05
-python3 -B "$R/library.py" --json packet 446.014
-python3 -B "$R/library.py" --json show SRC-1038 EXP-0201 LIC-1038
-python3 -B "$R/library.py" --db ../forge-research.sqlite build
-python3 -B "$R/library.py" --db ../forge-research.sqlite update
-python3 -B "$R/library.py" --db ../forge-research.sqlite search "involute gear" --kind SRC --domain B
-python3 -B "$R/library.py" search --license Apache-2.0 --hardware CPU --maturity R2
-python3 -B "$R/library.py" search --commercial review --kind SRC --capability CAP-0005
-python3 -B "$R/library.py" search --revision e73874cf17a25447a99b1e7c22a4d5af38560e9c
-python3 -B "$R/library.py" --json show SRC-0102 LIC-0102 SKL-0001 EXP-0107
-python3 -B "$R/library.py" packet "Implement parametric spur gear generation and mating validation."
-python3 -B "$R/library.py" --json packet 19.003
-python3 -B "$R/lab/run.py" EXP-0108
-python3 -B "$R/lab/run.py" --check
-python3 -B -m unittest docs.engineering.research.library_checks docs.engineering.research.lab.checks docs.engineering.research.stage_checks docs.engineering.research.profile_checks docs.engineering.research.trials.early.checks
+python3.12 -B "$R/library.py" check
+python3.12 -B "$R/library.py" packet W15-05
+python3.12 -B "$R/library.py" --json packet 446.014
+python3.12 -B "$R/library.py" --json show SRC-1038 EXP-0201 LIC-1038
+python3.12 -B "$R/library.py" --db ../forge-research.sqlite build
+python3.12 -B "$R/library.py" --db ../forge-research.sqlite update
+python3.12 -B "$R/library.py" --db ../forge-research.sqlite search "involute gear" --kind SRC --domain B
+python3.12 -B "$R/library.py" search --license Apache-2.0 --hardware CPU --maturity R2
+python3.12 -B "$R/library.py" search --commercial review --kind SRC --capability CAP-0005
+python3.12 -B "$R/library.py" search --revision e73874cf17a25447a99b1e7c22a4d5af38560e9c
+python3.12 -B "$R/library.py" --json show SRC-0102 LIC-0102 SKL-0001 EXP-0107
+python3.12 -B "$R/library.py" packet "Implement parametric spur gear generation and mating validation."
+python3.12 -B "$R/library.py" --json packet 19.003
+python3.12 -B "$R/lab/run.py" EXP-0108
+python3.12 -B "$R/lab/run.py" --check
+python3.12 -B -m unittest docs.engineering.research.library_checks docs.engineering.research.lab.checks docs.engineering.research.stage_checks docs.engineering.research.profile_checks docs.engineering.research.trials.early.checks
 ```
 
 Search ranks matching terms and may return partial matches. Filters are combined. The revision filter matches the exact upstream pin, including inherited leads. A missing pin gives no result. For Forge revision comparisons use a checkout of the requested research commit. Select explicit IDs for decisions. Use `show` to export selected records, including reverse references. Packet text matching uses words in capability names. Ambiguous or unknown requests require an explicit capability ID. Past pins remain available in Git. Revisit the source test, dependencies and permissions after upstream changes.
@@ -134,8 +134,8 @@ Each stable ID describes one research reference. The assignment map points into 
 From the repository root with Git and Python 3.12, validate the source or emit JSON with the current commit as `revision`. Export the file outside the research tree. The planner can set `FORGE_RESEARCH_MANIFEST` to the resulting path when using the compatible dispatcher.
 
 ```sh
-python3 -B docs/engineering/research/catalog.py
-python3 -B docs/engineering/research/catalog.py --export > ../szm-research.json
+python3.12 -B docs/engineering/research/catalog.py
+python3.12 -B docs/engineering/research/catalog.py --export > ../szm-research.json
 ```
 
 The source omits a self-referential commit hash. Use the exported revision and ID together. Keep IDs stable across corrections and issue a new ID for a different method. Each record names its dataset, replay output key, public symbol, source blob, terms, tested dependencies, inputs and outputs. A null unit marks a nonphysical field. The string `1` means dimensionless. Units describe these experiments only.
@@ -146,7 +146,7 @@ Reviewed [PR 157 at 0b025df](https://github.com/Enigmaticzain/szm_forge/tree/0b0
 
 ```sh
 git fetch --no-tags origin 0b025df5bba1f5231579585f610ba5debab4b39b
-python3 -B docs/engineering/research/catalog.py --architecture
+python3.12 -B docs/engineering/research/catalog.py --architecture
 ```
 
 Before adoption, compare the latest architecture head with the reviewed revision. A changed manifest or request needs a new comparison. Run the owner's geometry suite on its branch before integration. Compare the current main prototype separately.

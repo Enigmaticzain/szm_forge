@@ -105,9 +105,10 @@ def projection(source, root):
 @lru_cache(maxsize=10)
 def sketch_adapter(source):
     targets = {"SketchSolveRequest", "_solve_kernel_sketch", "sketch_solve_route"}
+    body = ast.parse(source).body
     nodes = [
         n
-        for n in ast.parse(source).body
+        for n in body
         if getattr(n, "name", None) in targets
         or (
             isinstance(n, ast.Try)
@@ -119,6 +120,21 @@ def sketch_adapter(source):
     ]
     if len(nodes) != 4:
         raise ValueError("missing or duplicate sketch adapter")
+    # The reviewed try/except defines these imports and the availability flag.
+    # A later assignment, deletion or alias can silently replace a route binding.
+    bindings = targets | {"_KernelSketch", "_ConstraintFailure", "_InvalidProfile", "_HAS_KERNEL_SKETCH"}
+    for statement in body:
+        if statement in nodes:
+            continue
+        for part in ast.walk(statement):
+            if (isinstance(part, ast.Name) and isinstance(part.ctx, (ast.Store, ast.Del))
+                    and part.id in bindings):
+                raise ValueError("sketch adapter binding changed")
+            if isinstance(part, ast.alias) and (part.asname or part.name.split(".")[0]) in bindings:
+                raise ValueError("sketch adapter import changed")
+            if (isinstance(part, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef))
+                    and part.name in bindings):
+                raise ValueError("sketch adapter redefined")
     return digest([source_of(n, source.splitlines(keepends=True)) for n in nodes])
 
 

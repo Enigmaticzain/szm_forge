@@ -86,7 +86,7 @@ def check_architecture(arc):
     prefix, pin = arc["manifest"].split("/blob/")
     revision, path = pin.split("/", 1)
     require(re.fullmatch("[0-9a-f]{40}", revision), "architecture revision")
-    requests_path = str(Path(path).with_name("research.json"))
+    requests_path = Path(path).with_name("research.json").as_posix()
     require(arc["requests"] == f"{prefix}/blob/{revision}/{requests_path}", "requests revision")
     raw = git_bytes("show", f"{revision}:{path}")
     require(sha256(raw).hexdigest() == arc["sha256"], "architecture digest")
@@ -103,14 +103,14 @@ def main():
     parser.add_argument("--export", action="store_true", help="Write commit-pinned metadata to stdout")
     parser.add_argument("--architecture", action="store_true", help="Verify fetched architecture links")
     args = parser.parse_args()
-    data = json.loads((HERE / "manifest.json").read_text(), object_pairs_hook=unique)
+    data = json.loads((HERE / "manifest.json").read_text(encoding="utf-8"), object_pairs_hook=unique)
     check(data)
     if args.architecture:
         check_architecture(data["architecture_review"])
     if args.export:
         rev = git("rev-parse", "HEAD")
-        scope = [str(HERE.relative_to(ROOT)), "ai_service/assets/simready.py",
-                 *[str(Path(d["path"]).parent) for d in data["datasets"].values()]]
+        scope = [HERE.relative_to(ROOT).as_posix(), "ai_service/assets/simready.py",
+                 *[Path(d["path"]).parent.as_posix() for d in data["datasets"].values()]]
         if git("status", "--porcelain", "--", *scope):
             parser.error("Commit research and input changes before exporting a revision")
         data["revision"] = rev
