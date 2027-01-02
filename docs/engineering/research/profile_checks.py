@@ -15,7 +15,7 @@ class ProfileSelection(unittest.TestCase):
     def setUp(self):
         temp = TemporaryDirectory()
         self.addCleanup(temp.cleanup)
-        self.root = Path(temp.name)
+        self.root = Path(temp.name).resolve(strict=True)
         self.key = "EXP-0231"
         self.rules = reg.read(profiles.REVIEW)
         for name in [profiles.ROOTS[self.key][0], *profiles.REQUIRED[self.key]]:
