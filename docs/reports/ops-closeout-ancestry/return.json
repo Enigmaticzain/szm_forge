@@ -1,0 +1,42 @@
+{
+  "task": "ops-closeout-ancestry",
+  "status": "ready",
+  "base": "fd7b0af6e0d18a51817e7f49275c2eb738b3c6b3",
+  "tested": "039bcf9386eae1e02c8ea0bde11e51b614b43a4e",
+  "owner": "Codex maintenance integrator",
+  "summary": "Follow-up to #254. Allow retirement of a verified temporary branch when unrelated work inherited its commits only through main. Preserve direct forks and dependencies.",
+  "skills": "Used the Forge debugging procedure. Reproduced the live refusal with a disposable Git DAG, checked every boundary of the unpublished history against main and repeated the negative cases.",
+  "sources_and_rights": "Existing repository tools, Git objects and public GitHub PR metadata only. No new dependencies, redistribution or supplier materials.",
+  "decisions": "Keep every protection, active claim, exact tip, archive and PR dependency check. Require a merged tip and inspect all paths into main. Keep the reviewed #254 control profile and pin the new one separately.",
+  "defects": "After successful #254 build 53265762673 and delivery 53267788182, the old ancestry test treated #257 based on main and #256 refreshed from main as forks of the temporary branch. Both target main. The same refusal reproduced before the fix on synthetic history.",
+  "remaining": "Obtain independent exact-head replay and verify receiving checks and delivery. Recheck all branch dependencies. Close out #254 and this follow-up on clean main. Preserve #255, #256, #257 and the archived receipt. Numbered work stays paused. No qualification, activation, protections change or release.",
+  "next_owner": "Independent AI reviewer then authorized maintenance integrator",
+  "resume": "gh pr view fix/closeout-ancestry --json number,state,headRefOid,mergeCommit",
+  "rollback": "Use a reviewed mainline revert of this follow-up. Preserve every unverified tip. Recheck dependency holds on main.",
+  "checks": [
+    {
+      "command": "python3 -B -m unittest scripts.test_finish scripts.test_annual_transition scripts.test_annual_runtime scripts.test_set_cycle",
+      "expected": "Allow only main inheritance and preserve direct forks, including a fork refreshed from main. Block unreadable and unmerged history.",
+      "observed": "84 tests passed. Synthetic 14B and repair cleanup both preserved the unrelated tip, stopped on the dependent branch and completed on retry.",
+      "result": "pass"
+    },
+    {
+      "command": "git rev-list --boundary TIP --not origin/main and read-only safe_ref against current GitHub inventory",
+      "expected": "Identify genuine fork edges before any deletion.",
+      "observed": "Live #257 meets main at fd7b0af6. #256 meets it at fd7b0af6, a975aeca and 71da7667. All three are main first parents. The proposed helper accepted both without writes.",
+      "result": "pass"
+    },
+    {
+      "command": "python3 -B scripts/plan.py --check, --annual verify and --annual operate --live",
+      "expected": "Keep #216, frozen plan and disabled annual board.",
+      "observed": "252 worker assignments and 10980 annual records. No generated changes. #216 DONE, no eligible annual jobs.",
+      "result": "pass"
+    },
+    {
+      "command": "git diff --check origin/main HEAD, repository guard and security_check.py scan --fail-on error",
+      "expected": "No whitespace, scope or security errors.",
+      "observed": "Clean diff and guard. No security errors and 19 existing warnings.",
+      "result": "pass"
+    }
+  ]
+}
