@@ -2,12 +2,12 @@
   "task": "ops-research-lookup",
   "status": "ready",
   "base": "fd7b0af6e0d18a51817e7f49275c2eb738b3c6b3",
-  "tested": "9f16f9ebc5bf9bfe6ea4d0a7ad310a1323468a63",
+  "tested": "e68557d5a9f341b5ad9fdf5cac4c666e03406954",
   "owner": "AI 1 · Forge research maintainer",
   "summary": "PR #256, research/assignment-lookup → main. Recovered #158 and #120 with a read-only offline lookup in the research tree, linked from REUSE and SOURCES. See docs/reports/ops-research-lookup/README.md for exact commands, method, boundaries and proposed prompt for #254. No product, plan, workflow, reconstruction or REA edits.",
   "skills": "Exploration and change review by Git, AST and tests in place of the optional graph. Applied szm-research-replay to pinned controls, negative cases and the historical integration intake. Separate static AI safety review preceded archived script execution.",
   "sources_and_rights": "Verified #158 at 801bf36b86515243906c2b69841bfa2b20013f2d and #120 at 1b3172c70232afc8b42d8c09eb96dd4f125a2ad9 against archive tags. #234 is evidence only. No new rights or product dependencies. Owned fixture only for supplier replay. Retain incompatible, unknown and withdrawn decisions.",
-  "decisions": "Preserve prior captures and use fd7b0af6e after #254. Only the selector changed relative to the v6 inputs. Reject exception and pattern bindings. The a975aeca1 control adds the STEP and owned-bearing inputs to both bearing comparisons and the STEP pilot. Store an explicit list of affected experiments on lookup and require strict replay before credit. Keep EXP-0231 and EXP-0232 as counterexamples. Use exact owner and reviewer procedure.",
+  "decisions": "Preserve prior captures and use fd7b0af6e after #254. Keep the revised selector and the fd7b0af6e v5 receipt with the route dependencies and STEP reader. Earlier records remain intact. Reject exception and pattern bindings. The a975aeca1 control adds the STEP and owned-bearing inputs to both bearing comparisons and the STEP pilot. Store an explicit list of affected experiments on lookup and require strict replay before credit. Keep EXP-0231 and EXP-0232 as counterexamples. Use exact owner and reviewer procedure.",
   "defects": "The baseline lacked the library. See the report for archive and partial clone recovery. PR review caught stale product lookup failures, incomplete fixture tracking, interpreter drift, cache and repository ID issues. Added offline tests and fresh evidence. #254 merged its repair of the unrelated package smoke failure on a975aeca1. REUSE links and the prompt proposal were rechecked on fd7b0af6e.",
   "remaining": "645 planner decisions stay open. No hardware, product, adoption, annual or release qualification. Separate review of old product code required before historical execution. Await exact-head independent replay, required CI, authorized integration, main verification and safe cleanup.",
   "next_owner": "Independent AI reviewer and owner-authorized maintenance integrator for #256",
@@ -35,7 +35,7 @@
     {
       "command": "python3.12 -B -m unittest docs.engineering.research.lookup_checks and ten specialist suites in README.md",
       "expected": "Reject missing pins, changed bytes, unauthorized rights, wrong versions, no source, held and mismatched comparisons",
-      "observed": "Exit 0. 111 tests passed including 15 lookup, 4 supplier dependency and 92 specialist checks. Product edits keep metadata readable, invalidate observations and block strict replay. All 16 changed or missing fixture tests passed on a disposable copy. Alias, cache and CP1252 controls passed.",
+      "observed": "Exit 0. 114 tests passed including 16 lookup, 4 supplier dependency and 94 specialist checks. Product edits keep metadata readable, invalidate observations and block strict replay. All 16 changed or missing fixture tests passed on a disposable copy. Alias, cache and CP1252 controls passed.",
       "result": "pass"
     },
     {
@@ -65,7 +65,7 @@
     {
       "command": "Run remaining controls in README.md, including probe.py, science, lab, trials, knowledge, pilots, materials, viewport and solver checks",
       "expected": "Reproduce owned controls, preserve failed cases",
-      "observed": "Exit 0. Four #120 controls, 23 supplemental CPU comparisons, 19 lab receipts and 16 integration controls. 39 research/material and 12 solver pytest passes. Guide checks passed.",
+      "observed": "Exit 0. Four #120 controls, 23 supplemental CPU comparisons, 19 lab receipts and 16 integration controls. 40 research/material and 12 solver pytest passes. Guide checks passed.",
       "result": "pass"
     },
     {
